@@ -263,6 +263,9 @@ namespace Adk360.Controls
         // Shows a section, sliding it in from the side it's on.
         public void ShowSection(int index) => Show(index, Math.Sign(index - current));
 
+        // Whether the section shown is still being made, its waiting view shown meanwhile.
+        public bool IsBuilding => sections[current].View == null;
+
         void Show(int index, int direction)
         {
             UiIdle.Input();

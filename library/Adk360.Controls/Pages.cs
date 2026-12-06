@@ -97,6 +97,10 @@ namespace Adk360.Controls
         // For a bench's report: pages made, navigations afresh and back.
         public int PagesMade, Forwards, Backs;
 
+        // A page shown, once its OnNavigatedTo is done; and once it has slid and faded in.
+        public event Action<AppPage> Navigated;
+        public event Action<AppPage> Entered;
+
         public AppFrame()
         {
             HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Stretch;
@@ -169,19 +173,24 @@ namespace Adk360.Controls
             page.RenderTransform = new TranslateTransform();
             Content = page;
             page.OnNavigatedTo(new NavigationArgs { Address = address, Query = query, Back = back });
+            Navigated?.Invoke(page);
             Enter(back ? -1 : 1);
         }
 
         // The page coming in: slid from the side it's coming from and faded up, as Silverdash's PageTransition.
-        void Enter(int direction)
+        async void Enter(int direction)
         {
             transition.Cancel();
             transition = new CancellationTokenSource();
+            AppPage entering = page;
             if (PageInMs <= 0)
+            {
+                Entered?.Invoke(entering);
                 return;
+            }
             page.Opacity = 1;
             var token = transition.Token;
-            _ = new Animation
+            var slide = new Animation
             {
                 Duration = TimeSpan.FromMilliseconds(PageInMs),
                 Easing = Motion.EaseOut(),
@@ -191,7 +200,7 @@ namespace Adk360.Controls
                     new KeyFrame { Cue = new Cue(1), Setters = { new Setter(TranslateTransform.XProperty, 0d) } },
                 },
             }.RunAsync(page, token);
-            _ = new Animation
+            var fade = new Animation
             {
                 Duration = TimeSpan.FromMilliseconds(PageInMs),
                 Children =
@@ -200,6 +209,9 @@ namespace Adk360.Controls
                     new KeyFrame { Cue = new Cue(1), Setters = { new Setter(OpacityProperty, 1d) } },
                 },
             }.RunAsync(page, token);
+            await System.Threading.Tasks.Task.WhenAll(slide, fade);
+            if (!token.IsCancellationRequested)
+                Entered?.Invoke(entering);
         }
     }
 }
