@@ -53,8 +53,10 @@ The package is `samples\ui\HelloApp\bin\Release\xbox`. It contains:
 - `app.txt`, which names the app's assembly for the host, followed by `Main`'s arguments;
 - the app's assemblies, Avalonia and the libraries the app uses.
 
-A warning names any library the profile doesn't have, and any file whose name is too long for the console's drive (42
-characters).
+The console's drive holds file names of up to 42 characters. An assembly with a longer name, such as
+`System.Runtime.Serialization.Formatters.dll` or an app's own, is renamed to fit (`System.Runtime.Serialization.Formatt~1.dll`),
+and `names.txt` tells the host its real name. Other files with longer names can't be renamed for you, so the build
+names them in a warning. A warning also names any library the profile doesn't have.
 
 ## 4. Run it
 

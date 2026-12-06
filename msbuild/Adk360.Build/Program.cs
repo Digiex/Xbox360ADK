@@ -137,14 +137,46 @@ static class Program
         foreach (string name in missing)
             Console.WriteLine($"Adk360.Build: warning: {name} isn't in the runtime profile; code that uses it will fail on the console");
 
-        // The console's drive (FATX) takes names of up to 42 characters.
-        foreach (string file in Directory.GetFiles(package, "*", SearchOption.AllDirectories))
-            if (Path.GetFileName(file).Length > 42)
-                Console.WriteLine($"Adk360.Build: warning: {Path.GetFileName(file)}'s name is over 42 characters: the console's drive can't hold it");
+        ShortenNames(package);
         File.WriteAllLines(Path.Combine(package, "app.txt"), new[] { appName }.Concat(arguments));
         int assemblies = Directory.GetFiles(package, "*.dll").Length;
         Console.WriteLine($"Adk360.Build: {appName} packaged in {package} ({assemblies} assemblies)");
         return 0;
+    }
+
+    // The console's drive (FATX) holds names of up to 42 characters. An assembly beside default.xex with a longer name
+    // is renamed to its name cut short with ~<n> (System.Runtime.Serialization.Form~1.dll), and names.txt, a line
+    // each, "<short name> <long name>", tells the host, which hands the runtime both. Other files that are too long
+    // can't be renamed behind the app's back: a warning names them.
+    const int MaxName = 42;
+
+    static void ShortenNames(string package)
+    {
+        var lines = new List<string>();
+        foreach (string file in Directory.GetFiles(package, "*", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal))
+        {
+            string name = Path.GetFileName(file);
+            if (name.Length <= MaxName)
+                continue;
+            bool beside = string.Equals(Path.GetDirectoryName(file), Path.GetFullPath(package).TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase);
+            if (!beside || !name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+            {
+                Console.WriteLine($"Adk360.Build: warning: {Path.GetRelativePath(package, file)}'s name is over {MaxName} characters: the console's drive can't hold it; give it a shorter one");
+                continue;
+            }
+            string shortName = null;
+            for (int n = 1; shortName == null; n++)
+            {
+                string suffix = $"~{n}.dll";
+                string candidate = name.Substring(0, MaxName - suffix.Length) + suffix;
+                if (!File.Exists(Path.Combine(package, candidate)))
+                    shortName = candidate;
+            }
+            File.Move(file, Path.Combine(package, shortName));
+            lines.Add($"{shortName} {name}");
+        }
+        if (lines.Count > 0)
+            File.WriteAllLines(Path.Combine(package, "names.txt"), lines);
     }
 
     static void CopyTree(string from, string to, Func<string, bool> include)
