@@ -118,6 +118,8 @@ namespace Adk360.Controls
 
         public AppPage Page => page;
         public bool CanGoBack => backStack.Count > 1;
+        // The address being gone to, as the page left has OnNavigatedFrom called.
+        public string NextAddress { get; private set; }
 
         public void Register(string path, Func<AppPage> make) => factories[path] = make;
 
@@ -149,6 +151,7 @@ namespace Adk360.Controls
         void Show(string address, bool back)
         {
             UiIdle.Input();
+            NextAddress = address;
             if (page != null)
             {
                 page.OnNavigatedFrom();
