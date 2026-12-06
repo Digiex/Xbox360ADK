@@ -70,6 +70,14 @@ public static class XsdkPlatform
     // The UI thread's dispatcher, which XboxApp.Run pumps once a frame (XsdkDispatcher.cs).
     internal static XsdkDispatcher UIDispatcher { get; private set; }
 
+    // A frame's jobs on the UI thread: due timers and posted jobs (input, layout, animation, the app's own). An app with
+    // a frame loop of its own calls this in place of Dispatcher.UIThread.RunJobs, which alone never sees a timer due.
+    public static void RunJobs()
+    {
+        UIDispatcher?.Pump();
+        Dispatcher.UIThread.RunJobs();
+    }
+
     static void Initialize()
     {
         UIDispatcher = new XsdkDispatcher();

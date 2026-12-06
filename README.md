@@ -22,6 +22,7 @@ content. [docs/controls.md](docs/controls.md) says what's ported, what's run on 
 | `library/Adk360.Controls` | UI controls: `TileGrid`, `Hub`, `AppFrame` and `AppPage`, focus and motion helpers |
 | `msbuild/Adk360.targets` | the build every app project imports: Avalonia, the libraries, and the app's package |
 | `samples/ui` | sample apps |
+| `tests` | `AvaloniaBench`, how fast Avalonia animates on the console ([docs/bench.md](docs/bench.md)), and `LongNames` |
 | `tools` | making the runtime profile, building, and running in xenia-edge or on a devkit |
 | `docs` | guides |
 

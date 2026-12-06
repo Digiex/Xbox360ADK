@@ -75,7 +75,7 @@ public static class XboxApp
             exitCode ??= 1;
         };
 
-        Window = new Window { Width = Width, Height = Height, Background = Brushes.Black, Content = content() };
+        Window = new Window { Width = Width, Height = Height, Background = Brushes.Black, Content = SplashScreen.Wrap(content()) };
         Window.Show();
 
         var pad = new GamePadInput();
@@ -99,9 +99,7 @@ public static class XboxApp
                 else
                     chordSince = -1;
             }
-            // Due timers and posted jobs, then the jobs themselves.
-            XsdkPlatform.UIDispatcher.Pump();
-            Dispatcher.UIThread.RunJobs();
+            XsdkPlatform.RunJobs();
             if (inFlight)
             {
                 try

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- How fast Avalonia animates on the console (AvaloniaBench.cs; docs/bench.md). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <DefineConstants>$(DefineConstants);AVALONIA_XENON;XSDK_GPU</DefineConstants>
+    <!-- Main's arguments: the out folder, the seconds each scene runs. -->
+    <Adk360Arguments Condition="'$(Adk360Arguments)' == ''">/game:/out;8</Adk360Arguments>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The tiles, grid, hub and pages scenes' box fronts (make_covers.py), as game:\covers. -->
+    <None Include="covers\*.jpg" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Import Project="..\..\msbuild\Adk360.targets" />
+</Project>

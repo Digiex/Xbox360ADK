@@ -102,6 +102,13 @@ SplashScreen.Dismiss();              // once the first screen has what it shows
   presents nothing. The console keeps showing the splash itself, so the GPU isn't drawing it.
 - **When it goes:** the first frame after `Dismiss` replaces it. `SplashScreen.Dismissed` is raised just before.
 
+**Fading.** The splash fades in over half a second as the app starts, as the vulkan4xenon logo does. When the app's
+frames begin, it fades out over `SplashScreen.FadeOutMs`, 400 ms by default; set 0 to have it go at once.
+- **How the fade-out works:** the app's first frame draws the same image over its content, centred on black as the
+  console showed it, so the hand-over can't be seen. That layer then fades out on the GPU, and the app shows through.
+- **When it starts:** the fade starts once that first frame is on screen, because a first frame takes a few hundred
+  milliseconds to draw.
+
 HelloApp holds its splash until its view has been laid out.
 
 ## Your own app
