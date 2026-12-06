@@ -5,11 +5,12 @@
 //   Storyboard begun again.
 // - The viewport Canvas is as big as the grid (Bounds), and the surface on it as big as its tiles. A Canvas lays its
 //   children out at their Left and Top, so the surface stays at 0,0 however wide it is.
-// - A scroll starts from where the surface is now, mid-scroll or not, rather than from the last scroll's target.
 // - Focus is Avalonia's: Focusable, and IsFocused's changes.
 // - UiIdle runs on a DispatcherTimer each 16 ms at Background priority, in place of CompositionTarget.Rendering.
-// - Tiles are kept as bitmaps while the grid scrolls, as in Silverdash, unless Motion.CacheWhileScrolling is turned
-//   off. On the GPU too the shelf draws faster from bitmaps (docs/console-runs.md, "Bitmaps on the GPU").
+// - Tiles are drawn as they are while the grid scrolls; Silverdash kept them as bitmaps, which Motion.CacheWhileScrolling
+//   still turns on, but on the console's GPU that is slower and draws torn tiles (docs/console-runs.md).
+// - A scroll starts from where the last one is by now, mid-scroll or not, rather than from its target: where its
+//   easing puts it by the clock, as the UI thread's animation ticks lag while it's busy.
 // The debug server's counters (TilesMade, CachedTiles and the rest) are kept.
 using System;
 using System.Collections.Generic;
@@ -59,7 +60,9 @@ namespace Adk360.Controls
 
         // Whether a grid keeps its tiles, and the surface they're on, as bitmaps while it scrolls (Silverdash's
         // tilesCached and CacheGrids, on there).
-        public static bool CacheWhileScrolling = true;
+        // Off: on the console's GPU it draws slower (48 ms a frame scrolling Silverdash's games shelf against 33
+        // without) and torn, tiles showing strips of others (docs/console-runs.md, "Tiles kept as bitmaps on the GPU").
+        public static bool CacheWhileScrolling = false;
 
         // The easing for things coming to rest: quick at first, then settling.
         public static Easing EaseOut() => new ExponentialEaseOut(5);
@@ -222,6 +225,11 @@ namespace Adk360.Controls
         IList<object> items = new List<object>();
         int selectedIndex = -1;
         double offset;
+
+        // The scroll under way: from where, since when (TickCount) and for how long; 0 ms when none.
+        double scrollFrom;
+        int scrollStart;
+        int scrollMs;
         bool focused;
         bool marginWaiting;
         double padOutside;
@@ -441,6 +449,7 @@ namespace Adk360.Controls
                     double view = horizontal ? ActualWidth : ActualHeight;
                     offset = Math.Max(0, Math.Min(offset, Math.Max(0, LineCount * Step - Spacing - view)));
                 }
+                scrollMs = 0;
                 scroll.X = Direction == ScrollDirection.Horizontal ? -offset : 0;
                 scroll.Y = Direction == ScrollDirection.Horizontal ? 0 : -offset;
                 if (items.Count > 0)
@@ -536,6 +545,7 @@ namespace Adk360.Controls
             double total = LineCount * Step - Spacing;
             select = Math.Max(0, Math.Min(items.Count - 1, select));
             offset = Math.Max(0, Math.Min((select / Lines) * Step - place, Math.Max(0, total - view)));
+            scrollMs = 0;
             scroll.X = horizontal ? -offset : 0;
             scroll.Y = horizontal ? 0 : -offset;
             if (items.Count > 0)
@@ -614,8 +624,11 @@ namespace Adk360.Controls
                 Realize();
                 return;
             }
-            // Where the scroll is now, mid-animation or not.
-            double from = -(horizontal ? scroll.X : scroll.Y);
+            // Where the scroll is now, mid-animation or not: where its easing puts it by the clock, not the transform's
+            // value, which only moves when the animation ticks. While the UI thread is busy making tiles the ticks
+            // wait, and a scroll begun from the transform started from where the last one began, so the grid fell
+            // behind a selection moved by a held D-pad.
+            double from = ScrollNow();
             offset = target;
             Realize(Math.Min(from, target), Math.Max(from, target), false);
             StopScroll();
@@ -623,7 +636,13 @@ namespace Adk360.Controls
             // The end value first: an animation's value goes away when it ends or is cancelled.
             scroll.SetValue(property, -target);
             if (!animate)
+            {
+                scrollMs = 0;
                 return;
+            }
+            scrollFrom = from;
+            scrollStart = Environment.TickCount;
+            scrollMs = Motion.ScrollMs;
             Scrolls++;
             var step1 = new Animation
             {
@@ -637,6 +656,15 @@ namespace Adk360.Controls
             };
             CacheTilesWhileMoving();
             _ = step1.RunAsync(surface, scrolling.Token);
+        }
+
+        // How far the grid is scrolled by now: offset once the scroll under way is done.
+        double ScrollNow()
+        {
+            int elapsed = Environment.TickCount - scrollStart;
+            if (scrollMs <= 0 || elapsed >= scrollMs)
+                return offset;
+            return scrollFrom + (offset - scrollFrom) * Motion.EaseOut().Ease(Math.Max(0, elapsed) / (double)scrollMs);
         }
 
         // While the grid scrolls, each tile, and the surface they're on, can be kept drawn as a bitmap, which the

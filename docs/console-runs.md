@@ -197,6 +197,23 @@ So the ported TileGrid keeps its tiles as bitmaps while it scrolls, as Silverdas
 on). The `grid` and `hub` runs above, before this change, drew their tiles each frame. The hub's fading section is
 the exception: there the bitmap made no clear difference.
 
+### Tiles kept as bitmaps on the GPU, on Silverdash's shelf (2026-12-06)
+
+On Silverdash's own games shelf (190 entries in three rows, the Avalonia port on the devkit) keeping the tiles as
+bitmaps while scrolling was both slower and wrong, so `Motion.CacheWhileScrolling` is now off by default:
+- **Torn tiles.** A screen capture mid-scroll showed the tiles cut into strips of other covers and captions;
+  with the setting off the same scroll drew them whole. The grid's surface is cached too, and on that shelf it's about
+  7000 px wide, past what one texture holds; which of the two layers tears isn't yet known.
+- **Slower.** 40 D-pad steps right and back, alternating the setting, 12 passes each: 47.8 ms a frame and 14.2 frames
+  over 50 ms a pass kept, against 32.9 ms and 4.2 drawn as they are. Each step makes new tiles there (about 70 a
+  pass), and each new one got a layer of its own to draw into first.
+The `grid` scene above scrolls tiles it has already made, which is where the bitmaps paid.
+
+A held D-pad also outran the scroll: each move began its animation from the `TranslateTransform`'s value, which moves
+only when the UI thread's animation ticks, and those waited while it made tiles; so each scroll started from about
+where the last began, and the grid followed once the D-pad was let go. A scroll now starts from where the last one's
+easing puts it by the clock (`TileGrid.ScrollNow`).
+
 ## Pages and navigation (2026-12-06)
 
 The `pages` scene is Silverdash's frame, ported (`tests/Pages.cs`; SILVERDASH.md): the hub as its first page, with
