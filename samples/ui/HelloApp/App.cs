@@ -2,7 +2,7 @@
 // controller last did. A picks a tile; BACK and START held together for a second end the app (XboxApp.Run's chord).
 //
 // An argument, a number of seconds, ends it after that long by itself, for a test run (tools\Build-XboxApp.ps1
-// -Arguments 20, then tools\Run-OnDevkit.ps1).
+// -Arguments 30, then tools\Run-OnDevkit.ps1).
 using System;
 using System.Collections.Generic;
 using System.Globalization;

@@ -19,6 +19,8 @@
                             tools\New-RuntimeProfile.ps1 makes)
       Adk360Arguments       Main's arguments, ;-separated, written to app.txt
       Adk360Package         false: no package
+      Adk360SplashScreen    the splash screen image (PNG or JPEG, up to 1280x720), shown from the moment the app
+                            starts until its first frame (default: SplashScreenImage.png or .jpg beside the project)
   -->
   <PropertyGroup>
     <Adk360Root>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)..'))</Adk360Root>
@@ -92,7 +94,12 @@
     </ItemGroup>
     <PropertyGroup>
       <_Adk360Args>@(_Adk360Argument->'&quot;%(Identity)&quot;', ' ')</_Adk360Args>
+      <!-- The splash screen: Adk360SplashScreen, or SplashScreenImage.png or .jpg beside the project, as a Silverlight
+           app has. -->
+      <Adk360SplashScreen Condition="'$(Adk360SplashScreen)' == '' and Exists('$(MSBuildProjectDirectory)\SplashScreenImage.png')">$(MSBuildProjectDirectory)\SplashScreenImage.png</Adk360SplashScreen>
+      <Adk360SplashScreen Condition="'$(Adk360SplashScreen)' == '' and Exists('$(MSBuildProjectDirectory)\SplashScreenImage.jpg')">$(MSBuildProjectDirectory)\SplashScreenImage.jpg</Adk360SplashScreen>
+      <_Adk360Splash Condition="'$(Adk360SplashScreen)' != ''">--splash &quot;$(Adk360SplashScreen)&quot;</_Adk360Splash>
     </PropertyGroup>
-    <Exec Command="dotnet &quot;$(Adk360BuildTool)&quot; package &quot;$(Adk360RuntimeProfile)&quot; &quot;$(OutDir.TrimEnd('\'))&quot; &quot;$(_Adk360PackageDir)&quot; $(AssemblyName) $(_Adk360Args)" />
+    <Exec Command="dotnet &quot;$(Adk360BuildTool)&quot; package &quot;$(Adk360RuntimeProfile)&quot; &quot;$(OutDir.TrimEnd('\'))&quot; &quot;$(_Adk360PackageDir)&quot; $(AssemblyName) $(_Adk360Splash) $(_Adk360Args)" />
   </Target>
 </Project>

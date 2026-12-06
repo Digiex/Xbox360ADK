@@ -51,6 +51,7 @@ Every app is packaged from it. `profile.json` records which runtime and xsdk com
 The package is `samples\ui\HelloApp\bin\Release\xbox`. It contains:
 - the host `default.xex`;
 - `app.txt`, which names the app's assembly for the host, followed by `Main`'s arguments;
+- `splash.raw`, the app's splash screen (see "The splash screen" below);
 - the app's assemblies, Avalonia and the libraries the app uses.
 
 The console's drive holds file names of up to 42 characters. An assembly with a longer name, such as
@@ -73,6 +74,18 @@ names them in a warning. A warning also names any library the profile doesn't ha
 
 To leave an app, hold BACK and START together for a second, or have the app call `XboxApp.Exit()`. The host then
 goes back to the dashboard.
+
+## The splash screen
+
+As in a Silverlight app, put a `SplashScreenImage.png` (or `.jpg`) beside the project. It's shown from the moment
+the app starts until its first frame. On a devkit, HelloApp's was up for about 15 seconds while the runtime and
+Avalonia started.
+
+- **Size:** up to 1280x720. A larger image is scaled down to fit, and a smaller one is centred on black.
+- **Another file:** to use a different image, set `Adk360SplashScreen` in the project to its path.
+- **How it's packaged:** the build converts the image to `splash.raw` in the package, so it can be replaced per app
+  without rebuilding the host.
+- **Without one:** the app shows the vulkan4xenon logo once its GPU opens.
 
 ## Your own app
 

@@ -9,11 +9,14 @@
 //       Prints each assembly's name and module version id, a line each: an AOT image fits only the build of an
 //       assembly it was compiled from (tools/Aot-XboxApp.ps1 keys its cache by it).
 //
-//   package <runtime profile> <app output> <package> <app name> [argument...]
+//   package <runtime profile> <app output> <package> <app name> [--splash <image>] [argument...]
 //       Lays out an app's package: the runtime profile's package folder (the host default.xex and CoreLib), the app's
 //       output (its assemblies, the libraries it uses and its files, without the PC's native libraries under
 //       runtimes\), then every framework assembly those reference, and what that references, from the profile's
 //       libraries folder. app.txt names the app's assembly for the host, then Main's arguments, a line each.
+//       --splash: the app's splash screen image (PNG or JPEG), shown as the app starts, until its first frame:
+//       splash.raw, its pixels as the host reads them (8 bytes, the width and height, big-endian; then each pixel,
+//       0x00RRGGBB, big-endian, row by row), scaled down to fit 1280x720 if it's larger.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -38,7 +41,16 @@ static class Program
                         Console.WriteLine($"{Path.GetFileNameWithoutExtension(path)} {Mvid(path)}");
                     return 0;
                 case "package" when args.Length >= 5:
-                    return Package(args[1], args[2], args[3], args[4], args.Skip(5).ToArray());
+                {
+                    string[] rest = args.Skip(5).ToArray();
+                    string splash = null;
+                    if (rest.Length >= 2 && rest[0] == "--splash")
+                    {
+                        splash = rest[1];
+                        rest = rest.Skip(2).ToArray();
+                    }
+                    return Package(args[1], args[2], args[3], args[4], splash, rest);
+                }
                 default:
                     Console.Error.WriteLine("usage: publicize <assembly> <out> <type>... | mvid <assembly>... | package <profile> <app output> <package> <app name> [argument...]");
                     return 2;
@@ -113,7 +125,7 @@ static class Program
         }
     }
 
-    static int Package(string profile, string appOutput, string package, string appName, string[] arguments)
+    static int Package(string profile, string appOutput, string package, string appName, string splash, string[] arguments)
     {
         string profilePackage = Path.Combine(profile, "package"), libraries = Path.Combine(profile, "libraries");
         if (!File.Exists(Path.Combine(profilePackage, "default.xex")))
@@ -153,6 +165,8 @@ static class Program
         foreach (string name in missing)
             Console.WriteLine($"Adk360.Build: warning: {name} isn't in the runtime profile; code that uses it will fail on the console");
 
+        if (splash != null)
+            WriteSplash(splash, Path.Combine(package, "splash.raw"));
         ShortenNames(package);
         File.WriteAllLines(Path.Combine(package, "app.txt"), new[] { appName }.Concat(arguments));
         int assemblies = Directory.GetFiles(package, "*.dll").Length;
@@ -193,6 +207,39 @@ static class Program
         }
         if (lines.Count > 0)
             File.WriteAllLines(Path.Combine(package, "names.txt"), lines);
+    }
+
+    const int ScreenWidth = 1280, ScreenHeight = 720;
+
+    static void WriteSplash(string image, string output)
+    {
+        using var decoded = SkiaSharp.SKBitmap.Decode(image)
+            ?? throw new InvalidOperationException($"{image} isn't an image SkiaSharp can read (PNG or JPEG)");
+        SkiaSharp.SKBitmap bitmap = decoded;
+        double scale = Math.Min(1, Math.Min((double)ScreenWidth / decoded.Width, (double)ScreenHeight / decoded.Height));
+        if (scale < 1)
+        {
+            var size = new SkiaSharp.SKImageInfo(Math.Max(1, (int)(decoded.Width * scale)), Math.Max(1, (int)(decoded.Height * scale)));
+            bitmap = decoded.Resize(size, new SkiaSharp.SKSamplingOptions(SkiaSharp.SKCubicResampler.Mitchell));
+            Console.WriteLine($"Adk360.Build: {Path.GetFileName(image)} is {decoded.Width}x{decoded.Height}; scaled to {bitmap.Width}x{bitmap.Height} to fit the screen");
+        }
+        var bytes = new byte[8 + bitmap.Width * bitmap.Height * 4];
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(bytes, (uint)bitmap.Width);
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(bytes.AsSpan(4), (uint)bitmap.Height);
+        int at = 8;
+        for (int y = 0; y < bitmap.Height; y++)
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                // Over black, as the screen around it is.
+                SkiaSharp.SKColor c = bitmap.GetPixel(x, y);
+                bytes[at++] = 0;
+                bytes[at++] = (byte)(c.Red * c.Alpha / 255);
+                bytes[at++] = (byte)(c.Green * c.Alpha / 255);
+                bytes[at++] = (byte)(c.Blue * c.Alpha / 255);
+            }
+        if (!ReferenceEquals(bitmap, decoded))
+            bitmap.Dispose();
+        File.WriteAllBytes(output, bytes);
     }
 
     static void CopyTree(string from, string to, Func<string, bool> include)
