@@ -14,6 +14,7 @@
 // dashboard.
 using System;
 using System.Diagnostics;
+using System.Threading;
 using Adk360.Input;
 using Avalonia;
 using Avalonia.Controls;
@@ -47,6 +48,14 @@ public static class XboxApp
     // Frames rendered, and frames that presented something new.
     public static long Frames { get; private set; }
     public static int Presented => XsdkPlatform.Window?.Frames ?? 0;
+
+    // Microseconds spent since Run started, for a counter to take the difference of over a stretch: the UI thread's
+    // frames (the Frame event, input and the dispatcher's jobs: layout, animation, the app's own), the UI thread waiting
+    // for the render thread, and the render thread drawing (before it waits for the vblank).
+    public static long UiMicroseconds { get; private set; }
+    public static long WaitMicroseconds { get; private set; }
+    public static long RenderMicroseconds => Interlocked.Read(ref renderUs);
+    static long renderUs;
 
     // Milliseconds since Run started, as the controller's repeats and the app's own timing see it.
     public static double Now => clock.Elapsed.TotalMilliseconds;
@@ -115,6 +124,7 @@ public static class XboxApp
         while (exitCode == null)
         {
             double now = Now;
+            long frameStart = Stopwatch.GetTimestamp();
             Guide.Poll();
             Frame?.Invoke();
             if (Guide.IsVisible)
@@ -140,6 +150,8 @@ public static class XboxApp
                     chordSince = -1;
             }
             XsdkPlatform.RunJobs();
+            long jobsDone = Stopwatch.GetTimestamp();
+            UiMicroseconds += (long)Stopwatch.GetElapsedTime(frameStart, jobsDone).TotalMicroseconds;
             if (inFlight)
             {
                 try
@@ -152,6 +164,7 @@ public static class XboxApp
                     return 1;
                 }
                 inFlight = false;
+                WaitMicroseconds += (long)Stopwatch.GetElapsedTime(jobsDone).TotalMicroseconds;
             }
             // A held splash (SplashScreen.Hold) stays on screen: nothing renders until the app dismisses it.
             if (!SplashScreen.Rendering(Now))
@@ -160,7 +173,11 @@ public static class XboxApp
                 continue;
             }
             // One frame a vblank, drawn or not.
-            renderer.Begin(_ => gpu.WaitForVblank());
+            renderer.Begin(us =>
+            {
+                Interlocked.Add(ref renderUs, us);
+                gpu.WaitForVblank();
+            });
             inFlight = true;
             Frames++;
         }

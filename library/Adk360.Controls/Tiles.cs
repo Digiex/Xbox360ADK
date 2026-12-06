@@ -56,7 +56,7 @@ namespace Adk360.Controls
     }
 
     // A letter heading the items under it in a list sorted by name: the letter large, with a line under it (a count).
-    public sealed class LetterTileTemplate : TileTemplateBase
+    public sealed class LetterTileTemplate : TileTemplateBase, IReusableTileTemplate
     {
         readonly Func<object, string> letter;
         readonly Func<object, string> detail;
@@ -84,10 +84,20 @@ namespace Adk360.Controls
             tile.Children.Add(count);
             return Finish(tile);
         }
+
+        public object Kind(object item) => this;
+
+        public void Reuse(Control tile, object item)
+        {
+            Panel root = (Panel)tile;
+            ((TextBlock)root.Children[1]).Text = letter(item);
+            ((TextBlock)root.Children[2]).Text = detail(item);
+        }
     }
 
-    // Tiles of more than one kind in a grid, each made by the template picked for its item.
-    public sealed class MixedTileTemplate : ITileTemplate
+    // Tiles of more than one kind in a grid, each made by the template picked for its item; reused when that template
+    // reuses them.
+    public sealed class MixedTileTemplate : IReusableTileTemplate
     {
         readonly Func<object, ITileTemplate> pick;
 
@@ -103,6 +113,14 @@ namespace Adk360.Controls
 
         public void SetSelected(Control tile, bool selected, bool focused) =>
             ((ITileTemplate)tile.Tag).SetSelected(tile, selected, focused);
+
+        public object Kind(object item)
+        {
+            ITileTemplate template = pick(item);
+            return template is IReusableTileTemplate reusable && reusable.Kind(item) is object kind ? (template, kind) : null;
+        }
+
+        public void Reuse(Control tile, object item) => ((IReusableTileTemplate)tile.Tag).Reuse(tile, item);
     }
 
     // What a list row shows.

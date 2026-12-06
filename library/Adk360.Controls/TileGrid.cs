@@ -154,6 +154,18 @@ namespace Adk360.Controls
         void SetSelected(Control tile, bool selected, bool focused);
     }
 
+    // A template whose tiles can show another item: a tile scrolled out of view is kept, hidden, and shown again for
+    // an item scrolled to, in place of a new one. Making a tile is most of a scroll's work on the UI thread: its
+    // controls join the tree, get their styles and their compositor visuals, and leave again.
+    public interface IReusableTileTemplate : ITileTemplate
+    {
+        // Tiles of the same kind (Equals) can show each other's items; null for an item whose tile is never reused.
+        object Kind(object item);
+
+        // Makes a tile of the item's kind show the item; called only with tiles this template made.
+        void Reuse(Control tile, object item);
+    }
+
     public enum ScrollDirection
     {
         // Rows of tiles that scroll sideways, like a cover view.
@@ -211,9 +223,15 @@ namespace Adk360.Controls
         readonly TextBlock emptyText = new TextBlock();
         readonly Dictionary<int, Control> realized = new();
 
-        // Tiles made by every grid, and the time that took.
+        // Tiles made by every grid, and the time that took; tiles shown again for another item, which count in it.
         public static int TilesMade;
         public static int TileMakingMs;
+        public static int TilesReused;
+        // Tiles scrolled out of view, hidden on the surface, by kind, for IReusableTileTemplate; and each tile's kind.
+        readonly Dictionary<object, Stack<Control>> spares = new();
+        readonly Dictionary<Control, object> kinds = new();
+        int spareCount;
+        const int MaxSpares = 64;
         // The template the tiles on screen were made with.
         ITileTemplate tilesTemplate;
         // The items' TileKeys, each worked out when first needed.
@@ -490,7 +508,7 @@ namespace Adk360.Controls
                 if (key != null && !reusable.ContainsKey(key))
                     reusable.Add(key, tile.Value);
                 else
-                    surface.Children.Remove(tile.Value);
+                    Park(tile.Value);
             }
             realized.Clear();
         }
@@ -500,15 +518,57 @@ namespace Adk360.Controls
             if (reusable == null)
                 return;
             foreach (Control tile in reusable.Values)
-                surface.Children.Remove(tile);
+                Park(tile);
             reusable = null;
         }
 
         void DropTiles()
         {
             foreach (Control tile in realized.Values)
-                surface.Children.Remove(tile);
+                Remove(tile);
             realized.Clear();
+            foreach (Stack<Control> stack in spares.Values)
+                foreach (Control tile in stack)
+                    Remove(tile);
+            spares.Clear();
+            spareCount = 0;
+        }
+
+        void Remove(Control tile)
+        {
+            surface.Children.Remove(tile);
+            kinds.Remove(tile);
+        }
+
+        // Hides a tile out of view for another item to use, or drops it.
+        void Park(Control tile)
+        {
+            if (spareCount >= MaxSpares || tilesTemplate != TileTemplate || !kinds.TryGetValue(tile, out object kind))
+            {
+                Remove(tile);
+                return;
+            }
+            tile.IsVisible = false;
+            if (!spares.TryGetValue(kind, out Stack<Control> stack))
+                spares.Add(kind, stack = new Stack<Control>());
+            stack.Push(tile);
+            spareCount++;
+        }
+
+        // A hidden tile of the item's kind, made to show it; null when there's none.
+        Control Unpark(object item)
+        {
+            if (spareCount == 0 || tilesTemplate != TileTemplate || TileTemplate is not IReusableTileTemplate reusing)
+                return null;
+            object kind = reusing.Kind(item);
+            if (kind == null || !spares.TryGetValue(kind, out Stack<Control> stack) || stack.Count == 0)
+                return null;
+            Control tile = stack.Pop();
+            spareCount--;
+            reusing.Reuse(tile, item);
+            tile.IsVisible = true;
+            TilesReused++;
+            return tile;
         }
 
         public int SelectedIndex
@@ -763,8 +823,11 @@ namespace Adk360.Controls
                     drop.Add(index);
             foreach (int index in drop)
             {
-                surface.Children.Remove(realized[index]);
+                Control old = realized[index];
                 realized.Remove(index);
+                if (index == selectedIndex)
+                    TileTemplate.SetSelected(old, false, focused);
+                Park(old);
             }
             for (int index = makeFirst; index <= makeLast; index++)
             {
@@ -774,11 +837,17 @@ namespace Adk360.Controls
                 if (key == null || !reusable.Remove(key, out Control tile))
                 {
                     int making = Environment.TickCount;
-                    tile = TileTemplate.Create(items[index]);
-                    TilesMade++;
+                    tile = Unpark(items[index]);
+                    if (tile == null)
+                    {
+                        tile = TileTemplate.Create(items[index]);
+                        TilesMade++;
+                        tilesTemplate = TileTemplate;
+                        surface.Children.Add(tile);
+                        if (TileTemplate is IReusableTileTemplate reusing && reusing.Kind(items[index]) is object kind)
+                            kinds[tile] = kind;
+                    }
                     TileMakingMs += Environment.TickCount - making;
-                    tilesTemplate = TileTemplate;
-                    surface.Children.Add(tile);
                 }
                 tile.Width = Width0;
                 tile.Height = TileHeight;
