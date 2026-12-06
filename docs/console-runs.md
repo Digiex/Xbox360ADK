@@ -259,3 +259,28 @@ to their bounds (`ClipToBounds` true), so the TileGrid itself and the hub's sect
 `PadOutside` past the grid, let through. Both now set `ClipToBounds = false`. The hub's fade no longer keeps the section
 as a bitmap either (`Hub.CacheWhileFading`, off): that bitmap ends at the section's edges too, and a fade cut short by
 the next section kept it.
+
+## Three swapchain images (2026-12-07)
+
+A profile of Silverdash's render thread with call stacks (the runtime fork's `xbdm_profile.py --stacks`) had 40% of
+its samples in `xenon_gpu_acquire`: `vkAcquireNextImageKHR` is `xsdk_present_begin`, which waits until every frame but
+`buffer_count - 2` has flipped. With two swapchain images that was every queued frame, so each render waited for the
+last frame to show, and a frame whose GPU work finished past a vblank held the next one back a whole refresh.
+`native/xenon_display.c` now makes three: a frame renders while the last waits for its vblank. XboxApp's loop still
+waits for a vblank each frame, so frames keep the display's pace, and Avalonia draws into a layer of its own and
+copies it onto the swapchain image, so the third image needs nothing kept from the frame before.
+
+Silverdash's held D-pad (a step each 180 ms, the devkit, the library read):
+
+| | two images | three |
+| --- | --- | --- |
+| games | 37.7 / 41.4 fps, render 13.2 / 12.1 ms | 30.2 / 42.0 fps, 14.9 / 10.5 ms |
+| apps | 23.2 / 24.9 fps, render 19.7 / 18.5 ms | 33.5 / 38.9 fps, 14.3 / 12.2 ms |
+
+(right / left; the first pass in games warms the tiles up.) A frame now shows a vblank later than it would with two
+when the render keeps up; Silverdash moves on input in the next frame either way.
+
+Measuring: Silverdash reads its library for half a minute or more after it starts, and the footer's progress bar runs
+all that time, redrawing the footer every frame. Measurements wait until `ui.state`'s `libraryProgress` is null.
+Region dirty rects (`CompositionOptions.UseRegionDirtyRectClipping`) were tried too: 5 to 20 fps, since Ganesh clips
+to the region on every draw.

@@ -154,7 +154,12 @@ namespace Adk360.Controls
             get => text;
             set
             {
-                text = value ?? "";
+                // Built only when it changes: building it makes new glyphs and text blocks, which are measured, shaped
+                // and drawn again.
+                value ??= "";
+                if (value == text && Children.Count > 0)
+                    return;
+                text = value;
                 Build();
             }
         }
@@ -245,31 +250,68 @@ namespace Adk360.Controls
                     legend.Text = TextFor(legend.focused);
         }
 
+        // The items built so far, each a row of its glyphs and label, by its text ("A details"). An item that comes
+        // back (the selection moving between kinds of tiles changes the legend on each step) is shown again rather than
+        // built anew: a new one is new text blocks to measure and shape, and new drawings the compositor takes in.
+        readonly Dictionary<string, StackPanel> items = new();
+        const int MaxItems = 32;
+
         void Build()
         {
-            Children.Clear();
-            foreach (string item in text.Split(ItemGap, StringSplitOptions.RemoveEmptyEntries))
+            string[] wanted = text.Split(ItemGap, StringSplitOptions.RemoveEmptyEntries);
+            if (items.Count + wanted.Length > MaxItems)
             {
-                string[] words = item.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                double gap = Children.Count == 0 ? 0 : GlyphSize;
-                int i = 0;
-                while (i < words.Length && ButtonGlyph.IsButton(words[i]))
-                {
-                    Control glyph = ButtonGlyph.Make(words[i], GlyphSize);
-                    glyph.Margin = new Thickness(gap, 0, 0, 0);
-                    Children.Add(glyph);
-                    gap = GlyphSize * 0.18;
-                    i++;
-                }
-                string label = string.Join(" ", words, i, words.Length - i);
-                if (label.Length > 0)
-                {
-                    var what = Palette.TextBlock(label, FontSize, Foreground);
-                    what.VerticalAlignment = VerticalAlignment.Center;
-                    what.Margin = new Thickness(i > 0 ? GlyphSize * 0.32 : gap, 0, 0, 0);
-                    Children.Add(what);
-                }
+                items.Clear();
+                Children.Clear();
             }
+            var shown = new HashSet<StackPanel>();
+            int next = 0;
+            foreach (string raw in wanted)
+            {
+                string item = raw.Trim();
+                if (!items.TryGetValue(item, out StackPanel row))
+                {
+                    row = MakeItem(item);
+                    items[item] = row;
+                    Children.Insert(next, row);
+                }
+                else
+                {
+                    int at = Children.IndexOf(row);
+                    if (at != next)
+                        Children.Move(at, next);
+                }
+                row.Margin = new Thickness(shown.Count == 0 ? 0 : GlyphSize, 0, 0, 0);
+                row.IsVisible = true;
+                shown.Add(row);
+                next++;
+            }
+            foreach (StackPanel row in items.Values)
+                if (!shown.Contains(row))
+                    row.IsVisible = false;
+        }
+
+        StackPanel MakeItem(string item)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            string[] words = item.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            int i = 0;
+            while (i < words.Length && ButtonGlyph.IsButton(words[i]))
+            {
+                Control glyph = ButtonGlyph.Make(words[i], GlyphSize);
+                glyph.Margin = new Thickness(i == 0 ? 0 : GlyphSize * 0.18, 0, 0, 0);
+                row.Children.Add(glyph);
+                i++;
+            }
+            string label = string.Join(" ", words, i, words.Length - i);
+            if (label.Length > 0)
+            {
+                var what = Palette.TextBlock(label, FontSize, Foreground);
+                what.VerticalAlignment = VerticalAlignment.Center;
+                what.Margin = new Thickness(i > 0 ? GlyphSize * 0.32 : 0, 0, 0, 0);
+                row.Children.Add(what);
+            }
+            return row;
         }
     }
 }

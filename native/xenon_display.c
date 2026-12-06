@@ -38,7 +38,11 @@ enum {
 	SCREEN_WIDTH = 1280,
 	SCREEN_HEIGHT = 720,
 	MAX_IMAGES = 4,
-	SWAPCHAIN_IMAGES = 2,
+	// Three: xsdk_present_begin (the acquire) then waits only for the frame before last to show, so a frame renders
+	// while the last one waits for its vblank. With two, each render waited for the last frame's flip, and a frame
+	// whose GPU work finished past a vblank held the next one back a whole refresh (docs/console-runs.md, "Three
+	// swapchain images").
+	SWAPCHAIN_IMAGES = 3,
 	TEXEL_BYTES = 4,
 	QUAD_VERTICES = 6,
 	VERTEX_FLOATS = 6,
