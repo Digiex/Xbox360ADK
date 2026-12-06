@@ -52,6 +52,13 @@ namespace Adk360.Controls
                 timer.Start();
         }
 
+        // Drops a request not yet done, so it can't take focus from what has it now (a dialog that just opened).
+        public static void Cancel()
+        {
+            pending = null;
+            timer?.Stop();
+        }
+
         static bool Try()
         {
             if (pending == null || pending.Focus() || --framesLeft <= 0)

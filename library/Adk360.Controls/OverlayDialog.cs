@@ -1,0 +1,187 @@
+// A message with buttons over the page, drawn by the app in its own look and answered with the controller. The
+// console's own message box, which Silverlight titles had as XNA's MessageBox, is Adk360.Platform.Guide's
+// ShowMessageBoxAsync (XAM's XamShowMessageBoxUI): use that for the system's look, its three-button limit and the
+// Guide's sounds; this one for more buttons, the app's theme, or a dialog that can't be cancelled. The page goes dim
+// under it, its buttons are a column the D-pad moves through, A picks one and B, when the dialog allows it, answers
+// nothing.
+//
+//     int? answer = await OverlayDialog.ShowAsync("Delete this?", "It can't be brought back.", new[] { "Delete", "Keep" }, focusButton: 1);
+//
+// It goes over XboxApp.Overlay (above every page) unless given a panel of its own to cover. While it's up it has the
+// focus, so the page under it gets none of the controller's input; when it closes, focus goes back to what had it.
+// The page under it isn't drawn dimmed by a blur: a plain dark layer, as a blur would be a GPU shader that hasn't run
+// on the console.
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Adk360.Input;
+using Adk360.Platform;
+using Avalonia;
+using Avalonia.Animation;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Styling;
+
+namespace Adk360.Controls
+{
+    public sealed class OverlayDialog : Panel
+    {
+        public static int FadeInMs = 150;
+
+        // The dialog showing now, if any (the latest, when one opens over another).
+        public static OverlayDialog Current { get; private set; }
+
+        readonly TaskCompletionSource<int?> answer = new();
+        readonly List<Border> buttons = new();
+        readonly Panel host;
+        readonly bool cancelable;
+        readonly OverlayDialog under;
+        IInputElement focusedBefore;
+        int selected;
+
+        OverlayDialog(Panel host, string title, string text, IReadOnlyList<string> labels, int focusButton, bool cancelable)
+        {
+            this.host = host;
+            this.cancelable = cancelable;
+            under = Current;
+            Focusable = true;
+            Background = Palette.Scrim;
+
+            var column = new StackPanel { Spacing = 8, Margin = new Thickness(0, 24, 0, 0) };
+            foreach (string label in labels)
+            {
+                var name = Palette.TextBlock(label, 20, Palette.Text);
+                name.VerticalAlignment = VerticalAlignment.Center;
+                var button = new Border
+                {
+                    Height = 48,
+                    CornerRadius = new CornerRadius(4),
+                    Padding = new Thickness(16, 0),
+                    Background = Palette.PanelHighlight,
+                    Child = name,
+                };
+                buttons.Add(button);
+                column.Children.Add(button);
+            }
+            var legend = new ButtonLegend
+            {
+                Text = cancelable ? "A select   B cancel" : "A select",
+                Margin = new Thickness(0, 20, 0, 0),
+                HorizontalAlignment = HorizontalAlignment.Right,
+            };
+            var body = new StackPanel();
+            if (!string.IsNullOrEmpty(title))
+            {
+                var heading = Palette.TextBlock(title, 28, Palette.Text);
+                heading.Margin = new Thickness(0, 0, 0, 12);
+                body.Children.Add(heading);
+            }
+            if (!string.IsNullOrEmpty(text))
+                body.Children.Add(new TextBlock { Text = text, FontSize = 20, Foreground = Palette.SubText, TextWrapping = TextWrapping.Wrap });
+            body.Children.Add(column);
+            body.Children.Add(legend);
+            Children.Add(new Border
+            {
+                Width = 640,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Background = Palette.Panel,
+                CornerRadius = new CornerRadius(6),
+                Padding = new Thickness(32),
+                Child = body,
+            });
+            Select(Math.Clamp(focusButton, 0, labels.Count - 1));
+            AddHandler(GamePad.ButtonDownEvent, OnButton);
+        }
+
+        // The button that has the selection.
+        public int Selected => selected;
+        public int ButtonCount => buttons.Count;
+
+        // Shows the dialog and waits for its answer: the index of the button picked with A, or null for B (when
+        // cancelable). host is the panel it covers, XboxApp.Overlay by default.
+        public static Task<int?> ShowAsync(string title, string text, IReadOnlyList<string> buttons, int focusButton = 0,
+            bool cancelable = true, Panel host = null)
+        {
+            if (buttons == null || buttons.Count == 0)
+                throw new ArgumentException("a dialog needs a button", nameof(buttons));
+            host ??= XboxApp.Overlay ?? throw new InvalidOperationException("no panel to show the dialog on: XboxApp hasn't run");
+            var dialog = new OverlayDialog(host, title, text, buttons, focusButton, cancelable);
+            dialog.Open();
+            return dialog.answer.Task;
+        }
+
+        // Closes the dialog showing now as if B had been pressed (or with its selected button, if it can't be
+        // cancelled): for an app that has to take the screen back.
+        public static void CloseCurrent() => Current?.Close(Current.cancelable ? null : Current.selected);
+
+        void Open()
+        {
+            focusedBefore = TopLevel.GetTopLevel(host)?.FocusManager?.GetFocusedElement();
+            host.Children.Add(this);
+            Current = this;
+            // A focus asked for before the dialog opened (a page still loading) mustn't take it from the dialog.
+            FocusHelper.Cancel();
+            FocusHelper.Focus(this);
+            if (FadeInMs > 0)
+                new Animation
+                {
+                    Duration = TimeSpan.FromMilliseconds(FadeInMs),
+                    Children =
+                    {
+                        new KeyFrame { Cue = new Cue(0), Setters = { new Setter(OpacityProperty, 0d) } },
+                        new KeyFrame { Cue = new Cue(1), Setters = { new Setter(OpacityProperty, 1d) } },
+                    },
+                }.RunAsync(this);
+        }
+
+        void Close(int? result)
+        {
+            if (answer.Task.IsCompleted)
+                return;
+            host.Children.Remove(this);
+            Current = under;
+            if (under != null)
+                FocusHelper.Focus(under);
+            else if (focusedBefore is Control before)
+                FocusHelper.Focus(before);
+            answer.SetResult(result);
+        }
+
+        void Select(int index)
+        {
+            selected = index;
+            for (int i = 0; i < buttons.Count; i++)
+                buttons[i].Background = i == selected ? Palette.Accent : Palette.PanelHighlight;
+        }
+
+        void OnButton(object sender, GamePadButtonEventArgs e)
+        {
+            // Every button stops here: the page under the dialog takes none.
+            e.Handled = true;
+            switch (e.Button)
+            {
+                case GamePadButton.DPadUp:
+                case GamePadButton.DPadLeft:
+                    if (selected > 0)
+                        Select(selected - 1);
+                    break;
+                case GamePadButton.DPadDown:
+                case GamePadButton.DPadRight:
+                    if (selected < buttons.Count - 1)
+                        Select(selected + 1);
+                    break;
+                case GamePadButton.A:
+                    if (!e.IsRepeat)
+                        Close(selected);
+                    break;
+                case GamePadButton.B:
+                    if (cancelable && !e.IsRepeat)
+                        Close(null);
+                    break;
+            }
+        }
+    }
+}

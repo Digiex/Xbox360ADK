@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Checks the kit's controls and the console's dialogs on the console (ControlsCheck.cs). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Main's argument: the seconds each XAM dialog waits for a person. -->
+    <Adk360Arguments Condition="'$(Adk360Arguments)' == ''">20</Adk360Arguments>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Unrar360's and Https360's DLLs, beside this repository, loaded as game:\<name> on their first DllImport. -->
+    <None Include="..\..\..\Unrar360\unrar360.dll" Link="unrar360.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\..\Unrar360\unrar360.dll')" />
+    <None Include="..\..\..\Https360\https360.dll" Link="https360.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\..\Https360\https360.dll')" />
+  </ItemGroup>
+  <Import Project="..\..\msbuild\Adk360.targets" />
+</Project>

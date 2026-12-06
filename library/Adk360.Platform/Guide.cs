@@ -1,0 +1,274 @@
+// The console's own UI over the app, as XNA's Guide gave Silverlight titles (Microsoft.Xna.Framework.GamerServices):
+// XAM's message box and on-screen keyboard, and whether the Guide or one of XAM's dialogs is up.
+//
+//     int? button = await Guide.ShowMessageBoxAsync("Delete this?", "It can't be brought back.", new[] { "Delete", "Keep" }, focusButton: 1);
+//     string name = await Guide.ShowKeyboardAsync("Search", "Type what to look for.", "");   // null when cancelled
+//
+// Each is XAM's own call, P/Invoked by ordinal from xam.xex as Silverlight titles did ([DllImport("xam.xex",
+// EntryPoint = "#714")]; the runtime asks the kernel for the export). XAM runs the dialog itself and writes its answer
+// into memory the call was given, later, so the overlapped, the strings and the answer's buffer are native memory
+// that lives until the call is done. XboxApp polls once a frame (Poll), and the task completes on the UI thread.
+//
+// XAM's UI shows only while the title keeps presenting (xsdk:docs/HARDWARE.md, "The Guide shows through VdSwap"), so
+// while IsVisible XboxApp presents every frame even when nothing changed, and the controller's input goes to XAM,
+// not the app: none reaches the app until every button is let go after it closes.
+//
+// Asking for a dialog while one is up, the Guide included, or in the 0.3 to 0.4 s after one closes, gives XAM's
+// ERROR_ACCESS_DENIED at once and shows nothing (xsdk:docs/HARDWARE.md, "XAM's dialogs"): that throws
+// GuideAlreadyVisibleException, as XNA's did.
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Adk360.Platform;
+
+public enum MessageBoxIcon
+{
+    None = 0,
+    Error = 1,
+    Warning = 2,
+    Alert = 3,
+}
+
+public sealed class GuideAlreadyVisibleException : InvalidOperationException
+{
+    public GuideAlreadyVisibleException()
+        : base("the Guide or another of the console's dialogs is already showing")
+    {
+    }
+}
+
+public static unsafe class Guide
+{
+    // xam.xex's exports, by ordinal (xsdk:imports/imports.txt).
+    const string Xam = "xam.xex";
+
+    // xboxkrnl.exe's: an event XAM sets as the call completes, as xsdk's xsdk_xam_prepare gives every call.
+    [DllImport("xboxkrnl.exe", EntryPoint = "#209")] static extern int NtCreateEvent(uint* handle, void* attributes, uint type, int initialState);
+    [DllImport("xboxkrnl.exe", EntryPoint = "#207")] static extern int NtClose(uint handle);
+    [DllImport(Xam, EntryPoint = "#528")] static extern uint XamUserGetSigninState(uint userIndex);
+    [DllImport(Xam, EntryPoint = "#650")] static extern nint XamNotifyCreateListener(ulong areas, uint maxVersion);
+    [DllImport(Xam, EntryPoint = "#651")] static extern int XNotifyGetNext(nint listener, uint matchId, uint* id, uint* param);
+    [DllImport(Xam, EntryPoint = "#705")]
+    static extern uint XamShowKeyboardUI(uint userIndex, uint flags, char* defaultText, char* title, char* description,
+        char* text, uint textChars, Overlapped* overlapped);
+    [DllImport(Xam, EntryPoint = "#714")]
+    static extern uint XamShowMessageBoxUI(uint userIndex, char* title, char* text, uint buttonCount, char** buttons,
+        uint focusButton, uint flags, uint* pressed, Overlapped* overlapped);
+
+    // XAM's overlapped (xsdk:include/xsdk/kernel.h): Result stays ERROR_IO_PENDING until the call is done.
+    [StructLayout(LayoutKind.Sequential)]
+    struct Overlapped
+    {
+        public uint Result, Length, Context, Event, CompletionRoutine, CompletionContext, ExtendedError;
+    }
+
+    const uint ErrorSuccess = 0, ErrorAccessDenied = 5, ErrorIoPending = 997;
+    // XN_SYS_UI: its parameter 1 as the Guide or a dialog opens, 0 as it closes (xsdk:src/system_ui.c).
+    const uint XnSysUi = 9, NotifyMaxVersion = 10;
+    // The most a message box takes (XNA's MessageBox: up to three).
+    public const int MaxButtons = 3;
+
+    static nint listener;
+    static bool listening, noXam, open;
+    static readonly List<Call> calls = new();
+
+    // Whether the Guide or one of XAM's dialogs is showing (or a dialog of this app's is still waiting to).
+    public static bool IsVisible => open || calls.Count > 0;
+
+    // Whether XAM says its UI is up (XN_SYS_UI): the Guide, or a dialog XAM has opened.
+    public static bool IsSystemUiOpen => open;
+
+    // Whether XAM's calls are there: false off the console (a PC build of an app).
+    public static bool IsAvailable
+    {
+        get
+        {
+            Listen();
+            return !noXam;
+        }
+    }
+
+    // XAM's message box: the index of the button pressed, or null when it was cancelled with B. Up to three buttons;
+    // focusButton has the selection first. userIndex: the controller's user that answers, by default the first one
+    // signed in (user 0 with nobody signed in, as xsdk's save_check).
+    public static Task<int?> ShowMessageBoxAsync(string title, string text, IReadOnlyList<string> buttons,
+        int focusButton = 0, MessageBoxIcon icon = MessageBoxIcon.None, int userIndex = -1)
+    {
+        if (buttons == null || buttons.Count == 0 || buttons.Count > MaxButtons)
+            throw new ArgumentException($"a message box takes 1 to {MaxButtons} buttons", nameof(buttons));
+        Call call = Call.Begin(sizeof(uint));
+        char** labels = (char**)call.Alloc(buttons.Count * sizeof(char*));
+        for (int i = 0; i < buttons.Count; i++)
+            labels[i] = call.String(buttons[i]);
+        uint returned = XamShowMessageBoxUI(User(userIndex), call.String(title), call.String(text), (uint)buttons.Count,
+            labels, (uint)Math.Clamp(focusButton, 0, buttons.Count - 1), (uint)icon, (uint*)call.Answer, call.Overlapped);
+        var answer = new TaskCompletionSource<int?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        call.Done = result => answer.SetResult(result == ErrorSuccess ? (int)*(uint*)call.Answer : null);
+        call.Start(returned);
+        return answer.Task;
+    }
+
+    // XAM's on-screen keyboard: the text accepted, or null when it was cancelled. maxLength counts characters.
+    public static Task<string> ShowKeyboardAsync(string title, string description, string defaultText = "",
+        int maxLength = 256, int userIndex = -1)
+    {
+        if (maxLength < 1)
+            throw new ArgumentOutOfRangeException(nameof(maxLength));
+        Call call = Call.Begin((maxLength + 1) * sizeof(char));
+        char* text = (char*)call.Answer;
+        uint returned = XamShowKeyboardUI(User(userIndex), 0, call.String(defaultText), call.String(title),
+            call.String(description), text, (uint)(maxLength + 1), call.Overlapped);
+        var answer = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        call.Done = result => answer.SetResult(result == ErrorSuccess ? new string(text, 0, Length(text, maxLength)) : null);
+        call.Start(returned);
+        return answer.Task;
+    }
+
+    // Takes XAM's notifications and finishes the calls that are done; XboxApp calls it once a frame on the UI thread.
+    public static void Poll()
+    {
+        Listen();
+        if (listener != 0)
+        {
+            uint id, param;
+            while (XNotifyGetNext(listener, 0, &id, &param) != 0)
+            {
+                if (id == XnSysUi)
+                    open = param != 0;
+            }
+        }
+        for (int i = calls.Count - 1; i >= 0; i--)
+        {
+            Call call = calls[i];
+            uint result = Volatile.Read(ref call.Overlapped->Result);
+            if (result == ErrorIoPending)
+                continue;
+            calls.RemoveAt(i);
+            call.Finish(result);
+        }
+    }
+
+    static void Listen()
+    {
+        if (listening)
+            return;
+        listening = true;
+        try
+        {
+            listener = XamNotifyCreateListener(ulong.MaxValue, NotifyMaxVersion);
+            if (listener == 0)
+                Console.WriteLine("Guide: XamNotifyCreateListener failed");
+        }
+        catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException)
+        {
+            noXam = true;
+        }
+    }
+
+    static uint User(int userIndex)
+    {
+        if (userIndex >= 0)
+            return (uint)userIndex;
+        for (uint user = 0; user < 4; user++)
+        {
+            if (XamUserGetSigninState(user) != 0)
+                return user;
+        }
+        return 0;
+    }
+
+    static int Length(char* text, int max)
+    {
+        int length = 0;
+        while (length < max && text[length] != '\0')
+            length++;
+        return length;
+    }
+
+    // One call's native memory: its overlapped, the answer's buffer and the strings it was given, freed once XAM is
+    // done with them.
+    sealed class Call
+    {
+        public Overlapped* Overlapped;
+        public void* Answer;
+        public Action<uint> Done;
+        readonly List<nint> blocks = new();
+
+        public static Call Begin(int answerBytes)
+        {
+            Listen();
+            if (noXam)
+                throw new PlatformNotSupportedException("the console's dialogs need XAM: this isn't the console");
+            if (open)
+                throw new GuideAlreadyVisibleException();
+            var call = new Call();
+            call.Overlapped = (Overlapped*)call.Alloc(sizeof(Overlapped));
+            call.Overlapped->Result = ErrorIoPending;
+            // A notification event (type 0), unset, as xsdk's calls have; closed with the call.
+            if (NtCreateEvent(&call.Overlapped->Event, null, 0, 0) < 0)
+                call.Overlapped->Event = 0;
+            call.Answer = call.Alloc(answerBytes);
+            return call;
+        }
+
+        public void* Alloc(int bytes)
+        {
+            void* block = NativeMemory.AllocZeroed((nuint)Math.Max(bytes, 1));
+            blocks.Add((nint)block);
+            return block;
+        }
+
+        // The string as XAM takes it: UTF-16, big-endian as the console's chars are, ending in 0.
+        public char* String(string value)
+        {
+            value ??= "";
+            char* chars = (char*)Alloc((value.Length + 1) * sizeof(char));
+            value.AsSpan().CopyTo(new Span<char>(chars, value.Length));
+            return chars;
+        }
+
+        public void Start(uint returned)
+        {
+            if (returned == ErrorIoPending)
+            {
+                calls.Add(this);
+                return;
+            }
+            // Done at once: refused (another dialog up), or an answer already.
+            if (returned == ErrorAccessDenied)
+            {
+                Free();
+                throw new GuideAlreadyVisibleException();
+            }
+            Overlapped->Result = returned;
+            Finish(returned);
+        }
+
+        public void Finish(uint result)
+        {
+            try
+            {
+                Done(result);
+            }
+            finally
+            {
+                Free();
+            }
+        }
+
+        void Free()
+        {
+            if (Overlapped != null && Overlapped->Event != 0)
+            {
+                NtClose(Overlapped->Event);
+                Overlapped->Event = 0;
+            }
+            foreach (nint block in blocks)
+                NativeMemory.Free((void*)block);
+            blocks.Clear();
+        }
+    }
+}

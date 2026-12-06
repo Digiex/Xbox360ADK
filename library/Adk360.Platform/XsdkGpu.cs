@@ -126,9 +126,17 @@ public sealed unsafe class XsdkGpu : ISkiaGpu, IPlatformGraphics
     // the last frame again.
     public (uint Vblanks, uint Flips, uint Missed) PresentStats()
     {
-        uint* counts = stackalloc uint[3];
+        var (vblanks, flips, missed, _, _) = DisplayStats();
+        return (vblanks, flips, missed);
+    }
+
+    // The same, with the frames that showed XAM's surface in place of the app's (the Guide or a dialog of XAM's over
+    // it) and the frames XAM drew its UI in.
+    public (uint Vblanks, uint Flips, uint Missed, uint SystemFrames, uint SystemDraws) DisplayStats()
+    {
+        uint* counts = stackalloc uint[5];
         xenon_gpu_present_stats(counts);
-        return (counts[0], counts[1], counts[2]);
+        return (counts[0], counts[1], counts[2], counts[3], counts[4]);
     }
 
     // IPlatformGraphics: one context, shared by every window (there's one).

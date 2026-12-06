@@ -37,6 +37,13 @@ public static class XboxApp
     // The app's window, once Run has made it.
     public static Window Window { get; private set; }
 
+    // The GPU the app draws with, once Run has opened it: its display counts (DisplayStats) for a check or a counter.
+    public static XsdkGpu Gpu { get; private set; }
+
+    // A panel over the app's content, the whole screen, for what shows above every page: the kit's OverlayDialog
+    // puts itself here. Empty, it takes no input.
+    public static Panel Overlay { get; private set; }
+
     // Frames rendered, and frames that presented something new.
     public static long Frames { get; private set; }
     public static int Presented => XsdkPlatform.Window?.Frames ?? 0;
@@ -54,7 +61,7 @@ public static class XboxApp
     public static int Run<TApp>(Func<Control> content, Action<AppBuilder> configure = null) where TApp : Application, new()
     {
         clock.Start();
-        XsdkGpu gpu = XsdkGpu.Open();
+        XsdkGpu gpu = Gpu = XsdkGpu.Open();
         if (gpu == null)
         {
             Console.WriteLine("XboxApp: no GPU (is this the console, and the host XEX the ADK's?)");
@@ -75,19 +82,48 @@ public static class XboxApp
             exitCode ??= 1;
         };
 
-        Window = new Window { Width = Width, Height = Height, Background = Brushes.Black, Content = SplashScreen.Wrap(content()) };
+        // The app's content, the overlay above it (dialogs), and the splash above both while it fades out. The overlay
+        // holds a pixel that changes every frame while the Guide is up, so each frame presents and XAM's UI shows.
+        var keepPresenting = new Border
+        {
+            Width = 1,
+            Height = 1,
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left,
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top,
+            IsHitTestVisible = false,
+        };
+        IBrush[] keepBrushes = { new SolidColorBrush(Color.FromArgb(1, 0, 0, 0)), new SolidColorBrush(Color.FromArgb(2, 0, 0, 0)) };
+        Overlay = new Panel { Children = { keepPresenting } };
+        Window = new Window
+        {
+            Width = Width,
+            Height = Height,
+            Background = Brushes.Black,
+            Content = SplashScreen.Wrap(new Panel { Children = { content(), Overlay } }),
+        };
         Window.Show();
 
         var pad = new GamePadInput();
         var renderer = new XsdkPlatform.RenderThread(RenderHardwareThread);
         bool inFlight = false;
         double chordSince = -1;
+        // Whether the controller is XAM's: from the Guide opening until every button is let go after it closes.
+        bool padHeld = false;
         while (exitCode == null)
         {
             double now = Now;
+            Guide.Poll();
+            if (Guide.IsVisible)
+            {
+                padHeld = true;
+                keepPresenting.Background = keepBrushes[Frames & 1];
+            }
             if (GamePadInput.ReadController(out GamePadState state))
             {
-                pad.Update(state, Window, (long)now);
+                if (padHeld && !Guide.IsVisible && (state.Buttons & ~GamePadState.Guide) == 0)
+                    padHeld = false;
+                if (!padHeld)
+                    pad.Update(state, Window, (long)now);
                 const int chord = GamePadState.Back | GamePadState.Start;
                 if (ExitOnBackAndStart && (state.Buttons & chord) == chord)
                 {

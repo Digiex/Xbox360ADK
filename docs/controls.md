@@ -22,6 +22,12 @@ Status:
 | `BackSelection` | a list's row selected again when B comes back to its page | — | Run on a console |
 | `FocusHelper` | gives a control focus once it can take it | `GridFocusHelper` | Run on a console |
 | `Motion`, `UiIdle` | the kit's timings and easing; work that waits until the user stops moving | — | Run on a console |
+| `ButtonLegend`, `ButtonGlyph` | the row of controller buttons and what they do; each control says its own with attached `AButtonText`, `BButtonText`, `XButtonText`, `YButtonText` and `MoreText`, inherited, and a legend with `FollowsFocus` shows the focused control's | `Legend`, `LegendButton`, `GamePadButtonToImageSourceConverter` | Run on a console (ControlsCheck) |
+| `OverlayDialog` | a message with buttons drawn by the app over every page (`XboxApp.Overlay`), the D-pad and A to pick, B to cancel when it can be; any number of buttons, the app's look | — (the console's own is `Guide.ShowMessageBoxAsync`) | Run on a console (ControlsCheck) |
+| `OnScreenKeyboard` | a grid of keys typed with A, X deleting, space, delete and clear keys, `TextChanged` on every key; Y opens the console's keyboard with the text so far | `Rune` | Run on a console (ControlsCheck), Y not shown yet |
+| `Marquee` | text too long for its room, cut with "…", scrolling while its tile is selected | — | Run on a console (ControlsCheck) |
+| `Palette` | the kit's colours (accent, text, panels, the dialog's dim) and its text style, as Silverdash360's theme has them | — | Run on a console |
+| `Guide` (`Adk360.Platform`) | the console's own UI: XAM's message box (`ShowMessageBoxAsync`, up to three buttons, `int?` answer) and keyboard (`ShowKeyboardAsync`, `null` when cancelled), `IsVisible` for the Guide or a dialog of XAM's, `GuideAlreadyVisibleException` | XNA's `Guide.BeginShowMessageBox`, `Guide.BeginShowKeyboardInput` (`MessageBox`, `SoftwareKeyboardInput`) | Partly: see below |
 
 "Run on a console" for `TileGrid`, `Hub` and `AppFrame` means their behaviour on a devkit, with stand-in content, in
 dotnet-runtime-xenon's AvaloniaBench (`grid`, `grid-pad`, `hub` and `pages` scenes). These parts haven't been run
@@ -30,24 +36,33 @@ yet:
 - `ShowItems`;
 - a grid losing focus mid-scroll.
 
+**ControlsCheck** (`tests\ControlsCheck`, an app on `XboxApp.Run`) checks these on the console and logs PASS or FAIL
+for each: `DllImport` by ordinal into xboxkrnl and XAM and into a DLL beside the app (Https360's), the legend
+following the focus, the overlay dialog answered by scripted controller events, the keyboard's keys and X, the
+marquee scrolling, then XAM's message box and keyboard, which a person answers. On the devkit (2026-12-06) all but
+XAM's dialogs passed.
+
+**The Guide's dialogs don't show yet.** XAM takes both calls (the overlapped pending, XN_SYS_UI open), draws in its
+surface every frame and `xsdk_present_end` shows that surface, but on the devkit nothing appeared until the app
+ended, and the Guide button's own Guide stuck at its first frames, the app's frames moving under it. xsdk's own
+guide_check does the same there (2026-12-06), so it's in xsdk's present path or the devkit, not the kit: the Guide
+showed and closed in guide_check on a retail console on 2026-10-15. While XAM's UI is up, `XboxApp` presents every
+frame and keeps the controller's input from the app until every button is let go after it closes. No dialog of
+XAM's has been answered from an app yet, so the answers (`int?`, the keyboard's text, `null` for cancel) haven't run.
+
 ## Planned
 
 From Silverdash360 (written for Silverlight; to port):
 
 | Control | What it is | In place of |
 |---|---|---|
-| `ButtonLegend` | the row of controller buttons and what they do, at the foot of a page | `Legend`, `LegendButton` |
-| `OnScreenKeyboard` | text entry with the controller | `Guide.BeginShowKeyboardInput` |
-| `Marquee`, `ScrollingText` | text too long for its space, scrolling | — |
 | `Tiles`, `Covers` | the dashboard's tile and box-art templates for `TileGrid` | `RuneTile` |
-| `Theme` | colours and wallpapers, the console's themes | — |
+| `Theme` | wallpapers and the console's themes, beyond `Palette`'s colours | — |
 
 New, for what Silverlight apps used:
 
 | Control | What it is | In place of |
 |---|---|---|
-| `MessageDialog` | a message with buttons over the page | `Guide.BeginShowMessageBox` |
 | `MediaTransport` | play, pause and seek for media | `MediaTransport`, `TransportBar` |
-| Button glyphs | the controller's buttons as images, drawn by the kit | `GamePadButtonToImageSourceConverter` |
 
 Kinect and voice (`Nui*`, `Vui*`, `Kinect`) aren't planned.

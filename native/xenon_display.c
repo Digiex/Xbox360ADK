@@ -26,6 +26,7 @@
 
 #include "vulkan4xenon.h"
 #include "xenon_display_shaders.h"
+#include "xsdk/gpu.h"
 #include "xsdk/kernel.h"
 #include "xsdk/present.h"
 #include "xsdk/thread.h"
@@ -955,16 +956,22 @@ int xenon_gpu_present(int index)
 	return ok("vkQueuePresentKHR", result) ? VK_SUCCESS : result;
 }
 
-// xsdk's display counts since the title started: vblanks, frames flipped onto the screen, and vblanks that showed the
-// last frame again because none was ready.
+// xsdk's display counts since the title started, five of them: vblanks, frames flipped onto the screen, vblanks that
+// showed the last frame again because none was ready, frames that showed XAM's surface (the Guide or a dialog of
+// XAM's over the frame), and frames XAM drew its UI in.
 void xenon_gpu_present_stats(uint32_t *counts)
 {
 	XsdkPresentStats stats = { 0 };
-	if (display.swapchain)
+	XsdkGpuStats gpu = { 0 };
+	if (display.swapchain) {
 		xsdk_present_stats(&stats);
+		xsdk_gpu_stats(&gpu);
+	}
 	counts[0] = stats.vblanks;
 	counts[1] = stats.flips;
 	counts[2] = stats.missed;
+	counts[3] = stats.system_frames;
+	counts[4] = gpu.system_draws;
 }
 
 // How many shaders vulkan4xenon has compiled, and read back from its cache, since the title started.
