@@ -58,6 +58,14 @@ if (-not (Test-Path $corelib)) {
     throw "no CoreLib for the console in $runtime (artifacts\bin\mono\linux.ppc.Release): build the runtime first (src\mono\xsdk\BUILDING.md)"
 }
 
+# The network libraries the runtime's own build leaves out (HttpWebRequest, WebClient, WebSockets, Ping, mail, the
+# HTTP listener) are part of every profile: built here when they haven't been yet.
+$network = 'System.Net.WebHeaderCollection', 'System.Net.WebProxy', 'System.Net.Requests', 'System.Net.WebClient',
+    'System.Net.WebSockets', 'System.Net.WebSockets.Client', 'System.Net.Ping', 'System.Net.Mail', 'System.Net.HttpListener'
+foreach ($library in $network) {
+    if ($Libraries -notcontains $library -and -not (Test-Path (Join-Path $bin $library))) { $Libraries += $library }
+}
+
 foreach ($library in $Libraries) {
     $project = Join-Path $runtime "src\libraries\$library\src\$library.csproj"
     if (-not (Test-Path $project)) { throw "no project for $library in $runtime" }

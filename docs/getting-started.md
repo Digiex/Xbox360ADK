@@ -39,7 +39,10 @@ This makes `runtime\xenon`:
   code, linked in WSL) and CoreLib;
 - `libraries\`: the .NET libraries built for the console.
 
-Every app is packaged from it. `profile.json` records which runtime and xsdk commits it came from. To add more of the
+Every app is packaged from it. `profile.json` records which runtime and xsdk commits it came from. The network
+libraries the runtime's own build leaves out (`System.Net.Requests` for `HttpWebRequest`, `WebClient`, `WebSockets`,
+`Ping`, `Mail`, `HttpListener`, and what they need) are always in it: the script builds them the first time, a few
+minutes. To add more of the
 .NET libraries, build them for the console first, for example
 `.\tools\New-RuntimeProfile.ps1 -Libraries System.Text.Json`.
 
