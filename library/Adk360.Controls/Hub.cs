@@ -4,11 +4,12 @@
 // (drawn as one cached picture while it fades), and each section's wallpaper fades into the next one's over 300 ms.
 // Also FocusHelper, which the hub gives focus with.
 //
-// Left out: the profile, clock, logo swap, progress bar, legend and the dashboard's services (library, themes,
-// updates). A section is any control with a TileGrid to focus (HubSection). A section is built the first time the user
-// stops on it (300 ms quiet, Silverdash's BuildQuietMs), shown meanwhile as an empty view, then faded in. Every
-// wallpaper is decoded before the hub is shown, where Silverdash decodes them in idle time and waits for one that
-// isn't.
+// The app fills in the rest: TopRight (Silverdash's profile and clock), Footer (its status line, progress bar and
+// legend; a plain legend is there until the app clears it), Logo, the brushes, and SectionShown to follow the
+// section. A section is any control with a TileGrid to focus (HubSection). A section is built the first time the user
+// stops on it (300 ms quiet, Silverdash's BuildQuietMs), shown meanwhile as an empty view, then faded in; Prebuild
+// builds one ahead, out of sight, as Silverdash's PrepareNext does. Given wallpapers, the hub shows each section's;
+// given null, the app shows them with ShowWallpaper (Silverdash decodes them in idle time).
 //
 // Where Silverlight and Avalonia differ:
 // - Storyboards are Avalonia Animations, cancelled by the next. An animation's value goes away when it ends, so each
@@ -116,6 +117,20 @@ namespace Adk360.Controls
         readonly Image wallpaper = new Image { Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         readonly Image wallpaperFade = new Image { Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Opacity = 0 };
         readonly Rectangle wallpaperShade = new Rectangle { IsVisible = false };
+        readonly IBrush defaultBackground = new SolidColorBrush(Color.FromRgb(0x14, 0x18, 0x1E));
+        readonly Grid root;
+        readonly StackPanel logoPanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        Control logo;
+        // A section built ahead: laid out, invisible, so its tiles and their pictures are ready when it's first shown.
+        readonly ContentControl prepareHost = new ContentControl
+        {
+            Margin = new Thickness(0, 22, 0, 10),
+            Opacity = 0,
+            IsHitTestVisible = false,
+            Focusable = false,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            VerticalContentAlignment = VerticalAlignment.Stretch,
+        };
         readonly StackPanel headersPanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(44, 0, 0, 0), VerticalAlignment = VerticalAlignment.Bottom };
         readonly List<TextBlock> headers = new();
         readonly ContentControl sectionHost = new ContentControl
@@ -137,6 +152,50 @@ namespace Adk360.Controls
         static readonly IBrush Text = Brushes.White;
         static readonly IBrush SubText = new SolidColorBrush(Color.FromRgb(0xB8, 0xC0, 0xCC));
         static readonly IBrush Accent = new SolidColorBrush(Color.FromRgb(0x10, 0x7C, 0x10));
+        IBrush headerBrush = SubText, selectedHeaderBrush = Text;
+
+        // The app's parts of the top bar (right of the section names) and of the footer.
+        public Panel TopRight { get; } = new Panel { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+        public Panel Footer { get; } = new Panel();
+
+        // The section shown, after it's shown (its index).
+        public event Action<int> SectionShown;
+
+        // The logo left of the section names.
+        public Control Logo
+        {
+            get => logo;
+            set
+            {
+                logoPanel.Children.Remove(logo);
+                logo = value;
+                if (value != null)
+                    logoPanel.Children.Insert(0, value);
+            }
+        }
+
+        // Behind the wallpaper.
+        public IBrush PageBackground
+        {
+            get => root.Background;
+            set => root.Background = value ?? defaultBackground;
+        }
+
+        // The section names', the one shown in the second.
+        public IBrush HeaderBrush
+        {
+            get => headerBrush;
+            set { headerBrush = value; ColourHeaders(); }
+        }
+
+        public IBrush SelectedHeaderBrush
+        {
+            get => selectedHeaderBrush;
+            set { selectedHeaderBrush = value; ColourHeaders(); }
+        }
+
+        // The section names' panel, for an app that fits them to the room it has.
+        public StackPanel Headers => headersPanel;
 
         // For a bench's report: sections shown, slides, sections built, wallpaper fades begun, ended and cut short,
         // and pushes past an edge that moved to another section.
@@ -163,7 +222,9 @@ namespace Adk360.Controls
             };
             sectionHost.RenderTransform = sectionSlide;
             Grid.SetRow(sectionHost, 1);
-            var logo = new StackPanel
+            Grid.SetRow(prepareHost, 1);
+            Grid.SetRow(Footer, 2);
+            var defaultLogo = new StackPanel
             {
                 Orientation = Orientation.Horizontal,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -179,11 +240,12 @@ namespace Adk360.Controls
                 headers.Add(header);
                 headersPanel.Children.Add(header);
             }
-            var legend = new TextBlock { Text = "LB RB  sections     A  open", FontSize = 18, Foreground = SubText, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-            Grid.SetRow(legend, 2);
-            Content = new Grid
+            Footer.Children.Add(new TextBlock { Text = "LB RB  sections     A  open", FontSize = 18, Foreground = SubText, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center });
+            logoPanel.Children.Add(headersPanel);
+            Logo = defaultLogo;
+            Content = root = new Grid
             {
-                Background = new SolidColorBrush(Color.FromRgb(0x14, 0x18, 0x1E)),
+                Background = defaultBackground,
                 Children =
                 {
                     wallpaper,
@@ -195,9 +257,10 @@ namespace Adk360.Controls
                         RowDefinitions = new RowDefinitions("Auto,*,34"),
                         Children =
                         {
-                            new Grid { Height = 64, Children = { new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Children = { logo, headersPanel } } } },
+                            new Grid { Height = 64, Children = { logoPanel, TopRight } },
+                            prepareHost,
                             sectionHost,
-                            legend,
+                            Footer,
                         },
                     },
                 },
@@ -217,6 +280,7 @@ namespace Adk360.Controls
                     foreach (TileGrid grid in section.EdgeGrids())
                         grid.EdgeReached -= OnSectionEdge;
                 sectionHost.Content = null;
+                prepareHost.Content = null;
             };
         }
 
@@ -272,11 +336,7 @@ namespace Adk360.Controls
             Shows++;
             current = Math.Max(0, Math.Min(sections.Count - 1, index));
             HubSection section = sections[current];
-            for (int i = 0; i < headers.Count; i++)
-            {
-                headers[i].Foreground = i == current ? Text : SubText;
-                headers[i].FontWeight = i == current ? FontWeight.Bold : FontWeight.Normal;
-            }
+            ColourHeaders();
             bool ready = section.View != null;
             Host(ready ? section.View : waitingView);
             if (direction != 0)
@@ -290,8 +350,46 @@ namespace Adk360.Controls
                 FocusHelper.Focus(waitingView);
                 WaitToBuild();
             }
-            ShowWallpaper();
+            if (wallpapers != null)
+                ShowWallpaper();
+            SectionShown?.Invoke(current);
         }
+
+        void ColourHeaders()
+        {
+            for (int i = 0; i < headers.Count; i++)
+            {
+                headers[i].Foreground = i == current ? selectedHeaderBrush : headerBrush;
+                headers[i].FontWeight = i == current ? FontWeight.Bold : FontWeight.Normal;
+            }
+        }
+
+        // Builds a section that isn't built yet out of sight, laid out so it's ready to show; false if it was built.
+        public bool Prebuild(int index)
+        {
+            HubSection section = sections[index];
+            if (section.View != null)
+                return false;
+            section.View = section.Build(section);
+            Builds++;
+            foreach (TileGrid grid in section.EdgeGrids())
+                grid.EdgeReached += OnSectionEdge;
+            if (index == current && sectionHost.Content == waitingView)
+            {
+                Host(section.View);
+                Focus(section);
+                Fade();
+            }
+            else
+            {
+                Host(prepareHost, section.View);
+            }
+            return true;
+        }
+
+        // Shows a wallpaper, fading it over the one shown when fade is true: for an app that gave the hub no
+        // wallpapers.
+        public void ShowWallpaper(IImage source, bool fade) => SetWallpaper(source, fade);
 
         static void Focus(HubSection section)
         {
@@ -302,11 +400,13 @@ namespace Adk360.Controls
         }
 
         // A section's view moves from the hub page before, if it's still there, to this one.
-        void Host(Control view)
+        void Host(Control view) => Host(sectionHost, view);
+
+        static void Host(ContentControl host, Control view)
         {
-            if (view.Parent is ContentControl oldHost && oldHost != sectionHost)
+            if (view.Parent is ContentControl oldHost && oldHost != host)
                 oldHost.Content = null;
-            sectionHost.Content = view;
+            host.Content = view;
         }
 
         // Builds the section on screen once the user stops on it, and fades it in.
