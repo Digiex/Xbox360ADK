@@ -682,6 +682,9 @@ namespace Adk360.Controls
             else if (position + size + lead > target + view)
                 target = position + size + lead - view;
             target = Math.Max(0, Math.Min(target, Math.Max(0, total - view)));
+            // Whole pixels, here and through the scroll (WholePixels): text moved by a fraction of a pixel is laid
+            // out again by Skia, glyph by glyph, every frame; moved by whole pixels its runs are drawn as they were.
+            target = Math.Round(target);
             if (target == offset)
             {
                 Realize();
@@ -710,7 +713,7 @@ namespace Adk360.Controls
             var step1 = new Animation
             {
                 Duration = TimeSpan.FromMilliseconds(Motion.ScrollMs),
-                Easing = Motion.EaseOut(),
+                Easing = new WholePixels(Motion.EaseOut(), -from, from - target),
                 Children =
                 {
                     new KeyFrame { Cue = new Cue(0), Setters = { new Setter(property, -from) } },
@@ -719,6 +722,31 @@ namespace Adk360.Controls
             };
             CacheTilesWhileMoving();
             _ = step1.RunAsync(surface, scrolling.Token);
+        }
+
+        // An easing that puts a value going from start by change on whole pixels: the scroll's offset, so that what's
+        // on the tiles moves by whole pixels. Skia lays a text run's glyphs out again for each fraction of a pixel it's
+        // moved by, and on the console that was a tenth of the render thread while a shelf scrolled
+        // (docs/console-runs.md, "Scrolling by whole pixels").
+        sealed class WholePixels : Easing
+        {
+            readonly IEasing inner;
+            readonly double start, change;
+
+            public WholePixels(IEasing inner, double start, double change)
+            {
+                this.inner = inner;
+                this.start = start;
+                this.change = change;
+            }
+
+            public override double Ease(double progress)
+            {
+                double eased = inner.Ease(progress);
+                if (Math.Abs(change) < 1 || progress >= 1)
+                    return eased;
+                return (Math.Round(start + change * eased) - start) / change;
+            }
         }
 
         // How far the grid is scrolled by now: offset once the scroll under way is done.

@@ -299,3 +299,19 @@ console, and the first try showed blue covers purple.
 Together with Silverdash's tiles keeping their cover and showing the next title on it, rather than making a new one
 on each step, the apps shelf's held scroll went from 33.5 / 38.9 to 37.0 / 43.2 fps (right / left, three swapchain
 images, the devkit); the games shelf, mostly box art, stayed at 33.8 / 44.3.
+
+## Scrolling by whole pixels (2026-12-07)
+
+The render thread's stacks showed Skia's `TextBlobRedrawCoordinator::findOrCreateBlob` under every text draw while a
+shelf scrolled, an eighth of the thread: a text run drawn as glyphs straight from the atlas keeps its layout only
+for moves by whole pixels, and the scroll's easing moved the tiles by fractions. TileGrid now rounds the scroll's
+target and puts the animation's value on whole pixels (an easing, `WholePixels`, over Motion's), so the tiles, and
+their text, move by whole pixels. Silverdash's held scroll on the devkit, render milliseconds a frame:
+
+| | before | whole pixels |
+| --- | --- | --- |
+| games, right / left | 14.0 / 9.5 | 8.7 / 6.7 |
+| apps, right / left | 12.4 / 10.8 | 9.3 / 7.4 |
+
+Frames presented went down a little too (games 106 + 136 to 112 + 120 in the same 6 s): in an ease-out's last
+frames the offset moves less than a pixel a frame, and a rounded value that doesn't change draws nothing new.
