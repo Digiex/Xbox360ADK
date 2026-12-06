@@ -51,6 +51,9 @@ public static class XboxApp
     // Milliseconds since Run started, as the controller's repeats and the app's own timing see it.
     public static double Now => clock.Elapsed.TotalMilliseconds;
 
+    // Raised on the UI thread once a frame, before its jobs and render (Silverlight's CompositionTarget.Rendering).
+    public static event Action Frame;
+
     static readonly Stopwatch clock = new();
     static int? exitCode;
 
@@ -113,6 +116,7 @@ public static class XboxApp
         {
             double now = Now;
             Guide.Poll();
+            Frame?.Invoke();
             if (Guide.IsVisible)
             {
                 padHeld = true;
