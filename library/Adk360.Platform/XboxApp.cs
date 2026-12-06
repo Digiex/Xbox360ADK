@@ -7,6 +7,8 @@
 // then the render, on a thread of its own on another hardware thread, while the next frame's jobs run (as Avalonia's
 // desktop platforms do: XsdkPlatform.RenderThread). A frame where nothing changed draws and presents nothing.
 //
+// The splash screen stays up until the first frame, or longer while the app holds it (SplashScreen.cs).
+//
 // The app ends when it calls XboxApp.Exit, or when the controller's BACK and START are held together for a second
 // (ExitChord: off with ExitOnBackAndStart = false); Run then returns its exit code to the host, which goes back to the
 // dashboard.
@@ -97,6 +99,8 @@ public static class XboxApp
                 else
                     chordSince = -1;
             }
+            // Due timers and posted jobs, then the jobs themselves.
+            XsdkPlatform.UIDispatcher.Pump();
             Dispatcher.UIThread.RunJobs();
             if (inFlight)
             {
@@ -109,6 +113,13 @@ public static class XboxApp
                     Console.WriteLine($"XboxApp: render failed: {e}");
                     return 1;
                 }
+                inFlight = false;
+            }
+            // A held splash (SplashScreen.Hold) stays on screen: nothing renders until the app dismisses it.
+            if (!SplashScreen.Rendering(Now))
+            {
+                gpu.WaitForVblank();
+                continue;
             }
             // One frame a vblank, drawn or not.
             renderer.Begin(_ => gpu.WaitForVblank());

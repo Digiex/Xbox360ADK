@@ -67,8 +67,13 @@ public static class XsdkPlatform
         return builder.UseStandardRuntimePlatformSubsystem().UseWindowingSubsystem(Initialize, "Xsdk");
     }
 
+    // The UI thread's dispatcher, which XboxApp.Run pumps once a frame (XsdkDispatcher.cs).
+    internal static XsdkDispatcher UIDispatcher { get; private set; }
+
     static void Initialize()
     {
+        UIDispatcher = new XsdkDispatcher();
+        Dispatcher.InitializeUIThreadDispatcher(UIDispatcher);
         AvaloniaLocator.CurrentMutable
             .Bind<ICursorFactory>().ToConstant(new CursorFactory())
             .Bind<IPlatformSettings>().ToSingleton<DefaultPlatformSettings>()

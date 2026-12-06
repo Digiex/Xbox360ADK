@@ -56,6 +56,8 @@ public static class Program
     public static int Main(string[] args)
     {
         double seconds = args.Length > 0 ? double.Parse(args[0], CultureInfo.InvariantCulture) : 0;
+        // The splash (SplashScreenImage.png) stays up until MainView is ready, not just until the first frame.
+        SplashScreen.Hold(maxSeconds: 60);
         return XboxApp.Run<App>(() => MainView(seconds));
     }
 
@@ -95,6 +97,9 @@ public static class Program
         root.AddHandler(GamePad.ButtonDownEvent, (object _, GamePadButtonEventArgs e) =>
             Console.WriteLine($"button {e.Button}{(e.IsRepeat ? " (repeat)" : "")}"), handledEventsToo: true);
         FocusHelper.Focus(grid);
+        // Ready once the view is laid out (background jobs run after layout). An app with data to load dismisses the
+        // splash once the data is in, or holds it with SplashScreen.Hold(task).
+        Dispatcher.UIThread.Post(SplashScreen.Dismiss, DispatcherPriority.Background);
 
         if (seconds > 0)
             DispatcherTimer.RunOnce(() =>
