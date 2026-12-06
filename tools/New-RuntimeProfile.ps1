@@ -1,0 +1,100 @@
+<#
+.SYNOPSIS
+Makes the runtime profile apps are packaged with (runtime\<Name>, xenon by default) from a built dotnet-runtime-xenon:
+the host XEX, CoreLib, and the console's builds of the framework libraries.
+
+.DESCRIPTION
+The profile has two folders:
+  package\    what every app's package starts from: default.xex (the host: .NET 10's Mono runtime, Skia,
+              vulkan4xenon and the ADK's native platform, linked through xsdk) and System.Private.CoreLib.dll;
+  libraries\  the framework's libraries built for the console (linux-ppc), from which a build takes the ones the app
+              uses (msbuild\Adk360.Build).
+and profile.json, which says what it was made from.
+
+The host is linked in WSL with the runtime's src/mono/xsdk/link_check.sh (TITLE=host.c, SKIA=1, V4X=1 and the
+display's EXTRA files), as its BUILDING.md describes, against the runtime build.sh last built, the Skia that
+build_skia.sh built for the GPU (SKIA_GPU=vulkan, -SkiaOut) and xsdk as last built (its make), which must have
+xost's fixes for Skia's shaders (xenosworks/xsdk#8). -HostXex takes a XEX linked already instead. -Libraries builds more of the framework's libraries for the console first (the runtime's
+build, a few minutes each the first time).
+
+Uses Runtime, Xsdk and WslDistro from tools\Configure.ps1.
+
+.EXAMPLE
+.\tools\New-RuntimeProfile.ps1
+
+.EXAMPLE
+.\tools\New-RuntimeProfile.ps1 -Libraries System.Text.Json,System.Net.Http
+#>
+param(
+    [string]$Name = 'xenon',
+    # A host XEX linked already, instead of linking one.
+    [string]$HostXex,
+    # Framework libraries to build for the console first, beside the ones built already.
+    [string[]]$Libraries = @(),
+    # The build_skia.sh out folder (in WSL) of Skia built for the GPU (SKIA_GPU=vulkan).
+    [string]$SkiaOut = '~/build/skia-xsdk-vk'
+)
+$ErrorActionPreference = 'Stop'
+$config = Join-Path $PSScriptRoot 'Config.ps1'
+$runtime = & $config Runtime
+$bin = Join-Path $runtime 'artifacts\bin'
+$profileDir = Join-Path (Split-Path -Parent $PSScriptRoot) "runtime\$Name"
+$corelib = Join-Path $bin 'mono\linux.ppc.Release\IL\System.Private.CoreLib.dll'
+if (-not (Test-Path $corelib)) {
+    throw "no CoreLib for the console in $runtime (artifacts\bin\mono\linux.ppc.Release): build the runtime first (src\mono\xsdk\BUILDING.md)"
+}
+
+foreach ($library in $Libraries) {
+    $project = Join-Path $runtime "src\libraries\$library\src\$library.csproj"
+    if (-not (Test-Path $project)) { throw "no project for $library in $runtime" }
+    "building $library for the console"
+    & (Join-Path $runtime 'dotnet.cmd') build $project -c Release -p:TargetOS=linux -p:TargetArchitecture=ppc -p:RuntimeFlavor=Mono |
+        Select-String ' error ' | Select-Object -First 5 | Out-Host
+    if ($LASTEXITCODE) { throw "building $library failed" }
+}
+
+if (Test-Path $profileDir) { Remove-Item -Recurse -Force $profileDir }
+$package = New-Item -ItemType Directory -Force (Join-Path $profileDir 'package')
+$libraryDir = New-Item -ItemType Directory -Force (Join-Path $profileDir 'libraries')
+
+if ($HostXex) {
+    Copy-Item $HostXex (Join-Path $package 'default.xex')
+} else {
+    $xsdk = & $config Xsdk
+    $distro = & $config WslDistro
+    $full = [IO.Path]::GetFullPath($runtime)
+    $runtimeWsl = '/mnt/' + $full.Substring(0, 1).ToLower() + ($full.Substring(2) -replace '\\', '/')
+    $packageWsl = '/mnt/' + $package.FullName.Substring(0, 1).ToLower() + ($package.FullName.Substring(2) -replace '\\', '/')
+    $script = "set -e; cd '$runtimeWsl'; SKIA=1 SKIA_OUT=$SkiaOut V4X=1 EXTRA='xenon_display.c xenon_display_shaders.c' TITLE=host.c XSDK=$xsdk " +
+        "bash src/mono/xsdk/link_check.sh | tail -2; python3 $xsdk/tools/elf2xex.py ~/build/dotnet-xenon-mono/link_check.elf '$packageWsl/default.xex' > /dev/null"
+    "linking the host in WSL ($distro)"
+    wsl.exe -d $distro --exec bash -c $script
+    if ($LASTEXITCODE -or -not (Test-Path (Join-Path $package 'default.xex'))) { throw 'linking the host failed' }
+    $xsdkCommit = wsl.exe -d $distro --exec bash -c "git -C $xsdk log -1 --format='%h %s'"
+}
+Copy-Item $corelib $package
+
+# Each library's console build: its Unix build where it has one, else the platform-neutral one.
+$count = 0
+foreach ($dir in Get-ChildItem $bin -Directory) {
+    if ($dir.Name -eq 'System.Private.CoreLib') { continue }
+    foreach ($tfm in 'net10.0-unix', 'net10.0-linux', 'net10.0') {
+        $dll = Join-Path $dir.FullName "Release\$tfm\$($dir.Name).dll"
+        if (Test-Path $dll) {
+            Copy-Item $dll $libraryDir
+            $count++
+            break
+        }
+    }
+}
+
+$commit = (git -C $runtime rev-parse --short HEAD 2>$null)
+[ordered]@{
+    Runtime = $runtime
+    Commit = $commit
+    Made = (Get-Date).ToString('yyyy-MM-dd HH:mm')
+    Host = $(if ($HostXex) { $HostXex } else { "linked: host.c, SKIA=1, SKIA_OUT=$SkiaOut, V4X=1, xenon_display.c, xenon_display_shaders.c" })
+    Xsdk = $xsdkCommit
+    Libraries = $count
+} | ConvertTo-Json | Set-Content (Join-Path $profileDir 'profile.json') -Encoding utf8
+"runtime profile $Name made in ${profileDir}: the host, CoreLib and $count libraries (runtime $commit)"

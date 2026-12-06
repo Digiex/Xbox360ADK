@@ -1,0 +1,18 @@
+# Third-party software
+
+An app's package (`bin\<Configuration>\xbox`) holds software that isn't this kit's, each under its own license. Their
+license texts go with an app that's handed out.
+
+| Software | Where it is in a package | License |
+|---|---|---|
+| [.NET 10 runtime and libraries](https://github.com/dotnet/runtime), as built by [dotnet-runtime-xenon](https://github.com/Digiex/dotnet-runtime-xenon) | `default.xex` (the Mono runtime), `System.*.dll`, `Microsoft.*.dll` | MIT |
+| [Avalonia](https://github.com/AvaloniaUI/Avalonia) | `Avalonia*.dll`, `MicroCom.Runtime.dll` | MIT |
+| [Inter](https://github.com/rsms/inter) (in `Avalonia.Fonts.Inter.dll`) | `Avalonia.Fonts.Inter.dll` | SIL Open Font License 1.1 |
+| [SkiaSharp](https://github.com/mono/SkiaSharp) and [HarfBuzzSharp](https://github.com/mono/SkiaSharp) | `SkiaSharp.dll`, `HarfBuzzSharp.dll` | MIT |
+| [Skia](https://skia.org) ([mono/skia](https://github.com/mono/skia)) | `default.xex` | BSD 3-Clause |
+| [HarfBuzz](https://github.com/harfbuzz/harfbuzz) | `default.xex` | MIT ("Old MIT") |
+| [xsdk](https://github.com/xenosworks/xsdk) (its C library, kernel interface and shader compiler) | `default.xex` | MIT |
+| [vulkan4xenon](https://github.com/xenosworks/vulkan4xenon) | `default.xex` | MIT |
+
+Skia's own third-party code is linked into `default.xex` too, under its licenses: FreeType, libpng, zlib,
+libjpeg-turbo, libwebp and Wuffs (dotnet-runtime-xenon's `src/mono/xsdk/build_skia.sh` builds Skia with these).

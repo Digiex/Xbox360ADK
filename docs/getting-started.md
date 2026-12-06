@@ -1,0 +1,109 @@
+# Getting started
+
+From nothing to HelloApp on a console.
+
+## What's needed
+
+- Windows with the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and PowerShell 7.
+- An Xbox 360 that runs unsigned code (RGH or JTAG), or a devkit.
+- Until prebuilt runtime profiles are released, the runtime built from source:
+  - WSL (Ubuntu 24.04) with [xsdk](https://github.com/xenosworks/xsdk) and its GCC built (its README). The GPU
+    needs xost's fixes for Skia's shaders, xenosworks/xsdk#8.
+  - [dotnet-runtime-xenon](https://github.com/Digiex/dotnet-runtime-xenon) built as its
+    `src/mono/xsdk/BUILDING.md` says: the runtime (`build.sh`), the managed libraries, and Skia for the GPU
+    (`SKIA_GPU=vulkan build_skia.sh`, into `~/build/skia-xsdk-vk`) with vulkan4xenon.
+- To try apps on the PC: [xenia-edge](https://github.com/has207/xenia-edge).
+- For a devkit: Python 3.8 or later, and xextool (not included).
+
+## 1. Configure
+
+Tell the tools where things are. Each setting is kept in `config.json` at the kit's root:
+
+```powershell
+.\tools\Configure.ps1 -Runtime C:\src\dotnet-runtime-xenon -Xsdk ~/xsdk -WslDistro Ubuntu-24.04
+.\tools\Configure.ps1 -Xenia C:\xenia\xenia_edge.exe
+.\tools\Configure.ps1 -Devkit 192.168.1.50 -Xextool C:\tools\xextool.exe
+```
+
+It lists every setting and what's still missing.
+
+## 2. Make the runtime profile
+
+```powershell
+.\tools\New-RuntimeProfile.ps1
+```
+
+This makes `runtime\xenon`:
+- `package\`: the host `default.xex` (the runtime, Skia, vulkan4xenon and the console's display, controller and GPU
+  code, linked in WSL) and CoreLib;
+- `libraries\`: the .NET libraries built for the console.
+
+Every app is packaged from it. `profile.json` records which runtime and xsdk commits it came from. To add more of the
+.NET libraries, build them for the console first, for example
+`.\tools\New-RuntimeProfile.ps1 -Libraries System.Text.Json`.
+
+## 3. Build HelloApp
+
+```powershell
+.\tools\Build-XboxApp.ps1 -Project samples\ui\HelloApp\HelloApp.csproj
+```
+
+The package is `samples\ui\HelloApp\bin\Release\xbox`. It contains:
+- the host `default.xex`;
+- `app.txt`, which names the app's assembly for the host, followed by `Main`'s arguments;
+- the app's assemblies, Avalonia and the libraries the app uses.
+
+A warning names any library the profile doesn't have, and any file whose name is too long for the console's drive (42
+characters).
+
+## 4. Run it
+
+- **RGH console:** copy the package folder to the console, such as to `Hdd1:\Apps\HelloApp`, and start its
+  `default.xex` from your dashboard. The `default.xex` runs as it is.
+- **Devkit:** `.\tools\Run-OnDevkit.ps1 -Package samples\ui\HelloApp\bin\Release\xbox -Name HelloApp`. It does the
+  following:
+  1. converts the XEX for the devkit's kernel;
+  2. sends the package to `HDD:\Apps\HelloApp`;
+  3. starts it;
+  4. copies the app's log (`default.log`) and the console's debug output back when the app ends.
+- **xenia-edge:** `.\tools\Test-XboxApp.ps1 -Package samples\ui\HelloApp\bin\Release\xbox`. Xenia is an emulator: an
+  app can behave differently there, and its timings aren't the console's.
+
+To leave an app, hold BACK and START together for a second, or have the app call `XboxApp.Exit()`. The host then
+goes back to the dashboard.
+
+## Your own app
+
+An app is a .NET 10 console project that imports the kit's build:
+
+```xml
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <Import Project="<the kit>\msbuild\Adk360.targets" />
+</Project>
+```
+
+Its `Main` hands an Avalonia application and its view to `XboxApp.Run`:
+
+```csharp
+public class App : Application
+{
+    public override void Initialize() => Styles.Add(new SimpleTheme());
+}
+
+public static class Program
+{
+    public static int Main(string[] args) => XboxApp.Run<App>(() => new MainView());
+}
+```
+
+The screen is 1280x720, and the console scales it to the TV's mode. The controller's buttons, sticks and triggers
+come as routed events on the focused control (`GamePad.ButtonDownEvent` and the others in `Adk360.Input`). They
+bubble up, so take them with `AddHandler`. [controls.md](controls.md) lists the controls.
+
+Apps run on .NET 10's Mono with its JIT. AOT images (code compiled ahead of time and linked into the XEX) start
+faster and run some code faster; making them is described in dotnet-runtime-xenon's `src/mono/xsdk/BUILDING.md` and
+isn't part of the kit's tools yet.

@@ -1,0 +1,98 @@
+<Project>
+  <!--
+    The ADK's build, imported by every app and library project (docs/project-setup.md):
+
+      <Project Sdk="Microsoft.NET.Sdk">
+        <PropertyGroup>
+          <OutputType>Exe</OutputType>
+          <TargetFramework>net10.0</TargetFramework>
+        </PropertyGroup>
+        <Import Project="..\..\..\msbuild\Adk360.targets" />
+      </Project>
+
+    It gives the project Avalonia (the version the runtime profile is tested with), the ADK's libraries
+    (library\Adk360.Platform and library\Adk360.Controls), and, for an app (OutputType Exe), its package after each
+    build: bin\<Configuration>\xbox, the folder whose default.xex the console starts (tools\Test-XboxApp.ps1 runs it).
+
+    Properties a project can set before the import:
+      Adk360RuntimeProfile  the runtime profile to package with (default: the ADK's runtime\xenon, which
+                            tools\New-RuntimeProfile.ps1 makes)
+      Adk360Arguments       Main's arguments, ;-separated, written to app.txt
+      Adk360Package         false: no package
+  -->
+  <PropertyGroup>
+    <Adk360Root>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)..'))</Adk360Root>
+    <Adk360RuntimeProfile Condition="'$(Adk360RuntimeProfile)' == ''">$(Adk360Root)runtime\xenon</Adk360RuntimeProfile>
+    <Adk360AvaloniaVersion>12.2.1</Adk360AvaloniaVersion>
+    <Nullable Condition="'$(Nullable)' == ''">disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <LangVersion Condition="'$(LangVersion)' == ''">latest</LangVersion>
+    <!-- The console runs the IL as it is (the runtime's JIT, or AOT images made from it): nothing is trimmed or
+         published, and the framework comes from the runtime profile. -->
+    <SelfContained>false</SelfContained>
+    <UseAppHost>false</UseAppHost>
+    <GenerateDocumentationFile Condition="'$(GenerateDocumentationFile)' == ''">false</GenerateDocumentationFile>
+    <Adk360Package Condition="'$(Adk360Package)' == '' and '$(OutputType)' == 'Exe'">true</Adk360Package>
+    <Adk360BuildTool>$(Adk360Root)msbuild\Adk360.Build\bin\Release\net10.0\Adk360.Build.dll</Adk360BuildTool>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="$(Adk360AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Skia" Version="$(Adk360AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Headless" Version="$(Adk360AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Themes.Simple" Version="$(Adk360AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="$(Adk360AvaloniaVersion)" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Adk360.Platform' and '$(MSBuildProjectName)' != 'Adk360.Controls'">
+    <ProjectReference Include="$(Adk360Root)library\Adk360.Platform\Adk360.Platform.csproj" />
+    <ProjectReference Include="$(Adk360Root)library\Adk360.Controls\Adk360.Controls.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Adk360.Controls'">
+    <ProjectReference Include="$(Adk360Root)library\Adk360.Platform\Adk360.Platform.csproj" />
+  </ItemGroup>
+
+  <!-- The helper the targets below run. -->
+  <Target Name="Adk360BuildTool">
+    <MSBuild Projects="$(Adk360Root)msbuild\Adk360.Build\Adk360.Build.csproj" Targets="Restore;Build"
+             Properties="Configuration=Release" />
+  </Target>
+
+  <!-- The platform implements Avalonia's platform interfaces (ITopLevelImpl, IWindowImpl and the rest). Avalonia's
+       reference assemblies (ref\) lock them with an unnameable internal member and hide some of their members; its
+       runtime assemblies (lib\) don't, so everything compiles against those. And the platform's GPU (XsdkGpu.cs)
+       implements Avalonia.Skia's internal ISkiaGpu: it compiles against a copy with that made public. -->
+  <Target Name="Adk360CompileAgainstAvaloniaLib" AfterTargets="FindReferenceAssembliesForReferences"
+          DependsOnTargets="Adk360BuildTool">
+    <ItemGroup>
+      <_Adk360AvaloniaRef Include="@(ReferencePathWithRefAssemblies)"
+                          Condition="$([System.String]::Copy('%(FullPath)').Contains('\avalonia\$(Adk360AvaloniaVersion)\ref\')) or $([System.String]::Copy('%(FullPath)').Contains('\avalonia.skia\$(Adk360AvaloniaVersion)\'))" />
+      <_Adk360AvaloniaLib Include="$([System.String]::Copy('%(_Adk360AvaloniaRef.FullPath)').Replace('\ref\', '\lib\'))" />
+      <_Adk360Skia Include="@(_Adk360AvaloniaLib)" Condition="'%(Filename)' == 'Avalonia.Skia'" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_Adk360SkiaPublic>$(IntermediateOutputPath)adk360\Avalonia.Skia.dll</_Adk360SkiaPublic>
+    </PropertyGroup>
+    <Exec Condition="'@(_Adk360Skia)' != ''" StandardOutputImportance="low"
+          Command="dotnet &quot;$(Adk360BuildTool)&quot; publicize &quot;@(_Adk360Skia)&quot; &quot;$(_Adk360SkiaPublic)&quot; Avalonia.Skia.ISkiaGpu" />
+    <ItemGroup>
+      <ReferencePathWithRefAssemblies Remove="@(_Adk360AvaloniaRef)" />
+      <ReferencePathWithRefAssemblies Include="@(_Adk360AvaloniaLib)" Condition="'%(Filename)' != 'Avalonia.Skia'" />
+      <ReferencePathWithRefAssemblies Include="$(_Adk360SkiaPublic)" Condition="'@(_Adk360Skia)' != ''" />
+    </ItemGroup>
+  </Target>
+
+  <!-- An app's package: bin\<Configuration>\xbox. -->
+  <Target Name="Adk360Package" AfterTargets="Build" Condition="'$(Adk360Package)' == 'true'" DependsOnTargets="Adk360BuildTool">
+    <PropertyGroup>
+      <_Adk360PackageDir>$(MSBuildProjectDirectory)\bin\$(Configuration)\xbox</_Adk360PackageDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <_Adk360Argument Include="$(Adk360Arguments)" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_Adk360Args>@(_Adk360Argument->'&quot;%(Identity)&quot;', ' ')</_Adk360Args>
+    </PropertyGroup>
+    <Exec Command="dotnet &quot;$(Adk360BuildTool)&quot; package &quot;$(Adk360RuntimeProfile)&quot; &quot;$(OutDir.TrimEnd('\'))&quot; &quot;$(_Adk360PackageDir)&quot; $(AssemblyName) $(_Adk360Args)" />
+  </Target>
+</Project>

@@ -1,0 +1,162 @@
+// The ADK build's helper (msbuild/Adk360.targets runs it):
+//
+//   publicize <assembly> <out> <type>...
+//       Writes a copy of an assembly with the named internal types made public, to compile against; the app runs
+//       against the real one and says [assembly: IgnoresAccessChecksTo(...)], which Mono honours. Only the TypeDef
+//       rows' visibility bits change, in place. Nested types aren't handled.
+//
+//   package <runtime profile> <app output> <package> <app name> [argument...]
+//       Lays out an app's package: the runtime profile's package folder (the host default.xex and CoreLib), the app's
+//       output (its assemblies, the libraries it uses and its files, without the PC's native libraries under
+//       runtimes\), then every framework assembly those reference, and what that references, from the profile's
+//       libraries folder. app.txt names the app's assembly for the host, then Main's arguments, a line each.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection.Metadata;
+using System.Reflection.Metadata.Ecma335;
+using System.Reflection.PortableExecutable;
+
+static class Program
+{
+    static int Main(string[] args)
+    {
+        try
+        {
+            switch (args.Length > 0 ? args[0] : "")
+            {
+                case "publicize" when args.Length >= 4:
+                    Publicize(args[1], args[2], args.Skip(3).ToArray());
+                    return 0;
+                case "package" when args.Length >= 5:
+                    return Package(args[1], args[2], args[3], args[4], args.Skip(5).ToArray());
+                default:
+                    Console.Error.WriteLine("usage: publicize <assembly> <out> <type>... | package <profile> <app output> <package> <app name> [argument...]");
+                    return 2;
+            }
+        }
+        catch (Exception e)
+        {
+            Console.Error.WriteLine($"Adk360.Build: error: {e.Message}");
+            return 1;
+        }
+    }
+
+    static void Publicize(string assembly, string output, string[] types)
+    {
+        byte[] bytes = File.ReadAllBytes(assembly);
+        var found = new List<string>();
+        using (var pe = new PEReader(new MemoryStream(bytes)))
+        {
+            MetadataReader metadata = pe.GetMetadataReader();
+            int table = pe.PEHeaders.MetadataStartOffset + metadata.GetTableMetadataOffset(TableIndex.TypeDef);
+            int rowSize = metadata.GetTableRowSize(TableIndex.TypeDef);
+            foreach (TypeDefinitionHandle handle in metadata.TypeDefinitions)
+            {
+                TypeDefinition type = metadata.GetTypeDefinition(handle);
+                string name = metadata.GetString(type.Namespace) + "." + metadata.GetString(type.Name);
+                if (!types.Contains(name))
+                    continue;
+                int at = table + (MetadataTokens.GetRowNumber(handle) - 1) * rowSize;
+                // The visibility mask is 7; 1 is Public.
+                uint flags = (BitConverter.ToUInt32(bytes, at) & ~7u) | 1;
+                BitConverter.GetBytes(flags).CopyTo(bytes, at);
+                found.Add(name);
+            }
+        }
+        string[] missing = types.Except(found).ToArray();
+        if (missing.Length > 0)
+            throw new InvalidOperationException($"not in {assembly}: {string.Join(", ", missing)}");
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(output)));
+        File.WriteAllBytes(output, bytes);
+    }
+
+    static IEnumerable<string> References(string path)
+    {
+        using var stream = File.OpenRead(path);
+        using var pe = new PEReader(stream);
+        if (!pe.HasMetadata)
+            yield break;
+        MetadataReader metadata = pe.GetMetadataReader();
+        foreach (AssemblyReferenceHandle handle in metadata.AssemblyReferences)
+            yield return metadata.GetString(metadata.GetAssemblyReference(handle).Name);
+    }
+
+    static bool IsManaged(string path)
+    {
+        try
+        {
+            using var stream = File.OpenRead(path);
+            using var pe = new PEReader(stream);
+            return pe.HasMetadata;
+        }
+        catch (BadImageFormatException)
+        {
+            return false;
+        }
+    }
+
+    static int Package(string profile, string appOutput, string package, string appName, string[] arguments)
+    {
+        string profilePackage = Path.Combine(profile, "package"), libraries = Path.Combine(profile, "libraries");
+        if (!File.Exists(Path.Combine(profilePackage, "default.xex")))
+            throw new InvalidOperationException($"no runtime profile at {profile}: run tools\\New-RuntimeProfile.ps1 first (docs\\getting-started.md)");
+        if (Directory.Exists(package))
+            Directory.Delete(package, true);
+        CopyTree(profilePackage, package, _ => true);
+        // The app's output, without what's only for the PC that built it.
+        CopyTree(appOutput, package, relative =>
+        {
+            string first = relative.Split(Path.DirectorySeparatorChar)[0];
+            string extension = Path.GetExtension(relative);
+            return first != "runtimes" && first != "ref" && extension != ".pdb" && !relative.EndsWith(".deps.json") &&
+                !relative.EndsWith(".runtimeconfig.json") && extension != ".exe";
+        });
+        if (!File.Exists(Path.Combine(package, appName + ".dll")))
+            throw new InvalidOperationException($"no {appName}.dll in {appOutput}");
+
+        // The framework assemblies everything references, from the profile.
+        var pending = new Queue<string>(Directory.GetFiles(package, "*.dll").Where(IsManaged));
+        var missing = new SortedSet<string>();
+        while (pending.Count > 0)
+            foreach (string name in References(pending.Dequeue()))
+            {
+                string have = Path.Combine(package, name + ".dll");
+                if (File.Exists(have))
+                    continue;
+                string library = Path.Combine(libraries, name + ".dll");
+                if (File.Exists(library))
+                {
+                    File.Copy(library, have);
+                    pending.Enqueue(have);
+                }
+                else
+                    missing.Add(name);
+            }
+        foreach (string name in missing)
+            Console.WriteLine($"Adk360.Build: warning: {name} isn't in the runtime profile; code that uses it will fail on the console");
+
+        // The console's drive (FATX) takes names of up to 42 characters.
+        foreach (string file in Directory.GetFiles(package, "*", SearchOption.AllDirectories))
+            if (Path.GetFileName(file).Length > 42)
+                Console.WriteLine($"Adk360.Build: warning: {Path.GetFileName(file)}'s name is over 42 characters: the console's drive can't hold it");
+        File.WriteAllLines(Path.Combine(package, "app.txt"), new[] { appName }.Concat(arguments));
+        int assemblies = Directory.GetFiles(package, "*.dll").Length;
+        Console.WriteLine($"Adk360.Build: {appName} packaged in {package} ({assemblies} assemblies)");
+        return 0;
+    }
+
+    static void CopyTree(string from, string to, Func<string, bool> include)
+    {
+        foreach (string file in Directory.GetFiles(from, "*", SearchOption.AllDirectories))
+        {
+            string relative = Path.GetRelativePath(from, file);
+            if (!include(relative))
+                continue;
+            string target = Path.Combine(to, relative);
+            Directory.CreateDirectory(Path.GetDirectoryName(target));
+            File.Copy(file, target, true);
+        }
+    }
+}

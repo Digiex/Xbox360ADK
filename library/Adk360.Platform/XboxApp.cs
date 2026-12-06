@@ -1,0 +1,122 @@
+// Runs an Avalonia app full screen on the console: Skia draws on the GPU (XsdkGpu.cs) into the screen's swapchain, one
+// window, and the controller's input as GamePad's routed events (GamePad.cs). An app's Main is:
+//
+//     public static int Main(string[] args) => XboxApp.Run<App>(() => new MainView());
+//
+// A frame, once a vblank: the controller's state turned into events, the dispatcher's jobs (input, layout, animation),
+// then the render, on a thread of its own on another hardware thread, while the next frame's jobs run (as Avalonia's
+// desktop platforms do: XsdkPlatform.RenderThread). A frame where nothing changed draws and presents nothing.
+//
+// The app ends when it calls XboxApp.Exit, or when the controller's BACK and START are held together for a second
+// (ExitChord: off with ExitOnBackAndStart = false); Run then returns its exit code to the host, which goes back to the
+// dashboard.
+using System;
+using System.Diagnostics;
+using Adk360.Input;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Media.Fonts;
+using Avalonia.Threading;
+
+namespace Adk360.Platform;
+
+public static class XboxApp
+{
+    // The screen's size: the console's 720p, which it scales to the display's mode.
+    public const int Width = 1280, Height = 720;
+
+    // The hardware thread (0-5) the render runs on; the UI thread runs on 0. -1 keeps it on the UI thread's.
+    public static int RenderHardwareThread = 1;
+
+    // Whether BACK and START held together for a second end the app.
+    public static bool ExitOnBackAndStart = true;
+
+    // The app's window, once Run has made it.
+    public static Window Window { get; private set; }
+
+    // Frames rendered, and frames that presented something new.
+    public static long Frames { get; private set; }
+    public static int Presented => XsdkPlatform.Window?.Frames ?? 0;
+
+    // Milliseconds since Run started, as the controller's repeats and the app's own timing see it.
+    public static double Now => clock.Elapsed.TotalMilliseconds;
+
+    static readonly Stopwatch clock = new();
+    static int? exitCode;
+
+    public static void Exit(int code = 0) => exitCode = code;
+
+    // Runs TApp with the window's content from content(); returns the exit code given to Exit. configure, when given,
+    // adds to the AppBuilder before setup (more fonts, say).
+    public static int Run<TApp>(Func<Control> content, Action<AppBuilder> configure = null) where TApp : Application, new()
+    {
+        clock.Start();
+        XsdkGpu gpu = XsdkGpu.Open();
+        if (gpu == null)
+        {
+            Console.WriteLine("XboxApp: no GPU (is this the console, and the host XEX the ADK's?)");
+            return 1;
+        }
+        AppBuilder builder = AppBuilder.Configure<TApp>()
+            .UseSkia()
+            .UseHarfBuzz()
+            .UseXsdk(Width, Height, gpu)
+            .WithInterFont()
+            .With(new FontManagerOptions { DefaultFamilyName = "fonts:Inter#Inter" })
+            .LogToTextWriter(Console.Out, Avalonia.Logging.LogEventLevel.Warning);
+        configure?.Invoke(builder);
+        builder.SetupWithoutStarting();
+        Dispatcher.UIThread.UnhandledException += (_, e) =>
+        {
+            Console.WriteLine($"XboxApp: unhandled: {e.Exception}");
+            exitCode ??= 1;
+        };
+
+        Window = new Window { Width = Width, Height = Height, Background = Brushes.Black, Content = content() };
+        Window.Show();
+
+        var pad = new GamePadInput();
+        var renderer = new XsdkPlatform.RenderThread(RenderHardwareThread);
+        bool inFlight = false;
+        double chordSince = -1;
+        while (exitCode == null)
+        {
+            double now = Now;
+            if (GamePadInput.ReadController(out GamePadState state))
+            {
+                pad.Update(state, Window, (long)now);
+                const int chord = GamePadState.Back | GamePadState.Start;
+                if (ExitOnBackAndStart && (state.Buttons & chord) == chord)
+                {
+                    if (chordSince < 0)
+                        chordSince = now;
+                    else if (now - chordSince >= 1000)
+                        exitCode = 0;
+                }
+                else
+                    chordSince = -1;
+            }
+            Dispatcher.UIThread.RunJobs();
+            if (inFlight)
+            {
+                try
+                {
+                    renderer.End();
+                }
+                catch (Exception e)
+                {
+                    Console.WriteLine($"XboxApp: render failed: {e}");
+                    return 1;
+                }
+            }
+            // One frame a vblank, drawn or not.
+            renderer.Begin(_ => gpu.WaitForVblank());
+            inFlight = true;
+            Frames++;
+        }
+        if (inFlight)
+            renderer.End();
+        return exitCode.Value;
+    }
+}
