@@ -80,6 +80,21 @@ namespace Adk360.Controls
         public Func<HubSection, Control> Build;
         public Control View;
         public TileGrid Grid;
+        // More grids in the section whose left and right edges move the hub too (a section of two rows); set by Build
+        // with Grid.
+        public TileGrid[] MoreGrids;
+        // Gives the section focus when it's shown, in place of focusing Grid (a section that picks one of its rows).
+        public Action Activate;
+
+        // Grid and MoreGrids, the grids whose edges move the hub.
+        public IEnumerable<TileGrid> EdgeGrids()
+        {
+            if (Grid != null)
+                yield return Grid;
+            if (MoreGrids != null)
+                foreach (TileGrid grid in MoreGrids)
+                    yield return grid;
+        }
     }
 }
 
@@ -192,15 +207,15 @@ namespace Adk360.Controls
             AttachedToVisualTree += (_, _) =>
             {
                 foreach (HubSection section in sections)
-                    if (section.Grid != null)
-                        section.Grid.EdgeReached += OnSectionEdge;
+                    foreach (TileGrid grid in section.EdgeGrids())
+                        grid.EdgeReached += OnSectionEdge;
                 Show(current, 0);
             };
             DetachedFromVisualTree += (_, _) =>
             {
                 foreach (HubSection section in sections)
-                    if (section.Grid != null)
-                        section.Grid.EdgeReached -= OnSectionEdge;
+                    foreach (TileGrid grid in section.EdgeGrids())
+                        grid.EdgeReached -= OnSectionEdge;
                 sectionHost.Content = null;
             };
         }
@@ -265,7 +280,7 @@ namespace Adk360.Controls
                 Slide(direction);
             if (ready)
             {
-                FocusHelper.Focus(section.Grid);
+                Focus(section);
             }
             else
             {
@@ -273,6 +288,14 @@ namespace Adk360.Controls
                 WaitToBuild();
             }
             ShowWallpaper();
+        }
+
+        static void Focus(HubSection section)
+        {
+            if (section.Activate != null)
+                section.Activate();
+            else
+                FocusHelper.Focus(section.Grid);
         }
 
         // A section's view moves from the hub page before, if it's still there, to this one.
@@ -297,10 +320,10 @@ namespace Adk360.Controls
                     HubSection section = sections[current];
                     section.View = section.Build(section);
                     Builds++;
-                    if (section.Grid != null)
-                        section.Grid.EdgeReached += OnSectionEdge;
+                    foreach (TileGrid grid in section.EdgeGrids())
+                        grid.EdgeReached += OnSectionEdge;
                     Host(section.View);
-                    FocusHelper.Focus(section.Grid);
+                    Focus(section);
                     Fade();
                 }
                 return false;
