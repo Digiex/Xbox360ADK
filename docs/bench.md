@@ -66,4 +66,5 @@ image draws, a blurred shadow, a layer at half opacity, 120 antialiased circles 
 The bench began in dotnet-runtime-xenon's `src/mono/xsdk/tests`, where `CONSOLE.md` keeps its history: every run, what
 changed and what it found. That copy built against copies of the platform and controls kept beside it, and moved here
 with them. The PC build (`BENCH_PC`) and the CPU-drawn build stayed behind: this one always draws on the GPU
-(`XSDK_GPU`).
+(`XSDK_GPU`). The runs of Silverdash's shelf and of the ported TileGrid, hub and pages moved here too:
+[console-runs.md](console-runs.md).

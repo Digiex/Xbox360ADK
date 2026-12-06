@@ -9,7 +9,7 @@
 // - Focus is Avalonia's: Focusable, and IsFocused's changes.
 // - UiIdle runs on a DispatcherTimer each 16 ms at Background priority, in place of CompositionTarget.Rendering.
 // - Tiles are kept as bitmaps while the grid scrolls, as in Silverdash, unless Motion.CacheWhileScrolling is turned
-//   off. On the GPU too the shelf draws faster from bitmaps (CONSOLE.md, "Bitmaps on the GPU").
+//   off. On the GPU too the shelf draws faster from bitmaps (docs/console-runs.md, "Bitmaps on the GPU").
 // The debug server's counters (TilesMade, CachedTiles and the rest) are kept.
 using System;
 using System.Collections.Generic;

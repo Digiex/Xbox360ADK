@@ -1,0 +1,220 @@
+# Console runs: Silverdash's controls
+
+What the devkit showed for Silverdash's cover shelf and for its TileGrid, hub and page frame, ported to Avalonia
+(`library/Adk360.Controls`), measured with AvaloniaBench (`docs/bench.md`). These sections were in
+dotnet-runtime-xenon's `src/mono/xsdk/CONSOLE.md` until 2026-12-06, which keeps the runtime's, Skia's and the GPU's
+findings. The file paths in them are the ones of the time: `tests/TileGrid.cs`, `tests/Hub.cs`, `tests/Pages.cs`,
+`tests/GamePad.cs` and `tests/XsdkPlatform.cs` are now `library/Adk360.Controls/TileGrid.cs`, `Hub.cs` and
+`Pages.cs`, and `library/Adk360.Platform/GamePad.cs` and `XsdkPlatform.cs`; SILVERDASH.md is Silverdash360's
+`AVALONIA.md` (branch `avalonia-port`); CONSOLE.md is dotnet-runtime-xenon's.
+
+## Silverdash's shelf: the `tiles` scene (2026-12-06)
+
+SILVERDASH.md lists what Silverdash360's UI needs; its first step is TileGrid's scrolling. AvaloniaBench's `tiles`
+scene is the library's cover view built as TileGrid builds it: 300 titles in two rows of 176 by 232 tiles on a
+Canvas, moved by a TranslateTransform in 150 ms steps with Silverlight's exponential ease-out (exponent 5), a step
+each 180 ms as a held D-pad repeats. Tiles are made as a scroll shows them and dropped as it leaves them, each as
+CoverTileTemplate makes it: the box front (a JPEG decoded on hardware thread 3 into a cache of 120), a caption on a
+gradient, two lines of text and the selection frame; every seventh tile is dimmed to 0.75. `tests/make_covers.py`
+writes the 24 JPEGs, staged as `game:\covers`.
+
+Avalonia centres a child that's wider than its slot when its alignment is Stretch: the 29130 px Canvas inside the
+1184 px view started 14000 px to the left, off the screen. TileGrid's surface needs Left and Top alignment.
+
+The first run, devkit, 15 s: **9.8 fps**, render 92 ms a frame; with the `alloc-reuse` load as well, 9.1 fps. The
+covers took 6.2 ms each to decode (9.1 under the load). Silverdash's own comment in TileGrid gives Silverlight
+75 ms a frame drawn and 29 ms with the tiles kept as bitmaps (`BitmapCache`) while moving.
+
+Variants leave a part out or change it (`tiles-<variant>` as the third argument; they don't run otherwise):
+
+| variant | fps | render (ms) |
+|---|---|---|
+| as Silverdash draws it | 9.8 | 92 |
+| covers decoded at the tile's width (`small`) | 9.6 | 97 |
+| covers at low interpolation (`low`) | 12.6 | 73 |
+| covers unfiltered (`nearest`) | 16.5 | 55 |
+| no covers (`noart`) | 21.1 | 42 |
+| no captions (`nocaption`) | 19.6 | 46 |
+| captions without text (`notext`) | 15.6 | 58 |
+| no dimmed tiles (`noopacity`) | 13.5 | 68 |
+
+A profile (xbdm_profile.py, 30 s) of the render thread: 22% `portable::gradient` (the captions), 30% bilinear image
+scaling in Skia's legacy bitmap path (`S32_alpha_D32_filter_DX`, `filter_scale`), 4% LCD text, the rest blits. The
+band workers were mostly idle: a tile's draws are each under the pool's two bands, and the legacy image path doesn't
+go through it. The frame is drawn on one hardware thread.
+
+### Tiles kept as bitmaps, and scrolled at whole pixels (2026-12-06)
+
+Avalonia 12 has Silverlight's `BitmapCache` (`Visual.CacheMode = new BitmapCache()`): a cached visual is drawn into a
+layer of its own (`CreateOffscreenRenderTarget`) when it changes, and each frame the layer is drawn with one
+`DrawBitmap` (ServerCompositionVisualCache). More variants, devkit, 15 s:
+
+| variant | fps | render (ms) |
+|---|---|---|
+| as Silverdash draws it | 9.8 | 92 |
+| scrolled at whole pixels (`whole`, set from Update with the same ease) | 12.8 | 72 |
+| dimmed tiles' art and caption at 0.75 rather than the tile (`dimparts`) | 12.8 | 71 |
+| each tile a `BitmapCache` (`cached`) | 15.4 | 60 |
+| both (`cached-whole`) | **24.2** | 37 |
+
+`small` (covers decoded at the tile's width) is no help: `Bitmap.DecodeToWidth` at high quality took 47 ms a cover on
+the decoding thread against 6 for a full decode. A profile of `cached-whole` (70 s run, 20.7 fps): the render thread
+spent 30% in `blit_row_s32a_opaque`, drawing the tiles' layers onto the frame, and 8% in `rect_memset32`, clearing.
+
+### TileGrid ported, with gamepad events (2026-12-06)
+
+The `grid` scene is Silverdash's own TileGrid, ported (`tests/TileGrid.cs`), showing the library's 300 covers in two
+rows. It has focus, and it's moved by `tests/GamePad.cs`'s routed events, as Silverdash's pages are. A script stands in
+for the controller, in a 12-second round:
+1. the D-pad held right for 4 s, a move each repeat;
+2. a tap down and a tap up;
+3. RT held 2 s, a page each of TileGrid's own repeats;
+4. the left stick held left 3.5 s, with TileGrid's moves that speed up;
+5. A.
+
+`grid-pad` takes the console's controller instead: A doesn't skip it, BACK ends the run. Unlike `tiles`, whose
+selection steps every 180 ms throughout, the script has pauses, pages and moves that don't scroll.
+
+On the devkit, through the GPU, 15 s:
+- `dk-grid1`: `tiles`, then `grid`, in one run;
+- `dk-gridload1`: `grid` alone under `env:BENCH_LOAD=alloc-reuse`, the catalogue load of "UI under background load".
+
+| Scene | Loop fps | Presented a second | Mean / 95% / max ms | Over 33 / 50 ms | Jobs / render / Skia's flush ms |
+|---|---|---|---|---|---|
+| `tiles` | 44.5 | 43.5 | 21.9 / 40.4 / 675 | 86 / 8 | 4.0 / 9.4 / 4.7 |
+| `grid` | 49.7 | 32.3 | 19.7 / 33.2 / 196 | 38 / 17 | 3.1 / 5.9 / 2.8 |
+| `grid`, background load (108 rounds/s) | 42.2 | 26.7 | 23.1 / 39.8 / 815 | 51 / 21 | 4.6 / 6.7 / 3.6 |
+
+How to read it:
+- The two scenes aren't the same work. A frame that changes nothing presents nothing, and `grid`'s script has pauses
+  and moves that don't scroll. So a third of its loop passes present nothing, and its fps and its means of each part
+  count those idle passes too. They're lower than a moving frame's, and not comparable with `tiles`'.
+- In the run alone, `grid`'s max is the scene's first frame: the JIT and the first layout, 748 to 815 ms. In
+  `dk-grid1`, `tiles` ran before it and took that frame.
+- What the other slow frames (over 50 ms) are hasn't been profiled. The likely ones are an RT page, which makes a
+  screen of tiles in one frame and asks for their covers, and a column scrolled in.
+
+The scene itself, in `dk-grid1`:
+- The grid kept focus.
+- The pad's events: 5 downs, 35 repeats, 180 stick moves and 2 trigger moves.
+- The selection went from 0 to 86 by 70 scrolls, with A invoking once.
+- 218 tiles were made, in 251 ms in all, with 18 on the surface at a time. The covers' cache gave 84 and the thread
+  decoded 134.
+- Under the load, the same script ended at 92 with 68 scrolls: the repeats are timed, so the moves differ a little
+  with the frame times.
+- The capture shows the selection on title 86, grown, with its frame, and the margin column clipped at the view's edge.
+
+The same scene runs on the PC build (`BENCH_PC`), focused, with the same button and trigger event counts. Its stick
+counts differ, as the PC's unpaced loop polls the stick on every pass.
+
+`grid-pad`, 6 s on the devkit (`dk-gridpad1`), read the console's controller through `xenon_pad_state`:
+- The controller answered all 300 polls.
+- 4 presses during the run moved the selection 4 columns.
+- The left stick rests at -7807,503: just inside XInput's dead zone of 7849, so it raised nothing.
+
+### The hub ported: section slides and wallpaper fades (2026-12-06)
+
+The `hub` scene is Silverdash's hub, ported (`tests/Hub.cs`; SILVERDASH.md says what's left out). It has five sections,
+each a ported TileGrid:
+- home and apps: a row of big covers;
+- games: two rows of 300;
+- media: two rows of 60;
+- settings: a vertical list of 40 rows, as wide as the grid (`TileWidth = 0`).
+
+It also has four 1280x720 wallpapers, one a section by Silverdash's slots. Moving to a section:
+1. the section's name turns bold;
+2. the section slides 40 px in from its side in 160 ms, with Silverlight's exponential ease-out;
+3. it fades in over 300 ms, kept as a bitmap while it does (Silverdash's `BitmapCache`);
+4. its wallpaper fades in over the last one in 300 ms.
+
+A section is built the first time the user stops on it for 300 ms, then faded in.
+
+A script stands in for the controller in a 16-second round, starting at the hub's first poll (after its first frame):
+1. RB four times, 1.5 s apart;
+2. the D-pad held down in the settings list;
+3. LB three times, 0.2 s apart, so two wallpaper fades are cut short;
+4. the D-pad held right in games;
+5. LB to home;
+6. two D-pad taps, then the D-pad held right from home's second-last tile, whose repeats at the end stay in home
+   (the hub's 400 ms edge cooldown), and a last tap past the end into games.
+
+`hub-nocache` is the same without the bitmap while a section fades in.
+
+The bench also counts the passes that presented a frame, and their own times ("presenting passes"). Without them,
+a scene that stands still between presses has its idle passes in its means: three in five of the hub's.
+
+On the devkit through the GPU, 18 s a scene, each after `grid` in its own run so both are equally warm (`dk-hub6`,
+`dk-hub7`, `dk-hubload1`). The sections' grids didn't keep their tiles as bitmaps while scrolling, TileGrid's
+default then ("Bitmaps on the GPU" below). The times are the presenting passes':
+
+| Scene | Presented a second | Mean / 95% ms | Over 33 / 50 ms | Jobs / render / Skia's flush ms |
+|---|---|---|---|---|
+| `hub` | 21.8 | 20.4 / 32.9 | 17 / 8 | 2.7 / 4.6 / 2.6 |
+| `hub-nocache` | 22.4 | 19.8 / 26.8 | 18 / 9 | 2.8 / 6.0 / 2.9 |
+| `hub`, background load (114 rounds/s) | 21.2 | 20.9 / 32.6 | 17 / 8 | 3.0 / 4.9 / 2.7 |
+
+Each run did the whole script:
+- 15 presses and 23 or 24 repeats;
+- 11 sections shown, 10 slides, and all 5 sections built;
+- 1 move by an edge, with 4 edge pushes held back;
+- 10 wallpaper fades, 8 ending and 2 cut short.
+
+How to read it:
+- The hub's moving frames average about 50 a second. Their 95th percentile is two vblanks (33 ms), and about one in
+  25 takes longer.
+- Keeping the fading section as a bitmap makes no clear difference on the GPU. Without it the render takes 1.4 ms
+  longer a frame, as the section is drawn on each frame of its fade, but its 95th percentile was lower.
+- The catalogue's background load changes nothing measurable here.
+- What the 8 or 9 frames over 50 ms are hasn't been profiled. The five sections' builds are the likely ones: each
+  makes a screen of tiles at once and asks for their covers.
+- Making the four wallpapers, per pixel in managed code, took 1.5 s, before the scene's clock starts.
+
+The capture (`dk-hub5`) shows games after the push past home's edge:
+- the name in bold;
+- the wallpaper under its shade;
+- title 20 selected, as the D-pad left it.
+
+A GPU capture used to be taken only if the scene's last frame drew something. A frame that changes nothing presents
+nothing, so a still last frame wasn't captured. The bench now asks for one through the scene's last 100 ms and
+changes the counter's box a little each of those frames, so one draws. `InvalidateVisual` on the stage didn't make
+the compositor draw.
+
+### Bitmaps on the GPU (2026-12-06)
+
+Silverdash keeps its grids' tiles as bitmaps (`BitmapCache`) while they scroll. On the CPU that took Silverlight's
+shelf from 75 to 29 ms a frame ("Tiles kept as bitmaps" above has Avalonia's). On the GPU it still pays. The times
+are of the passes that presented a frame, each scene after `tiles` in its own run (`dk-tilesgpu1`, `dk-gridc1`,
+`dk-gridc2`):
+
+| Scene | Presented a second | Mean / 95% ms | Over 33 / 50 ms | Jobs / render / Skia's flush ms |
+|---|---|---|---|---|
+| `tiles` | 43.1 | 23.1 / 40.5 | 84 / 9 | 4.0 / 9.8 / 5.3 |
+| `tiles-cached` (every tile kept) | 50.6 | 19.0 / 35.1 | 65 / 3 | 2.6 / 4.0 / 2.8 |
+| `grid`, tiles kept while scrolling | 34.5 | 19.7 / 29.0 | 23 / 15 | 3.0 / 3.7 / 3.0 |
+| `grid-nocache` | 32.4 | 21.0 / 40.0 | 36 / 14 | 3.5 / 9.0 / 4.6 |
+
+So the ported TileGrid keeps its tiles as bitmaps while it scrolls, as Silverdash does (`Motion.CacheWhileScrolling`,
+on). The `grid` and `hub` runs above, before this change, drew their tiles each frame. The hub's fading section is
+the exception: there the bitmap made no clear difference.
+
+## Pages and navigation (2026-12-06)
+
+The `pages` scene is Silverdash's frame, ported (`tests/Pages.cs`; SILVERDASH.md): the hub as its first page, with
+stand-ins for a title's page and the settings pages. A opens a page afresh, and B goes back to the page before, made
+again. The script, in a 20-second round from the first poll:
+1. A on home's first cover; the D-pad held down in the title's list; B;
+2. RB to games, two taps right, A on that cover, a tap down, B;
+3. LB twice to settings, round the end; two taps down; A on that row; the D-pad held down; A; B; B;
+4. RB round the end to home.
+
+On the devkit through the GPU, 21 s, after `grid` (`dk-pages1`):
+- **It went where the script went.** 10 pages were made: 6 opened afresh and 4 by B. It arrived at title 0, title 4,
+  settings 2, settings 2.5, settings 2 again (back at row 5, as it was left: `BackSelection`), the hub again, and
+  title 0 in the next round. The same as the PC build.
+- **The hub came back as it was left.** It was made again each time B returned to it, with its section and
+  selection, and the bumpers and edges kept working: its sections outlive its pages.
+- **Times.** 11.7 frames a second presented, as most of the round stands still. The presenting passes: mean
+  22.5 ms, 95th percentile 33.8 ms, 13 over 33 ms and 9 over 50 ms. Jobs took 3.6 ms, the render 4.3 ms and Skia's
+  flush 3.8 ms. What the slow frames are hasn't been profiled. A page's first visit is likely, as its code is compiled
+  by the JIT then and its controls laid out for the first time.
+- The capture shows title 0's page: its box front, its name, and its list focused on the first row.

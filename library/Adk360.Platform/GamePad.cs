@@ -1,5 +1,5 @@
 // The Xbox Silverlight runtime's gamepad events as Avalonia routed events, for ports of Silverlight titles such as
-// Silverdash360 (SILVERDASH.md). There, a Control has GamePadButtonDown, GamePadButtonUp, GamePadThumbStickMoved and
+// Silverdash360 (its AVALONIA.md). There, a Control has GamePadButtonDown, GamePadButtonUp, GamePadThumbStickMoved and
 // GamePadTriggerMoved, raised on the focused control and bubbling up. Here they're GamePad's routed events, taken with
 // AddHandler:
 //
