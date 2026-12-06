@@ -284,3 +284,18 @@ Measuring: Silverdash reads its library for half a minute or more after it start
 all that time, redrawing the footer every frame. Measurements wait until `ui.state`'s `libraryProgress` is null.
 Region dirty rects (`CompositionOptions.UseRegionDirtyRectClipping`) were tried too: 5 to 20 fps, since Ganesh clips
 to the region on every draw.
+
+## Gradients drawn as bitmaps (2026-12-07)
+
+With call stacks, Silverdash's render thread spent about a tenth of its time in Avalonia's
+`DrawingContextImpl.ConfigureGradientBrush`: its Skia backend makes a gradient shader (`SKShader.CreateLinearGradient`,
+arrays across the P/Invoke) for every draw of a gradient brush, every frame it's redrawn, and each cover and caption on
+the shelves had one or two. `Adk360.Controls.Gradients` makes a vertical gradient once, as a bitmap a pixel wide
+cached by its colours, and `GradientFill` draws it stretched and filtered over its bounds; it asks for no size, so it
+fills a panel as a Background would (an `Image` with `Stretch.Fill` sized its panel to the space offered). The bitmap
+is written byte by byte in Bgra8888's order: an `int` written with `Marshal.WriteInt32` lands big-endian on the
+console, and the first try showed blue covers purple.
+
+Together with Silverdash's tiles keeping their cover and showing the next title on it, rather than making a new one
+on each step, the apps shelf's held scroll went from 33.5 / 38.9 to 37.0 / 43.2 fps (right / left, three swapchain
+images, the devkit); the games shelf, mostly box art, stayed at 33.8 / 44.3.
