@@ -18,7 +18,7 @@ Status:
 | `GamePad`, `GamePadInput` (`Adk360.Input`) | the controller as routed events: buttons (D-pad repeating), sticks and triggers, on the focused control | `UIElement.GamePadButtonDown` and the others | Run on a console |
 | `TileGrid` | a scrolling grid or list of tiles, moved through with the D-pad or stick, paging with the triggers, one line or many, horizontal or vertical | `ContinuousList`, `VirtualizingGrid` | Run on a console |
 | `Hub`, `HubSection` | the dashboard's hub: sections side by side, LB and RB or the D-pad at an edge to move, each section sliding in, wallpapers crossfading | `Pivot`, `PivotItem` | Run on a console |
-| `AppFrame`, `AppPage` | pages by address with a query string, a back stack, B for back, the page sliding in | `XboxApplicationFrame`, `XboxApplicationPage`, `TransitionService` | Run on a console |
+| `AppFrame`, `AppPage` | pages by address with a query string, a back stack, B for back, the page sliding in; `Has` says whether an address has a page | `XboxApplicationFrame`, `XboxApplicationPage`, `TransitionService` | Run on a console |
 | `BackSelection` | a list's row selected again when B comes back to its page | — | Run on a console |
 | `FocusHelper` | gives a control focus once it can take it | `GridFocusHelper` | Run on a console |
 | `Motion`, `UiIdle` | the kit's timings and easing; work that waits until the user stops moving | — | Run on a console |
@@ -26,7 +26,8 @@ Status:
 | `OverlayDialog` | a message with buttons drawn by the app over every page (`XboxApp.Overlay`), the D-pad and A to pick, B to cancel when it can be; any number of buttons, the app's look | — (the console's own is `Guide.ShowMessageBoxAsync`) | Run on a console (ControlsCheck) |
 | `OnScreenKeyboard` | a grid of keys typed with A, X deleting, space, delete and clear keys, `TextChanged` on every key; Y opens the console's keyboard with the text so far | `Rune` | Run on a console (ControlsCheck), Y not shown yet |
 | `Marquee` | text too long for its room, cut with "…", scrolling while its tile is selected | — | Run on a console (ControlsCheck) |
-| `Palette` | the kit's colours (accent, text, panels, the dialog's dim) and its text style, as Silverdash360's theme has them | — | Run on a console |
+| `Palette` | the kit's colours (accent, text, panels, success, the dialog's dim), its text style, placeholder colours and initials, as Silverdash360's theme has them | — | Run on a console |
+| `TileTemplateBase`, `RowTemplate` and `RowData`, `LetterTileTemplate`, `MixedTileTemplate` | tile templates for `TileGrid`: the selection (an accent frame, the tile a little larger, dimmer without focus), a list row (icon or initials on a colour of its own, two lines, a detail, a progress bar, a padlock, a "new" mark), a letter heading a sorted list, and grids of more than one kind of tile | Silverdash360's `Tiles` | Run in xenia (Silverdash360 on Avalonia) |
 | `Guide` (`Adk360.Platform`) | the console's own UI: XAM's message box (`ShowMessageBoxAsync`, up to three buttons, `int?` answer) and keyboard (`ShowKeyboardAsync`, `null` when cancelled), `IsVisible` for the Guide or a dialog of XAM's, `GuideAlreadyVisibleException` | XNA's `Guide.BeginShowMessageBox`, `Guide.BeginShowKeyboardInput` (`MessageBox`, `SoftwareKeyboardInput`) | Partly: see below |
 
 "Run on a console" for `TileGrid`, `Hub` and `AppFrame` means their behaviour on a devkit, with stand-in content, in
@@ -56,7 +57,7 @@ From Silverdash360 (written for Silverlight; to port):
 
 | Control | What it is | In place of |
 |---|---|---|
-| `Tiles`, `Covers` | the dashboard's tile and box-art templates for `TileGrid` | `RuneTile` |
+| `Covers` | box-art templates for titles | `RuneTile` |
 | `Theme` | wallpapers and the console's themes, beyond `Palette`'s colours | — |
 
 New, for what Silverlight apps used:

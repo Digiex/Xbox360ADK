@@ -117,6 +117,13 @@ namespace Adk360.Controls
 
         public void Register(string path, Func<AppPage> make) => factories[path] = make;
 
+        // Whether there's a page for an address (its path, before any query string).
+        public bool Has(string address)
+        {
+            int mark = address.IndexOf('?');
+            return factories.ContainsKey(mark < 0 ? address : address.Substring(0, mark));
+        }
+
         // Goes to a page afresh: it starts at its top.
         public void Navigate(string address)
         {
