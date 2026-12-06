@@ -10,6 +10,8 @@
 // or SplashScreen.Hold(LoadAsync()) to dismiss it when a task ends. While the splash is held, Run keeps running the
 // dispatcher's jobs (input, layout, the app's own work, timers) once a vblank, but renders and presents nothing, so
 // the console keeps showing the splash and the GPU draws nothing. The first frame after Dismiss replaces the splash.
+// The exception is while XAM may be showing a toast ("Player1 signed in", Guide.KeepsPresenting), which moves only as
+// frames are presented: then the frames show the splash's image alone, the app's content hidden under it.
 //
 // The splash then fades out over FadeOutMs (0: it goes at once). The app draws the same image itself (the package's
 // splash.raw, centred on black as the host shows it) over its content, so its first frame looks just as the
@@ -34,6 +36,9 @@ public static class SplashScreen
     static double heldUntil;
     static Border overlay;
     static WriteableBitmap overlayImage;
+    // The app's content, hidden under the splash in frames rendered while it's held; the frames presented by then.
+    static Control appContent;
+    static int presentedAtDismiss;
 
     // How long the splash takes to fade out once the app's frames show, in milliseconds; 0 for none. Set before
     // XboxApp.Run.
@@ -83,6 +88,9 @@ public static class SplashScreen
         {
             bool wasHeld = heldUntil != 0;
             heldUntil = double.NaN;
+            if (appContent != null)
+                appContent.Opacity = 1;
+            presentedAtDismiss = XboxApp.Presented;
             if (wasHeld)
             {
                 Console.WriteLine($"SplashScreen: dismissed at {now / 1000:0.0} s");
@@ -92,16 +100,29 @@ public static class SplashScreen
         }
         // The fade starts once the first frame, the splash's image over the app, is on screen: that frame takes a few
         // hundred milliseconds (first draws), and a fade begun with it would be over before the next one showed.
-        if (overlay != null && XboxApp.Presented > 0)
+        if (overlay != null && XboxApp.Presented > presentedAtDismiss)
             FadeOut(now);
         return true;
     }
 
+    // While the splash is held: makes the frames show the splash alone, the app's content hidden under it, and says
+    // whether there's a splash image to show so (XboxApp renders such frames while XAM may be showing a toast, which
+    // moves only as frames are presented). Without one the host's logo stays, and nothing renders.
+    internal static bool ShowAloneWhileHeld()
+    {
+        if (overlay == null || appContent == null)
+            return false;
+        appContent.Opacity = 0;
+        return true;
+    }
+
     // XboxApp.Run's window content: the app's, under the splash's image while it fades out.
-    internal static Control Wrap(Control content)
+    // hidden: the app's own content within it, hidden in frames rendered while the splash is held.
+    internal static Control Wrap(Control content, Control hidden)
     {
         if (FadeOutMs <= 0 || !(LoadRaw() is WriteableBitmap image))
             return content;
+        appContent = hidden;
         var size = image.PixelSize;
         overlayImage = image;
         overlay = new Border

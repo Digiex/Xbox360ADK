@@ -271,6 +271,9 @@ namespace Adk360.Controls
             LeadTiles = 1;
             ShowsSelectionUnfocused = true;
 
+            // The viewport's clip, PadOutside past the grid, is the grid's: a UserControl clips to its bounds, which cut off
+            // the selected tile's growth at the grid's edge.
+            ClipToBounds = false;
             viewport.Clip = new RectangleGeometry();
             surface.RenderTransform = scroll;
             surface.HorizontalAlignment = HorizontalAlignment.Left;

@@ -109,8 +109,10 @@ namespace Adk360.Controls
         const int BuildQuietMs = 300;
         const int EdgeCooldownMs = 400;
 
-        // Whether the section is kept as a bitmap while it fades in (Silverdash's SectionHost.CacheMode).
-        public static bool CacheWhileFading = true;
+        // Whether the section is kept as a bitmap while it fades in (Silverdash's SectionHost.CacheMode). Off: the bitmap
+        // ends at the section's edges, so the selected tile, grown past them, was cut off; and a fade cut short by the
+        // next section kept it (docs/console-runs.md, "Tiles kept as bitmaps on the GPU").
+        public static bool CacheWhileFading = false;
 
         readonly IList<HubSection> sections;
         readonly IList<IImage> wallpapers;
@@ -125,6 +127,8 @@ namespace Adk360.Controls
         readonly ContentControl prepareHost = new ContentControl
         {
             Margin = new Thickness(0, 22, 0, 10),
+            // A ContentControl clips to its bounds; a section's selected tile grows past them.
+            ClipToBounds = false,
             Opacity = 0,
             IsHitTestVisible = false,
             Focusable = false,
@@ -136,6 +140,8 @@ namespace Adk360.Controls
         readonly ContentControl sectionHost = new ContentControl
         {
             Margin = new Thickness(0, 22, 0, 10),
+            // A ContentControl clips to its bounds; a section's selected tile grows past them.
+            ClipToBounds = false,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             VerticalContentAlignment = VerticalAlignment.Stretch,
         };
@@ -549,15 +555,16 @@ namespace Adk360.Controls
                     new KeyFrame { Cue = new Cue(0), Setters = { new Setter(OpacityProperty, 0d) } },
                     new KeyFrame { Cue = new Cue(1), Setters = { new Setter(OpacityProperty, 1d) } },
                 },
-            }, sectionHost, token, () => sectionHost.CacheMode = null);
+            }, sectionHost, token, null, () => sectionHost.CacheMode = null);
         }
 
-        // Runs an animation, then done (on the UI thread) unless it was cancelled.
-        static async void Run(Animation animation, Animatable target, CancellationToken token, Action done)
+        // Runs an animation, then done (on the UI thread) unless it was cancelled, and ended either way.
+        static async void Run(Animation animation, Animatable target, CancellationToken token, Action done, Action ended = null)
         {
             await animation.RunAsync(target, token);
             if (!token.IsCancellationRequested)
                 done?.Invoke();
+            ended?.Invoke();
         }
     }
 }

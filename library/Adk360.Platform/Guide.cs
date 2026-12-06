@@ -10,7 +10,8 @@
 // that lives until the call is done. XboxApp polls once a frame (Poll), and the task completes on the UI thread.
 //
 // XAM's UI shows only while the title keeps presenting (xsdk:docs/HARDWARE.md, "The Guide shows through VdSwap"), so
-// while IsVisible XboxApp presents every frame even when nothing changed, and the controller's input goes to XAM,
+// while IsVisible (and for a while after XAM's notifications, for its toasts: KeepsPresenting) XboxApp presents every
+// frame even when nothing changed, and the controller's input goes to XAM,
 // not the app: none reaches the app until every button is let go after it closes.
 //
 // Asking for a dialog while one is up, the Guide included, or in the 0.3 to 0.4 s after one closes, gives XAM's
@@ -78,6 +79,15 @@ public static unsafe class Guide
     // Whether the Guide or one of XAM's dialogs is showing (or a dialog of this app's is still waiting to).
     public static bool IsVisible => open || calls.Count > 0;
 
+    // Whether XAM may be drawing over the app: the Guide or a dialog, or for a while after the app starts and after any
+    // of XAM's notifications, when it shows its toasts ("Player1 signed in"). A toast moves only as the title presents,
+    // and an Avalonia app presents nothing while nothing changes, so it stayed on screen until something moved.
+    public static bool KeepsPresenting => IsVisible || Environment.TickCount64 - toastSince < ToastMs;
+
+    // Longer than XAM's toasts show.
+    const int ToastMs = 8000;
+    static long toastSince = Environment.TickCount64;
+
     // Whether XAM says its UI is up (XN_SYS_UI): the Guide, or a dialog XAM has opened.
     public static bool IsSystemUiOpen => open;
 
@@ -136,6 +146,7 @@ public static unsafe class Guide
             uint id, param;
             while (XNotifyGetNext(listener, 0, &id, &param) != 0)
             {
+                toastSince = Environment.TickCount64;
                 if (id == XnSysUi)
                     open = param != 0;
             }

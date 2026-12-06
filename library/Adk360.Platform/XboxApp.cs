@@ -54,6 +54,8 @@ public static class XboxApp
     // for the render thread, and the render thread drawing (before it waits for the vblank).
     public static long UiMicroseconds { get; private set; }
     public static long WaitMicroseconds { get; private set; }
+    // The UI thread starting a render: until the render thread has taken the frame's batch.
+    public static long BeginMicroseconds { get; private set; }
     public static long RenderMicroseconds => Interlocked.Read(ref renderUs);
     static long renderUs;
 
@@ -95,7 +97,8 @@ public static class XboxApp
         };
 
         // The app's content, the overlay above it (dialogs), and the splash above both while it fades out. The overlay
-        // holds a pixel that changes every frame while the Guide is up, so each frame presents and XAM's UI shows.
+        // holds a pixel that changes every frame while the Guide is up or XAM may show a toast (Guide.KeepsPresenting),
+        // so each frame presents and XAM's UI shows.
         var keepPresenting = new Border
         {
             Width = 1,
@@ -106,12 +109,13 @@ public static class XboxApp
         };
         IBrush[] keepBrushes = { new SolidColorBrush(Color.FromArgb(1, 0, 0, 0)), new SolidColorBrush(Color.FromArgb(2, 0, 0, 0)) };
         Overlay = new Panel { Children = { keepPresenting } };
+        Control appContent = content();
         Window = new Window
         {
             Width = Width,
             Height = Height,
             Background = Brushes.Black,
-            Content = SplashScreen.Wrap(new Panel { Children = { content(), Overlay } }),
+            Content = SplashScreen.Wrap(new Panel { Children = { appContent, Overlay } }, appContent),
         };
         Window.Show();
 
@@ -128,10 +132,9 @@ public static class XboxApp
             Guide.Poll();
             Frame?.Invoke();
             if (Guide.IsVisible)
-            {
                 padHeld = true;
+            if (Guide.KeepsPresenting)
                 keepPresenting.Background = keepBrushes[Frames & 1];
-            }
             if (GamePadInput.ReadController(out GamePadState state))
             {
                 if (padHeld && !Guide.IsVisible && (state.Buttons & ~GamePadState.Guide) == 0)
@@ -166,18 +169,21 @@ public static class XboxApp
                 inFlight = false;
                 WaitMicroseconds += (long)Stopwatch.GetElapsedTime(jobsDone).TotalMicroseconds;
             }
-            // A held splash (SplashScreen.Hold) stays on screen: nothing renders until the app dismisses it.
-            if (!SplashScreen.Rendering(Now))
+            // A held splash (SplashScreen.Hold) stays on screen: nothing renders until the app dismisses it, but while
+            // XAM may be showing a toast, frames of the splash alone, so that it moves (Guide.KeepsPresenting).
+            if (!SplashScreen.Rendering(Now) && !(Guide.KeepsPresenting && SplashScreen.ShowAloneWhileHeld()))
             {
                 gpu.WaitForVblank();
                 continue;
             }
             // One frame a vblank, drawn or not.
+            long beginning = Stopwatch.GetTimestamp();
             renderer.Begin(us =>
             {
                 Interlocked.Add(ref renderUs, us);
                 gpu.WaitForVblank();
             });
+            BeginMicroseconds += (long)Stopwatch.GetElapsedTime(beginning).TotalMicroseconds;
             inFlight = true;
             Frames++;
         }

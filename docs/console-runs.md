@@ -235,3 +235,27 @@ On the devkit through the GPU, 21 s, after `grid` (`dk-pages1`):
   flush 3.8 ms. What the slow frames are hasn't been profiled. A page's first visit is likely, as its code is compiled
   by the JIT then and its controls laid out for the first time.
 - The capture shows title 0's page: its box front, its name, and its list focused on the first row.
+
+## XAM's toasts and the splash (2026-12-06)
+
+XAM's notifications ("Player1 signed in") move, and go, only as the title presents frames: XAM draws them through
+VdSwap, as it does the Guide. An Avalonia app presents nothing while nothing changes, so on Silverdash's still welcome
+page the sign-in toast stayed up until something moved. `Guide.KeepsPresenting` is now true for 8 s after the app
+starts and after each of XAM's notifications (as well as while the Guide or a dialog is up), and XboxApp presents
+every frame while it is (a pixel of the overlay changes). On the devkit the toast then went as on other titles.
+
+**Still open: the held splash.** While the app holds the splash (`SplashScreen.Hold`, as Silverdash does while it
+loads), nothing is rendered, so a toast shown then stays until the splash is dismissed. With a `splash.raw`, XboxApp
+now renders frames of the splash's image alone while `KeepsPresenting` (the app's content at opacity 0 under it), so
+the screen looks the same and the toast moves; untested on the console. Without one (Silverdash's case: the host's
+vulkan4xenon logo shows) there's nothing of the app's to draw that looks like the splash, and the toast still waits
+for the first frame. A fix would draw the host's logo too, or have the host present its splash itself.
+
+## The selected tile cut off at the grid's top (2026-12-06)
+
+On Silverdash's games shelf the selected cover, grown by 6%, was cut flat along the grid's top edge. `ui.clips` (the
+debug server's list of each ancestor's bounds and clips) showed it: Avalonia's `UserControl` and `ContentControl` clip
+to their bounds (`ClipToBounds` true), so the TileGrid itself and the hub's section host cut off what its own clip,
+`PadOutside` past the grid, let through. Both now set `ClipToBounds = false`. The hub's fade no longer keeps the section
+as a bitmap either (`Hub.CacheWhileFading`, off): that bitmap ends at the section's edges too, and a fade cut short by
+the next section kept it.
