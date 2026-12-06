@@ -1,5 +1,5 @@
 // Avalonia drawn on the GPU: Skia's Ganesh on vulkan4xenon (CONSOLE.md, "Ganesh on the console"), drawing each frame
-// into the swapchain image the host XEX's xenon_display.c acquires (xenon_gpu_*), on the device that presents it. Pass it to
+// into the swapchain image the kit's native/xenon_display.c acquires (xenon_gpu_*), on the device that presents it. Pass it to
 // UseXsdk (XsdkPlatform.cs): the compositor then draws through a GRContext instead of into the window's framebuffer.
 //
 // Avalonia.Skia makes a GPU context for its compositor only from its own kinds (OpenGL, Metal, its Vulkan platform),

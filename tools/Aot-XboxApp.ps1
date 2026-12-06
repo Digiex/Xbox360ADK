@@ -114,12 +114,14 @@ if ($missing) {
 
 # The host with the images, as the profile's default.xex is linked, over the AOT runtime.
 $runtimeWsl = ConvertTo-WslPath $profileJson.Runtime
+$nativeWsl = ConvertTo-WslPath (Resolve-Path (Join-Path $PSScriptRoot '..\native')).Path
+$native = "NATIVE='$nativeWsl/xenon_display.c $nativeWsl/xenon_display_shaders.c' NATIVE_REGISTER=adk_native_register"
 $xsdk = & $config Xsdk
 $distro = & $config WslDistro -Optional
 $asm = ($images.Values | ForEach-Object { ConvertTo-WslPath $_ }) -join ' '
 "linking $($images.Count) images into $Package\default.xex"
 Invoke-Wsl $distro ("set -e; cd '$runtimeWsl'; SKIA=1 SKIA_OUT=$($profileJson.SkiaOut) V4X=1 " +
-    "EXTRA='xenon_display.c xenon_display_shaders.c' AOT_ASM='$asm' OUT=$($profileJson.AotOut) TITLE=host.c XSDK=$xsdk " +
+    "$native AOT_ASM='$asm' OUT=$($profileJson.AotOut) TITLE=host.c XSDK=$xsdk " +
     "bash src/mono/xsdk/link_check.sh | tail -1; " +
     "python3 $xsdk/tools/elf2xex.py $($profileJson.AotOut)/link_check.elf '$(ConvertTo-WslPath $Package)/default.xex' > /dev/null")
 $images.Keys | Set-Content (Join-Path $Package 'aot.txt') -Encoding ascii

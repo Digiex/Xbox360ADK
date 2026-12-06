@@ -90,7 +90,7 @@
       <_Adk360PackageDir>$(MSBuildProjectDirectory)\bin\$(Configuration)\xbox</_Adk360PackageDir>
     </PropertyGroup>
     <ItemGroup>
-      <_Adk360Argument Include="$(Adk360Arguments)" />
+      <_Adk360Argument Include="$([MSBuild]::Unescape($(Adk360Arguments)))" />
     </ItemGroup>
     <PropertyGroup>
       <_Adk360Args>@(_Adk360Argument->'&quot;%(Identity)&quot;', ' ')</_Adk360Args>

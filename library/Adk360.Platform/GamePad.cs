@@ -15,7 +15,7 @@
 //   its own repeats from these.
 // - A trigger's moved when its position changes.
 //
-// The state comes from the console's controller (ReadController: xenon_pad_state, in the host XEX's xenon_display.c) or from
+// The state comes from the console's controller (ReadController: xenon_pad_state, in the kit's native/xenon_display.c) or from
 // code, such as a bench's scripted input.
 using System;
 using System.Runtime.InteropServices;

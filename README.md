@@ -20,6 +20,7 @@ content. [docs/controls.md](docs/controls.md) says what's ported, what's run on 
 |---|---|
 | `library/Adk360.Platform` | Avalonia on the console: the platform (one full-screen window), Skia on the GPU, the controller's input as routed events, and `XboxApp.Run`, an app's main loop |
 | `library/Adk360.Controls` | UI controls: `TileGrid`, `Hub`, `AppFrame` and `AppPage`, focus and motion helpers |
+| `native` | the native platform linked into the host XEX: the GPU's device and swapchain over vulkan4xenon for whatever renders (Skia here), frames drawn on the CPU, the controller, and moving threads between hardware threads |
 | `msbuild/Adk360.targets` | the build every app project imports: Avalonia, the libraries, and the app's package |
 | `samples/ui` | sample apps |
 | `tests` | `AvaloniaBench`, how fast Avalonia animates on the console ([docs/bench.md](docs/bench.md)), and `LongNames` |
@@ -49,7 +50,8 @@ public static int Main(string[] args) => XboxApp.Run<App>(() => new MainView());
 
 - An Xbox 360 that runs unsigned code (RGH or JTAG), or a devkit.
 - Windows, the .NET 10 SDK, and WSL with xsdk to make the runtime profile (until prebuilt profiles are released).
-- [dotnet-runtime-xenon](https://github.com/Digiex/dotnet-runtime-xenon), built as its `src/mono/xsdk/BUILDING.md` says.
+- [dotnet-runtime-xenon](https://github.com/Digiex/dotnet-runtime-xenon), built as its `src/mono/xsdk/BUILDING.md` says,
+  and [skia-xenon](https://github.com/Digiex/skia-xenon), built for the GPU as its `xsdk/README.md` says.
 
 ## License
 

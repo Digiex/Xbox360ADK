@@ -11,9 +11,10 @@ The profile has two folders:
               uses (msbuild\Adk360.Build).
 and profile.json, which says what it was made from.
 
-The host is linked in WSL with the runtime's src/mono/xsdk/link_check.sh (TITLE=host.c, SKIA=1, V4X=1 and the
-display's EXTRA files), as its BUILDING.md describes, against the runtime build.sh last built, the Skia that
-build_skia.sh built for the GPU (SKIA_GPU=vulkan, -SkiaOut) and xsdk as last built (its make), which must have
+The host is linked in WSL with the runtime's src/mono/xsdk/link_check.sh (TITLE=host.c, SKIA=1, V4X=1, and the kit's
+native\ as NATIVE with NATIVE_REGISTER=adk_native_register), as its BUILDING.md describes, against the runtime
+build.sh last built, the Skia that skia-xenon's xsdk/build_skia.sh built for the GPU (SKIA_GPU=vulkan, -SkiaOut) and
+xsdk as last built (its make), which must have
 xost's fixes for Skia's shaders (xenosworks/xsdk#8). -HostXex takes a XEX linked already instead. -Libraries builds
 more of the framework's libraries for the console first (the runtime's build, a few minutes each the first time).
 
@@ -39,7 +40,7 @@ param(
     [string]$HostXex,
     # Framework libraries to build for the console first, beside the ones built already.
     [string[]]$Libraries = @(),
-    # The build_skia.sh out folder (in WSL) of Skia built for the GPU (SKIA_GPU=vulkan).
+    # The out folder (in WSL) of skia-xenon's xsdk/build_skia.sh, Skia built for the GPU (SKIA_GPU=vulkan).
     [string]$SkiaOut = '~/build/skia-xsdk-vk',
     # Ready the profile for AOT: link the compiler host from the runtime built with AOT=1.
     [switch]$Aot,
@@ -72,12 +73,15 @@ $libraryDir = New-Item -ItemType Directory -Force (Join-Path $profileDir 'librar
 $xsdk = & $config Xsdk
 $distro = & $config WslDistro -Optional
 $runtimeWsl = ConvertTo-WslPath $runtime
+# The kit's native platform (native\), linked into the host, and the function that registers its P/Invokes.
+$nativeWsl = ConvertTo-WslPath (Resolve-Path (Join-Path $PSScriptRoot '..\native')).Path
+$native = "NATIVE='$nativeWsl/xenon_display.c $nativeWsl/xenon_display_shaders.c' NATIVE_REGISTER=adk_native_register"
 
 if ($HostXex) {
     Copy-Item $HostXex (Join-Path $package 'default.xex')
 } else {
     "linking the host in WSL ($distro)"
-    Invoke-Wsl $distro ("set -e; cd '$runtimeWsl'; SKIA=1 SKIA_OUT=$SkiaOut V4X=1 EXTRA='xenon_display.c xenon_display_shaders.c' " +
+    Invoke-Wsl $distro ("set -e; cd '$runtimeWsl'; SKIA=1 SKIA_OUT=$SkiaOut V4X=1 $native " +
         "TITLE=host.c XSDK=$xsdk bash src/mono/xsdk/link_check.sh | tail -1; " +
         "python3 $xsdk/tools/elf2xex.py ~/build/dotnet-xenon-mono/link_check.elf '$(ConvertTo-WslPath $package.FullName)/default.xex' > /dev/null")
     if (-not (Test-Path (Join-Path $package 'default.xex'))) { throw 'linking the host failed' }
@@ -116,7 +120,7 @@ $commit = (git -C $runtime rev-parse --short HEAD 2>$null)
     Runtime = $runtime
     Commit = $commit
     Made = (Get-Date).ToString('yyyy-MM-dd HH:mm')
-    Host = $(if ($HostXex) { $HostXex } else { "linked: host.c, SKIA=1, V4X=1, xenon_display.c, xenon_display_shaders.c" })
+    Host = $(if ($HostXex) { $HostXex } else { "linked: host.c, SKIA=1, V4X=1, native\xenon_display.c" })
     Xsdk = $xsdkCommit
     SkiaOut = $SkiaOut
     Aot = [bool]$Aot

@@ -10,8 +10,9 @@ From nothing to HelloApp on a console.
   - WSL (Ubuntu 24.04) with [xsdk](https://github.com/xenosworks/xsdk) and its GCC built (its README). The GPU
     needs xost's fixes for Skia's shaders, xenosworks/xsdk#8.
   - [dotnet-runtime-xenon](https://github.com/Digiex/dotnet-runtime-xenon) built as its
-    `src/mono/xsdk/BUILDING.md` says: the runtime (`build.sh`), the managed libraries, and Skia for the GPU
-    (`SKIA_GPU=vulkan build_skia.sh`, into `~/build/skia-xsdk-vk`) with vulkan4xenon.
+    `src/mono/xsdk/BUILDING.md` says: the runtime (`build.sh`), the managed libraries, and vulkan4xenon.
+  - [skia-xenon](https://github.com/Digiex/skia-xenon), Skia for the GPU, built as its `xsdk/README.md` says
+    (`SKIA_GPU=vulkan xsdk/build_skia.sh ~/build/skia-xsdk-vk`).
 - To try apps on the PC: [xenia-edge](https://github.com/has207/xenia-edge).
 - For a devkit: Python 3.8 or later, and xextool (not included).
 
