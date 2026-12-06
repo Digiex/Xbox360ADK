@@ -1,0 +1,126 @@
+<#
+.SYNOPSIS
+Compiles an app's package ahead of time: its assemblies' AOT images, linked into the package's default.xex.
+
+.DESCRIPTION
+An app built as usual runs its code through the runtime's JIT. AOT starts faster: methods come compiled in the XEX
+instead of compiled on first call, and the JIT's pool stays small. Steady speed is about the JIT's
+(dotnet-runtime-xenon's src/mono/xsdk/CONSOLE.md, "Ahead of time"); code the images leave out (some generic code)
+still goes through the JIT.
+
+For each assembly (-Assemblies; by default the app's own, the ADK's libraries, Avalonia's and Skia's that the UI runs
+on, and CoreLib, System.Linq and System.Collections):
+1. Its image is looked up in the runtime profile's aot\images, by the assembly's module version id. An image fits only
+   the build of the assembly it was compiled from, so a rebuilt app compiles again, while CoreLib's and Avalonia's
+   images are compiled once for the profile.
+2. A missing image is compiled by the runtime itself, the way Mono's AOT compiler works on its own target: the
+   profile's aot\compiler.xex runs over the package, in xenia-edge (-CompileOn Xenia, the default) or on a devkit
+   (-CompileOn Devkit), with "--aot=static,asmonly,<Options>" and writes PowerPC assembly text. The options
+   (hybrid, MONO_XSDK_AOT_INSTANCES=calls, MONO_XSDK_AOT_INSTANCE_DEPTH=3) are the ones the bench's images were
+   compiled with. CoreLib's is the largest (about 130 MB of text, half a minute in xenia).
+Then the images are assembled and linked with the host, as the profile's default.xex is (in WSL, against the runtime
+built with AOT=1), into the package's default.xex.
+
+Needs a profile made with tools\New-RuntimeProfile.ps1 -Aot, and Xenia (or Devkit, Xextool and Python) from
+tools\Configure.ps1. tools\Build-XboxApp.ps1 -Aot builds and then runs this.
+
+.EXAMPLE
+.\tools\Aot-XboxApp.ps1 -Package samples\ui\HelloApp\bin\Release\xbox
+#>
+param(
+    [Parameter(Mandatory)][string]$Package,
+    # Assemblies to compile, by name; those the package doesn't have are left out.
+    [string[]]$Assemblies = @(),
+    [string]$Options = 'hybrid',
+    [string[]]$Env = @('MONO_XSDK_AOT_INSTANCES=calls', 'MONO_XSDK_AOT_INSTANCE_DEPTH=3'),
+    [ValidateSet('Xenia', 'Devkit')][string]$CompileOn = 'Xenia',
+    # The longest one assembly's compile may take.
+    [int]$CompileSeconds = 7200,
+    [string]$RuntimeProfile = (Join-Path (Split-Path -Parent $PSScriptRoot) 'runtime\xenon')
+)
+$ErrorActionPreference = 'Stop'
+$config = Join-Path $PSScriptRoot 'Config.ps1'
+. (Join-Path $PSScriptRoot 'Wsl.ps1')
+$Package = (Resolve-Path $Package).Path
+$profileJson = Get-Content (Join-Path $RuntimeProfile 'profile.json') -Raw | ConvertFrom-Json
+$compiler = Join-Path $RuntimeProfile 'aot\compiler.xex'
+if (-not $profileJson.Aot -or -not (Test-Path $compiler)) {
+    throw "the runtime profile $RuntimeProfile isn't ready for AOT: make it with tools\New-RuntimeProfile.ps1 -Aot"
+}
+$cache = Join-Path $RuntimeProfile 'aot\images'
+$tool = Join-Path (Split-Path -Parent $PSScriptRoot) 'msbuild\Adk360.Build\bin\Release\net10.0\Adk360.Build.dll'
+
+# The app's package as the host sees it: app.txt names the app; names.txt maps renamed files.
+$appLines = Get-Content (Join-Path $Package 'app.txt')
+$app = $appLines[0]
+$renamed = @{}
+if (Test-Path (Join-Path $Package 'names.txt')) {
+    foreach ($line in Get-Content (Join-Path $Package 'names.txt')) {
+        $short, $long = $line -split ' ', 2
+        $renamed[$long] = $short
+    }
+}
+function Get-PackageFile([string]$name) {
+    $file = "$name.dll"
+    if ($renamed[$file]) { $file = $renamed[$file] }
+    $path = Join-Path $Package $file
+    if (Test-Path $path) { $path }
+}
+
+if (-not $Assemblies) {
+    $Assemblies = @($app, 'Adk360.Platform', 'Adk360.Controls', 'Avalonia.Base', 'Avalonia.Controls', 'Avalonia.Skia',
+        'SkiaSharp', 'System.Private.CoreLib', 'System.Linq', 'System.Collections')
+}
+$images = [ordered]@{}
+foreach ($name in $Assemblies) {
+    $path = Get-PackageFile $name
+    if (-not $path) { "not in the package, left to the JIT: $name"; continue }
+    $mvid = (& dotnet $tool mvid $path).Split(' ')[1]
+    $images[$name] = Join-Path $cache "$name-$mvid.s"
+}
+
+$missing = @($images.Keys | Where-Object { -not (Test-Path $images[$_]) })
+if ($missing) {
+    # The compiler runs over a copy of the package, so that each assembly finds its references as the app does.
+    $work = Join-Path ([IO.Path]::GetTempPath()) "adk360-aot-$(Split-Path -Leaf (Split-Path -Parent (Split-Path -Parent $Package)))"
+    if (Test-Path $work) { Remove-Item -Recurse -Force $work }
+    New-Item -ItemType Directory $work | Out-Null
+    Get-ChildItem $Package -Exclude out, *.log, default.xex, app.txt | Copy-Item -Destination $work -Recurse
+    Copy-Item $compiler (Join-Path $work 'default.xex')
+    New-Item -ItemType Directory (Join-Path $work 'out') | Out-Null
+    $extra = if ($Options) { ",$Options" } else { '' }
+    foreach ($name in $missing) {
+        $file = ($name -replace '\.', '_') + '.s'
+        $lines = @("--aot=static,asmonly$extra,outfile=/game:/out/$file", $name) + @($Env | ForEach-Object { "env:$_" })
+        Set-Content (Join-Path $work 'app.txt') ($lines -join "`n") -NoNewline -Encoding ascii
+        $started = Get-Date
+        "compiling $name on $CompileOn"
+        if ($CompileOn -eq 'Xenia') {
+            & (Join-Path $PSScriptRoot 'Test-XboxApp.ps1') -Package $work -Seconds $CompileSeconds -Headless |
+                Select-String 'Compiled|returned|Assert|exit:' | ForEach-Object { "  $($_.Line)" }
+            $produced = Join-Path $work "out\$file"
+        } else {
+            $fetched = Join-Path $work 'devkit'
+            & (Join-Path $PSScriptRoot 'Run-OnDevkit.ps1') -Package $work -Name AdkAot -Seconds $CompileSeconds -Out $fetched |
+                Select-String 'Compiled|returned|Assert|exit:' | ForEach-Object { "  $($_.Line)" }
+            $produced = Join-Path $fetched "out\$file"
+        }
+        if (-not (Test-Path $produced)) { throw "compiling $name made no image (the log above says why)" }
+        Move-Item $produced $images[$name] -Force
+        '  {0:N1} MB of assembly text in {1:N0} s' -f ((Get-Item $images[$name]).Length / 1MB), ((Get-Date) - $started).TotalSeconds
+    }
+    Remove-Item -Recurse -Force $work
+}
+
+# The host with the images, as the profile's default.xex is linked, over the AOT runtime.
+$runtimeWsl = ConvertTo-WslPath $profileJson.Runtime
+$xsdk = & $config Xsdk
+$distro = & $config WslDistro -Optional
+$asm = ($images.Values | ForEach-Object { ConvertTo-WslPath $_ }) -join ' '
+"linking $($images.Count) images into $Package\default.xex"
+Invoke-Wsl $distro ("set -e; cd '$runtimeWsl'; SKIA=1 SKIA_OUT=$($profileJson.SkiaOut) V4X=1 " +
+    "EXTRA='xenon_display.c xenon_display_shaders.c' AOT_ASM='$asm' OUT=$($profileJson.AotOut) TITLE=host.c XSDK=$xsdk " +
+    "bash src/mono/xsdk/link_check.sh | tail -1; " +
+    "python3 $xsdk/tools/elf2xex.py $($profileJson.AotOut)/link_check.elf '$(ConvertTo-WslPath $Package)/default.xex' > /dev/null")
+$images.Keys | Set-Content (Join-Path $Package 'aot.txt') -Encoding ascii
+"$app compiled ahead of time: $($images.Keys -join ', ') (aot.txt)"

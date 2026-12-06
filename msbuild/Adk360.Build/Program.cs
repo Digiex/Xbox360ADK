@@ -5,6 +5,10 @@
 //       against the real one and says [assembly: IgnoresAccessChecksTo(...)], which Mono honours. Only the TypeDef
 //       rows' visibility bits change, in place. Nested types aren't handled.
 //
+//   mvid <assembly>...
+//       Prints each assembly's name and module version id, a line each: an AOT image fits only the build of an
+//       assembly it was compiled from (tools/Aot-XboxApp.ps1 keys its cache by it).
+//
 //   package <runtime profile> <app output> <package> <app name> [argument...]
 //       Lays out an app's package: the runtime profile's package folder (the host default.xex and CoreLib), the app's
 //       output (its assemblies, the libraries it uses and its files, without the PC's native libraries under
@@ -29,10 +33,14 @@ static class Program
                 case "publicize" when args.Length >= 4:
                     Publicize(args[1], args[2], args.Skip(3).ToArray());
                     return 0;
+                case "mvid" when args.Length >= 2:
+                    foreach (string path in args.Skip(1))
+                        Console.WriteLine($"{Path.GetFileNameWithoutExtension(path)} {Mvid(path)}");
+                    return 0;
                 case "package" when args.Length >= 5:
                     return Package(args[1], args[2], args[3], args[4], args.Skip(5).ToArray());
                 default:
-                    Console.Error.WriteLine("usage: publicize <assembly> <out> <type>... | package <profile> <app output> <package> <app name> [argument...]");
+                    Console.Error.WriteLine("usage: publicize <assembly> <out> <type>... | mvid <assembly>... | package <profile> <app output> <package> <app name> [argument...]");
                     return 2;
             }
         }
@@ -70,6 +78,14 @@ static class Program
             throw new InvalidOperationException($"not in {assembly}: {string.Join(", ", missing)}");
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(output)));
         File.WriteAllBytes(output, bytes);
+    }
+
+    static Guid Mvid(string path)
+    {
+        using var stream = File.OpenRead(path);
+        using var pe = new PEReader(stream);
+        MetadataReader metadata = pe.GetMetadataReader();
+        return metadata.GetGuid(metadata.GetModuleDefinition().Mvid);
     }
 
     static IEnumerable<string> References(string path)

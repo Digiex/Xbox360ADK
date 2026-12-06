@@ -9,6 +9,10 @@ profile (runtime\xenon, from tools\New-RuntimeProfile.ps1). Then tools\Test-Xbox
 or tools\Run-OnDevkit.ps1 on a devkit, or copy the package folder to the console (an RGH console starts its
 default.xex as it is).
 
+-Aot then compiles the package ahead of time (tools/Aot-XboxApp.ps1): its default.xex gets the AOT images of the
+app's assemblies, the ADK's, Avalonia's and CoreLib's. The first such build for a runtime profile compiles CoreLib's
+and Avalonia's images (about two minutes in xenia for HelloApp's ten); later builds compile only what changed.
+
 .EXAMPLE
 .\tools\Build-XboxApp.ps1 -Project samples\ui\HelloApp\HelloApp.csproj
 #>
@@ -16,7 +20,11 @@ param(
     [Parameter(Mandatory)][string]$Project,
     [ValidateSet('Debug', 'Release')][string]$Configuration = 'Release',
     # Main's arguments, written to app.txt.
-    [string[]]$Arguments = @()
+    [string[]]$Arguments = @(),
+    # Compile ahead of time (tools/Aot-XboxApp.ps1).
+    [switch]$Aot,
+    # With -Aot: where missing images are compiled.
+    [ValidateSet('Xenia', 'Devkit')][string]$CompileOn = 'Xenia'
 )
 $ErrorActionPreference = 'Stop'
 $extra = @()
@@ -24,4 +32,5 @@ if ($Arguments) { $extra += "-p:Adk360Arguments=$($Arguments -join '%3B')" }
 dotnet build $Project -c $Configuration -nologo -v:minimal @extra
 if ($LASTEXITCODE) { throw "building $Project failed" }
 $package = Join-Path (Split-Path -Parent (Resolve-Path $Project)) "bin\$Configuration\xbox"
+if ($Aot) { & (Join-Path $PSScriptRoot 'Aot-XboxApp.ps1') -Package $package -CompileOn $CompileOn }
 "package: $package"

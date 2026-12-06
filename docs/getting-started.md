@@ -106,6 +106,5 @@ The screen is 1280x720, and the console scales it to the TV's mode. The controll
 come as routed events on the focused control (`GamePad.ButtonDownEvent` and the others in `Adk360.Input`). They
 bubble up, so take them with `AddHandler`. [controls.md](controls.md) lists the controls.
 
-Apps run on .NET 10's Mono with its JIT. AOT images (code compiled ahead of time and linked into the XEX) start
-faster and run some code faster; making them is described in dotnet-runtime-xenon's `src/mono/xsdk/BUILDING.md` and
-isn't part of the kit's tools yet.
+Apps run on .NET 10's Mono with its JIT. Compiled ahead of time instead (`Build-XboxApp.ps1 -Aot`), they start
+faster: [aot.md](aot.md).

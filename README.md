@@ -36,7 +36,7 @@ content. [docs/controls.md](docs/controls.md) says what's ported, what's run on 
 ```
 
 Then copy `samples\ui\HelloApp\bin\Release\xbox` to the console and start its `default.xex`, or run
-`.\tools\Run-OnDevkit.ps1` for a devkit.
+`.\tools\Run-OnDevkit.ps1` for a devkit. Add `-Aot` to compile the app ahead of time ([docs/aot.md](docs/aot.md)).
 
 An app is an ordinary .NET 10 project that imports `msbuild\Adk360.targets`, with a `Main` like:
 

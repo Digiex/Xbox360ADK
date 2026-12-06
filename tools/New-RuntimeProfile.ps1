@@ -14,13 +14,21 @@ and profile.json, which says what it was made from.
 The host is linked in WSL with the runtime's src/mono/xsdk/link_check.sh (TITLE=host.c, SKIA=1, V4X=1 and the
 display's EXTRA files), as its BUILDING.md describes, against the runtime build.sh last built, the Skia that
 build_skia.sh built for the GPU (SKIA_GPU=vulkan, -SkiaOut) and xsdk as last built (its make), which must have
-xost's fixes for Skia's shaders (xenosworks/xsdk#8). -HostXex takes a XEX linked already instead. -Libraries builds more of the framework's libraries for the console first (the runtime's
-build, a few minutes each the first time).
+xost's fixes for Skia's shaders (xenosworks/xsdk#8). -HostXex takes a XEX linked already instead. -Libraries builds
+more of the framework's libraries for the console first (the runtime's build, a few minutes each the first time).
+
+-Aot readies the profile for apps compiled ahead of time (tools\Aot-XboxApp.ps1): it links aot\compiler.xex, the
+host over the runtime built with Mono's AOT compiler (build.sh's AOT=1, -AotOut), which compiles assemblies to
+images on the console's own terms. The images go in aot\images, kept until the profile is made again: an image fits
+only the runtime that compiled it and the build of the assembly it came from.
 
 Uses Runtime, Xsdk and WslDistro from tools\Configure.ps1.
 
 .EXAMPLE
 .\tools\New-RuntimeProfile.ps1
+
+.EXAMPLE
+.\tools\New-RuntimeProfile.ps1 -Aot
 
 .EXAMPLE
 .\tools\New-RuntimeProfile.ps1 -Libraries System.Text.Json,System.Net.Http
@@ -32,10 +40,15 @@ param(
     # Framework libraries to build for the console first, beside the ones built already.
     [string[]]$Libraries = @(),
     # The build_skia.sh out folder (in WSL) of Skia built for the GPU (SKIA_GPU=vulkan).
-    [string]$SkiaOut = '~/build/skia-xsdk-vk'
+    [string]$SkiaOut = '~/build/skia-xsdk-vk',
+    # Ready the profile for AOT: link the compiler host from the runtime built with AOT=1.
+    [switch]$Aot,
+    # The build.sh out folder (in WSL) of the runtime built with AOT=1.
+    [string]$AotOut = '~/build/dotnet-xenon-mono-aot'
 )
 $ErrorActionPreference = 'Stop'
 $config = Join-Path $PSScriptRoot 'Config.ps1'
+. (Join-Path $PSScriptRoot 'Wsl.ps1')
 $runtime = & $config Runtime
 $bin = Join-Path $runtime 'artifacts\bin'
 $profileDir = Join-Path (Split-Path -Parent $PSScriptRoot) "runtime\$Name"
@@ -56,23 +69,33 @@ foreach ($library in $Libraries) {
 if (Test-Path $profileDir) { Remove-Item -Recurse -Force $profileDir }
 $package = New-Item -ItemType Directory -Force (Join-Path $profileDir 'package')
 $libraryDir = New-Item -ItemType Directory -Force (Join-Path $profileDir 'libraries')
+$xsdk = & $config Xsdk
+$distro = & $config WslDistro -Optional
+$runtimeWsl = ConvertTo-WslPath $runtime
 
 if ($HostXex) {
     Copy-Item $HostXex (Join-Path $package 'default.xex')
 } else {
-    $xsdk = & $config Xsdk
-    $distro = & $config WslDistro
-    $full = [IO.Path]::GetFullPath($runtime)
-    $runtimeWsl = '/mnt/' + $full.Substring(0, 1).ToLower() + ($full.Substring(2) -replace '\\', '/')
-    $packageWsl = '/mnt/' + $package.FullName.Substring(0, 1).ToLower() + ($package.FullName.Substring(2) -replace '\\', '/')
-    $script = "set -e; cd '$runtimeWsl'; SKIA=1 SKIA_OUT=$SkiaOut V4X=1 EXTRA='xenon_display.c xenon_display_shaders.c' TITLE=host.c XSDK=$xsdk " +
-        "bash src/mono/xsdk/link_check.sh | tail -2; python3 $xsdk/tools/elf2xex.py ~/build/dotnet-xenon-mono/link_check.elf '$packageWsl/default.xex' > /dev/null"
     "linking the host in WSL ($distro)"
-    wsl.exe -d $distro --exec bash -c $script
-    if ($LASTEXITCODE -or -not (Test-Path (Join-Path $package 'default.xex'))) { throw 'linking the host failed' }
-    $xsdkCommit = wsl.exe -d $distro --exec bash -c "git -C $xsdk log -1 --format='%h %s'"
+    Invoke-Wsl $distro ("set -e; cd '$runtimeWsl'; SKIA=1 SKIA_OUT=$SkiaOut V4X=1 EXTRA='xenon_display.c xenon_display_shaders.c' " +
+        "TITLE=host.c XSDK=$xsdk bash src/mono/xsdk/link_check.sh | tail -1; " +
+        "python3 $xsdk/tools/elf2xex.py ~/build/dotnet-xenon-mono/link_check.elf '$(ConvertTo-WslPath $package.FullName)/default.xex' > /dev/null")
+    if (-not (Test-Path (Join-Path $package 'default.xex'))) { throw 'linking the host failed' }
 }
+$xsdkCommit = Invoke-Wsl $distro "git -C $xsdk log -1 --format='%h %s'"
 Copy-Item $corelib $package
+
+if ($Aot) {
+    $aotDir = New-Item -ItemType Directory -Force (Join-Path $profileDir 'aot')
+    New-Item -ItemType Directory -Force (Join-Path $aotDir 'images') | Out-Null
+    # The compiler needs none of an app's native code: the plain host over the AOT runtime.
+    "linking the AOT compiler host in WSL ($distro)"
+    Invoke-Wsl $distro ("set -e; cd '$runtimeWsl'; OUT=$AotOut TITLE=host.c XSDK=$xsdk bash src/mono/xsdk/link_check.sh | tail -1; " +
+        "python3 $xsdk/tools/elf2xex.py $AotOut/link_check.elf '$(ConvertTo-WslPath $aotDir.FullName)/compiler.xex' > /dev/null")
+    if (-not (Test-Path (Join-Path $aotDir 'compiler.xex'))) {
+        throw "linking the AOT compiler host failed: is the runtime built with AOT=1 in $AotOut?"
+    }
+}
 
 # Each library's console build: its Unix build where it has one, else the platform-neutral one.
 $count = 0
@@ -93,8 +116,11 @@ $commit = (git -C $runtime rev-parse --short HEAD 2>$null)
     Runtime = $runtime
     Commit = $commit
     Made = (Get-Date).ToString('yyyy-MM-dd HH:mm')
-    Host = $(if ($HostXex) { $HostXex } else { "linked: host.c, SKIA=1, SKIA_OUT=$SkiaOut, V4X=1, xenon_display.c, xenon_display_shaders.c" })
+    Host = $(if ($HostXex) { $HostXex } else { "linked: host.c, SKIA=1, V4X=1, xenon_display.c, xenon_display_shaders.c" })
     Xsdk = $xsdkCommit
+    SkiaOut = $SkiaOut
+    Aot = [bool]$Aot
+    AotOut = $(if ($Aot) { $AotOut } else { $null })
     Libraries = $count
 } | ConvertTo-Json | Set-Content (Join-Path $profileDir 'profile.json') -Encoding utf8
-"runtime profile $Name made in ${profileDir}: the host, CoreLib and $count libraries (runtime $commit)"
+"runtime profile $Name made in ${profileDir}: the host, CoreLib and $count libraries (runtime $commit)$(if ($Aot) { ', ready for AOT' })"
