@@ -421,7 +421,10 @@ its figure is when its debug server first answers with the hub page up.
 What's left of Avalonia's setup (1.3 s, besides the GPU and the theme) is mostly the runtime loading AOT code: on each method's first call,
 resolving its patches and making the vtables of its classes, plus the static constructors that run, and Mono's AOT
 loader opening the assemblies each image refers to. A sampling profile of it (`xbdm_profile.py sample --refresh
---threads Main`) has the JIT itself at under a fifth now.
+--threads Main`) has the JIT itself at under a fifth now. The same profile showed Mono looking for symbolic links
+along each assembly's path (`mono_path_resolve_symlinks`, a `stat` a part through xsdk's `readlink`); built with
+`HOST_NO_SYMLINKS` the runtime skipped that, and every mark up to Avalonia's setup came within 30 ms of before, so it
+was left as it is.
 
 **Smaller hosts.** The host is linked with `--gc-sections` (the runtime's link_check.sh), which leaves out Skia's
 unused code: 2 MB less.
@@ -472,6 +475,14 @@ start; the CJK fonts, 3.1 MB, left until needed).
 - **A font's width class.** Avalonia picks a face by weight and by stretch. A font made narrower (Noto Sans's `wdth`
   axis at 92.5, so its letters take Segoe's widths) and left with width class 4 made every text pick the bold face,
   whose class was nearer. A font's `usWidthClass` must say 5 (normal) for the faces of one family.
+- **Read on a thread of their own.** AppFonts reads and parses the folder's fonts on a thread-pool thread, through
+  the platform's font manager (Skia's) alone, and adds them to the collection the first time a font is asked for, on
+  that thread. Silverdash's services and hub page are made meanwhile, and by the first measure the fonts are in
+  (adding them took 1 ms). Launched five minutes apart on the same devkit, three times each, the hub was drawn at
+  5.40–5.50 s, against 5.82–5.89 s with the fonts read as Avalonia was set up. Most of the gain came after the
+  window was shown (0.46 s from there to the first frame begun, against 0.81 s), more than the reading itself took,
+  so adding a parsed typeface left work undone that adding one from a stream did. Screenshots of the hub came out
+  pixel for pixel the same, and Silverdash's functional tests passed.
 
 ## Native 1080p (2026-12-07)
 
@@ -486,7 +497,8 @@ at the output's own size where it can:
   (`XsdkWindowImpl`): controls lay out as before and draw at the display's resolution.
 - `XboxApp.Native1080p`, on by default, asks for it; `env:ADK360_DISPLAY=720p` in `app.txt` turns it off.
 
-On the devkit at 1080p, Silverdash360's first frame came as soon as before. Scrolling the hub's first row, Skia's
+On the devkit at 1080p, Silverdash360's first frame came as soon as at 720p: launched three times each in one
+session, the hub was drawn at 5.88–5.93 s at 1920x1080 and 5.88–5.97 s at 1280x720. Scrolling the hub's first row, Skia's
 render took 14.3 and 9.0 ms a frame right and left at 1920x1080 against 10.8 and 7.0 ms at 1280x720, the median frame
 28 and 17 ms against 20 and 17 ms. Silverdash's `ui.screenshot` reads a frame back from the GPU at the size drawn
 (`tools/screenshot.py` in Silverdash360); at 1920x1080 its text matched the Silverlight build's for sharpness.

@@ -14,7 +14,8 @@
 //
 // Reading a font costs at the start: a megabyte of Chinese about 0.15 s on the console. A family given with its file
 // in later is read when a text first needs it, not before (a Chinese game's name on an English console, say); every
-// other font in the folder is read as the app starts.
+// other font in the folder is read as the app starts, on a thread of its own, while the app makes its content: the
+// collection waits for it only when a font is first asked for.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -32,6 +33,10 @@ public sealed class AppFonts : FontCollectionBase
     // The families read when first needed, by name, and their files; a family leaves once read.
     readonly Dictionary<string, string> later = new(StringComparer.OrdinalIgnoreCase);
     readonly object reading = new();
+    // The folder's fonts, read and parsed on a thread of its own, which touches only the platform's font manager (Skia's);
+    // Ready adds them to the collection on the thread that first asks for a font.
+    readonly System.Threading.Tasks.Task<List<GlyphTypeface>> loaded;
+    bool added;
 
     // Every .ttf and .otf file in folder (relative to the app's own) but later's, as the collection fonts:<name>.
     public AppFonts(string name, string folder, IReadOnlyDictionary<string, string> later = null)
@@ -50,6 +55,13 @@ public sealed class AppFonts : FontCollectionBase
             Console.WriteLine($"AppFonts: no folder {path}");
             return;
         }
+        var platform = AvaloniaLocator.Current.GetRequiredService<Avalonia.Platform.IFontManagerImpl>();
+        loaded = System.Threading.Tasks.Task.Run(() => ReadFolder(platform));
+    }
+
+    List<GlyphTypeface> ReadFolder(Avalonia.Platform.IFontManagerImpl platform)
+    {
+        var typefaces = new List<GlyphTypeface>();
         long bytes = 0;
         int files = 0;
         string[] all = Directory.GetFiles(path);
@@ -59,14 +71,46 @@ public sealed class AppFonts : FontCollectionBase
             if ((file.EndsWith(".ttf", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".otf", StringComparison.OrdinalIgnoreCase))
                 && !IsLater(Path.GetFileName(file)))
             {
-                bytes += Read(file);
+                // Read whole: Skia keeps the typeface's data for as long as it draws with it.
+                byte[] data = File.ReadAllBytes(file);
+                if (platform.TryCreateGlyphTypeface(new MemoryStream(data, writable: false), FontSimulations.None, out IPlatformTypeface typeface))
+                    typefaces.Add(new GlyphTypeface(typeface, FontSimulations.None));
+                else
+                    Console.WriteLine($"AppFonts: {Path.GetFileName(file)} isn't a font Avalonia reads");
+                bytes += data.Length;
                 files++;
             }
         }
-        XboxApp.Mark($"fonts read ({files} files, {bytes / 1024} KB)");
+        XboxApp.Mark($"fonts read ({files} files, {bytes / 1024} KB, on a thread of their own)");
+        return typefaces;
+    }
+
+    // Adds the folder's fonts, waiting for them if they aren't read yet, the first time a font is asked for.
+    void Ready()
+    {
+        if (added || loaded == null)
+            return;
+        lock (reading)
+        {
+            if (added)
+                return;
+            long started = Environment.TickCount64;
+            bool waited = !loaded.IsCompleted;
+            foreach (GlyphTypeface typeface in loaded.Result)
+                TryAddGlyphTypeface(typeface);
+            added = true;
+            XboxApp.Mark($"fonts added{(waited ? " after a wait" : "")} ({Environment.TickCount64 - started} ms)");
+        }
     }
 
     public override Uri Key => key;
+
+    public override bool TryCreateSyntheticGlyphTypeface(GlyphTypeface glyphTypeface, FontStyle style, FontWeight weight,
+                                                         FontStretch stretch, out GlyphTypeface syntheticGlyphTypeface)
+    {
+        Ready();
+        return base.TryCreateSyntheticGlyphTypeface(glyphTypeface, style, weight, stretch, out syntheticGlyphTypeface);
+    }
 
     bool IsLater(string file)
     {
@@ -113,12 +157,14 @@ public sealed class AppFonts : FontCollectionBase
     public override bool TryGetGlyphTypeface(string familyName, FontStyle style, FontWeight weight, FontStretch stretch,
                                              out GlyphTypeface glyphTypeface)
     {
+        Ready();
         ReadLater(familyName);
         return base.TryGetGlyphTypeface(familyName, style, weight, stretch, out glyphTypeface);
     }
 
     public override bool TryGetFamilyTypefaces(string familyName, out IReadOnlyList<Typeface> familyTypefaces)
     {
+        Ready();
         ReadLater(familyName);
         return base.TryGetFamilyTypefaces(familyName, out familyTypefaces);
     }
@@ -126,6 +172,7 @@ public sealed class AppFonts : FontCollectionBase
     public override bool TryMatchCharacter(int codepoint, FontStyle fontStyle, FontWeight fontWeight, FontStretch fontStretch,
                                            string familyName, CultureInfo culture, out Typeface typeface)
     {
+        Ready();
         ReadLater(familyName);
         return base.TryMatchCharacter(codepoint, fontStyle, fontWeight, fontStretch, familyName, culture, out typeface);
     }
