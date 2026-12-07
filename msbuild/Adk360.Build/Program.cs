@@ -9,6 +9,10 @@
 //       Prints each assembly's name and module version id, a line each: an AOT image fits only the build of an
 //       assembly it was compiled from (tools/Aot-XboxApp.ps1 keys its cache by it).
 //
+//   nativecalls <library> <assembly>...
+//       Prints the native library's entry points (libSkiaSharp's) the assemblies can call, a line each: the P/Invoke
+//       table a title links keeps only those (NativeCalls.cs says how they're found).
+//
 //   package <runtime profile> <app output> <package> <app name> [--splash <image>] [argument...]
 //       Lays out an app's package: the runtime profile's package folder (the host default.xex and CoreLib), the app's
 //       output (its assemblies, the libraries it uses and its files, without the PC's native libraries under
@@ -39,6 +43,10 @@ static class Program
                 case "mvid" when args.Length >= 2:
                     foreach (string path in args.Skip(1))
                         Console.WriteLine($"{Path.GetFileNameWithoutExtension(path)} {Mvid(path)}");
+                    return 0;
+                case "nativecalls" when args.Length >= 3:
+                    foreach (string name in NativeCalls.Find(args[1], args.Skip(2)))
+                        Console.WriteLine(name);
                     return 0;
                 case "package" when args.Length >= 5:
                 {

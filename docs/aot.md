@@ -58,6 +58,16 @@ To choose others, run `Aot-XboxApp.ps1 -Assemblies` yourself. Assemblies without
 
 **Linking.** The images are assembled in WSL and linked with the host into the package's `default.xex`.
 
+**Native code nothing calls.** Skia and HarfBuzz are linked into the XEX statically, with a table of their entry points
+for the runtime's P/Invoke lookup, and every function in that table stays in the XEX. SkiaSharp declares a DllImport
+for nearly all of Skia's C API, but an app calls only some of it. So `Aot-XboxApp.ps1` makes the tables from what the
+package's assemblies can call: `Adk360.Build nativecalls` walks their IL from every method of the assemblies that
+don't import the library (the app, Avalonia) and lists the entry points reached (`msbuild\Adk360.Build\NativeCalls.cs`).
+For Silverdash that's 332 of Skia's 923 entry points and 35 of HarfBuzz's 510. Its loaded sections went from 40.6 MB
+to 38.4 MB: HarfBuzz from 2.2 MB to 0.9, Skia from 8.2 MB to 8.0, because the core of Skia that any drawing uses stays.
+An app that reaches an entry point in a way the walk can't see (reflection over SkiaSharp's own P/Invoke methods)
+gets `EntryPointNotFoundException`. `-KeepNative` links every entry point, as the profile's own host does.
+
 **The image cache.** Images are kept in the profile's `aot\images`, named by each assembly's module version id. An
 image fits only the exact build of the assembly it was compiled from, and only the runtime that compiled it. So:
 - CoreLib's and Avalonia's images are compiled once for each profile. For HelloApp's ten images that took about two

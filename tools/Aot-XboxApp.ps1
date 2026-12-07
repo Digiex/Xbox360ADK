@@ -19,7 +19,10 @@ on, and CoreLib, System.Linq and System.Collections):
    (hybrid, MONO_XSDK_AOT_INSTANCES=calls, MONO_XSDK_AOT_INSTANCE_DEPTH=3) are the ones the bench's images were
    compiled with. CoreLib's is the largest (about 130 MB of text, half a minute in xenia).
 Then the images are assembled and linked with the host, as the profile's default.xex is (in WSL, against the runtime
-built with AOT=1), into the package's default.xex.
+built with AOT=1), into the package's default.xex. Skia's and HarfBuzz's P/Invoke tables keep only the entry points the
+package's assemblies can call (Adk360.Build nativecalls, msbuild\Adk360.Build\NativeCalls.cs), so the link drops the
+native code nothing calls: 2.2 MB less of Silverdash's XEX to load. -KeepNative keeps them all (the profile's host's
+tables), for an app that reaches an entry point in a way the walk can't see (EntryPointNotFoundException).
 
 -Profile takes an AOT profile, the methods a run of the app used, recorded on the console by Mono's AOT profiler
 ("env:XSDK_AOT_PROFILE=output=/game:/app.aotprofile,duration=<s>" in app.txt; docs\aot.md, "Compiled from a
@@ -46,6 +49,8 @@ param(
     [switch]$ProfileOnly,
     # The longest one assembly's compile may take.
     [int]$CompileSeconds = 7200,
+    # Link every Skia and HarfBuzz entry point, not only those the package's assemblies can call.
+    [switch]$KeepNative,
     [string]$RuntimeProfile = (Join-Path (Split-Path -Parent $PSScriptRoot) 'runtime\xenon')
 )
 $ErrorActionPreference = 'Stop'
@@ -151,6 +156,20 @@ $native = "NATIVE='$nativeWsl/xenon_display.c $nativeWsl/xenon_display_shaders.c
 $xsdk = & $config Xsdk
 $distro = & $config WslDistro -Optional
 $asm = ($images.Values | ForEach-Object { ConvertTo-WslPath $_ }) -join ' '
+$keep = ''
+if (-not $KeepNative) {
+    $keepDir = Join-Path ([IO.Path]::GetTempPath()) "adk360-keep-$([Guid]::NewGuid().ToString('n'))"
+    New-Item -ItemType Directory $keepDir | Out-Null
+    $assemblyFiles = @(Get-ChildItem $Package -Filter *.dll | ForEach-Object FullName)
+    $counts = foreach ($library in 'SkiaSharp', 'HarfBuzzSharp') {
+        $file = Join-Path $keepDir "$library.txt"
+        & dotnet $tool nativecalls "lib$library" @assemblyFiles | Set-Content $file -Encoding ascii
+        if ($LASTEXITCODE) { throw "Adk360.Build nativecalls lib$library failed" }
+        $keep += "$($library.Replace('Sharp', '').ToUpperInvariant())_KEEP=$(ConvertTo-WslPath $file) "
+        "$(@(Get-Content $file).Count) of $library's"
+    }
+    "native entry points the package can call, kept: $($counts -join ', ')"
+}
 "linking $($images.Count) images into $Package\default.xex"
 # link_check.sh exits 0 when the link itself fails (it lists what's undefined), so its last line is checked; and the
 # last link's ELF goes first, so a failed compile or link can't put it into the package. (No double quotes: wsl.exe's
@@ -158,11 +177,12 @@ $asm = ($images.Values | ForEach-Object { ConvertTo-WslPath $_ }) -join ' '
 $elf = "$($profileJson.AotOut)/link_check.elf"
 $linked = "$($profileJson.AotOut)/aot_link.txt"
 Invoke-Wsl $distro ("set -e; cd '$runtimeWsl'; rm -f $elf; " +
-    "if ! SKIA=1 SKIA_OUT=$($profileJson.SkiaOut) V4X=1 CRYPTO=1 $native AOT_ASM='$asm' " +
+    "if ! SKIA=1 SKIA_OUT=$($profileJson.SkiaOut) V4X=1 CRYPTO=1 $native $keep AOT_ASM='$asm' " +
     "OUT=$($profileJson.AotOut) TITLE=host.c XSDK=$xsdk bash src/mono/xsdk/link_check.sh > $linked 2>&1; " +
     "then tail -40 $linked; exit 1; fi; tail -1 $linked; " +
     "if ! tail -1 $linked | grep -q 'link exited 0;'; then tail -40 $linked; " +
     "tail -40 $($profileJson.AotOut)/link_check.log; exit 1; fi; " +
     "python3 $xsdk/tools/elf2xex.py $elf '$(ConvertTo-WslPath $Package)/default.xex' > /dev/null")
+if (-not $KeepNative) { Remove-Item -Recurse -Force $keepDir }
 $images.Keys | Set-Content (Join-Path $Package 'aot.txt') -Encoding ascii
 "$app compiled ahead of time: $($images.Keys -join ', ') (aot.txt)"
