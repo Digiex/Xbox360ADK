@@ -372,3 +372,34 @@ Silverdash's shelves, the devkit, `ui.scroll 40 <dir> 0` (a step a frame), avera
 
 The suite's `ui.scroll` (40 steps each way) on its own, against Silverlight's NGen build on the same devkit
 (silverlight-devkit-2.json): apps 20.2–20.8 ms (Silverlight 24.2), games 24.7–29.1 ms (33.3).
+
+## Startup (2026-12-07)
+
+`XboxApp.Mark` writes `startup: <what> at <ms> ms` to the log, on the clock the runtime's test host writes its own
+marks on (`host: main at`, `host: .NET initialized at`, `host: <assembly> opened at`). The kit marks Run's start,
+Avalonia set up, the window's content made and shown, and the first frame begun and presented. Silverdash adds its
+own in `Dashboard.Start`. `tools\Run-OnDevkit.ps1` brings the log back when the run ends (Silverdash's `ui.exit` ends
+one).
+
+Silverdash on the devkit, from the host's `main`, in seconds:
+
+| step | JIT | AOT from a profile |
+|---|---|---|
+| to `XboxApp.Run` | 0.76 | 0.30 |
+| Avalonia set up | 4.6 | 1.9 |
+| the dashboard's services, modules, hub page | 2.4 | 0.5 |
+| `Window.Show` (the first measure and arrange) | 4.2 | 0.6 |
+| the first frame begun, then presented | 2.3, 2.7 | 0.7, 0.4 |
+| **`main` to the first frame presented** | **17.0** | **4.4** |
+
+With the JIT nearly all of it is compiling: the dashboard's own work (reading the library cache) is under a second.
+Ahead of time (docs\aot.md, "Compiled from a profile"), the launch to the hub on screen went from about 16 s to
+5.8–6.3 s, against 5.6 s for Silverlight's NGen build. The XEX's size counts too: the console loads all of it before
+`main`, and the 99 MB of a build with every method compiled took about 3 s of an 8.3 s launch.
+
+What's left of Avalonia's setup (1.9 s) is mostly the runtime loading AOT code: resolving each method's patches and
+making its classes' vtables, the first time each is used. The JIT still compiles some instances and wrappers.
+
+**.NET's hashing and TLS.** The runtime profile's host now links the runtime's crypto shim over OpenSSL (`CRYPTO=1`).
+Without it, `SHA1Managed` and the rest of `System.Security.Cryptography` threw "The type initializer for 'Crypto'
+threw an exception", which cost Silverdash its Marketplace art. The XEX is 4 MB larger.

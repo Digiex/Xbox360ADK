@@ -68,3 +68,42 @@ image fits only the exact build of the assembly it was compiled from, and only t
 The AOT package runs like any other: copy it to the console, or use `tools\Run-OnDevkit.ps1`. Its `default.xex` is
 much larger (HelloApp's is 66 MB). On a devkit, HelloApp built this way logged "AOT images linked in", and its JIT
 pool held 1024 KB at the end, against 4032 KB without AOT.
+
+## Compiled from a profile
+
+By default an image holds every method of its assembly, and the generic instances the compiled code calls directly.
+That makes a large XEX (Silverdash's twenty images: 99 MB, which the console takes about 3 s to load), and it still
+leaves code to the JIT: instances over value types reached through a virtual call or an interface
+(`ArrayPool<char>.Shared.Rent`, `StyledPropertyMetadata<bool>`), and the P/Invoke and icall wrappers. In one start of
+Silverdash, 7848 methods came from the images and 1156 went through the JIT.
+
+An AOT profile fixes both. It lists the methods a run used, and is recorded on the console by Mono's AOT profiler,
+which the runtime profile's host links in:
+
+1. Build the app as usual (JIT) and put this line in its package's `app.txt`, after the app's name:
+   `env:XSDK_AOT_PROFILE=output=/game:/app.aotprofile,duration=150`. The profiler then writes the methods run in the
+   first 150 seconds to `app.aotprofile` beside `default.xex`.
+2. Run it on the console and use the app the way its users would, every screen of it, within that time.
+3. Copy `app.aotprofile` back and put it beside the app's project.
+
+`Build-XboxApp.ps1 -Aot` then passes it to `Aot-XboxApp.ps1 -Profile <file> -ProfileOnly`:
+- each image gets only the methods the profile lists, with the instances it lists;
+- methods the run didn't use go through the JIT when they're first called.
+
+`aot-assemblies.txt` beside the project, one assembly name a line, chooses the assemblies in place of the default
+list. Images compiled from a profile are cached apart from the others, by a hash of the options and the profile.
+
+Silverdash on the devkit (its `src/Silverdash360.Avalonia` has both files):
+
+| | JIT | AOT, every method | AOT from a profile |
+|---|---|---|---|
+| `default.xex` | 23 MB | 99 MB | 51 MB |
+| launch to the hub on screen | about 16 s | 8.2–8.4 s | 5.8–6.3 s |
+| the host's `main` to the first frame presented | 17 s | 5.5 s | 4.4 s |
+
+Silverlight's NGen build of Silverdash shows its hub 5.6 s after the launch. Steady scrolling is the same either way
+(games 33 ms a frame; apps 19–20 ms with the JIT, 20.5 ms from AOT). The first scroll after the start is where AOT
+counts: the JIT build's first pass over games averaged 149 ms a frame, the AOT build's 67 ms.
+
+**Record the profile again** when the app changes much. A method the profile doesn't name still works, through the
+JIT, but a screen added since the profile was recorded starts as slowly as it would without AOT.

@@ -21,6 +21,13 @@ on, and CoreLib, System.Linq and System.Collections):
 Then the images are assembled and linked with the host, as the profile's default.xex is (in WSL, against the runtime
 built with AOT=1), into the package's default.xex.
 
+-Profile takes an AOT profile, the methods a run of the app used, recorded on the console by Mono's AOT profiler
+("env:XSDK_AOT_PROFILE=output=/game:/app.aotprofile,duration=<s>" in app.txt; docs\aot.md, "Compiled from a
+profile"): the compiler adds the generic instances it lists (List<char>, StyledProperty<bool>: code the images
+otherwise leave to the JIT), and with -ProfileOnly compiles only the methods it lists, so the images are smaller and
+the XEX loads sooner, while what the run didn't use goes through the JIT. An image compiled with other options or
+another profile is cached apart.
+
 Needs a profile made with tools\New-RuntimeProfile.ps1 -Aot, and Xenia (or Devkit, Xextool and Python) from
 tools\Configure.ps1. tools\Build-XboxApp.ps1 -Aot builds and then runs this.
 
@@ -34,6 +41,9 @@ param(
     [string]$Options = 'hybrid',
     [string[]]$Env = @('MONO_XSDK_AOT_INSTANCES=calls', 'MONO_XSDK_AOT_INSTANCE_DEPTH=3'),
     [ValidateSet('Xenia', 'Devkit')][string]$CompileOn = 'Xenia',
+    # An AOT profile recorded on the console (above), and whether to compile only what it lists.
+    [string]$Profile,
+    [switch]$ProfileOnly,
     # The longest one assembly's compile may take.
     [int]$CompileSeconds = 7200,
     [string]$RuntimeProfile = (Join-Path (Split-Path -Parent $PSScriptRoot) 'runtime\xenon')
@@ -71,12 +81,23 @@ if (-not $Assemblies) {
     $Assemblies = @($app, 'Adk360.Platform', 'Adk360.Controls', 'Avalonia.Base', 'Avalonia.Controls', 'Avalonia.Skia',
         'SkiaSharp', 'System.Private.CoreLib', 'System.Linq', 'System.Collections')
 }
+# Images compiled other than by default (the options, the environment, a profile) are cached by a hash of how.
+$variant = ''
+$how = "$Options|$($Env -join ';')"
+if ($Profile) {
+    $Profile = (Resolve-Path $Profile).Path
+    $how += "|$((Get-FileHash $Profile -Algorithm SHA1).Hash)|$([bool]$ProfileOnly)"
+}
+if ($how -ne "hybrid|MONO_XSDK_AOT_INSTANCES=calls;MONO_XSDK_AOT_INSTANCE_DEPTH=3") {
+    $sha = [Security.Cryptography.SHA1]::Create()
+    $variant = '-' + (-join ($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($how))[0..3] | ForEach-Object { $_.ToString('x2') }))
+}
 $images = [ordered]@{}
 foreach ($name in $Assemblies) {
     $path = Get-PackageFile $name
     if (-not $path) { "not in the package, left to the JIT: $name"; continue }
     $mvid = (& dotnet $tool mvid $path).Split(' ')[1]
-    $images[$name] = Join-Path $cache "$name-$mvid.s"
+    $images[$name] = Join-Path $cache "$name-$mvid$variant.s"
 }
 
 $missing = @($images.Keys | Where-Object { -not (Test-Path $images[$_]) })
@@ -89,6 +110,11 @@ if ($missing) {
     Copy-Item $compiler (Join-Path $work 'default.xex')
     New-Item -ItemType Directory (Join-Path $work 'out') | Out-Null
     $extra = if ($Options) { ",$Options" } else { '' }
+    if ($Profile) {
+        Copy-Item $Profile (Join-Path $work 'app.aotprofile')
+        $extra += ',profile=/game:/app.aotprofile'
+        if ($ProfileOnly) { $extra += ',profile-only' }
+    }
     foreach ($name in $missing) {
         $file = ($name -replace '\.', '_') + '.s'
         $lines = @("--aot=static,asmonly$extra,outfile=/game:/out/$file", $name) + @($Env | ForEach-Object { "env:$_" })
@@ -120,7 +146,7 @@ $xsdk = & $config Xsdk
 $distro = & $config WslDistro -Optional
 $asm = ($images.Values | ForEach-Object { ConvertTo-WslPath $_ }) -join ' '
 "linking $($images.Count) images into $Package\default.xex"
-Invoke-Wsl $distro ("set -e; cd '$runtimeWsl'; SKIA=1 SKIA_OUT=$($profileJson.SkiaOut) V4X=1 " +
+Invoke-Wsl $distro ("set -e; cd '$runtimeWsl'; SKIA=1 SKIA_OUT=$($profileJson.SkiaOut) V4X=1 CRYPTO=1 " +
     "$native AOT_ASM='$asm' OUT=$($profileJson.AotOut) TITLE=host.c XSDK=$xsdk " +
     "bash src/mono/xsdk/link_check.sh | tail -1; " +
     "python3 $xsdk/tools/elf2xex.py $($profileJson.AotOut)/link_check.elf '$(ConvertTo-WslPath $Package)/default.xex' > /dev/null")

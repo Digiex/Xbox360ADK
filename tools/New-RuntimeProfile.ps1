@@ -11,7 +11,8 @@ The profile has two folders:
               uses (msbuild\Adk360.Build).
 and profile.json, which says what it was made from.
 
-The host is linked in WSL with the runtime's src/mono/xsdk/link_check.sh (TITLE=host.c, SKIA=1, V4X=1, and the kit's
+The host is linked in WSL with the runtime's src/mono/xsdk/link_check.sh (TITLE=host.c, SKIA=1, V4X=1, CRYPTO=1 for .NET's
+hashing and TLS over the OpenSSL the runtime's build.sh built, and the kit's
 native\ as NATIVE with NATIVE_REGISTER=adk_native_register), as its BUILDING.md describes, against the runtime
 build.sh last built, the Skia that skia-xenon's xsdk/build_skia.sh built for the GPU (SKIA_GPU=vulkan, -SkiaOut) and
 xsdk as last built (its make), which must have
@@ -89,7 +90,7 @@ if ($HostXex) {
     Copy-Item $HostXex (Join-Path $package 'default.xex')
 } else {
     "linking the host in WSL ($distro)"
-    Invoke-Wsl $distro ("set -e; cd '$runtimeWsl'; SKIA=1 SKIA_OUT=$SkiaOut V4X=1 $native " +
+    Invoke-Wsl $distro ("set -e; cd '$runtimeWsl'; SKIA=1 SKIA_OUT=$SkiaOut V4X=1 CRYPTO=1 $native " +
         "TITLE=host.c XSDK=$xsdk bash src/mono/xsdk/link_check.sh | tail -1; " +
         "python3 $xsdk/tools/elf2xex.py ~/build/dotnet-xenon-mono/link_check.elf '$(ConvertTo-WslPath $package.FullName)/default.xex' > /dev/null")
     if (-not (Test-Path (Join-Path $package 'default.xex'))) { throw 'linking the host failed' }
@@ -128,7 +129,7 @@ $commit = (git -C $runtime rev-parse --short HEAD 2>$null)
     Runtime = $runtime
     Commit = $commit
     Made = (Get-Date).ToString('yyyy-MM-dd HH:mm')
-    Host = $(if ($HostXex) { $HostXex } else { "linked: host.c, SKIA=1, V4X=1, native\xenon_display.c" })
+    Host = $(if ($HostXex) { $HostXex } else { "linked: host.c, SKIA=1, V4X=1, CRYPTO=1, native\xenon_display.c" })
     Xsdk = $xsdkCommit
     SkiaOut = $SkiaOut
     Aot = [bool]$Aot
