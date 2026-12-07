@@ -62,6 +62,7 @@ sealed class HomePage : AppPage
     public readonly Hub Hub;
     public readonly TileGrid Colours, List;
     public readonly OnScreenKeyboard Keyboard = new() { Height = 220 };
+    public readonly ButtonLegend Legend = new() { FollowsFocus = true, HorizontalAlignment = HorizontalAlignment.Right };
     readonly TextBlock typed = Palette.TextBlock("", 26, Palette.Text);
     readonly List<object> tasks = new();
 
@@ -134,7 +135,7 @@ sealed class HomePage : AppPage
         ButtonLegend.SetAButtonText(Keyboard, "type");
         ButtonLegend.SetXButtonText(Keyboard, "delete");
         Hub.Footer.Children.Clear();
-        Hub.Footer.Children.Add(new ButtonLegend { FollowsFocus = true, HorizontalAlignment = HorizontalAlignment.Right });
+        Hub.Footer.Children.Add(Legend);
         Content = Hub;
     }
 
@@ -235,6 +236,7 @@ public static class Program
             await Wait(1500);
             var home = (HomePage)frame.Page;
             Check("the hub shows its first section", home.Hub.Current == 0 && home.Colours.IsKeyboardFocusWithin);
+            Check("the legend says what A does on a tile", home.Legend.Text == "A open   LB RB  sections", home.Legend.Text);
 
             Press(GamePadButton.DPadRight);
             Press(GamePadButton.DPadDown);
@@ -252,6 +254,7 @@ public static class Program
             Press(GamePadButton.RightShoulder);
             await Wait(1200);
             Check("RB moves to the list", home.Hub.Current == 1 && home.List.IsKeyboardFocusWithin);
+            Check("the legend follows the focus to the list", home.Legend.Text == "A done?   LB RB  sections", home.Legend.Text);
             Press(GamePadButton.A);
             await Wait(600);
             Check("A on a row asks in a dialog", OverlayDialog.Current != null);
@@ -263,6 +266,7 @@ public static class Program
             Press(GamePadButton.RightShoulder);
             await Wait(1200);
             Check("RB moves to the keyboard", home.Hub.Current == 2 && home.Keyboard.IsKeyboardFocusWithin);
+            Check("the legend follows the focus to the keyboard", home.Legend.Text == "A type   X delete   Y keyboard   LB RB  sections", home.Legend.Text);
             Press(GamePadButton.A);
             Press(GamePadButton.DPadRight);
             Press(GamePadButton.A);

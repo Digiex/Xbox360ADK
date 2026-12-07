@@ -103,7 +103,7 @@ Silverdash on the devkit (its `src/Silverdash360.Avalonia` has both files), laun
 |---|---|---|---|
 | JIT | 23 MB | 18.4 s | everything |
 | AOT, every method | 99 MB | about 8 s | 1156 methods |
-| AOT from a profile | 43 MB | 5.4–5.6 s | about 160, mostly runtime-invoke wrappers |
+| AOT from a profile | 43 MB | 5.1–5.3 s | about 160, mostly runtime-invoke wrappers |
 
 How it's timed: the devkit is rebooted, the title launched with XBDM's `magicboot`, and the time taken from the
 launch to the app's "first frame presented" line on the debug channel (XBDM's own timestamps); polling the app's

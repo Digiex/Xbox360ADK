@@ -156,7 +156,7 @@ bubble up, so take them with `AddHandler`. [controls.md](controls.md) lists the 
 `TileGrid` of tiles, a list of `RowTemplate` rows, the `OnScreenKeyboard`), an `AppFrame` with a page for a tile (A
 opens it, B comes back), an `OverlayDialog` asking about a row, and a `ButtonLegend` that follows the focus. Given a
 number of seconds (`Build-XboxApp.ps1 -Arguments 40`), it runs a short script through all of that, raising the
-controller's events itself, and logs PASS or FAIL for each step; on the devkit (2026-12-07) all nine passed.
+controller's events itself, and logs PASS or FAIL for each step; on the devkit (2026-12-07) all twelve passed, the footer's legend following the focus through the three sections among them.
 
 Apps run on .NET 10's Mono with its JIT. Compiled ahead of time instead (`Build-XboxApp.ps1 -Aot`), they start
 faster: [aot.md](aot.md).
