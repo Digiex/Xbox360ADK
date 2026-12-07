@@ -128,6 +128,8 @@
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#an-apps-own-fonts-2026-12-07">An app's own fonts (2026-12-07)</a>
     </li>
+    <li class="toctree-l2"><a class="reference internal" href="#native-1080p-2026-12-07">Native 1080p (2026-12-07)</a>
+    </li>
     </ul>
                   </li>
               </ul>
@@ -862,6 +864,22 @@ start; the CJK fonts, 3.1 MB, left until needed).</p>
     axis at 92.5, so its letters take Segoe's widths) and left with width class 4 made every text pick the bold face,
     whose class was nearer. A font's <code>usWidthClass</code> must say 5 (normal) for the faces of one family.</li>
 </ul>
+<h2 id="native-1080p-2026-12-07">Native 1080p (2026-12-07)<a class="headerlink" href="#native-1080p-2026-12-07" title="Permanent link">&para;</a></h2>
+<p>The console's output on a 1080p TV is 1920x1080. Drawn at 1280x720, the app's frames went through the console's 2-tap
+scaler, and Noto Sans came out soft beside the Silverlight build of Silverdash, which draws at 1080p. The app now draws
+at the output's own size where it can:</p>
+<ul>
+<li>vulkan4xenon offers a second display mode, 1920x1080, where the output is 1920x1080, progressive and widescreen.
+    xsdk shows a front buffer that size 1:1, the scaler off.</li>
+<li><code>xenon_gpu_open(full)</code> takes that mode when asked and it is there; <code>xenon_gpu_size</code> gives the size taken.</li>
+<li><code>XsdkGpu.Open(full)</code> draws at that size, and the window keeps its 1280x720 layout with a render scaling of 1.5
+    (<code>XsdkWindowImpl</code>): controls lay out as before and draw at the display's resolution.</li>
+<li><code>XboxApp.Native1080p</code>, on by default, asks for it; <code>env:ADK360_DISPLAY=720p</code> in <code>app.txt</code> turns it off.</li>
+</ul>
+<p>On the devkit at 1080p, Silverdash360's first frame came as soon as before. Scrolling the hub's first row, Skia's
+render took 14.3 and 9.0 ms a frame right and left at 1920x1080 against 10.8 and 7.0 ms at 1280x720, the median frame
+28 and 17 ms against 20 and 17 ms. Silverdash's <code>ui.screenshot</code> reads a frame back from the GPU at the size drawn
+(<code>tools/screenshot.py</code> in Silverdash360); at 1920x1080 its text matched the Silverlight build's for sharpness.</p>
               
             </div>
           </div><footer>

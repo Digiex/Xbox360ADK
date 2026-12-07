@@ -268,7 +268,7 @@ public static class Program
 text, images and the kit's controls (<a href="../controls/">controls.md</a>) can add <code>Adk360.Controls.XboxTheme</code> in its place:
 it templates only the window, <code>ContentControl</code> and <code>UserControl</code>, and the start is shorter: adding it takes 0.11 s on the console where SimpleTheme takes 0.49 s, and Silverdash360 reached its first frame 0.2–0.3 s sooner.
 Templated controls of Avalonia's (<code>Button</code>, <code>TextBox</code>, <code>ScrollViewer</code> and the rest) draw nothing under it.</p>
-<p>The screen is 1280x720, and the console scales it to the TV's mode. The controller's buttons, sticks and triggers
+<p>The screen is 1280x720 in Avalonia's units. On a 1080p widescreen TV the app draws at 1920x1080, the layout scaled 1.5, so text is as sharp as the console's own; elsewhere it draws at 1280x720 and the console scales it to the TV's mode. <code>XboxApp.Native1080p = false</code> before <code>XboxApp.Run</code>, or an <code>env:ADK360_DISPLAY=720p</code> line in <code>app.txt</code>, keeps it at 1280x720. The controller's buttons, sticks and triggers
 come as routed events on the focused control (<code>GamePad.ButtonDownEvent</code> and the others in <code>Adk360.Input</code>). They
 bubble up, so take them with <code>AddHandler</code>. <a href="../controls/">controls.md</a> lists the controls.</p>
 <p><code>samples\ui\HubApp</code> puts the kit's controls together the way a dashboard does: a <code>Hub</code> of three sections (a
