@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="description" content="The Xbox 360 Homebrew App Development Kit. C# apps for the Xbox 360 on .NET 10, with Avalonia UI drawn on the console's GPU." /><link rel="canonical" href="https://digiex.github.io/Xbox360ADK/bench/" />
+    <link rel="icon" type="image/png" href="../assets/favicon.png" />
+    <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#43a6df" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1e7cb3" />
+    <title>AvaloniaBench - Xbox 360 ADK</title>
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+        <link href="../extra.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "AvaloniaBench";
+        var mkdocs_page_input_path = "bench.md";
+        var mkdocs_page_url = "/Xbox360ADK/bench/";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/powershell.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/csharp.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/xml.min.js"></script>
+      <script>hljs.highlightAll();</script>
+  <script>
+    // The theme picked with the toggle (light or dark), else the browser's.
+    try { var t = localStorage.getItem("digiex-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+        <a class="digiex-logo" href="https://digiex.github.io/" aria-label="Digiex on GitHub: all the projects">
+          <img src="../assets/digiex-logo.png" alt="Digiex" width="117" height="44" />
+        </a>
+        <a class="site-title" href="..">Xbox 360 ADK</a>
+        <span class="site-tagline">Homebrew App Development Kit</span>
+  <div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+        <button class="theme-toggle" type="button" id="theme-toggle" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg>
+          <span id="theme-label">Theme</span>
+        </button>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../getting-started/">Getting started</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Guides</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../aot/">Ahead of time</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../samples/">Samples</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Reference</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../controls/">Controls</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Performance</span></p>
+              <ul class="current">
+                  <li class="toctree-l1 current"><a class="reference internal current" href="#">AvaloniaBench</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#building-and-running">Building and running</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#the-scenes">The scenes</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#where-it-came-from">Where it came from</a>
+    </li>
+    </ul>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../console-runs/">Console runs: Silverdash's controls</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Licences</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../license/">Licence</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../third-party/">Third-party software</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="..">Xbox 360 ADK</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href=".." class="icon icon-home" aria-label="Docs"></a></li>
+          <li class="breadcrumb-item">Performance</li>
+      <li class="breadcrumb-item active">AvaloniaBench</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/Digiex/Xbox360ADK/edit/main/docs/bench.md">Edit on Digiex/Xbox360ADK</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="avaloniabench">AvaloniaBench<a class="headerlink" href="#avaloniabench" title="Permanent link">&para;</a></h1>
+<p><code>tests\AvaloniaBench</code> measures how fast Avalonia animates on the console. It runs on the kit's own platform and
+controls (<code>library\Adk360.Platform</code>, <code>library\Adk360.Controls</code>), as an app does. It has a frame loop of its own,
+though, to time each part of a frame.</p>
+<h2 id="building-and-running">Building and running<a class="headerlink" href="#building-and-running" title="Permanent link">&para;</a></h2>
+<pre><code class="language-powershell">.\tools\Build-XboxApp.ps1 -Project tests\AvaloniaBench\AvaloniaBench.csproj
+.\tools\Run-OnDevkit.ps1 -Package tests\AvaloniaBench\bin\Release\xbox -Name AvaloniaBench -Seconds 500
+</code></pre>
+<p><strong>Arguments</strong> (<code>-Arguments</code>, or <code>Adk360Arguments</code> in the project):</p>
+<ol>
+<li>the out folder (default <code>/game:/out</code>);</li>
+<li>the seconds each scene runs (default 8);</li>
+<li>optionally, the scenes to run, comma-separated (<code>slide,scroll</code>), variants included (<code>tiles-cached</code>,
+      <code>grid-pad</code>, <code>grid-nocache</code>, <code>hub-nocache</code> and the rest; <code>AvaloniaBench.cs</code> lists them).</li>
+</ol>
+<p><strong>Environment variables:</strong> an <code>env:NAME=VALUE</code> line in <code>app.txt</code> sets one. The bench reads:</p>
+<ul>
+<li><code>BENCH_RENDER_HW</code>: the render thread's hardware thread;</li>
+<li><code>BENCH_OVERLAP=0</code>: the UI thread waits for each render;</li>
+<li><code>BENCH_COVERS_HW</code>: the covers' decode thread;</li>
+<li><code>BENCH_HUB_TRACE=1</code>: where each of the hub script's buttons went.</li>
+</ul>
+<p><strong>Controls:</strong> A skips to the next scene and BACK ends the run.</p>
+<p>The box fronts the tiles, grid, hub and pages scenes show are <code>tests\AvaloniaBench\covers</code>: 24 JPEGs that
+<code>make_covers.py</code> wrote. The package carries them as <code>game:\covers</code>.</p>
+<h2 id="the-scenes">The scenes<a class="headerlink" href="#the-scenes" title="Permanent link">&para;</a></h2>
+<p>Each runs for the given seconds:</p>
+<ol>
+<li><code>static</code>: a window of common controls standing still;</li>
+<li><code>spin</code>: 8 squares turning;</li>
+<li><code>slide</code>: 5 cards sliding;</li>
+<li><code>fade</code>: an 800x440 card fading;</li>
+<li><code>scroll</code>: a 300-row list scrolling;</li>
+<li><code>full</code>: the whole window's gradient changing;</li>
+<li><code>dots</code>: 120 dots circling;</li>
+<li><code>tiles</code>: Silverdash's shelf of 300 covers stepping a column every 180 ms;</li>
+<li><code>grid</code>: the kit's <code>TileGrid</code> of 300 covers, moved by scripted gamepad events;</li>
+<li><code>hub</code>: the kit's <code>Hub</code>, with sections sliding in and wallpapers fading, moved by scripted gamepad events;</li>
+<li><code>pages</code>: the kit's <code>AppFrame</code>, holding the hub, a title's page and settings pages, with A opening and B going back.</li>
+</ol>
+<p><code>spin</code>, <code>slide</code> and <code>fade</code> move by Avalonia animations; the other scenes are driven from code.</p>
+<p><strong>The counter:</strong> in the top right, drawn by Avalonia in every frame. It shows the frame rate over the last second,
+the last frame's time and the means of each part:</p>
+<ul>
+<li>jobs: input, layout and animation;</li>
+<li>render: Skia drawing what changed;</li>
+<li>acquire;</li>
+<li>GPU;</li>
+<li>present.</li>
+</ul>
+<p><strong>The log:</strong> has the same numbers for each scene, plus the 95th percentile and the longest frame. It ends with
+<code>PASS 11 scenes</code>.</p>
+<p><strong>Probes:</strong> before the scenes, the log times a frame's building blocks one at a time: fills, Skia's clears,
+image draws, a blurred shadow, a layer at half opacity, 120 antialiased circles and the counter's text layout.</p>
+<p><strong>Last frames:</strong> each scene's last frame is written to <code>out\&lt;scene&gt;.raw</code>.</p>
+<h2 id="where-it-came-from">Where it came from<a class="headerlink" href="#where-it-came-from" title="Permanent link">&para;</a></h2>
+<p>The bench began in dotnet-runtime-xenon's <code>src/mono/xsdk/tests</code>, where <code>CONSOLE.md</code> keeps its history: every run, what
+changed and what it found. That copy built against copies of the platform and controls kept beside it, and moved here
+with them. The PC build (<code>BENCH_PC</code>) and the CPU-drawn build stayed behind: this one always draws on the GPU
+(<code>XSDK_GPU</code>). The runs of Silverdash's shelf and of the ported TileGrid, hub and pages moved here too:
+<a href="../console-runs/">console-runs.md</a>.</p>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="../controls/" class="btn btn-neutral float-left" title="Controls"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../console-runs/" class="btn btn-neutral float-right" title="Console runs: Silverdash's controls">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>The Xbox 360 Homebrew App Development Kit is licensed under the PolyForm Noncommercial License 1.0.0 with an additional condition. Not affiliated with or endorsed by Microsoft. Xbox and Xbox 360 are trademarks of Microsoft Corporation.</p>
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/Digiex/Xbox360ADK" class="fa fa-code-fork" style="color: #fcfcfc"> Digiex/Xbox360ADK</a>
+        </span>
+    
+    
+      <span><a href="../controls/" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="../console-runs/" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+  
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "..";</script>
+    <script src="../js/theme_extra.js"></script>
+    <script src="../js/theme.js"></script>
+      <script src="../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+  <script>
+    // Theme toggle: automatic (the browser's), light, dark, in turn. The
+    // choice is remembered; automatic forgets it.
+    (function () {
+      var root = document.documentElement, button = document.getElementById("theme-toggle"),
+          label = document.getElementById("theme-label"), names = { "": "Automatic", light: "Light", dark: "Dark" },
+          next = { "": "light", light: "dark", dark: "" };
+      if (!button) return;
+      function show() {
+        var now = root.dataset.theme || "";
+        label.textContent = names[now] + " theme";
+        button.setAttribute("aria-label", "Theme: " + names[now].toLowerCase() + ". Change to " + names[next[now]].toLowerCase());
+      }
+      button.addEventListener("click", function () {
+        var theme = next[root.dataset.theme || ""];
+        if (theme) { root.dataset.theme = theme; } else { delete root.dataset.theme; }
+        try { if (theme) { localStorage.setItem("digiex-theme", theme); } else { localStorage.removeItem("digiex-theme"); } } catch (e) {}
+        show();
+      });
+      button.hidden = false;
+      show();
+    })();
+  </script>
+
+</body>
+</html>

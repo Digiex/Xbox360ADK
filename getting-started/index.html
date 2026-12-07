@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="description" content="The Xbox 360 Homebrew App Development Kit. C# apps for the Xbox 360 on .NET 10, with Avalonia UI drawn on the console's GPU." /><link rel="canonical" href="https://digiex.github.io/Xbox360ADK/getting-started/" />
+    <link rel="icon" type="image/png" href="../assets/favicon.png" />
+    <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#43a6df" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1e7cb3" />
+    <title>Getting started - Xbox 360 ADK</title>
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+        <link href="../extra.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Getting started";
+        var mkdocs_page_input_path = "getting-started.md";
+        var mkdocs_page_url = "/Xbox360ADK/getting-started/";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/powershell.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/csharp.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/xml.min.js"></script>
+      <script>hljs.highlightAll();</script>
+  <script>
+    // The theme picked with the toggle (light or dark), else the browser's.
+    try { var t = localStorage.getItem("digiex-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+        <a class="digiex-logo" href="https://digiex.github.io/" aria-label="Digiex on GitHub: all the projects">
+          <img src="../assets/digiex-logo.png" alt="Digiex" width="117" height="44" />
+        </a>
+        <a class="site-title" href="..">Xbox 360 ADK</a>
+        <span class="site-tagline">Homebrew App Development Kit</span>
+  <div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+        <button class="theme-toggle" type="button" id="theme-toggle" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg>
+          <span id="theme-label">Theme</span>
+        </button>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="..">Home</a>
+                </li>
+              </ul>
+              <ul class="current">
+                <li class="toctree-l1 current"><a class="reference internal current" href="#">Getting started</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#whats-needed">What's needed</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#1-configure">1. Configure</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#2-make-the-runtime-profile">2. Make the runtime profile</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#3-build-helloapp">3. Build HelloApp</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#4-run-it">4. Run it</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#the-splash-screen">The splash screen</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#your-own-app">Your own app</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#fonts">Fonts</a>
+    </li>
+        </ul>
+    </li>
+    </ul>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Guides</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../aot/">Ahead of time</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../samples/">Samples</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Reference</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../controls/">Controls</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Performance</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../bench/">AvaloniaBench</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../console-runs/">Console runs: Silverdash's controls</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Licences</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../license/">Licence</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../third-party/">Third-party software</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="..">Xbox 360 ADK</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href=".." class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">Getting started</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/Digiex/Xbox360ADK/edit/main/docs/getting-started.md">Edit on Digiex/Xbox360ADK</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="getting-started">Getting started<a class="headerlink" href="#getting-started" title="Permanent link">&para;</a></h1>
+<p>From nothing to HelloApp on a console.</p>
+<h2 id="whats-needed">What's needed<a class="headerlink" href="#whats-needed" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Windows with the <a href="https://dotnet.microsoft.com/download/dotnet/10.0">.NET 10 SDK</a> and PowerShell 7.</li>
+<li>An Xbox 360 that runs unsigned code (RGH or JTAG), or a devkit.</li>
+<li>Until prebuilt runtime profiles are released, the runtime built from source:<ul>
+<li>WSL (Ubuntu 24.04) with <a href="https://github.com/xenosworks/xsdk">xsdk</a> and its GCC built (its README). The GPU
+needs xost's fixes for Skia's shaders, xenosworks/xsdk#8.</li>
+<li><a href="https://github.com/Digiex/dotnet-runtime-xenon">dotnet-runtime-xenon</a> built as its
+<code>src/mono/xsdk/BUILDING.md</code> says: the runtime (<code>build.sh</code>), the managed libraries, and vulkan4xenon.</li>
+<li><a href="https://github.com/Digiex/skia-xenon">skia-xenon</a>, Skia for the GPU, built as its <code>xsdk/README.md</code> says
+(<code>SKIA_GPU=vulkan xsdk/build_skia.sh ~/build/skia-xsdk-vk</code>).</li>
+</ul>
+</li>
+<li>To try apps on the PC: <a href="https://github.com/has207/xenia-edge">xenia-edge</a>.</li>
+<li>For a devkit: Python 3.8 or later, and xextool (not included).</li>
+</ul>
+<h2 id="1-configure">1. Configure<a class="headerlink" href="#1-configure" title="Permanent link">&para;</a></h2>
+<p>Tell the tools where things are. Each setting is kept in <code>config.json</code> at the kit's root:</p>
+<pre><code class="language-powershell">.\tools\Configure.ps1 -Runtime C:\src\dotnet-runtime-xenon -Xsdk ~/xsdk -WslDistro Ubuntu-24.04
+.\tools\Configure.ps1 -Xenia C:\xenia\xenia_edge.exe
+.\tools\Configure.ps1 -Devkit 192.168.1.50 -Xextool C:\tools\xextool.exe
+</code></pre>
+<p>It lists every setting and what's still missing.</p>
+<h2 id="2-make-the-runtime-profile">2. Make the runtime profile<a class="headerlink" href="#2-make-the-runtime-profile" title="Permanent link">&para;</a></h2>
+<pre><code class="language-powershell">.\tools\New-RuntimeProfile.ps1
+</code></pre>
+<p>This makes <code>runtime\xenon</code>:</p>
+<ul>
+<li><code>package\</code>: the host <code>default.xex</code> (the runtime, Skia, vulkan4xenon and the console's display, controller and GPU
+    code, linked in WSL) and CoreLib;</li>
+<li><code>libraries\</code>: the .NET libraries built for the console.</li>
+</ul>
+<p>Every app is packaged from it. <code>profile.json</code> records which runtime and xsdk commits it came from. The network
+libraries the runtime's own build leaves out (<code>System.Net.Requests</code> for <code>HttpWebRequest</code>, <code>WebClient</code>, <code>WebSockets</code>,
+<code>Ping</code>, <code>Mail</code>, <code>HttpListener</code>, and what they need) are always in it: the script builds them the first time, a few
+minutes. To add more of the
+.NET libraries, build them for the console first, for example
+<code>.\tools\New-RuntimeProfile.ps1 -Libraries System.Text.Json</code>.</p>
+<h2 id="3-build-helloapp">3. Build HelloApp<a class="headerlink" href="#3-build-helloapp" title="Permanent link">&para;</a></h2>
+<pre><code class="language-powershell">.\tools\Build-XboxApp.ps1 -Project samples\ui\HelloApp\HelloApp.csproj
+</code></pre>
+<p>The package is <code>samples\ui\HelloApp\bin\Release\xbox</code>. It contains:</p>
+<ul>
+<li>the host <code>default.xex</code>;</li>
+<li><code>app.txt</code>, which names the app's assembly for the host, followed by <code>Main</code>'s arguments;</li>
+<li><code>splash.raw</code>, the app's splash screen (see "The splash screen" below);</li>
+<li>the app's assemblies, Avalonia and the libraries the app uses.</li>
+</ul>
+<p>The console's drive holds file names of up to 42 characters. An assembly with a longer name, such as
+<code>System.Runtime.Serialization.Formatters.dll</code> or an app's own, is renamed to fit (<code>System.Runtime.Serialization.Formatt~1.dll</code>),
+and <code>names.txt</code> tells the host its real name. Other files with longer names can't be renamed for you, so the build
+names them in a warning. A warning also names any library the profile doesn't have.</p>
+<h2 id="4-run-it">4. Run it<a class="headerlink" href="#4-run-it" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>RGH console:</strong> copy the package folder to the console, such as to <code>Hdd1:\Apps\HelloApp</code>, and start its
+    <code>default.xex</code> from your dashboard. The <code>default.xex</code> runs as it is.</li>
+<li><strong>Devkit:</strong> <code>.\tools\Run-OnDevkit.ps1 -Package samples\ui\HelloApp\bin\Release\xbox -Name HelloApp</code>. It does the
+    following:<ol>
+<li>converts the XEX for the devkit's kernel;</li>
+<li>sends the package to <code>HDD:\Apps\HelloApp</code>;</li>
+<li>starts it;</li>
+<li>copies the app's log (<code>default.log</code>) and the console's debug output back when the app ends.</li>
+</ol>
+</li>
+<li><strong>xenia-edge:</strong> <code>.\tools\Test-XboxApp.ps1 -Package samples\ui\HelloApp\bin\Release\xbox</code>. Xenia is an emulator: an
+    app can behave differently there, and its timings aren't the console's.</li>
+</ul>
+<p>To leave an app, hold BACK and START together for a second, or have the app call <code>XboxApp.Exit()</code>. The host then
+goes back to the dashboard.</p>
+<h2 id="the-splash-screen">The splash screen<a class="headerlink" href="#the-splash-screen" title="Permanent link">&para;</a></h2>
+<p>As in a Silverlight app, put a <code>SplashScreenImage.png</code> (or <code>.jpg</code>) beside the project. It's shown from the moment
+the app starts until its first frame. On a devkit, HelloApp's was up for about 15 seconds while the runtime and
+Avalonia started.</p>
+<ul>
+<li><strong>Size:</strong> up to 1280x720. A larger image is scaled down to fit, and a smaller one is centred on black.</li>
+<li><strong>Another file:</strong> to use a different image, set <code>Adk360SplashScreen</code> in the project to its path.</li>
+<li><strong>How it's packaged:</strong> the build converts the image to <code>splash.raw</code> in the package, so it can be replaced per app
+    without rebuilding the host.</li>
+<li><strong>Without one:</strong> the app shows the vulkan4xenon logo once its GPU opens.</li>
+</ul>
+<p><strong>Keeping it up until the app is ready.</strong> By default the splash goes as soon as the app draws its first frame. An app
+with more to load can hold it, as Silverdash does:</p>
+<pre><code class="language-csharp">SplashScreen.Hold();                 // in Main, before XboxApp.Run
+...
+SplashScreen.Dismiss();              // once the first screen has what it shows
+</code></pre>
+<ul>
+<li><strong>Holding until a task ends:</strong> <code>SplashScreen.Hold(LoadAsync())</code> dismisses the splash when the task ends.</li>
+<li><strong>A time limit:</strong> <code>Hold(maxSeconds: 60)</code> dismisses it after that long, in case the app never does.</li>
+<li><strong>While it's held:</strong> <code>XboxApp.Run</code> keeps running the app's jobs, its timers and input once a vblank, but draws and
+    presents nothing. The console keeps showing the splash itself, so the GPU isn't drawing it.</li>
+<li><strong>When it goes:</strong> the first frame after <code>Dismiss</code> replaces it. <code>SplashScreen.Dismissed</code> is raised just before.</li>
+</ul>
+<p><strong>Fading.</strong> The splash fades in over half a second as the app starts, as the vulkan4xenon logo does. When the app's
+frames begin, it fades out over <code>SplashScreen.FadeOutMs</code>, 400 ms by default; set 0 to have it go at once.</p>
+<ul>
+<li><strong>How the fade-out works:</strong> the app's first frame draws the same image over its content, centred on black as the
+    console showed it, so the hand-over can't be seen. That layer then fades out on the GPU, and the app shows through.</li>
+<li><strong>When it starts:</strong> the fade starts once that first frame is on screen, because a first frame takes a few hundred
+    milliseconds to draw.</li>
+<li><strong>Notifications:</strong> XAM's notifications ("Player1 signed in") show over the splash. Until the app's first frame,
+    xsdk hands the splash to the console's swap every frame while vulkan4xenon is between submits, and XAM draws its
+    notifications in those frames. A held splash is covered by the kit's own frames (<code>Guide.KeepsPresenting</code>).</li>
+</ul>
+<p>HelloApp holds its splash until its view has been laid out.</p>
+<h2 id="your-own-app">Your own app<a class="headerlink" href="#your-own-app" title="Permanent link">&para;</a></h2>
+<p>An app is a .NET 10 console project that imports the kit's build:</p>
+<pre><code class="language-xml">&lt;Project Sdk=&quot;Microsoft.NET.Sdk&quot;&gt;
+  &lt;PropertyGroup&gt;
+    &lt;OutputType&gt;Exe&lt;/OutputType&gt;
+    &lt;TargetFramework&gt;net10.0&lt;/TargetFramework&gt;
+  &lt;/PropertyGroup&gt;
+  &lt;Import Project=&quot;&lt;the kit&gt;\msbuild\Adk360.targets&quot; /&gt;
+&lt;/Project&gt;
+</code></pre>
+<p>Its <code>Main</code> hands an Avalonia application and its view to <code>XboxApp.Run</code>:</p>
+<pre><code class="language-csharp">public class App : Application
+{
+    public override void Initialize() =&gt; Styles.Add(new SimpleTheme());
+}
+
+public static class Program
+{
+    public static int Main(string[] args) =&gt; XboxApp.Run&lt;App&gt;(() =&gt; new MainView());
+}
+</code></pre>
+<p><code>SimpleTheme</code> gives every Avalonia control its template. An app that builds its screens from panels, borders,
+text, images and the kit's controls (<a href="../controls/">controls.md</a>) can add <code>Adk360.Controls.XboxTheme</code> in its place:
+it templates only the window, <code>ContentControl</code> and <code>UserControl</code>, and the start is shorter: adding it takes 0.11 s on the console where SimpleTheme takes 0.49 s, and Silverdash360 reached its first frame 0.2–0.3 s sooner.
+Templated controls of Avalonia's (<code>Button</code>, <code>TextBox</code>, <code>ScrollViewer</code> and the rest) draw nothing under it.</p>
+<p>The screen is 1280x720, and the console scales it to the TV's mode. The controller's buttons, sticks and triggers
+come as routed events on the focused control (<code>GamePad.ButtonDownEvent</code> and the others in <code>Adk360.Input</code>). They
+bubble up, so take them with <code>AddHandler</code>. <a href="../controls/">controls.md</a> lists the controls.</p>
+<p><code>samples\ui\HubApp</code> puts the kit's controls together the way a dashboard does: a <code>Hub</code> of three sections (a
+<code>TileGrid</code> of tiles, a list of <code>RowTemplate</code> rows, the <code>OnScreenKeyboard</code>), an <code>AppFrame</code> with a page for a tile (A
+opens it, B comes back), an <code>OverlayDialog</code> asking about a row, and a <code>ButtonLegend</code> that follows the focus. Given a
+number of seconds (<code>Build-XboxApp.ps1 -Arguments 40</code>), it runs a short script through all of that, raising the
+controller's events itself, and logs PASS or FAIL for each step; on the devkit (2026-12-07) all twelve passed, the footer's legend following the focus through the three sections among them.</p>
+<h3 id="fonts">Fonts<a class="headerlink" href="#fonts" title="Permanent link">&para;</a></h3>
+<p>By default an app gets Inter (Avalonia.Fonts.Inter, 1.9 MB), which covers Latin, Greek and Cyrillic. An app with
+fonts of its own sets <code>&lt;Adk360InterFont&gt;false&lt;/Adk360InterFont&gt;</code>, so Inter isn't packaged. It copies its .ttf or .otf
+files into its output, in a <code>Fonts\</code> folder say, and hands them to Avalonia with <code>Adk360.Platform.AppFonts</code> from
+<code>Run</code>'s configure:</p>
+<pre><code class="language-csharp">XboxApp.Run&lt;App&gt;(() =&gt; new MainView(), builder =&gt; AppFonts.Use(builder, &quot;MyApp&quot;, &quot;Fonts&quot;, &quot;Noto Sans&quot;,
+    new[] { &quot;Noto Sans JP&quot; }, new Dictionary&lt;string, string&gt; { [&quot;Noto Sans JP&quot;] = &quot;NotoSansJP.ttf&quot; }));
+</code></pre>
+<p>The first family is every text's default. The fallbacks, in order, are where a character the default lacks is
+looked for. Put the console language's own CJK font first, as Chinese, Japanese and Korean fonts draw the
+characters they share differently. A family in the last argument is read the first time a text needs it, not at the
+start. Every other font in the folder is read at the start, and a megabyte of font costs about 0.15 s on the console.
+Cut big fonts down to the characters the app shows (Silverdash360's <code>tools/avalonia_fonts.py</code> is one way). Keep each
+font's license beside it in the package.</p>
+<p>Apps run on .NET 10's Mono with its JIT. Compiled ahead of time instead (<code>Build-XboxApp.ps1 -Aot</code>), they start
+faster: <a href="../aot/">aot.md</a>.</p>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href=".." class="btn btn-neutral float-left" title="Home"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../aot/" class="btn btn-neutral float-right" title="Ahead of time">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>The Xbox 360 Homebrew App Development Kit is licensed under the PolyForm Noncommercial License 1.0.0 with an additional condition. Not affiliated with or endorsed by Microsoft. Xbox and Xbox 360 are trademarks of Microsoft Corporation.</p>
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/Digiex/Xbox360ADK" class="fa fa-code-fork" style="color: #fcfcfc"> Digiex/Xbox360ADK</a>
+        </span>
+    
+    
+      <span><a href=".." style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="../aot/" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+  
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "..";</script>
+    <script src="../js/theme_extra.js"></script>
+    <script src="../js/theme.js"></script>
+      <script src="../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+  <script>
+    // Theme toggle: automatic (the browser's), light, dark, in turn. The
+    // choice is remembered; automatic forgets it.
+    (function () {
+      var root = document.documentElement, button = document.getElementById("theme-toggle"),
+          label = document.getElementById("theme-label"), names = { "": "Automatic", light: "Light", dark: "Dark" },
+          next = { "": "light", light: "dark", dark: "" };
+      if (!button) return;
+      function show() {
+        var now = root.dataset.theme || "";
+        label.textContent = names[now] + " theme";
+        button.setAttribute("aria-label", "Theme: " + names[now].toLowerCase() + ". Change to " + names[next[now]].toLowerCase());
+      }
+      button.addEventListener("click", function () {
+        var theme = next[root.dataset.theme || ""];
+        if (theme) { root.dataset.theme = theme; } else { delete root.dataset.theme; }
+        try { if (theme) { localStorage.setItem("digiex-theme", theme); } else { localStorage.removeItem("digiex-theme"); } } catch (e) {}
+        show();
+      });
+      button.hidden = false;
+      show();
+    })();
+  </script>
+
+</body>
+</html>

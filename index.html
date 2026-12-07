@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="description" content="The Xbox 360 Homebrew App Development Kit. C# apps for the Xbox 360 on .NET 10, with Avalonia UI drawn on the console's GPU." /><link rel="canonical" href="https://digiex.github.io/Xbox360ADK/" />
+    <link rel="icon" type="image/png" href="assets/favicon.png" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#43a6df" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1e7cb3" />
+    <title>Xbox 360 ADK</title>
+    <link rel="stylesheet" href="css/theme.css" />
+    <link rel="stylesheet" href="css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+        <link href="extra.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Home";
+        var mkdocs_page_input_path = "index.md";
+        var mkdocs_page_url = "/Xbox360ADK/";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/powershell.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/csharp.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/xml.min.js"></script>
+      <script>hljs.highlightAll();</script>
+  <script>
+    // The theme picked with the toggle (light or dark), else the browser's.
+    try { var t = localStorage.getItem("digiex-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+        <a class="digiex-logo" href="https://digiex.github.io/" aria-label="Digiex on GitHub: all the projects">
+          <img src="assets/digiex-logo.png" alt="Digiex" width="117" height="44" />
+        </a>
+        <a class="site-title" href=".">Xbox 360 ADK</a>
+        <span class="site-tagline">Homebrew App Development Kit</span>
+  <div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="./search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+        <button class="theme-toggle" type="button" id="theme-toggle" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg>
+          <span id="theme-label">Theme</span>
+        </button>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+                <li class="toctree-l1 current"><a class="reference internal current" href="#">Home</a>
+    <ul class="current">
+    </ul>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="getting-started/">Getting started</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Guides</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="aot/">Ahead of time</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="samples/">Samples</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Reference</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="controls/">Controls</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Performance</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="bench/">AvaloniaBench</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="console-runs/">Console runs: Silverdash's controls</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Licences</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="license/">Licence</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="third-party/">Third-party software</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href=".">Xbox 360 ADK</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="." class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">Home</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/Digiex/Xbox360ADK/edit/main/docs/index.md">Edit on Digiex/Xbox360ADK</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <div class="adk-intro"><div class="adk-intro-body">
+<h1>C# apps for the <strong>Xbox 360</strong>, on .NET 10.</h1>
+<p>The Xbox 360 Homebrew App Development Kit builds apps on .NET 10's Mono, with Avalonia UI drawn by Skia on the
+console's GPU and driven by the controller. Its UI libraries give an app the console's look and feel: tile grids, a hub
+of sections, pages with B for back. What comes out is a folder with a <code>default.xex</code> that an RGH console or a
+devkit starts.</p>
+<div class="adk-actions">
+<a class="adk-button primary" href="getting-started/">Get started</a>
+<a class="adk-button" href="controls/">The controls</a>
+<a class="adk-button" href="https://github.com/Digiex/Xbox360ADK">Source on GitHub</a>
+</div>
+</div></div>
+
+<div class="adk-status">
+<strong>Early</strong>
+<p>The runtime runs .NET 10 apps on the console (JIT and AOT, devkit and RGH console). The UI libraries are ports of
+Silverdash360's controls, run on a devkit with stand-in content. <a href="controls/">Controls</a> says what's ported,
+what's run on a console, and what's planned.</p>
+</div>
+
+<div class="adk-tiles">
+<a class="adk-tile" href="getting-started/">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5"/><path d="M4 4v16"/></svg>
+<span class="label">Getting started<span class="sub">From nothing to HelloApp on a console</span></span>
+</a>
+<a class="adk-tile" href="controls/">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5"/><rect x="13.5" y="3" width="7.5" height="7.5"/><rect x="3" y="13.5" width="7.5" height="7.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5"/></svg>
+<span class="label">Controls<span class="sub">TileGrid, Hub, AppFrame and the rest</span></span>
+</a>
+<a class="adk-tile grey" href="samples/">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14"/><path d="M2.5 9h19M6 7h.01M8.5 7h.01"/></svg>
+<span class="label">Samples<span class="sub">HelloApp and HubApp</span></span>
+</a>
+<a class="adk-tile grey" href="aot/">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>
+<span class="label">Ahead of time<span class="sub">Faster starts with AOT</span></span>
+</a>
+<a class="adk-tile grey" href="console-runs/">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 20h18M6 16v-5m4 5V7m4 9v-7m4 7V4"/></svg>
+<span class="label">Performance<span class="sub">What the console showed</span></span>
+</a>
+<a class="adk-tile grey" href="license/">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 2.5h9l4 4v15H6z"/><path d="M15 2.5v4h4M9 11h7m-7 3.5h7m-7 3.5h4"/></svg>
+<span class="label">Licences<span class="sub">The kit's, and what an app ships</span></span>
+</a>
+</div>
+
+<h2 id="what-it-is">What it is<a class="headerlink" href="#what-it-is" title="Permanent link">&para;</a></h2>
+<p>Where <a href="https://github.com/Digiex/Silverlight360">Silverlight360</a> builds apps for the console's own Silverlight
+platform, this kit brings its own runtime: .NET 10's Mono, built for the console through
+<a href="https://github.com/xenosworks/xsdk">xsdk</a>, with a JIT and AOT. Apps use today's C# and .NET libraries.</p>
+<ul>
+<li><strong>Faster than Silverlight.</strong> On a devkit the runtime is ahead of the Silverlight platform's (with XboxNGen's native
+    images) in all six of XboxNGen's benchmark loops, five of them 2 to 7 times (dotnet-runtime-xenon's
+    <code>src/mono/xsdk/CONSOLE.md</code>).</li>
+<li><strong>Avalonia on the console.</strong> One full-screen window, drawn by Skia on the GPU, with the controller's buttons, sticks
+    and triggers coming as routed events on the focused control.</li>
+<li><strong>The console's look.</strong> <a href="controls/">Controls</a> ported from <a href="https://github.com/Digiex/Silverdash360">Silverdash360</a>,
+    written to look and move like the dashboard.</li>
+<li><strong>Ahead of time, if you like.</strong> Add <code>-Aot</code> to the build and the app starts faster (<a href="aot/">Ahead of time</a>).</li>
+</ul>
+<h2 id="an-app">An app<a class="headerlink" href="#an-app" title="Permanent link">&para;</a></h2>
+<p>An app is an ordinary .NET 10 project that imports <code>msbuild\Adk360.targets</code>, with a <code>Main</code> like:</p>
+<pre><code class="language-csharp">public static int Main(string[] args) =&gt; XboxApp.Run&lt;App&gt;(() =&gt; new MainView());
+</code></pre>
+<p>On Windows with the .NET 10 SDK, the steps to HelloApp are:</p>
+<pre><code class="language-powershell">.\tools\Configure.ps1 -Runtime &lt;dotnet-runtime-xenon checkout&gt; -WslDistro Ubuntu-24.04
+.\tools\New-RuntimeProfile.ps1
+.\tools\Build-XboxApp.ps1 -Project samples\ui\HelloApp\HelloApp.csproj
+</code></pre>
+<p>Then copy <code>samples\ui\HelloApp\bin\Release\xbox</code> to the console and start its <code>default.xex</code>, or run
+<code>.\tools\Run-OnDevkit.ps1</code> for a devkit. <a href="getting-started/">Getting started</a> has each step.</p>
+<h2 id="whats-in-it">What's in it<a class="headerlink" href="#whats-in-it" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Folder</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/Digiex/Xbox360ADK/tree/main/library/Adk360.Platform"><code>library/Adk360.Platform</code></a></td>
+<td>Avalonia on the console: the platform (one full-screen window), Skia on the GPU, the controller's input as routed events, and <code>XboxApp.Run</code>, an app's main loop</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Digiex/Xbox360ADK/tree/main/library/Adk360.Controls"><code>library/Adk360.Controls</code></a></td>
+<td>UI controls: <code>TileGrid</code>, <code>Hub</code>, <code>AppFrame</code> and <code>AppPage</code>, focus and motion helpers</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Digiex/Xbox360ADK/tree/main/native"><code>native</code></a></td>
+<td>the native platform linked into the host XEX: the GPU's device and swapchain over vulkan4xenon, frames drawn on the CPU, the controller, and moving threads between hardware threads</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Digiex/Xbox360ADK/blob/main/msbuild/Adk360.targets"><code>msbuild/Adk360.targets</code></a></td>
+<td>the build every app project imports: Avalonia, the libraries, and the app's package</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/ui"><code>samples/ui</code></a></td>
+<td>sample apps: HelloApp and HubApp (<a href="samples/">Samples</a>)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Digiex/Xbox360ADK/tree/main/tests"><code>tests</code></a></td>
+<td>AvaloniaBench (<a href="bench/">AvaloniaBench</a>), ControlsCheck and LongNames</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Digiex/Xbox360ADK/tree/main/tools"><code>tools</code></a></td>
+<td>making the runtime profile, building, and running in xenia-edge or on a devkit</td>
+</tr>
+</tbody>
+</table>
+<h2 id="requirements">Requirements<a class="headerlink" href="#requirements" title="Permanent link">&para;</a></h2>
+<ul>
+<li>An Xbox 360 that runs unsigned code (RGH or JTAG), or a devkit.</li>
+<li>Windows, the .NET 10 SDK, and WSL with xsdk to make the runtime profile (until prebuilt profiles are released).</li>
+<li><a href="https://github.com/Digiex/dotnet-runtime-xenon">dotnet-runtime-xenon</a>, built as its <code>src/mono/xsdk/BUILDING.md</code> says,
+    and <a href="https://github.com/Digiex/skia-xenon">skia-xenon</a>, built for the GPU as its <code>xsdk/README.md</code> says.</li>
+</ul>
+<h2 id="licence">Licence<a class="headerlink" href="#licence" title="Permanent link">&para;</a></h2>
+<p>The kit is licensed under the PolyForm Noncommercial License 1.0.0 with an additional condition: a project made with
+it includes a visible reference to <a href="https://github.com/Digiex/Xbox360ADK">https://github.com/Digiex/Xbox360ADK</a> (<a href="license/">Licence</a>). The runtime,
+Avalonia, Skia, xsdk and vulkan4xenon have their own licences (<a href="third-party/">Third-party software</a>).</p>
+<p>Not affiliated with or endorsed by Microsoft. Xbox and Xbox 360 are trademarks of Microsoft Corporation.</p>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="getting-started/" class="btn btn-neutral float-right" title="Getting started">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>The Xbox 360 Homebrew App Development Kit is licensed under the PolyForm Noncommercial License 1.0.0 with an additional condition. Not affiliated with or endorsed by Microsoft. Xbox and Xbox 360 are trademarks of Microsoft Corporation.</p>
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/Digiex/Xbox360ADK" class="fa fa-code-fork" style="color: #fcfcfc"> Digiex/Xbox360ADK</a>
+        </span>
+    
+    
+    
+      <span><a href="getting-started/" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+  
+    <script src="js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = ".";</script>
+    <script src="js/theme_extra.js"></script>
+    <script src="js/theme.js"></script>
+      <script src="search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+  <script>
+    // Theme toggle: automatic (the browser's), light, dark, in turn. The
+    // choice is remembered; automatic forgets it.
+    (function () {
+      var root = document.documentElement, button = document.getElementById("theme-toggle"),
+          label = document.getElementById("theme-label"), names = { "": "Automatic", light: "Light", dark: "Dark" },
+          next = { "": "light", light: "dark", dark: "" };
+      if (!button) return;
+      function show() {
+        var now = root.dataset.theme || "";
+        label.textContent = names[now] + " theme";
+        button.setAttribute("aria-label", "Theme: " + names[now].toLowerCase() + ". Change to " + names[next[now]].toLowerCase());
+      }
+      button.addEventListener("click", function () {
+        var theme = next[root.dataset.theme || ""];
+        if (theme) { root.dataset.theme = theme; } else { delete root.dataset.theme; }
+        try { if (theme) { localStorage.setItem("digiex-theme", theme); } else { localStorage.removeItem("digiex-theme"); } } catch (e) {}
+        show();
+      });
+      button.hidden = false;
+      show();
+    })();
+  </script>
+
+</body>
+</html>
+
+<!--
+MkDocs version : 1.6.1
+Build Date UTC : 2026-12-07 18:35:01.011909+00:00
+-->

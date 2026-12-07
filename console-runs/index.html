@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="description" content="The Xbox 360 Homebrew App Development Kit. C# apps for the Xbox 360 on .NET 10, with Avalonia UI drawn on the console's GPU." /><link rel="canonical" href="https://digiex.github.io/Xbox360ADK/console-runs/" />
+    <link rel="icon" type="image/png" href="../assets/favicon.png" />
+    <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#43a6df" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1e7cb3" />
+    <title>Console runs: Silverdash's controls - Xbox 360 ADK</title>
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+        <link href="../extra.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Console runs: Silverdash\u0027s controls";
+        var mkdocs_page_input_path = "console-runs.md";
+        var mkdocs_page_url = "/Xbox360ADK/console-runs/";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/powershell.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/csharp.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/xml.min.js"></script>
+      <script>hljs.highlightAll();</script>
+  <script>
+    // The theme picked with the toggle (light or dark), else the browser's.
+    try { var t = localStorage.getItem("digiex-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+        <a class="digiex-logo" href="https://digiex.github.io/" aria-label="Digiex on GitHub: all the projects">
+          <img src="../assets/digiex-logo.png" alt="Digiex" width="117" height="44" />
+        </a>
+        <a class="site-title" href="..">Xbox 360 ADK</a>
+        <span class="site-tagline">Homebrew App Development Kit</span>
+  <div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+        <button class="theme-toggle" type="button" id="theme-toggle" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg>
+          <span id="theme-label">Theme</span>
+        </button>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../getting-started/">Getting started</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Guides</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../aot/">Ahead of time</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../samples/">Samples</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Reference</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../controls/">Controls</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Performance</span></p>
+              <ul class="current">
+                  <li class="toctree-l1"><a class="reference internal" href="../bench/">AvaloniaBench</a>
+                  </li>
+                  <li class="toctree-l1 current"><a class="reference internal current" href="#">Console runs: Silverdash's controls</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#silverdashs-shelf-the-tiles-scene-2026-12-06">Silverdash's shelf: the tiles scene (2026-12-06)</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#tiles-kept-as-bitmaps-and-scrolled-at-whole-pixels-2026-12-06">Tiles kept as bitmaps, and scrolled at whole pixels (2026-12-06)</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#tilegrid-ported-with-gamepad-events-2026-12-06">TileGrid ported, with gamepad events (2026-12-06)</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#the-hub-ported-section-slides-and-wallpaper-fades-2026-12-06">The hub ported: section slides and wallpaper fades (2026-12-06)</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#bitmaps-on-the-gpu-2026-12-06">Bitmaps on the GPU (2026-12-06)</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#tiles-kept-as-bitmaps-on-the-gpu-on-silverdashs-shelf-2026-12-06">Tiles kept as bitmaps on the GPU, on Silverdash's shelf (2026-12-06)</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#pages-and-navigation-2026-12-06">Pages and navigation (2026-12-06)</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#xams-toasts-and-the-splash-2026-12-06">XAM's toasts and the splash (2026-12-06)</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#the-selected-tile-cut-off-at-the-grids-top-2026-12-06">The selected tile cut off at the grid's top (2026-12-06)</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#three-swapchain-images-2026-12-07">Three swapchain images (2026-12-07)</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#gradients-drawn-as-bitmaps-2026-12-07">Gradients drawn as bitmaps (2026-12-07)</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#scrolling-by-whole-pixels-2026-12-07">Scrolling by whole pixels (2026-12-07)</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#where-a-step-goes-per-tick-traces-2026-12-07">Where a step goes: per-tick traces (2026-12-07)</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#text-laid-out-once">Text laid out once</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#marquees-once-the-selection-rests">Marquees once the selection rests</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#a-cover-drawn-whole">A cover drawn whole</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#spares-kept-by-item">Spares kept by item</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#startup-2026-12-07">Startup (2026-12-07)</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#sections-kept-attached-2026-12-07">Sections kept attached (2026-12-07)</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#an-apps-own-fonts-2026-12-07">An app's own fonts (2026-12-07)</a>
+    </li>
+    </ul>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Licences</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../license/">Licence</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../third-party/">Third-party software</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="..">Xbox 360 ADK</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href=".." class="icon icon-home" aria-label="Docs"></a></li>
+          <li class="breadcrumb-item">Performance</li>
+      <li class="breadcrumb-item active">Console runs: Silverdash's controls</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/Digiex/Xbox360ADK/edit/main/docs/console-runs.md">Edit on Digiex/Xbox360ADK</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="console-runs-silverdashs-controls">Console runs: Silverdash's controls<a class="headerlink" href="#console-runs-silverdashs-controls" title="Permanent link">&para;</a></h1>
+<p>What the devkit showed for Silverdash's cover shelf and for its TileGrid, hub and page frame, ported to Avalonia
+(<code>library/Adk360.Controls</code>), measured with AvaloniaBench (<code>docs/bench.md</code>). These sections were in
+dotnet-runtime-xenon's <code>src/mono/xsdk/CONSOLE.md</code> until 2026-12-06, which keeps the runtime's, Skia's and the GPU's
+findings. The file paths in them are the ones of the time: <code>tests/TileGrid.cs</code>, <code>tests/Hub.cs</code>, <code>tests/Pages.cs</code>,
+<code>tests/GamePad.cs</code> and <code>tests/XsdkPlatform.cs</code> are now <code>library/Adk360.Controls/TileGrid.cs</code>, <code>Hub.cs</code> and
+<code>Pages.cs</code>, and <code>library/Adk360.Platform/GamePad.cs</code> and <code>XsdkPlatform.cs</code>; SILVERDASH.md is Silverdash360's
+<code>AVALONIA.md</code> (branch <code>avalonia-port</code>); CONSOLE.md is dotnet-runtime-xenon's.</p>
+<h2 id="silverdashs-shelf-the-tiles-scene-2026-12-06">Silverdash's shelf: the <code>tiles</code> scene (2026-12-06)<a class="headerlink" href="#silverdashs-shelf-the-tiles-scene-2026-12-06" title="Permanent link">&para;</a></h2>
+<p>SILVERDASH.md lists what Silverdash360's UI needs; its first step is TileGrid's scrolling. AvaloniaBench's <code>tiles</code>
+scene is the library's cover view built as TileGrid builds it: 300 titles in two rows of 176 by 232 tiles on a
+Canvas, moved by a TranslateTransform in 150 ms steps with Silverlight's exponential ease-out (exponent 5), a step
+each 180 ms as a held D-pad repeats. Tiles are made as a scroll shows them and dropped as it leaves them, each as
+CoverTileTemplate makes it: the box front (a JPEG decoded on hardware thread 3 into a cache of 120), a caption on a
+gradient, two lines of text and the selection frame; every seventh tile is dimmed to 0.75. <code>tests/make_covers.py</code>
+writes the 24 JPEGs, staged as <code>game:\covers</code>.</p>
+<p>Avalonia centres a child that's wider than its slot when its alignment is Stretch: the 29130 px Canvas inside the
+1184 px view started 14000 px to the left, off the screen. TileGrid's surface needs Left and Top alignment.</p>
+<p>The first run, devkit, 15 s: <strong>9.8 fps</strong>, render 92 ms a frame; with the <code>alloc-reuse</code> load as well, 9.1 fps. The
+covers took 6.2 ms each to decode (9.1 under the load). Silverdash's own comment in TileGrid gives Silverlight
+75 ms a frame drawn and 29 ms with the tiles kept as bitmaps (<code>BitmapCache</code>) while moving.</p>
+<p>Variants leave a part out or change it (<code>tiles-&lt;variant&gt;</code> as the third argument; they don't run otherwise):</p>
+<table>
+<thead>
+<tr>
+<th>variant</th>
+<th>fps</th>
+<th>render (ms)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>as Silverdash draws it</td>
+<td>9.8</td>
+<td>92</td>
+</tr>
+<tr>
+<td>covers decoded at the tile's width (<code>small</code>)</td>
+<td>9.6</td>
+<td>97</td>
+</tr>
+<tr>
+<td>covers at low interpolation (<code>low</code>)</td>
+<td>12.6</td>
+<td>73</td>
+</tr>
+<tr>
+<td>covers unfiltered (<code>nearest</code>)</td>
+<td>16.5</td>
+<td>55</td>
+</tr>
+<tr>
+<td>no covers (<code>noart</code>)</td>
+<td>21.1</td>
+<td>42</td>
+</tr>
+<tr>
+<td>no captions (<code>nocaption</code>)</td>
+<td>19.6</td>
+<td>46</td>
+</tr>
+<tr>
+<td>captions without text (<code>notext</code>)</td>
+<td>15.6</td>
+<td>58</td>
+</tr>
+<tr>
+<td>no dimmed tiles (<code>noopacity</code>)</td>
+<td>13.5</td>
+<td>68</td>
+</tr>
+</tbody>
+</table>
+<p>A profile (xbdm_profile.py, 30 s) of the render thread: 22% <code>portable::gradient</code> (the captions), 30% bilinear image
+scaling in Skia's legacy bitmap path (<code>S32_alpha_D32_filter_DX</code>, <code>filter_scale</code>), 4% LCD text, the rest blits. The
+band workers were mostly idle: a tile's draws are each under the pool's two bands, and the legacy image path doesn't
+go through it. The frame is drawn on one hardware thread.</p>
+<h3 id="tiles-kept-as-bitmaps-and-scrolled-at-whole-pixels-2026-12-06">Tiles kept as bitmaps, and scrolled at whole pixels (2026-12-06)<a class="headerlink" href="#tiles-kept-as-bitmaps-and-scrolled-at-whole-pixels-2026-12-06" title="Permanent link">&para;</a></h3>
+<p>Avalonia 12 has Silverlight's <code>BitmapCache</code> (<code>Visual.CacheMode = new BitmapCache()</code>): a cached visual is drawn into a
+layer of its own (<code>CreateOffscreenRenderTarget</code>) when it changes, and each frame the layer is drawn with one
+<code>DrawBitmap</code> (ServerCompositionVisualCache). More variants, devkit, 15 s:</p>
+<table>
+<thead>
+<tr>
+<th>variant</th>
+<th>fps</th>
+<th>render (ms)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>as Silverdash draws it</td>
+<td>9.8</td>
+<td>92</td>
+</tr>
+<tr>
+<td>scrolled at whole pixels (<code>whole</code>, set from Update with the same ease)</td>
+<td>12.8</td>
+<td>72</td>
+</tr>
+<tr>
+<td>dimmed tiles' art and caption at 0.75 rather than the tile (<code>dimparts</code>)</td>
+<td>12.8</td>
+<td>71</td>
+</tr>
+<tr>
+<td>each tile a <code>BitmapCache</code> (<code>cached</code>)</td>
+<td>15.4</td>
+<td>60</td>
+</tr>
+<tr>
+<td>both (<code>cached-whole</code>)</td>
+<td><strong>24.2</strong></td>
+<td>37</td>
+</tr>
+</tbody>
+</table>
+<p><code>small</code> (covers decoded at the tile's width) is no help: <code>Bitmap.DecodeToWidth</code> at high quality took 47 ms a cover on
+the decoding thread against 6 for a full decode. A profile of <code>cached-whole</code> (70 s run, 20.7 fps): the render thread
+spent 30% in <code>blit_row_s32a_opaque</code>, drawing the tiles' layers onto the frame, and 8% in <code>rect_memset32</code>, clearing.</p>
+<h3 id="tilegrid-ported-with-gamepad-events-2026-12-06">TileGrid ported, with gamepad events (2026-12-06)<a class="headerlink" href="#tilegrid-ported-with-gamepad-events-2026-12-06" title="Permanent link">&para;</a></h3>
+<p>The <code>grid</code> scene is Silverdash's own TileGrid, ported (<code>tests/TileGrid.cs</code>), showing the library's 300 covers in two
+rows. It has focus, and it's moved by <code>tests/GamePad.cs</code>'s routed events, as Silverdash's pages are. A script stands in
+for the controller, in a 12-second round:</p>
+<ol>
+<li>the D-pad held right for 4 s, a move each repeat;</li>
+<li>a tap down and a tap up;</li>
+<li>RT held 2 s, a page each of TileGrid's own repeats;</li>
+<li>the left stick held left 3.5 s, with TileGrid's moves that speed up;</li>
+<li>A.</li>
+</ol>
+<p><code>grid-pad</code> takes the console's controller instead: A doesn't skip it, BACK ends the run. Unlike <code>tiles</code>, whose
+selection steps every 180 ms throughout, the script has pauses, pages and moves that don't scroll.</p>
+<p>On the devkit, through the GPU, 15 s:</p>
+<ul>
+<li><code>dk-grid1</code>: <code>tiles</code>, then <code>grid</code>, in one run;</li>
+<li><code>dk-gridload1</code>: <code>grid</code> alone under <code>env:BENCH_LOAD=alloc-reuse</code>, the catalogue load of "UI under background load".</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Scene</th>
+<th>Loop fps</th>
+<th>Presented a second</th>
+<th>Mean / 95% / max ms</th>
+<th>Over 33 / 50 ms</th>
+<th>Jobs / render / Skia's flush ms</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tiles</code></td>
+<td>44.5</td>
+<td>43.5</td>
+<td>21.9 / 40.4 / 675</td>
+<td>86 / 8</td>
+<td>4.0 / 9.4 / 4.7</td>
+</tr>
+<tr>
+<td><code>grid</code></td>
+<td>49.7</td>
+<td>32.3</td>
+<td>19.7 / 33.2 / 196</td>
+<td>38 / 17</td>
+<td>3.1 / 5.9 / 2.8</td>
+</tr>
+<tr>
+<td><code>grid</code>, background load (108 rounds/s)</td>
+<td>42.2</td>
+<td>26.7</td>
+<td>23.1 / 39.8 / 815</td>
+<td>51 / 21</td>
+<td>4.6 / 6.7 / 3.6</td>
+</tr>
+</tbody>
+</table>
+<p>How to read it:</p>
+<ul>
+<li>The two scenes aren't the same work. A frame that changes nothing presents nothing, and <code>grid</code>'s script has pauses
+    and moves that don't scroll. So a third of its loop passes present nothing, and its fps and its means of each part
+    count those idle passes too. They're lower than a moving frame's, and not comparable with <code>tiles</code>'.</li>
+<li>In the run alone, <code>grid</code>'s max is the scene's first frame: the JIT and the first layout, 748 to 815 ms. In
+    <code>dk-grid1</code>, <code>tiles</code> ran before it and took that frame.</li>
+<li>What the other slow frames (over 50 ms) are hasn't been profiled. The likely ones are an RT page, which makes a
+    screen of tiles in one frame and asks for their covers, and a column scrolled in.</li>
+</ul>
+<p>The scene itself, in <code>dk-grid1</code>:</p>
+<ul>
+<li>The grid kept focus.</li>
+<li>The pad's events: 5 downs, 35 repeats, 180 stick moves and 2 trigger moves.</li>
+<li>The selection went from 0 to 86 by 70 scrolls, with A invoking once.</li>
+<li>218 tiles were made, in 251 ms in all, with 18 on the surface at a time. The covers' cache gave 84 and the thread
+    decoded 134.</li>
+<li>Under the load, the same script ended at 92 with 68 scrolls: the repeats are timed, so the moves differ a little
+    with the frame times.</li>
+<li>The capture shows the selection on title 86, grown, with its frame, and the margin column clipped at the view's edge.</li>
+</ul>
+<p>The same scene runs on the PC build (<code>BENCH_PC</code>), focused, with the same button and trigger event counts. Its stick
+counts differ, as the PC's unpaced loop polls the stick on every pass.</p>
+<p><code>grid-pad</code>, 6 s on the devkit (<code>dk-gridpad1</code>), read the console's controller through <code>xenon_pad_state</code>:</p>
+<ul>
+<li>The controller answered all 300 polls.</li>
+<li>4 presses during the run moved the selection 4 columns.</li>
+<li>The left stick rests at -7807,503: just inside XInput's dead zone of 7849, so it raised nothing.</li>
+</ul>
+<h3 id="the-hub-ported-section-slides-and-wallpaper-fades-2026-12-06">The hub ported: section slides and wallpaper fades (2026-12-06)<a class="headerlink" href="#the-hub-ported-section-slides-and-wallpaper-fades-2026-12-06" title="Permanent link">&para;</a></h3>
+<p>The <code>hub</code> scene is Silverdash's hub, ported (<code>tests/Hub.cs</code>; SILVERDASH.md says what's left out). It has five sections,
+each a ported TileGrid:</p>
+<ul>
+<li>home and apps: a row of big covers;</li>
+<li>games: two rows of 300;</li>
+<li>media: two rows of 60;</li>
+<li>settings: a vertical list of 40 rows, as wide as the grid (<code>TileWidth = 0</code>).</li>
+</ul>
+<p>It also has four 1280x720 wallpapers, one a section by Silverdash's slots. Moving to a section:</p>
+<ol>
+<li>the section's name turns bold;</li>
+<li>the section slides 40 px in from its side in 160 ms, with Silverlight's exponential ease-out;</li>
+<li>it fades in over 300 ms, kept as a bitmap while it does (Silverdash's <code>BitmapCache</code>);</li>
+<li>its wallpaper fades in over the last one in 300 ms.</li>
+</ol>
+<p>A section is built the first time the user stops on it for 300 ms, then faded in.</p>
+<p>A script stands in for the controller in a 16-second round, starting at the hub's first poll (after its first frame):</p>
+<ol>
+<li>RB four times, 1.5 s apart;</li>
+<li>the D-pad held down in the settings list;</li>
+<li>LB three times, 0.2 s apart, so two wallpaper fades are cut short;</li>
+<li>the D-pad held right in games;</li>
+<li>LB to home;</li>
+<li>two D-pad taps, then the D-pad held right from home's second-last tile, whose repeats at the end stay in home
+      (the hub's 400 ms edge cooldown), and a last tap past the end into games.</li>
+</ol>
+<p><code>hub-nocache</code> is the same without the bitmap while a section fades in.</p>
+<p>The bench also counts the passes that presented a frame, and their own times ("presenting passes"). Without them,
+a scene that stands still between presses has its idle passes in its means: three in five of the hub's.</p>
+<p>On the devkit through the GPU, 18 s a scene, each after <code>grid</code> in its own run so both are equally warm (<code>dk-hub6</code>,
+<code>dk-hub7</code>, <code>dk-hubload1</code>). The sections' grids didn't keep their tiles as bitmaps while scrolling, TileGrid's
+default then ("Bitmaps on the GPU" below). The times are the presenting passes':</p>
+<table>
+<thead>
+<tr>
+<th>Scene</th>
+<th>Presented a second</th>
+<th>Mean / 95% ms</th>
+<th>Over 33 / 50 ms</th>
+<th>Jobs / render / Skia's flush ms</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>hub</code></td>
+<td>21.8</td>
+<td>20.4 / 32.9</td>
+<td>17 / 8</td>
+<td>2.7 / 4.6 / 2.6</td>
+</tr>
+<tr>
+<td><code>hub-nocache</code></td>
+<td>22.4</td>
+<td>19.8 / 26.8</td>
+<td>18 / 9</td>
+<td>2.8 / 6.0 / 2.9</td>
+</tr>
+<tr>
+<td><code>hub</code>, background load (114 rounds/s)</td>
+<td>21.2</td>
+<td>20.9 / 32.6</td>
+<td>17 / 8</td>
+<td>3.0 / 4.9 / 2.7</td>
+</tr>
+</tbody>
+</table>
+<p>Each run did the whole script:</p>
+<ul>
+<li>15 presses and 23 or 24 repeats;</li>
+<li>11 sections shown, 10 slides, and all 5 sections built;</li>
+<li>1 move by an edge, with 4 edge pushes held back;</li>
+<li>10 wallpaper fades, 8 ending and 2 cut short.</li>
+</ul>
+<p>How to read it:</p>
+<ul>
+<li>The hub's moving frames average about 50 a second. Their 95th percentile is two vblanks (33 ms), and about one in
+    25 takes longer.</li>
+<li>Keeping the fading section as a bitmap makes no clear difference on the GPU. Without it the render takes 1.4 ms
+    longer a frame, as the section is drawn on each frame of its fade, but its 95th percentile was lower.</li>
+<li>The catalogue's background load changes nothing measurable here.</li>
+<li>What the 8 or 9 frames over 50 ms are hasn't been profiled. The five sections' builds are the likely ones: each
+    makes a screen of tiles at once and asks for their covers.</li>
+<li>Making the four wallpapers, per pixel in managed code, took 1.5 s, before the scene's clock starts.</li>
+</ul>
+<p>The capture (<code>dk-hub5</code>) shows games after the push past home's edge:</p>
+<ul>
+<li>the name in bold;</li>
+<li>the wallpaper under its shade;</li>
+<li>title 20 selected, as the D-pad left it.</li>
+</ul>
+<p>A GPU capture used to be taken only if the scene's last frame drew something. A frame that changes nothing presents
+nothing, so a still last frame wasn't captured. The bench now asks for one through the scene's last 100 ms and
+changes the counter's box a little each of those frames, so one draws. <code>InvalidateVisual</code> on the stage didn't make
+the compositor draw.</p>
+<h3 id="bitmaps-on-the-gpu-2026-12-06">Bitmaps on the GPU (2026-12-06)<a class="headerlink" href="#bitmaps-on-the-gpu-2026-12-06" title="Permanent link">&para;</a></h3>
+<p>Silverdash keeps its grids' tiles as bitmaps (<code>BitmapCache</code>) while they scroll. On the CPU that took Silverlight's
+shelf from 75 to 29 ms a frame ("Tiles kept as bitmaps" above has Avalonia's). On the GPU it still pays. The times
+are of the passes that presented a frame, each scene after <code>tiles</code> in its own run (<code>dk-tilesgpu1</code>, <code>dk-gridc1</code>,
+<code>dk-gridc2</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Scene</th>
+<th>Presented a second</th>
+<th>Mean / 95% ms</th>
+<th>Over 33 / 50 ms</th>
+<th>Jobs / render / Skia's flush ms</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tiles</code></td>
+<td>43.1</td>
+<td>23.1 / 40.5</td>
+<td>84 / 9</td>
+<td>4.0 / 9.8 / 5.3</td>
+</tr>
+<tr>
+<td><code>tiles-cached</code> (every tile kept)</td>
+<td>50.6</td>
+<td>19.0 / 35.1</td>
+<td>65 / 3</td>
+<td>2.6 / 4.0 / 2.8</td>
+</tr>
+<tr>
+<td><code>grid</code>, tiles kept while scrolling</td>
+<td>34.5</td>
+<td>19.7 / 29.0</td>
+<td>23 / 15</td>
+<td>3.0 / 3.7 / 3.0</td>
+</tr>
+<tr>
+<td><code>grid-nocache</code></td>
+<td>32.4</td>
+<td>21.0 / 40.0</td>
+<td>36 / 14</td>
+<td>3.5 / 9.0 / 4.6</td>
+</tr>
+</tbody>
+</table>
+<p>So the ported TileGrid keeps its tiles as bitmaps while it scrolls, as Silverdash does (<code>Motion.CacheWhileScrolling</code>,
+on). The <code>grid</code> and <code>hub</code> runs above, before this change, drew their tiles each frame. The hub's fading section is
+the exception: there the bitmap made no clear difference.</p>
+<h3 id="tiles-kept-as-bitmaps-on-the-gpu-on-silverdashs-shelf-2026-12-06">Tiles kept as bitmaps on the GPU, on Silverdash's shelf (2026-12-06)<a class="headerlink" href="#tiles-kept-as-bitmaps-on-the-gpu-on-silverdashs-shelf-2026-12-06" title="Permanent link">&para;</a></h3>
+<p>On Silverdash's own games shelf (190 entries in three rows, the Avalonia port on the devkit) keeping the tiles as
+bitmaps while scrolling was both slower and wrong, so <code>Motion.CacheWhileScrolling</code> is now off by default:</p>
+<ul>
+<li><strong>Torn tiles.</strong> A screen capture mid-scroll showed the tiles cut into strips of other covers and captions;
+    with the setting off the same scroll drew them whole. The grid's surface is cached too, and on that shelf it's about
+    7000 px wide, past what one texture holds; which of the two layers tears isn't yet known.</li>
+<li><strong>Slower.</strong> 40 D-pad steps right and back, alternating the setting, 12 passes each: 47.8 ms a frame and 14.2 frames
+    over 50 ms a pass kept, against 32.9 ms and 4.2 drawn as they are. Each step makes new tiles there (about 70 a
+    pass), and each new one got a layer of its own to draw into first.
+The <code>grid</code> scene above scrolls tiles it has already made, which is where the bitmaps paid.</li>
+</ul>
+<p>A held D-pad also outran the scroll: each move began its animation from the <code>TranslateTransform</code>'s value, which moves
+only when the UI thread's animation ticks, and those waited while it made tiles; so each scroll started from about
+where the last began, and the grid followed once the D-pad was let go. A scroll now starts from where the last one's
+easing puts it by the clock (<code>TileGrid.ScrollNow</code>).</p>
+<h2 id="pages-and-navigation-2026-12-06">Pages and navigation (2026-12-06)<a class="headerlink" href="#pages-and-navigation-2026-12-06" title="Permanent link">&para;</a></h2>
+<p>The <code>pages</code> scene is Silverdash's frame, ported (<code>tests/Pages.cs</code>; SILVERDASH.md): the hub as its first page, with
+stand-ins for a title's page and the settings pages. A opens a page afresh, and B goes back to the page before, made
+again. The script, in a 20-second round from the first poll:</p>
+<ol>
+<li>A on home's first cover; the D-pad held down in the title's list; B;</li>
+<li>RB to games, two taps right, A on that cover, a tap down, B;</li>
+<li>LB twice to settings, round the end; two taps down; A on that row; the D-pad held down; A; B; B;</li>
+<li>RB round the end to home.</li>
+</ol>
+<p>On the devkit through the GPU, 21 s, after <code>grid</code> (<code>dk-pages1</code>):</p>
+<ul>
+<li><strong>It went where the script went.</strong> 10 pages were made: 6 opened afresh and 4 by B. It arrived at title 0, title 4,
+    settings 2, settings 2.5, settings 2 again (back at row 5, as it was left: <code>BackSelection</code>), the hub again, and
+    title 0 in the next round. The same as the PC build.</li>
+<li><strong>The hub came back as it was left.</strong> It was made again each time B returned to it, with its section and
+    selection, and the bumpers and edges kept working: its sections outlive its pages.</li>
+<li><strong>Times.</strong> 11.7 frames a second presented, as most of the round stands still. The presenting passes: mean
+    22.5 ms, 95th percentile 33.8 ms, 13 over 33 ms and 9 over 50 ms. Jobs took 3.6 ms, the render 4.3 ms and Skia's
+    flush 3.8 ms. What the slow frames are hasn't been profiled. A page's first visit is likely, as its code is compiled
+    by the JIT then and its controls laid out for the first time.</li>
+<li>The capture shows title 0's page: its box front, its name, and its list focused on the first row.</li>
+</ul>
+<h2 id="xams-toasts-and-the-splash-2026-12-06">XAM's toasts and the splash (2026-12-06)<a class="headerlink" href="#xams-toasts-and-the-splash-2026-12-06" title="Permanent link">&para;</a></h2>
+<p>XAM's notifications ("Player1 signed in") move, and go, only as the title presents frames: XAM draws them through
+VdSwap, as it does the Guide. An Avalonia app presents nothing while nothing changes, so on Silverdash's still welcome
+page the sign-in toast stayed up until something moved. <code>Guide.KeepsPresenting</code> is now true for 8 s after the app
+starts and after each of XAM's notifications (as well as while the Guide or a dialog is up), and XboxApp presents
+every frame while it is (a pixel of the overlay changes). On the devkit the toast then went as on other titles.</p>
+<p><strong>Still open: the held splash.</strong> While the app holds the splash (<code>SplashScreen.Hold</code>, as Silverdash does while it
+loads), nothing is rendered, so a toast shown then stays until the splash is dismissed. With a <code>splash.raw</code>, XboxApp
+now renders frames of the splash's image alone while <code>KeepsPresenting</code> (the app's content at opacity 0 under it), so
+the screen looks the same and the toast moves; untested on the console. Without one (Silverdash's case: the host's
+vulkan4xenon logo shows) there's nothing of the app's to draw that looks like the splash, and the toast still waits
+for the first frame. A fix would draw the host's logo too, or have the host present its splash itself.</p>
+<h2 id="the-selected-tile-cut-off-at-the-grids-top-2026-12-06">The selected tile cut off at the grid's top (2026-12-06)<a class="headerlink" href="#the-selected-tile-cut-off-at-the-grids-top-2026-12-06" title="Permanent link">&para;</a></h2>
+<p>On Silverdash's games shelf the selected cover, grown by 6%, was cut flat along the grid's top edge. <code>ui.clips</code> (the
+debug server's list of each ancestor's bounds and clips) showed it: Avalonia's <code>UserControl</code> and <code>ContentControl</code> clip
+to their bounds (<code>ClipToBounds</code> true), so the TileGrid itself and the hub's section host cut off what its own clip,
+<code>PadOutside</code> past the grid, let through. Both now set <code>ClipToBounds = false</code>. The hub's fade no longer keeps the section
+as a bitmap either (<code>Hub.CacheWhileFading</code>, off): that bitmap ends at the section's edges too, and a fade cut short by
+the next section kept it.</p>
+<h2 id="three-swapchain-images-2026-12-07">Three swapchain images (2026-12-07)<a class="headerlink" href="#three-swapchain-images-2026-12-07" title="Permanent link">&para;</a></h2>
+<p>A profile of Silverdash's render thread with call stacks (the runtime fork's <code>xbdm_profile.py --stacks</code>) had 40% of
+its samples in <code>xenon_gpu_acquire</code>: <code>vkAcquireNextImageKHR</code> is <code>xsdk_present_begin</code>, which waits until every frame but
+<code>buffer_count - 2</code> has flipped. With two swapchain images that was every queued frame, so each render waited for the
+last frame to show, and a frame whose GPU work finished past a vblank held the next one back a whole refresh.
+<code>native/xenon_display.c</code> now makes three: a frame renders while the last waits for its vblank. XboxApp's loop still
+waits for a vblank each frame, so frames keep the display's pace, and Avalonia draws into a layer of its own and
+copies it onto the swapchain image, so the third image needs nothing kept from the frame before.</p>
+<p>Silverdash's held D-pad (a step each 180 ms, the devkit, the library read):</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>two images</th>
+<th>three</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>games</td>
+<td>37.7 / 41.4 fps, render 13.2 / 12.1 ms</td>
+<td>30.2 / 42.0 fps, 14.9 / 10.5 ms</td>
+</tr>
+<tr>
+<td>apps</td>
+<td>23.2 / 24.9 fps, render 19.7 / 18.5 ms</td>
+<td>33.5 / 38.9 fps, 14.3 / 12.2 ms</td>
+</tr>
+</tbody>
+</table>
+<p>(right / left; the first pass in games warms the tiles up.) A frame now shows a vblank later than it would with two
+when the render keeps up; Silverdash moves on input in the next frame either way.</p>
+<p>Measuring: Silverdash reads its library for half a minute or more after it starts, and the footer's progress bar runs
+all that time, redrawing the footer every frame. Measurements wait until <code>ui.state</code>'s <code>libraryProgress</code> is null.
+Region dirty rects (<code>CompositionOptions.UseRegionDirtyRectClipping</code>) were tried too: 5 to 20 fps, since Ganesh clips
+to the region on every draw.</p>
+<h2 id="gradients-drawn-as-bitmaps-2026-12-07">Gradients drawn as bitmaps (2026-12-07)<a class="headerlink" href="#gradients-drawn-as-bitmaps-2026-12-07" title="Permanent link">&para;</a></h2>
+<p>With call stacks, Silverdash's render thread spent about a tenth of its time in Avalonia's
+<code>DrawingContextImpl.ConfigureGradientBrush</code>: its Skia backend makes a gradient shader (<code>SKShader.CreateLinearGradient</code>,
+arrays across the P/Invoke) for every draw of a gradient brush, every frame it's redrawn, and each cover and caption on
+the shelves had one or two. <code>Adk360.Controls.Gradients</code> makes a vertical gradient once, as a bitmap a pixel wide
+cached by its colours, and <code>GradientFill</code> draws it stretched and filtered over its bounds; it asks for no size, so it
+fills a panel as a Background would (an <code>Image</code> with <code>Stretch.Fill</code> sized its panel to the space offered). The bitmap
+is written byte by byte in Bgra8888's order: an <code>int</code> written with <code>Marshal.WriteInt32</code> lands big-endian on the
+console, and the first try showed blue covers purple.</p>
+<p>Together with Silverdash's tiles keeping their cover and showing the next title on it, rather than making a new one
+on each step, the apps shelf's held scroll went from 33.5 / 38.9 to 37.0 / 43.2 fps (right / left, three swapchain
+images, the devkit); the games shelf, mostly box art, stayed at 33.8 / 44.3.</p>
+<h2 id="scrolling-by-whole-pixels-2026-12-07">Scrolling by whole pixels (2026-12-07)<a class="headerlink" href="#scrolling-by-whole-pixels-2026-12-07" title="Permanent link">&para;</a></h2>
+<p>The render thread's stacks showed Skia's <code>TextBlobRedrawCoordinator::findOrCreateBlob</code> under every text draw while a
+shelf scrolled, an eighth of the thread: a text run drawn as glyphs straight from the atlas keeps its layout only
+for moves by whole pixels, and the scroll's easing moved the tiles by fractions. TileGrid now rounds the scroll's
+target and puts the animation's value on whole pixels (an easing, <code>WholePixels</code>, over Motion's), so the tiles, and
+their text, move by whole pixels. Silverdash's held scroll on the devkit, render milliseconds a frame:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>before</th>
+<th>whole pixels</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>games, right / left</td>
+<td>14.0 / 9.5</td>
+<td>8.7 / 6.7</td>
+</tr>
+<tr>
+<td>apps, right / left</td>
+<td>12.4 / 10.8</td>
+<td>9.3 / 7.4</td>
+</tr>
+</tbody>
+</table>
+<p>Frames presented went down a little too (games 106 + 136 to 112 + 120 in the same 6 s): in an ease-out's last
+frames the offset moves less than a pixel a frame, and a rounded value that doesn't change draws nothing new.</p>
+<h2 id="where-a-step-goes-per-tick-traces-2026-12-07">Where a step goes: per-tick traces (2026-12-07)<a class="headerlink" href="#where-a-step-goes-per-tick-traces-2026-12-07" title="Permanent link">&para;</a></h2>
+<p><code>ui.scroll &lt;steps&gt; &lt;dir&gt; 0</code> (a step every frame) now returns a trace of each tick of the app's loop: its UI jobs, its
+wait for the render, the render's start and the render, in tenths of a millisecond, then for a step <code>s</code> its own work and
+<code>l</code> the layout it asked for (done there, with <code>UpdateLayout</code>, to time it). On the devkit, in the apps shelf, after the
+selection had started scrolling the grid each tick was about 25 ms of UI with no wait (the UI thread was the frame's
+limit: the render, about 19 ms, waited on it), of which the step 6–7 ms and the layout 13–14 ms. A step that moved the
+selection without scrolling was 2.5 + 6 ms. The ticks that present nothing, which looked like lost frames, are the idle
+ticks after the scroll has settled.</p>
+<p>Avalonia logs every measure and arrange at Verbose in its "Layout" area; <code>ui.scroll ... layout</code> counts them by type
+with a log sink. About 30 steps measured TextBlocks 76 times and Grids 155: few, but a TextBlock's measure lays its text
+out (Unicode line breaking, bidi, HarfBuzz shaping, a TextLine), about 1.1 ms for a title's name on its own
+(<code>ui.textbench</code>) and 2.3 ms on average among a step's other work. No garbage collection ran during the scrolls.</p>
+<h3 id="text-laid-out-once">Text laid out once<a class="headerlink" href="#text-laid-out-once" title="Permanent link">&para;</a></h3>
+<p>TextBlock makes its TextLayout in MeasureOverride, then throws it away and makes it again in ArrangeOverride, each
+time it's arranged. <code>Adk360.Controls.TextLabel</code> is a TextBlock that keeps measure's layout when arranging can't change
+it: plain text on one line, laid out from the left (as measure lays text out whatever the alignment), that fits the
+size it's arranged in, no wider than the size it was measured in. Arranges went from a layout each to about 1 ms for
+all of them in a pass; the kit's and Silverdash's TextBlocks are TextLabels.</p>
+<h3 id="marquees-once-the-selection-rests">Marquees once the selection rests<a class="headerlink" href="#marquees-once-the-selection-rests" title="Permanent link">&para;</a></h3>
+<p>A selected tile's Marquee started at once: its text laid out again untrimmed, measured at infinite width, and moved
+into the scroll's canvas; the tile left had all that undone. It now starts once the selection has stayed on its tile
+for <code>Marquee.Settle</code> (400 ms), and remembers the text and width it found to fit. A held D-pad does no marquee work.</p>
+<h3 id="a-cover-drawn-whole">A cover drawn whole<a class="headerlink" href="#a-cover-drawn-whole" title="Permanent link">&para;</a></h3>
+<p>A title's cover (Silverdash's <code>Covers.Cover</code>: the band, its label, the body, the initials or the icon) was a Grid of
+eight controls, two of them TextBlocks laid out for each title. It is one control that draws its parts, its texts (the
+kinds' labels and titles' initials, a few hundred at most) laid out once and kept. A pass over the apps shelf went
+from about 1150 to 1070 ms, the UI from 7.4 to 6.1 ms a tick and the render from 7.6 to 7.0.</p>
+<h3 id="spares-kept-by-item">Spares kept by item<a class="headerlink" href="#spares-kept-by-item" title="Permanent link">&para;</a></h3>
+<p>A tile scrolled out of view is hidden and kept as a spare for the next tile of its kind, made to show another title
+(the template's Reuse: its texts laid out again). In a scroll one way each spare went to the next tile at once, and a
+scroll back made every tile show its title again. Now a spare remembers the item it showed and a tile scrolled back
+to is that spare, shown as it was, without Reuse; a tile for another item takes the spare whose item is farthest
+away, and only when that is <code>KeepDistance</code> (64) items or more, or a new tile is made. Making a tile is about 10 ms on
+the console, four times showing a spare, so while the user is idle the grid makes the tiles <code>AheadLines</code> (3) lines
+past the view on either side, lays them out and parks them for their items, one a frame. Up to 128 spares are kept.</p>
+<p>Silverdash's shelves, the devkit, <code>ui.scroll 40 &lt;dir&gt; 0</code> (a step a frame), average ms between frames presented:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>before</th>
+<th>text, marquees, cover</th>
+<th>spares kept, made ahead</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>apps, later passes</td>
+<td>29–30</td>
+<td>27–29</td>
+<td>19–20</td>
+</tr>
+<tr>
+<td>games, later passes</td>
+<td>27–32</td>
+<td>25–30</td>
+<td>22–25</td>
+</tr>
+<tr>
+<td>apps, first pass after the section shows</td>
+<td>46–48</td>
+<td>46</td>
+<td>21</td>
+</tr>
+</tbody>
+</table>
+<p>The suite's <code>ui.scroll</code> (40 steps each way) on its own, against Silverlight's NGen build on the same devkit
+(silverlight-devkit-2.json): apps 20.2–20.8 ms (Silverlight 24.2), games 24.7–29.1 ms (33.3).</p>
+<h2 id="startup-2026-12-07">Startup (2026-12-07)<a class="headerlink" href="#startup-2026-12-07" title="Permanent link">&para;</a></h2>
+<p><code>XboxApp.Mark</code> writes <code>startup: &lt;what&gt; at &lt;ms&gt; ms</code> to the log, on the clock the runtime's test host writes its own
+marks on (<code>host: main at</code>, <code>host: .NET initialized at</code>, <code>host: &lt;assembly&gt; opened at</code>). The kit marks Run's start,
+Avalonia set up, the window's content made and shown, and the first frame begun and presented, when it also raises
+<code>XboxApp.FirstPresented</code>. Silverdash adds marks in <code>Dashboard.Start</code> and writes the first frame to the debug channel.
+<code>tools\Run-OnDevkit.ps1</code> brings the log back when the run ends (Silverdash's <code>ui.exit</code> ends one).</p>
+<p>Silverdash on the devkit, from the host's <code>main</code>, in seconds:</p>
+<table>
+<thead>
+<tr>
+<th>step</th>
+<th>JIT</th>
+<th>AOT from a profile</th>
+<th>the same, the splash fading on its own thread</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>to <code>XboxApp.Run</code></td>
+<td>0.76</td>
+<td>0.30</td>
+<td>0.30</td>
+</tr>
+<tr>
+<td>Avalonia set up</td>
+<td>4.6</td>
+<td>1.9</td>
+<td>1.31 (the GPU 0.44, <code>SimpleTheme</code> 0.49)</td>
+</tr>
+<tr>
+<td>the dashboard's services, modules, hub page</td>
+<td>2.4</td>
+<td>0.45</td>
+<td>0.45</td>
+</tr>
+<tr>
+<td><code>Window.Show</code> (the first measure and arrange)</td>
+<td>4.2</td>
+<td>0.6</td>
+<td>0.6</td>
+</tr>
+<tr>
+<td>the first frame begun, then presented</td>
+<td>2.3, 2.7</td>
+<td>0.6, 0.4</td>
+<td>0.72, 0.32</td>
+</tr>
+<tr>
+<td><strong><code>main</code> to the first frame presented</strong></td>
+<td><strong>17.0</strong></td>
+<td><strong>4.3</strong></td>
+<td><strong>3.7</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>The splash.</strong> vulkan4xenon's <code>vkCreateDevice</code> puts xsdk's splash up, and xsdk used to fade the logo in there and
+wait the half second out: the device took 685 ms, all but 90 of them the fade. xsdk now fades it in on hardware
+thread 3, and the first frame waits for the fade (it's long over by then). Opening the GPU went from 1.04 s to 0.44 s.
+The ADK's <code>xenon_gpu_open</code> writes how long the device and the swapchain took (<code>xenon_gpu: the device made in</code>).</p>
+<p><strong>The theme.</strong> <code>SimpleTheme</code> took 0.49 s to add: it makes a theme for each of Avalonia's controls. Silverdash uses
+three templated controls (the window, <code>ContentControl</code>, <code>UserControl</code>), so it now adds the kit's <code>XboxTheme</code>, which
+makes only those: 0.11 s. Screenshots of the hub, its sections and five pages came out the same. With the AOT profile
+recorded again over the new theme, <code>main</code> to the first frame is 3.4 s, and the launch to it 5.4–5.6 s.</p>
+<p><strong>The console.</strong> The first <code>Console.WriteLine</code> sets .NET's console up, 0.32 s with System.Console left to the JIT
+(the kit's "console written" mark, right after <code>XboxApp.Run</code>'s, times it; before it, that time showed up in the next
+step, so the GPU's 0.44 s above is 0.12 s of the GPU). With System.Console in Silverdash's <code>aot-assemblies.txt</code> it
+takes 0.09 s. All twenty images compiled afresh (2026-12-07), <code>main</code> to the first frame is 3.16 s, and the launch to it
+5.1–5.3 s.</p>
+<p>From the launch, the first frame comes at 18.4 s with the JIT and 5.1–5.3 s ahead of time (docs\aot.md, "Compiled
+from a profile"). Before <code>main</code> the console loads the XEX, about 2 s for the AOT build's 43 MB. Silverlight's NGen
+build answers with its hub page 4.5 s after the launch: its small XEX loads in 0.8 s, its native images by 2.5 s, and
+its own code starts at 3.3 s.</p>
+<p>How it's timed: the devkit is rebooted, the title launched with XBDM's <code>magicboot</code>, and the time taken from the
+launch to the app's "first frame presented" line on the debug channel (XBDM's own timestamps); polling the app's
+debug server for the hub page with a frame presented agrees within 0.1 s. Silverlight's build has no frame count, so
+its figure is when its debug server first answers with the hub page up.</p>
+<p>What's left of Avalonia's setup (1.3 s, besides the GPU and the theme) is mostly the runtime loading AOT code: on each method's first call,
+resolving its patches and making the vtables of its classes, plus the static constructors that run, and Mono's AOT
+loader opening the assemblies each image refers to. A sampling profile of it (<code>xbdm_profile.py sample --refresh
+--threads Main</code>) has the JIT itself at under a fifth now.</p>
+<p><strong>Smaller hosts.</strong> The host is linked with <code>--gc-sections</code> (the runtime's link_check.sh), which leaves out Skia's
+unused code: 2 MB less.</p>
+<p><strong>.NET's hashing and TLS.</strong> The runtime profile's host now links the runtime's crypto shim over OpenSSL (<code>CRYPTO=1</code>).
+Without it, <code>SHA1Managed</code> and the rest of <code>System.Security.Cryptography</code> threw "The type initializer for 'Crypto'
+threw an exception", which cost Silverdash its Marketplace art. The XEX is 4 MB larger. On this devkit art over https
+still fails, in the Silverlight build as well: mbedTLS reports the certificates' validity as starting in the future,
+because the devkit's clock is wrong.</p>
+<h2 id="sections-kept-attached-2026-12-07">Sections kept attached (2026-12-07)<a class="headerlink" href="#sections-kept-attached-2026-12-07" title="Permanent link">&para;</a></h2>
+<p>Silverdash360's section changes were three to four times Silverlight's (RB: 43 ms in the handler and 96 ms to the
+first frame, against 17 and 30 ms), and grew with each press: eleven RBs in a row went from 95 to about 500 ms to the
+first frame. Sampling the UI thread over XBDM during RB presses (dotnet-runtime-xenon's
+<code>src/mono/xsdk/xbdm_profile.py --threads Main --stacks</code>) put 36% of it under
+<code>InputElement.OnAttachedToVisualTreeCore</code>: the hub set the section shown as its <code>ContentControl</code>'s content, so each
+change took the old section out of the visual tree and put the new one in, styling each of its tiles again and making
+their composition visuals. 14% more was the nursery collections those allocations brought.</p>
+<p><code>Hub</code> now keeps each section it has shown in a <code>Panel</code> in its place, with only the one shown visible. The first visit
+to a section still attaches it (about 100 ms to the first frame); after that a change only flips <code>IsVisible</code>. On the
+devkit, with the performance suite:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>before</th>
+<th>after</th>
+<th>Silverlight</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RB: handler, first frame</td>
+<td>43, 96 ms</td>
+<td>8, 42 ms</td>
+<td>17, 30 ms</td>
+</tr>
+<tr>
+<td>LB back: handler, first frame</td>
+<td>99, 220 ms</td>
+<td>5, 33 ms</td>
+<td>19, 55 ms</td>
+</tr>
+<tr>
+<td>Scrolling the games shelf, average frame</td>
+<td>42 ms</td>
+<td>33 ms</td>
+<td>33 ms</td>
+</tr>
+</tbody>
+</table>
+<p>The functional suite passes (15 of 15). A hub page made again (after going to another page and back) attaches the
+sections once more as they're shown, as before.</p>
+<h2 id="an-apps-own-fonts-2026-12-07">An app's own fonts (2026-12-07)<a class="headerlink" href="#an-apps-own-fonts-2026-12-07" title="Permanent link">&para;</a></h2>
+<p>Silverdash's Avalonia build now uses its own fonts, not Inter: Noto Sans for Latin, Greek and Cyrillic, and Noto Sans
+SC, JP and KR, cut down to the characters it shows (<code>AppFonts</code>, getting-started.md "Fonts"). On the devkit, from the
+assembly opened to the first frame presented: 3.02 s with Inter, 3.00 s with Noto Sans (385 KB of Latin read at the
+start; the CJK fonts, 3.1 MB, left until needed).</p>
+<ul>
+<li><strong>Fallbacks made late.</strong> <code>FontManagerOptions.FontFallbacks</code> takes <code>FontFamily</code> objects, and making them as the app
+    started took 0.5 s on a cold runtime: <code>AppFonts.Use</code> held Avalonia's setup up by 535 ms. AppFonts now hands
+    Avalonia a list that makes them when it's first read. Avalonia asks the collection for a fallback only when
+    FontFallbacks is set, so it can't be left empty: without it every Chinese, Japanese and Korean character drew as a
+    box.</li>
+<li><strong>Read when needed.</strong> A CJK font given to AppFonts as read-later is read when a text first asks for its family: on
+    a Chinese console the 1.3 MB Chinese font took 17 ms, as the hub was first measured.</li>
+<li><strong>A font's width class.</strong> Avalonia picks a face by weight and by stretch. A font made narrower (Noto Sans's <code>wdth</code>
+    axis at 92.5, so its letters take Segoe's widths) and left with width class 4 made every text pick the bold face,
+    whose class was nearer. A font's <code>usWidthClass</code> must say 5 (normal) for the faces of one family.</li>
+</ul>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="../bench/" class="btn btn-neutral float-left" title="AvaloniaBench"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../license/" class="btn btn-neutral float-right" title="Licence">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>The Xbox 360 Homebrew App Development Kit is licensed under the PolyForm Noncommercial License 1.0.0 with an additional condition. Not affiliated with or endorsed by Microsoft. Xbox and Xbox 360 are trademarks of Microsoft Corporation.</p>
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/Digiex/Xbox360ADK" class="fa fa-code-fork" style="color: #fcfcfc"> Digiex/Xbox360ADK</a>
+        </span>
+    
+    
+      <span><a href="../bench/" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="../license/" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+  
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "..";</script>
+    <script src="../js/theme_extra.js"></script>
+    <script src="../js/theme.js"></script>
+      <script src="../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+  <script>
+    // Theme toggle: automatic (the browser's), light, dark, in turn. The
+    // choice is remembered; automatic forgets it.
+    (function () {
+      var root = document.documentElement, button = document.getElementById("theme-toggle"),
+          label = document.getElementById("theme-label"), names = { "": "Automatic", light: "Light", dark: "Dark" },
+          next = { "": "light", light: "dark", dark: "" };
+      if (!button) return;
+      function show() {
+        var now = root.dataset.theme || "";
+        label.textContent = names[now] + " theme";
+        button.setAttribute("aria-label", "Theme: " + names[now].toLowerCase() + ". Change to " + names[next[now]].toLowerCase());
+      }
+      button.addEventListener("click", function () {
+        var theme = next[root.dataset.theme || ""];
+        if (theme) { root.dataset.theme = theme; } else { delete root.dataset.theme; }
+        try { if (theme) { localStorage.setItem("digiex-theme", theme); } else { localStorage.removeItem("digiex-theme"); } } catch (e) {}
+        show();
+      });
+      button.hidden = false;
+      show();
+    })();
+  </script>
+
+</body>
+</html>
