@@ -145,7 +145,7 @@ public static class Program
 
 `SimpleTheme` gives every Avalonia control its template. An app that builds its screens from panels, borders,
 text, images and the kit's controls ([controls.md](controls.md)) can add `Adk360.Controls.XboxTheme` in its place:
-it templates only the window, `ContentControl` and `UserControl`, and saves about 0.4 s of the start on the console.
+it templates only the window, `ContentControl` and `UserControl`, and the start is shorter: adding it takes 0.11 s on the console where SimpleTheme takes 0.49 s, and Silverdash360 reached its first frame 0.2–0.3 s sooner.
 Templated controls of Avalonia's (`Button`, `TextBox`, `ScrollViewer` and the rest) draw nothing under it.
 
 The screen is 1280x720, and the console scales it to the TV's mode. The controller's buttons, sticks and triggers

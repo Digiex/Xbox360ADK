@@ -13,14 +13,14 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Themes.Simple;
 using Avalonia.Threading;
 
 namespace HelloApp;
 
 public class App : Application
 {
-    public override void Initialize() => Styles.Add(new SimpleTheme());
+    // The kit's theme: the app draws its own controls, and it starts sooner than with SimpleTheme (docs\getting-started.md).
+    public override void Initialize() => Styles.Add(new XboxTheme());
 }
 
 // A tile: a coloured square with its number.

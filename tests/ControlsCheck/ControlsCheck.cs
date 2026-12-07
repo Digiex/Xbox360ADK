@@ -25,14 +25,13 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Themes.Simple;
 using Avalonia.Threading;
 
 namespace ControlsCheck;
 
 public class App : Application
 {
-    public override void Initialize() => Styles.Add(new SimpleTheme());
+    public override void Initialize() => Styles.Add(new XboxTheme());
 }
 
 sealed class LabelTiles : ITileTemplate
