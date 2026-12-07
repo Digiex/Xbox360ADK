@@ -95,6 +95,17 @@ profile's host links in:
    first 150 seconds to `app.aotprofile` beside `default.xex`.
 2. Run it on the console and use the app the way its users would, every screen of it, within that time.
 3. Copy `app.aotprofile` back and put it beside the app's project.
+4. Then record once more, the same way, on the AOT build itself, and merge the two profiles:
+   `python toolsotprofile.py merge app.aotprofile jit.aotprofile aot.aotprofile`.
+
+   The second recording matters because the JIT inlines small methods into their callers, such as
+   `Visual.get_VisualParent`, so the first profile never lists them. An AOT image doesn't inline a method from another
+   assembly, so the AOT build calls them, and the JIT compiles them there. Recorded on the AOT build, the profiler
+   lists them too, along with what the app's code has gained since.
+
+   For Silverdash this took the methods compiled by the JIT during the start from 2243 to 198, mostly runtime
+   wrappers, and the hub came up 0.05 s sooner (5.18–5.19 s against 5.22–5.29 s, both in one devkit session).
+   `aotprofile.py stats A B` tells how many methods B lists that A doesn't.
 
 `Build-XboxApp.ps1 -Aot` then passes it to `Aot-XboxApp.ps1 -Profile <file> -ProfileOnly`:
 - each image gets only the methods the profile lists, and the generic instances it lists;
