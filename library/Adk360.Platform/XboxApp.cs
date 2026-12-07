@@ -87,6 +87,7 @@ public static class XboxApp
         Mark("XboxApp.Run");
         clock.Start();
         XsdkGpu gpu = Gpu = XsdkGpu.Open();
+        Mark("GPU open");
         if (gpu == null)
         {
             Console.WriteLine("XboxApp: no GPU (is this the console, and the host XEX the ADK's?)");
@@ -100,6 +101,7 @@ public static class XboxApp
             .With(new FontManagerOptions { DefaultFamilyName = "fonts:Inter#Inter" })
             .LogToTextWriter(Console.Out, Avalonia.Logging.LogEventLevel.Warning);
         configure?.Invoke(builder);
+        builder.AfterPlatformServicesSetup(_ => Mark("Avalonia's platform services set up"));
         builder.SetupWithoutStarting();
         Mark("Avalonia set up");
         Dispatcher.UIThread.UnhandledException += (_, e) =>

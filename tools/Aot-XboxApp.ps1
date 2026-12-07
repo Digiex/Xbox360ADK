@@ -151,9 +151,17 @@ $xsdk = & $config Xsdk
 $distro = & $config WslDistro -Optional
 $asm = ($images.Values | ForEach-Object { ConvertTo-WslPath $_ }) -join ' '
 "linking $($images.Count) images into $Package\default.xex"
-Invoke-Wsl $distro ("set -e; cd '$runtimeWsl'; SKIA=1 SKIA_OUT=$($profileJson.SkiaOut) V4X=1 CRYPTO=1 " +
-    "$native AOT_ASM='$asm' OUT=$($profileJson.AotOut) TITLE=host.c XSDK=$xsdk " +
-    "bash src/mono/xsdk/link_check.sh | tail -1; " +
-    "python3 $xsdk/tools/elf2xex.py $($profileJson.AotOut)/link_check.elf '$(ConvertTo-WslPath $Package)/default.xex' > /dev/null")
+# link_check.sh exits 0 when the link itself fails (it lists what's undefined), so its last line is checked; and the
+# last link's ELF goes first, so a failed compile or link can't put it into the package. (No double quotes: wsl.exe's
+# command line loses them.)
+$elf = "$($profileJson.AotOut)/link_check.elf"
+$linked = "$($profileJson.AotOut)/aot_link.txt"
+Invoke-Wsl $distro ("set -e; cd '$runtimeWsl'; rm -f $elf; " +
+    "if ! SKIA=1 SKIA_OUT=$($profileJson.SkiaOut) V4X=1 CRYPTO=1 $native AOT_ASM='$asm' " +
+    "OUT=$($profileJson.AotOut) TITLE=host.c XSDK=$xsdk bash src/mono/xsdk/link_check.sh > $linked 2>&1; " +
+    "then tail -40 $linked; exit 1; fi; tail -1 $linked; " +
+    "if ! tail -1 $linked | grep -q 'link exited 0;'; then tail -40 $linked; " +
+    "tail -40 $($profileJson.AotOut)/link_check.log; exit 1; fi; " +
+    "python3 $xsdk/tools/elf2xex.py $elf '$(ConvertTo-WslPath $Package)/default.xex' > /dev/null")
 $images.Keys | Set-Content (Join-Path $Package 'aot.txt') -Encoding ascii
 "$app compiled ahead of time: $($images.Keys -join ', ') (aot.txt)"

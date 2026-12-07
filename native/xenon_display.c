@@ -881,7 +881,10 @@ int xenon_gpu_open(void)
 	// Skia's shaders, compiled by xost the first time (a second or so for its blurs), are kept beside the title and
 	// read back on later runs.
 	v4x_set_shader_cache("/game:/shaders");
+	uint64_t started = now_us();
 	VkResult result = create_device();
+	printf("xenon_gpu: the device made in %u ms\n", (unsigned)((now_us() - started) / 1000));
+	started = now_us();
 	if (!ok("device", result)) {
 		xenon_display_close();
 		return result;
@@ -895,6 +898,7 @@ int xenon_gpu_open(void)
 			return result;
 		}
 	}
+	printf("xenon_gpu: the swapchain made in %u ms\n", (unsigned)((now_us() - started) / 1000));
 	display.open = display.gpu = true;
 	return display.swapchain ? OPENED_WITH_DISPLAY : OPENED_WITHOUT_DISPLAY;
 }

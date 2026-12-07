@@ -383,16 +383,21 @@ Avalonia set up, the window's content made and shown, and the first frame begun 
 
 Silverdash on the devkit, from the host's `main`, in seconds:
 
-| step | JIT | AOT from a profile |
-|---|---|---|
-| to `XboxApp.Run` | 0.76 | 0.30 |
-| Avalonia set up | 4.6 | 1.9 |
-| the dashboard's services, modules, hub page | 2.4 | 0.45 |
-| `Window.Show` (the first measure and arrange) | 4.2 | 0.6 |
-| the first frame begun, then presented | 2.3, 2.7 | 0.6, 0.4 |
-| **`main` to the first frame presented** | **17.0** | **4.3** |
+| step | JIT | AOT from a profile | the same, the splash fading on its own thread |
+|---|---|---|---|
+| to `XboxApp.Run` | 0.76 | 0.30 | 0.30 |
+| Avalonia set up | 4.6 | 1.9 | 1.31 (the GPU 0.44, `SimpleTheme` 0.49) |
+| the dashboard's services, modules, hub page | 2.4 | 0.45 | 0.45 |
+| `Window.Show` (the first measure and arrange) | 4.2 | 0.6 | 0.6 |
+| the first frame begun, then presented | 2.3, 2.7 | 0.6, 0.4 | 0.72, 0.32 |
+| **`main` to the first frame presented** | **17.0** | **4.3** | **3.7** |
 
-From the launch, the first frame comes at 18.4 s with the JIT and 6.3–6.5 s ahead of time (docs\aot.md, "Compiled
+**The splash.** vulkan4xenon's `vkCreateDevice` puts xsdk's splash up, and xsdk used to fade the logo in there and
+wait the half second out: the device took 685 ms, all but 90 of them the fade. xsdk now fades it in on hardware
+thread 3, and the first frame waits for the fade (it's long over by then). Opening the GPU went from 1.04 s to 0.44 s.
+The ADK's `xenon_gpu_open` writes how long the device and the swapchain took (`xenon_gpu: the device made in`).
+
+From the launch, the first frame comes at 18.4 s with the JIT and 5.6–5.8 s ahead of time (docs\aot.md, "Compiled
 from a profile"). Before `main` the console loads the XEX, about 2 s for the AOT build's 43 MB. Silverlight's NGen
 build answers with its hub page 4.5 s after the launch: its small XEX loads in 0.8 s, its native images by 2.5 s, and
 its own code starts at 3.3 s.
@@ -402,7 +407,7 @@ launch to the app's "first frame presented" line on the debug channel (XBDM's ow
 debug server for the hub page with a frame presented agrees within 0.1 s. Silverlight's build has no frame count, so
 its figure is when its debug server first answers with the hub page up.
 
-What's left of Avalonia's setup (1.9 s) is mostly the runtime loading AOT code: on each method's first call,
+What's left of Avalonia's setup (1.3 s, besides the GPU and the theme) is mostly the runtime loading AOT code: on each method's first call,
 resolving its patches and making the vtables of its classes, plus the static constructors that run, and Mono's AOT
 loader opening the assemblies each image refers to. A sampling profile of it (`xbdm_profile.py sample --refresh
 --threads Main`) has the JIT itself at under a fifth now.
