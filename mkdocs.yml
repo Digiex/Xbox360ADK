@@ -1,0 +1,60 @@
+# Documentation site, published to GitHub Pages from the gh-pages branch.
+# A push to main that changes the docs publishes them on its own
+# (.github/workflows/docs.yml); to do it by hand:
+#   pip install mkdocs==1.6.1
+#   python -m mkdocs serve       preview at http://127.0.0.1:8000
+#   python -m mkdocs gh-deploy   build and push to gh-pages
+site_name: Xbox 360 ADK
+site_description: The Xbox 360 Homebrew App Development Kit. C# apps for the Xbox 360 on .NET 10, with Avalonia UI drawn on the console's GPU.
+site_url: https://digiex.github.io/Xbox360ADK/
+repo_url: https://github.com/Digiex/Xbox360ADK
+repo_name: Digiex/Xbox360ADK
+edit_uri: edit/main/docs/
+copyright: The Xbox 360 Homebrew App Development Kit is licensed under the PolyForm Noncommercial License 1.0.0 with an additional condition. Not affiliated with or endorsed by Microsoft. Xbox and Xbox 360 are trademarks of Microsoft Corporation.
+
+docs_dir: docs
+site_dir: site
+
+theme:
+  name: readthedocs
+  # Digiex's look (digiex.github.io): the header tile, the theme toggle and
+  # the favicon (overrides/main.html); the colours are docs/extra.css.
+  custom_dir: overrides
+  highlightjs: true
+  hljs_languages:
+    - powershell
+    - csharp
+    - xml
+  navigation_depth: 3
+  collapse_navigation: true
+
+extra_css:
+  - extra.css
+
+markdown_extensions:
+  - toc:
+      permalink: true
+  - tables
+  - fenced_code
+  - admonition
+  - attr_list
+  - md_in_html
+
+# Links to files outside docs/ go to them on GitHub, and the licence pages
+# are made from LICENSE.md and THIRD-PARTY-NOTICES.md at the root.
+hooks:
+  - tools/mkdocs_hooks.py
+
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - Guides:
+      - Ahead of time: aot.md
+      - Samples: samples.md
+  - Controls: controls.md
+  - Performance:
+      - AvaloniaBench: bench.md
+      - "Console runs: Silverdash's controls": console-runs.md
+  - Licences:
+      - Licence: license.md
+      - Third-party software: third-party.md
