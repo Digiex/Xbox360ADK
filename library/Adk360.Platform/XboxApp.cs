@@ -67,13 +67,21 @@ public static class XboxApp
 
     static readonly Stopwatch clock = new();
     static int? exitCode;
+    static bool firstPresented;
 
     public static void Exit(int code = 0) => exitCode = code;
+
+    // Writes a step of the app's start to the log, at milliseconds on the clock the host's own marks read (the
+    // monotonic clock, Environment.TickCount64): "startup: <what> at <ms> ms". The host writes when its main started,
+    // .NET's start and the app's assembly opened; the kit when Run starts, Avalonia is set up, the window's content is
+    // made and shown, and the first frames are drawn and presented; an app adds its own (docs/console-runs.md, "Startup").
+    public static void Mark(string what) => Console.WriteLine($"startup: {what} at {Environment.TickCount64} ms");
 
     // Runs TApp with the window's content from content(); returns the exit code given to Exit. configure, when given,
     // adds to the AppBuilder before setup (more fonts, say).
     public static int Run<TApp>(Func<Control> content, Action<AppBuilder> configure = null) where TApp : Application, new()
     {
+        Mark("XboxApp.Run");
         clock.Start();
         XsdkGpu gpu = Gpu = XsdkGpu.Open();
         if (gpu == null)
@@ -90,6 +98,7 @@ public static class XboxApp
             .LogToTextWriter(Console.Out, Avalonia.Logging.LogEventLevel.Warning);
         configure?.Invoke(builder);
         builder.SetupWithoutStarting();
+        Mark("Avalonia set up");
         Dispatcher.UIThread.UnhandledException += (_, e) =>
         {
             Console.WriteLine($"XboxApp: unhandled: {e.Exception}");
@@ -110,6 +119,7 @@ public static class XboxApp
         IBrush[] keepBrushes = { new SolidColorBrush(Color.FromArgb(1, 0, 0, 0)), new SolidColorBrush(Color.FromArgb(2, 0, 0, 0)) };
         Overlay = new Panel { Children = { keepPresenting } };
         Control appContent = content();
+        Mark("content made");
         Window = new Window
         {
             Width = Width,
@@ -118,6 +128,7 @@ public static class XboxApp
             Content = SplashScreen.Wrap(new Panel { Children = { appContent, Overlay } }, appContent),
         };
         Window.Show();
+        Mark("window shown");
 
         var pad = new GamePadInput();
         var renderer = new XsdkPlatform.RenderThread(RenderHardwareThread);
@@ -186,6 +197,13 @@ public static class XboxApp
             BeginMicroseconds += (long)Stopwatch.GetElapsedTime(beginning).TotalMicroseconds;
             inFlight = true;
             Frames++;
+            if (Frames == 1)
+                Mark("first frame begun");
+            if (!firstPresented && Presented > 0)
+            {
+                firstPresented = true;
+                Mark("first frame presented");
+            }
         }
         if (inFlight)
             renderer.End();
