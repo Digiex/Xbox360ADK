@@ -234,11 +234,19 @@ namespace Adk360.Controls
         // is the spare still showing its item, shown again as it is, without the template's Reuse: text laid out again
         // was most of a step's work on the console (docs/console-runs.md, "Spares kept by item"). Another item takes
         // the oldest spare, so that the ones scrolled out last are still there when the user turns back.
-        readonly Dictionary<object, LinkedList<(Control Tile, object Item)>> spares = new();
+        readonly Dictionary<object, LinkedList<(Control Tile, object Item, int Index)>> spares = new();
         readonly Dictionary<Control, object> kinds = new();
-        readonly Dictionary<object, LinkedListNode<(Control Tile, object Item)>> parked = new();
+        readonly Dictionary<object, LinkedListNode<(Control Tile, object Item, int Index)>> parked = new();
         int spareCount;
-        const int MaxSpares = 64;
+        const int MaxSpares = 128;
+        // Spares kept for the items they show: a tile for another item takes a spare only when the item it shows is
+        // at least this many items away, and is made otherwise, so that a scroll back finds its tiles as they were.
+        public static int KeepDistance = 64;
+        // Lines of tiles made ahead of the view, on either side, while the user is idle: hidden, as spares for their
+        // items, ready for the first steps of a scroll (making a tile is four times showing a spare on the console).
+        public static int AheadLines = 3;
+        public static int TilesMadeAhead;
+        bool aheadWaiting;
         // The template the tiles on screen were made with.
         ITileTemplate tilesTemplate;
         // The items' TileKeys, each worked out when first needed.
@@ -538,8 +546,8 @@ namespace Adk360.Controls
             foreach (Control tile in realized.Values)
                 Remove(tile);
             realized.Clear();
-            foreach (LinkedList<(Control Tile, object Item)> list in spares.Values)
-                foreach ((Control tile, object _) in list)
+            foreach (LinkedList<(Control Tile, object Item, int Index)> list in spares.Values)
+                foreach ((Control tile, object _, int _) in list)
                     Remove(tile);
             spares.Clear();
             parked.Clear();
@@ -552,9 +560,9 @@ namespace Adk360.Controls
             kinds.Remove(tile);
         }
 
-        // Hides a tile out of view for another item to use, or drops it; item is the one it showed, if it's one of these
-        // items.
-        void Park(Control tile, object item = null)
+        // Hides a tile out of view for another item to use, or drops it; item is the one it showed, at index, if it's
+        // one of these items.
+        void Park(Control tile, object item = null, int index = -1)
         {
             if (spareCount >= MaxSpares || tilesTemplate != TileTemplate || !kinds.TryGetValue(tile, out object kind))
             {
@@ -562,26 +570,39 @@ namespace Adk360.Controls
                 return;
             }
             tile.IsVisible = false;
-            if (!spares.TryGetValue(kind, out LinkedList<(Control Tile, object Item)> list))
-                spares.Add(kind, list = new LinkedList<(Control Tile, object Item)>());
-            var node = list.AddLast((tile, item));
+            if (!spares.TryGetValue(kind, out LinkedList<(Control Tile, object Item, int Index)> list))
+                spares.Add(kind, list = new LinkedList<(Control Tile, object Item, int Index)>());
+            var node = list.AddLast((tile, item, item != null ? index : -1));
             if (item != null)
                 parked[item] = node;
             spareCount++;
         }
 
-        // A hidden tile of the item's kind showing it: the one that showed it last, as it is, or the oldest made to
-        // show it; null when there's none.
-        Control Unpark(object item)
+        // A hidden tile of the item's kind showing it: the one that showed it last, as it is, or the one showing the
+        // item farthest from it, made to show it, if that's KeepDistance away; null when there's none.
+        Control Unpark(object item, int index)
         {
             if (spareCount == 0 || tilesTemplate != TileTemplate || TileTemplate is not IReusableTileTemplate reusing)
                 return null;
             object kind = reusing.Kind(item);
-            if (kind == null || !spares.TryGetValue(kind, out LinkedList<(Control Tile, object Item)> list) || list.Count == 0)
+            if (kind == null || !spares.TryGetValue(kind, out LinkedList<(Control Tile, object Item, int Index)> list) || list.Count == 0)
                 return null;
             bool same = parked.TryGetValue(item, out var node) && node.List == list;
             if (!same)
-                node = list.First;
+            {
+                int farthest = -1;
+                for (var n = list.First; n != null; n = n.Next)
+                {
+                    int distance = n.Value.Index < 0 ? int.MaxValue : Math.Abs(n.Value.Index - index);
+                    if (distance > farthest)
+                    {
+                        farthest = distance;
+                        node = n;
+                    }
+                }
+                if (farthest < KeepDistance && spareCount < MaxSpares)
+                    return null;
+            }
             list.Remove(node);
             if (node.Value.Item != null && parked.TryGetValue(node.Value.Item, out var mine) && mine == node)
                 parked.Remove(node.Value.Item);
@@ -596,6 +617,73 @@ namespace Adk360.Controls
             }
             tile.IsVisible = true;
             return tile;
+        }
+
+        // Makes a tile for an item, on the surface.
+        Control Make(object item)
+        {
+            Control tile = TileTemplate.Create(item);
+            TilesMade++;
+            tilesTemplate = TileTemplate;
+            surface.Children.Add(tile);
+            if (TileTemplate is IReusableTileTemplate reusing && reusing.Kind(item) is object kind)
+                kinds[tile] = kind;
+            return tile;
+        }
+
+        // While the user is idle, makes the tiles AheadLines past the view on either side that are neither on screen
+        // nor spares, one a frame, hidden as spares for their items.
+        void MakeAheadWhenIdle()
+        {
+            if (aheadWaiting || AheadLines <= 0 || TileTemplate is not IReusableTileTemplate)
+                return;
+            aheadWaiting = true;
+            UiIdle.Run(() =>
+            {
+                int next = NextAhead();
+                if (next < 0 || spareCount >= MaxSpares - Lines || TileTemplate is not IReusableTileTemplate)
+                {
+                    aheadWaiting = false;
+                    return false;
+                }
+                int making = Environment.TickCount;
+                Control tile = Make(items[next]);
+                tile.Width = Width0;
+                tile.Height = TileHeight;
+                // Laid out now, its text with it, while there's time: a hidden control isn't measured, and would be
+                // in the step that shows it.
+                tile.Measure(new Size(Width0, TileHeight));
+                tile.Arrange(new Rect(0, 0, Width0, TileHeight));
+                Park(tile, items[next], next);
+                TilesMadeAhead++;
+                TileMakingMs += Environment.TickCount - making;
+                return true;
+            }, UiIdle.QuietMs);
+        }
+
+        // The nearest item to the view, within AheadLines lines of it, with no tile; -1 when there's none.
+        int NextAhead()
+        {
+            if (items.Count == 0 || realized.Count == 0)
+                return -1;
+            int low = int.MaxValue, high = -1;
+            foreach (int index in realized.Keys)
+            {
+                low = Math.Min(low, index);
+                high = Math.Max(high, index);
+            }
+            int reach = AheadLines * Lines;
+            for (int d = 1; d <= reach; d++)
+            {
+                foreach (int index in new[] { high + d, low - d })
+                {
+                    if (index < 0 || index >= items.Count || realized.ContainsKey(index))
+                        continue;
+                    if (!parked.TryGetValue(items[index], out var node) || node.List == null)
+                        return index;
+                }
+            }
+            return -1;
         }
 
         public int SelectedIndex
@@ -882,7 +970,7 @@ namespace Adk360.Controls
                 realized.Remove(index);
                 if (index == selectedIndex)
                     TileTemplate.SetSelected(old, false, focused);
-                Park(old, index < items.Count ? items[index] : null);
+                Park(old, index < items.Count ? items[index] : null, index);
             }
             for (int index = makeFirst; index <= makeLast; index++)
             {
@@ -892,16 +980,9 @@ namespace Adk360.Controls
                 if (key == null || !reusable.Remove(key, out Control tile))
                 {
                     int making = Environment.TickCount;
-                    tile = Unpark(items[index]);
+                    tile = Unpark(items[index], index);
                     if (tile == null)
-                    {
-                        tile = TileTemplate.Create(items[index]);
-                        TilesMade++;
-                        tilesTemplate = TileTemplate;
-                        surface.Children.Add(tile);
-                        if (TileTemplate is IReusableTileTemplate reusing && reusing.Kind(items[index]) is object kind)
-                            kinds[tile] = kind;
-                    }
+                        tile = Make(items[index]);
                     TileMakingMs += Environment.TickCount - making;
                 }
                 tile.Width = Width0;
@@ -914,6 +995,7 @@ namespace Adk360.Controls
                 tile.ZIndex = index == selectedIndex ? 1 : 0;
                 realized.Add(index, tile);
             }
+            MakeAheadWhenIdle();
         }
 
         void OnButtonDown(object sender, GamePadButtonEventArgs e) => e.Handled = Press(e.Button);
