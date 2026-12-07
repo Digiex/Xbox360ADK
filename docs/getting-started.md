@@ -112,6 +112,9 @@ frames begin, it fades out over `SplashScreen.FadeOutMs`, 400 ms by default; set
   console showed it, so the hand-over can't be seen. That layer then fades out on the GPU, and the app shows through.
 - **When it starts:** the fade starts once that first frame is on screen, because a first frame takes a few hundred
   milliseconds to draw.
+- **Notifications:** XAM's notifications ("Player1 signed in") show over the splash. Until the app's first frame,
+  xsdk hands the splash to the console's swap every frame while vulkan4xenon is between submits, and XAM draws its
+  notifications in those frames. A held splash is covered by the kit's own frames (`Guide.KeepsPresenting`).
 
 HelloApp holds its splash until its view has been laid out.
 
