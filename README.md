@@ -22,7 +22,7 @@ content. [docs/controls.md](docs/controls.md) says what's ported, what's run on 
 | `library/Adk360.Controls` | UI controls: `TileGrid`, `Hub`, `AppFrame` and `AppPage`, focus and motion helpers |
 | `native` | the native platform linked into the host XEX: the GPU's device and swapchain over vulkan4xenon for whatever renders (Skia here), frames drawn on the CPU, the controller, and moving threads between hardware threads |
 | `msbuild/Adk360.targets` | the build every app project imports: Avalonia, the libraries, and the app's package |
-| `samples/ui` | sample apps |
+| `samples/ui` | sample apps: `HelloApp`, the smallest (a row of tiles); `HubApp`, a dashboard-shaped app (a hub of sections, pages with B for back, a dialog, the on-screen keyboard, the legend following the focus) |
 | `tests` | `AvaloniaBench`, how fast Avalonia animates on the console ([docs/bench.md](docs/bench.md)), and `LongNames` |
 | `tools` | making the runtime profile, building, and running in xenia-edge or on a devkit |
 | `docs` | guides |

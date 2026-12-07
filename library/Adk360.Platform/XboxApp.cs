@@ -85,6 +85,8 @@ public static class XboxApp
     public static int Run<TApp>(Func<Control> content, Action<AppBuilder> configure = null) where TApp : Application, new()
     {
         Mark("XboxApp.Run");
+        // The first Console write sets the console up (0.3 s with System.Console left to the JIT): marked apart.
+        Mark("console written");
         clock.Start();
         XsdkGpu gpu = Gpu = XsdkGpu.Open();
         Mark("GPU open");

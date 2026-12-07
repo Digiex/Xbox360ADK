@@ -82,7 +82,8 @@ if (-not $Assemblies) {
         'SkiaSharp', 'System.Private.CoreLib', 'System.Linq', 'System.Collections')
 }
 # From a profile only, the instances come from the profile: following the calls of compiled code too (three deep)
-# made Silverdash's images 15% larger and its start no faster.
+# made Silverdash's images 15% larger and its start no faster. So did compiling every method of 16 bytes of IL or
+# fewer (MONO_XSDK_AOT_PROFILE_SMALL=16, runtime's CONSOLE.md): 8 MB more XEX to load for the JIT's few hundred small methods.
 if ($ProfileOnly -and -not $PSBoundParameters.ContainsKey('Env')) {
     $Env = @('MONO_XSDK_AOT_INSTANCES=calls', 'MONO_XSDK_AOT_INSTANCE_DEPTH=0')
 }

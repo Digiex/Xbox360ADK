@@ -152,5 +152,11 @@ The screen is 1280x720, and the console scales it to the TV's mode. The controll
 come as routed events on the focused control (`GamePad.ButtonDownEvent` and the others in `Adk360.Input`). They
 bubble up, so take them with `AddHandler`. [controls.md](controls.md) lists the controls.
 
+`samples\ui\HubApp` puts the kit's controls together the way a dashboard does: a `Hub` of three sections (a
+`TileGrid` of tiles, a list of `RowTemplate` rows, the `OnScreenKeyboard`), an `AppFrame` with a page for a tile (A
+opens it, B comes back), an `OverlayDialog` asking about a row, and a `ButtonLegend` that follows the focus. Given a
+number of seconds (`Build-XboxApp.ps1 -Arguments 40`), it runs a short script through all of that, raising the
+controller's events itself, and logs PASS or FAIL for each step; on the devkit (2026-12-07) all nine passed.
+
 Apps run on .NET 10's Mono with its JIT. Compiled ahead of time instead (`Build-XboxApp.ps1 -Aot`), they start
 faster: [aot.md](aot.md).
