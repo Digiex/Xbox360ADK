@@ -34,9 +34,13 @@
 int mono_xsdk_pinvoke_register(const char *module, const char *name, void *address);
 
 enum {
-	// vulkan4xenon's one display mode.
+	// vulkan4xenon's first display mode, which xenon_display_open always takes; its second, 1920x1080 shown 1:1, is
+	// there only where the console's output is 1080p, progressive and widescreen.
 	SCREEN_WIDTH = 1280,
 	SCREEN_HEIGHT = 720,
+	FULL_WIDTH = 1920,
+	FULL_HEIGHT = 1080,
+	MAX_MODES = 4,
 	MAX_IMAGES = 4,
 	// Three: xsdk_present_begin (the acquire) then waits only for the frame before last to show, so a frame renders
 	// while the last one waits for its vblank. With two, each render waited for the last frame's flip, and a frame
@@ -75,6 +79,9 @@ static struct {
 	uint32_t last_vblank;
 	uint32_t width;
 	uint32_t height;
+	// The swapchain's size: the display mode's.
+	uint32_t screen_width;
+	uint32_t screen_height;
 	VkInstance instance;
 	VkPhysicalDevice physical_device;
 	VkDevice device;
@@ -256,7 +263,7 @@ static VkResult create_texture(void)
 static VkResult create_descriptors(void)
 {
 	const VkFilter filter =
-		display.width == SCREEN_WIDTH && display.height == SCREEN_HEIGHT ? VK_FILTER_NEAREST : VK_FILTER_LINEAR;
+		display.width == display.screen_width && display.height == display.screen_height ? VK_FILTER_NEAREST : VK_FILTER_LINEAR;
 	const VkSamplerCreateInfo sampler_info = {
 		.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO,
 		.magFilter = filter,
@@ -320,19 +327,31 @@ static VkResult create_descriptors(void)
 	return VK_SUCCESS;
 }
 
-// The display's one mode on plane 0, as an app finds it through VK_KHR_display, and a swapchain on it.
-static VkResult create_swapchain(void)
+// A display mode on plane 0, as an app finds it through VK_KHR_display, and a swapchain on it at the mode's size: the
+// 1920x1080 mode when full is asked for and the display has it, otherwise the first (1280x720).
+static VkResult create_swapchain(bool full)
 {
 	uint32_t count = 1;
 	VkDisplayPropertiesKHR properties;
 	VkResult result = vkGetPhysicalDeviceDisplayPropertiesKHR(display.physical_device, &count, &properties);
 	if (!ok("vkGetPhysicalDeviceDisplayPropertiesKHR", result))
 		return result;
-	count = 1;
-	VkDisplayModePropertiesKHR mode;
-	result = vkGetDisplayModePropertiesKHR(display.physical_device, properties.display, &count, &mode);
+	count = MAX_MODES;
+	VkDisplayModePropertiesKHR modes[MAX_MODES];
+	result = vkGetDisplayModePropertiesKHR(display.physical_device, properties.display, &count, modes);
+	if (result == VK_INCOMPLETE)
+		result = VK_SUCCESS;
 	if (!ok("vkGetDisplayModePropertiesKHR", result))
 		return result;
+	if (count == 0)
+		return VK_ERROR_INITIALIZATION_FAILED;
+	VkDisplayModePropertiesKHR mode = modes[0];
+	for (uint32_t i = 1; full && i < count; i++)
+		if (modes[i].parameters.visibleRegion.width == FULL_WIDTH &&
+			modes[i].parameters.visibleRegion.height == FULL_HEIGHT)
+			mode = modes[i];
+	display.screen_width = mode.parameters.visibleRegion.width;
+	display.screen_height = mode.parameters.visibleRegion.height;
 	printf("xenon_display: %s, %ux%u at %u mHz\n", properties.displayName,
 		(unsigned)mode.parameters.visibleRegion.width, (unsigned)mode.parameters.visibleRegion.height,
 		(unsigned)mode.parameters.refreshRate);
@@ -353,7 +372,7 @@ static VkResult create_swapchain(void)
 		.minImageCount = SWAPCHAIN_IMAGES,
 		.imageFormat = VK_FORMAT_B8G8R8A8_UNORM,
 		.imageColorSpace = VK_COLOR_SPACE_SRGB_NONLINEAR_KHR,
-		.imageExtent = { SCREEN_WIDTH, SCREEN_HEIGHT },
+		.imageExtent = { display.screen_width, display.screen_height },
 		.imageArrayLayers = 1,
 		.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
 		.preTransform = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR,
@@ -443,8 +462,8 @@ static VkResult create_pipeline(void)
 		.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO,
 		.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
 	};
-	const VkViewport viewport = { 0.0f, 0.0f, SCREEN_WIDTH, SCREEN_HEIGHT, 0.0f, 1.0f };
-	const VkRect2D scissor = { { 0, 0 }, { SCREEN_WIDTH, SCREEN_HEIGHT } };
+	const VkViewport viewport = { 0.0f, 0.0f, (float)display.screen_width, (float)display.screen_height, 0.0f, 1.0f };
+	const VkRect2D scissor = { { 0, 0 }, { display.screen_width, display.screen_height } };
 	const VkPipelineViewportStateCreateInfo viewport_state = {
 		.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO,
 		.viewportCount = 1,
@@ -511,8 +530,8 @@ static VkResult create_framebuffers(void)
 			.renderPass = display.render_pass,
 			.attachmentCount = 1,
 			.pAttachments = &display.views[i],
-			.width = SCREEN_WIDTH,
-			.height = SCREEN_HEIGHT,
+			.width = display.screen_width,
+			.height = display.screen_height,
 			.layers = 1,
 		};
 		result = vkCreateFramebuffer(display.device, &framebuffer_info, NULL, &display.framebuffers[i]);
@@ -584,7 +603,7 @@ static VkResult record_frames(void)
 			.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO,
 			.renderPass = display.render_pass,
 			.framebuffer = display.framebuffers[i],
-			.renderArea = { { 0, 0 }, { SCREEN_WIDTH, SCREEN_HEIGHT } },
+			.renderArea = { { 0, 0 }, { display.screen_width, display.screen_height } },
 			.clearValueCount = 1,
 			.pClearValues = &black,
 		};
@@ -661,7 +680,8 @@ static void record_readback(VkCommandBuffer commands, void *context)
 	const VkImage *const swapchain_image = context;
 	const VkBufferImageCopy region = {
 		.imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 },
-		.imageExtent = { swapchain_image ? SCREEN_WIDTH : display.width, swapchain_image ? SCREEN_HEIGHT : display.height,
+		.imageExtent = { swapchain_image ? display.screen_width : display.width,
+			swapchain_image ? display.screen_height : display.height,
 			1 },
 	};
 	const VkImage image = swapchain_image ? *swapchain_image : display.texture;
@@ -734,6 +754,9 @@ int xenon_display_open(int width, int height)
 		return VK_ERROR_INITIALIZATION_FAILED;
 	display.width = (uint32_t)width;
 	display.height = (uint32_t)height;
+	// The pipeline's viewport is made before the swapchain, at the 1280x720 mode create_swapchain(false) takes.
+	display.screen_width = SCREEN_WIDTH;
+	display.screen_height = SCREEN_HEIGHT;
 	const uint32_t frame_bytes = display.width * display.height * TEXEL_BYTES;
 	// Each step runs if the one before succeeded, which ok names when it didn't.
 	VkResult result = create_device();
@@ -774,7 +797,7 @@ int xenon_display_open(int width, int height)
 	printf("xenon_display: pipeline made; shaders compiled here %u, read from the cache %u\n",
 		(unsigned)shaders.compiled, (unsigned)shaders.read);
 	// The display, when there is one; without it, frames still go into the texture.
-	if (create_swapchain() != VK_SUCCESS) {
+	if (create_swapchain(false) != VK_SUCCESS) {
 		printf("xenon_display: no display; frames go into the texture alone\n");
 		display.image_count = 0;
 	} else if (!ok("framebuffers", create_framebuffers())) {
@@ -825,8 +848,8 @@ int xenon_display_present(const void *pixels, int row_bytes, int capture)
 		result = run_once(record_readback, display.swapchain ? &display.images[index] : NULL);
 		if (!ok("read-back", result))
 			return result;
-		display.captured_width = display.swapchain ? SCREEN_WIDTH : display.width;
-		display.captured_height = display.swapchain ? SCREEN_HEIGHT : display.height;
+		display.captured_width = display.swapchain ? display.screen_width : display.width;
+		display.captured_height = display.swapchain ? display.screen_height : display.height;
 	}
 	if (display.swapchain) {
 		const VkPresentInfoKHR present = {
@@ -869,8 +892,9 @@ void xenon_display_times(uint32_t *times_us)
 // xenon_gpu_handles and xenon_gpu_proc, and each frame Skia draws into the image xenon_gpu_acquire names, which
 // xenon_gpu_present presents. vulkan4xenon replays its one queue in order, so no semaphore is needed between Skia's
 // submits and the present. Without a display (Xenia) Skia draws into the texture instead, and nothing is presented.
-// OPENED_WITH_DISPLAY, OPENED_WITHOUT_DISPLAY, or a VkResult below 0.
-int xenon_gpu_open(void)
+// With full set, the swapchain is 1920x1080 where the display has that mode (a 1080p widescreen output), so nothing is
+// scaled; xenon_gpu_size gives the size taken. OPENED_WITH_DISPLAY, OPENED_WITHOUT_DISPLAY, or a VkResult below 0.
+int xenon_gpu_open(int full)
 {
 	if (display.gpu)
 		return display.swapchain ? OPENED_WITH_DISPLAY : OPENED_WITHOUT_DISPLAY;
@@ -889,7 +913,10 @@ int xenon_gpu_open(void)
 		xenon_display_close();
 		return result;
 	}
-	if (create_swapchain() != VK_SUCCESS) {
+	if (create_swapchain(full != 0) == VK_SUCCESS) {
+		display.width = display.screen_width;
+		display.height = display.screen_height;
+	} else {
 		printf("xenon_gpu: no display; frames are drawn into a texture alone\n");
 		display.image_count = 0;
 		result = create_texture();
@@ -904,6 +931,15 @@ int xenon_gpu_open(void)
 }
 
 // The instance, physical device, device and queue (queue family 0), for Skia's GRVkBackendContext.
+// The size xenon_gpu_open drew at: the swapchain's, or without a display the texture's.
+void xenon_gpu_size(int *width, int *height)
+{
+	if (width)
+		*width = (int)display.width;
+	if (height)
+		*height = (int)display.height;
+}
+
 void xenon_gpu_handles(void **handles)
 {
 	handles[0] = display.instance;
@@ -1090,6 +1126,7 @@ int adk_native_register(void)
 		{ "xenon_display_times", (void *)xenon_display_times },
 		{ "xenon_display_close", (void *)xenon_display_close },
 		{ "xenon_gpu_open", (void *)xenon_gpu_open },
+		{ "xenon_gpu_size", (void *)xenon_gpu_size },
 		{ "xenon_gpu_handles", (void *)xenon_gpu_handles },
 		{ "xenon_gpu_proc", (void *)xenon_gpu_proc },
 		{ "xenon_gpu_acquire", (void *)xenon_gpu_acquire },

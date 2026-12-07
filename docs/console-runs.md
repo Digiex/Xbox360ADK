@@ -472,3 +472,21 @@ start; the CJK fonts, 3.1 MB, left until needed).
 - **A font's width class.** Avalonia picks a face by weight and by stretch. A font made narrower (Noto Sans's `wdth`
   axis at 92.5, so its letters take Segoe's widths) and left with width class 4 made every text pick the bold face,
   whose class was nearer. A font's `usWidthClass` must say 5 (normal) for the faces of one family.
+
+## Native 1080p (2026-12-07)
+
+The console's output on a 1080p TV is 1920x1080. Drawn at 1280x720, the app's frames went through the console's 2-tap
+scaler, and Noto Sans came out soft beside the Silverlight build of Silverdash, which draws at 1080p. The app now draws
+at the output's own size where it can:
+
+- vulkan4xenon offers a second display mode, 1920x1080, where the output is 1920x1080, progressive and widescreen.
+  xsdk shows a front buffer that size 1:1, the scaler off.
+- `xenon_gpu_open(full)` takes that mode when asked and it is there; `xenon_gpu_size` gives the size taken.
+- `XsdkGpu.Open(full)` draws at that size, and the window keeps its 1280x720 layout with a render scaling of 1.5
+  (`XsdkWindowImpl`): controls lay out as before and draw at the display's resolution.
+- `XboxApp.Native1080p`, on by default, asks for it; `env:ADK360_DISPLAY=720p` in `app.txt` turns it off.
+
+On the devkit at 1080p, Silverdash360's first frame came as soon as before. Scrolling the hub's first row, Skia's
+render took 14.3 and 9.0 ms a frame right and left at 1920x1080 against 10.8 and 7.0 ms at 1280x720, the median frame
+28 and 17 ms against 20 and 17 ms. Silverdash's `ui.screenshot` reads a frame back from the GPU at the size drawn
+(`tools/screenshot.py` in Silverdash360); at 1920x1080 its text matched the Silverlight build's for sharpness.

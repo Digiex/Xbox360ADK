@@ -29,7 +29,8 @@ namespace Adk360.Platform;
 
 public sealed unsafe class XsdkGpu : ISkiaGpu, IPlatformGraphics
 {
-    [DllImport("__Internal")] static extern int xenon_gpu_open();
+    [DllImport("__Internal")] static extern int xenon_gpu_open(int full);
+    [DllImport("__Internal")] static extern void xenon_gpu_size(out int width, out int height);
     [DllImport("__Internal")] static extern void xenon_gpu_handles(nint* handles);
     [DllImport("__Internal")] static extern nint xenon_gpu_proc(byte* name, nint instance, nint device);
     [DllImport("__Internal")] static extern int xenon_gpu_acquire(ulong* image);
@@ -99,15 +100,18 @@ public sealed unsafe class XsdkGpu : ISkiaGpu, IPlatformGraphics
         return xenon_gpu_proc(ascii, instance, device);
     }
 
-    // Opens the GPU and the display (vulkan4xenon's 1280x720), and makes Skia's context on it; null when there's no
-    // GPU. Without a display (Xenia) frames are drawn and never shown.
-    public static XsdkGpu Open()
+    // Opens the GPU and the display, and makes Skia's context on it; null when there's no GPU. The display is 1280x720,
+    // which the console scales to its output, or with full 1920x1080 where the output is 1080p and widescreen, shown
+    // 1:1 (Width and Height say which). Without a display (Xenia) frames are drawn at 1280x720 and never shown.
+    public static XsdkGpu Open(bool full = false)
     {
-        int opened = xenon_gpu_open();
+        int opened = xenon_gpu_open(full ? 1 : 0);
         Console.WriteLine($"xenon_gpu_open: {opened}");
         if (opened != OpenedWithDisplay && opened != OpenedWithoutDisplay)
             return null;
-        return new XsdkGpu(1280, 720, opened == OpenedWithDisplay);
+        xenon_gpu_size(out int width, out int height);
+        Console.WriteLine($"xenon_gpu: drawing at {width}x{height}");
+        return new XsdkGpu(width, height, opened == OpenedWithDisplay);
     }
 
     // Waits for a vblank past the one the last call returned at: called once a frame, frames keep the display's pace,
@@ -268,7 +272,7 @@ public sealed unsafe class XsdkGpu : ISkiaGpu, IPlatformGraphics
 
         public GRContext GrContext => gpu.GrContext;
         public SKSurface SkSurface { get; }
-        public double ScaleFactor => 1;
+        public double ScaleFactor => window.RenderScaling;
         public GRSurfaceOrigin SurfaceOrigin => GRSurfaceOrigin.TopLeft;
 
         public void Dispose()

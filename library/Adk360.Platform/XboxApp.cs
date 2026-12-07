@@ -27,8 +27,13 @@ namespace Adk360.Platform;
 
 public static class XboxApp
 {
-    // The screen's size: the console's 720p, which it scales to the display's mode.
+    // The screen's size in Avalonia's units: 720p. Where the console's output is 1080p and widescreen, the app draws at
+    // 1920x1080 by default, the layout scaled 1.5 (Native1080p); elsewhere at 1280x720, which the console scales.
     public const int Width = 1280, Height = 720;
+
+    // Draw at 1920x1080 where the output is 1080p: sharper text, at 2.25 times the pixels. Set before Run; the
+    // environment's ADK360_DISPLAY=720p (an env: line in app.txt) turns it off too.
+    public static bool Native1080p { get; set; } = Environment.GetEnvironmentVariable("ADK360_DISPLAY") != "720p";
 
     // The hardware thread (0-5) the render runs on; the UI thread runs on 0. -1 keeps it on the UI thread's.
     public static int RenderHardwareThread = 1;
@@ -89,7 +94,7 @@ public static class XboxApp
         // The first Console write sets the console up (0.3 s with System.Console left to the JIT): marked apart.
         Mark("console written");
         clock.Start();
-        XsdkGpu gpu = Gpu = XsdkGpu.Open();
+        XsdkGpu gpu = Gpu = XsdkGpu.Open(Native1080p);
         Mark("GPU open");
         if (gpu == null)
         {

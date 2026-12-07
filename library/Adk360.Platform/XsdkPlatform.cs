@@ -43,14 +43,14 @@ public static class XsdkPlatform
 
     sealed class WindowingPlatform : IWindowingPlatform
     {
-        public IWindowImpl CreateWindow() => Window ??= new XsdkWindowImpl(width, height);
+        public IWindowImpl CreateWindow() => Window ??= new XsdkWindowImpl(width, height, pixelWidth, pixelHeight);
         public ITopLevelImpl CreateEmbeddableTopLevel() => throw new PlatformNotSupportedException();
         public IWindowImpl CreateEmbeddableWindow() => throw new PlatformNotSupportedException();
         public ITrayIconImpl CreateTrayIcon() => null;
         public void GetWindowsZOrder(ReadOnlySpan<IWindowImpl> windows, Span<long> zOrder) => zOrder.Clear();
     }
 
-    static int width, height;
+    static int width, height, pixelWidth, pixelHeight;
     static IPlatformGraphics graphics;
     static readonly ManualRenderTimer timer = new();
     internal static Compositor Compositor { get; private set; }
@@ -58,11 +58,14 @@ public static class XsdkPlatform
     // The one window: the first one the app creates. Later ones share it.
     public static XsdkWindowImpl Window { get; private set; }
 
-    // gpu: the GPU to draw with (XsdkGpu.cs), or null to draw on the CPU into the window's framebuffer.
+    // gpu: the GPU to draw with (XsdkGpu.cs), or null to draw on the CPU into the window's framebuffer. The screen's
+    // size is the layout's, in Avalonia's units; a GPU drawing at more pixels than that (1920x1080 for 1280x720) makes
+    // the scaling the ratio, so the same layout draws at the display's own resolution.
     public static AppBuilder UseXsdk(this AppBuilder builder, int screenWidth, int screenHeight, IPlatformGraphics gpu = null)
     {
         width = screenWidth;
         height = screenHeight;
+        (pixelWidth, pixelHeight) = gpu is XsdkGpu xsdkGpu ? (xsdkGpu.Width, xsdkGpu.Height) : (screenWidth, screenHeight);
         graphics = gpu;
         return builder.UseStandardRuntimePlatformSubsystem().UseWindowingSubsystem(Initialize, "Xsdk");
     }
@@ -220,7 +223,7 @@ public sealed class XsdkWindowImpl : IWindowImpl, IFramebufferPlatformSurface
         public nint Address => owner.Framebuffer;
         public PixelSize Size => owner.PixelSize;
         public int RowBytes => owner.RowBytes;
-        public Vector Dpi => new(96, 96);
+        public Vector Dpi => new(96 * owner.RenderScaling, 96 * owner.RenderScaling);
         public PixelFormat Format => PixelFormat.Bgra8888;
         public AlphaFormat AlphaFormat => AlphaFormat.Premul;
         public void Dispose() => owner.Frames++;
@@ -235,18 +238,19 @@ public sealed class XsdkWindowImpl : IWindowImpl, IFramebufferPlatformSurface
     {
         sealed class Tv : PlatformScreen
         {
-            public Tv(PixelSize size) : base(new PlatformHandle(1, "XSDK"))
+            public Tv(PixelSize size, double scaling) : base(new PlatformHandle(1, "XSDK"))
             {
-                Scaling = 1;
+                Scaling = scaling;
                 Bounds = WorkingArea = new PixelRect(size);
                 IsPrimary = true;
             }
         }
 
         readonly PixelSize size;
-        public Screens(PixelSize size) => this.size = size;
+        readonly double scaling;
+        public Screens(PixelSize size, double scaling) => (this.size, this.scaling) = (size, scaling);
         protected override IReadOnlyList<int> GetAllScreenKeys() => new[] { 1 };
-        protected override PlatformScreen CreateScreenFromKey(int key) => new Tv(size);
+        protected override PlatformScreen CreateScreenFromKey(int key) => new Tv(size, scaling);
     }
 
     // Bgra8888, premultiplied, 128-byte aligned rows (a Xenon cache line).
@@ -258,17 +262,20 @@ public sealed class XsdkWindowImpl : IWindowImpl, IFramebufferPlatformSurface
     // A render drawn on the GPU completed (XsdkGpu.cs).
     internal void FrameDone() => Frames++;
 
-    internal unsafe XsdkWindowImpl(int width, int height)
+    // width and height: the layout's size; pixelWidth and pixelHeight: the framebuffer's, the same or larger.
+    internal unsafe XsdkWindowImpl(int width, int height, int pixelWidth, int pixelHeight)
     {
+        ClientSize = new Size(width, height);
+        RenderScaling = DesktopScaling = (double)pixelWidth / width;
+        (width, height) = (pixelWidth, pixelHeight);
         PixelSize = new PixelSize(width, height);
         RowBytes = (width * 4 + 127) & ~127;
         Framebuffer = (nint)NativeMemory.AlignedAlloc((nuint)(RowBytes * height), 128);
         new Span<byte>((void*)Framebuffer, RowBytes * height).Clear();
-        ClientSize = new Size(width, height);
         Surfaces = new IPlatformRenderSurface[] { this };
         keyboard = AvaloniaLocator.Current.GetRequiredService<IKeyboardDevice>();
         MouseDevice = new MouseDevice();
-        screens = new Screens(PixelSize);
+        screens = new Screens(PixelSize, RenderScaling);
     }
 
     public IFramebufferRenderTarget CreateFramebufferRenderTarget() => new FuncFramebufferRenderTarget(
@@ -290,8 +297,8 @@ public sealed class XsdkWindowImpl : IWindowImpl, IFramebufferPlatformSurface
     // The screen's size is fixed: Resize and the scaling never change it.
     public Size ClientSize { get; }
     public Size? FrameSize => null;
-    public double RenderScaling => 1;
-    public double DesktopScaling => 1;
+    public double RenderScaling { get; }
+    public double DesktopScaling { get; }
     public IPlatformRenderSurface[] Surfaces { get; }
     public Action<RawInputEventArgs> Input { get; set; }
     public Action<ITopLevelImpl.PaintOptions?> Paint { get; set; }
