@@ -315,3 +315,60 @@ their text, move by whole pixels. Silverdash's held scroll on the devkit, render
 
 Frames presented went down a little too (games 106 + 136 to 112 + 120 in the same 6 s): in an ease-out's last
 frames the offset moves less than a pixel a frame, and a rounded value that doesn't change draws nothing new.
+
+## Where a step goes: per-tick traces (2026-12-07)
+
+`ui.scroll <steps> <dir> 0` (a step every frame) now returns a trace of each tick of the app's loop: its UI jobs, its
+wait for the render, the render's start and the render, in tenths of a millisecond, then for a step `s` its own work and
+`l` the layout it asked for (done there, with `UpdateLayout`, to time it). On the devkit, in the apps shelf, after the
+selection had started scrolling the grid each tick was about 25 ms of UI with no wait (the UI thread was the frame's
+limit: the render, about 19 ms, waited on it), of which the step 6–7 ms and the layout 13–14 ms. A step that moved the
+selection without scrolling was 2.5 + 6 ms. The ticks that present nothing, which looked like lost frames, are the idle
+ticks after the scroll has settled.
+
+Avalonia logs every measure and arrange at Verbose in its "Layout" area; `ui.scroll ... layout` counts them by type
+with a log sink. About 30 steps measured TextBlocks 76 times and Grids 155: few, but a TextBlock's measure lays its text
+out (Unicode line breaking, bidi, HarfBuzz shaping, a TextLine), about 1.1 ms for a title's name on its own
+(`ui.textbench`) and 2.3 ms on average among a step's other work. No garbage collection ran during the scrolls.
+
+### Text laid out once
+
+TextBlock makes its TextLayout in MeasureOverride, then throws it away and makes it again in ArrangeOverride, each
+time it's arranged. `Adk360.Controls.TextLabel` is a TextBlock that keeps measure's layout when arranging can't change
+it: plain text on one line, laid out from the left (as measure lays text out whatever the alignment), that fits the
+size it's arranged in, no wider than the size it was measured in. Arranges went from a layout each to about 1 ms for
+all of them in a pass; the kit's and Silverdash's TextBlocks are TextLabels.
+
+### Marquees once the selection rests
+
+A selected tile's Marquee started at once: its text laid out again untrimmed, measured at infinite width, and moved
+into the scroll's canvas; the tile left had all that undone. It now starts once the selection has stayed on its tile
+for `Marquee.Settle` (400 ms), and remembers the text and width it found to fit. A held D-pad does no marquee work.
+
+### A cover drawn whole
+
+A title's cover (Silverdash's `Covers.Cover`: the band, its label, the body, the initials or the icon) was a Grid of
+eight controls, two of them TextBlocks laid out for each title. It is one control that draws its parts, its texts (the
+kinds' labels and titles' initials, a few hundred at most) laid out once and kept. A pass over the apps shelf went
+from about 1150 to 1070 ms, the UI from 7.4 to 6.1 ms a tick and the render from 7.6 to 7.0.
+
+### Spares kept by item
+
+A tile scrolled out of view is hidden and kept as a spare for the next tile of its kind, made to show another title
+(the template's Reuse: its texts laid out again). In a scroll one way each spare went to the next tile at once, and a
+scroll back made every tile show its title again. Now a spare remembers the item it showed and a tile scrolled back
+to is that spare, shown as it was, without Reuse; a tile for another item takes the spare whose item is farthest
+away, and only when that is `KeepDistance` (64) items or more, or a new tile is made. Making a tile is about 10 ms on
+the console, four times showing a spare, so while the user is idle the grid makes the tiles `AheadLines` (3) lines
+past the view on either side, lays them out and parks them for their items, one a frame. Up to 128 spares are kept.
+
+Silverdash's shelves, the devkit, `ui.scroll 40 <dir> 0` (a step a frame), average ms between frames presented:
+
+| | before | text, marquees, cover | spares kept, made ahead |
+| --- | --- | --- | --- |
+| apps, later passes | 29–30 | 27–29 | 19–20 |
+| games, later passes | 27–32 | 25–30 | 22–25 |
+| apps, first pass after the section shows | 46–48 | 46 | 21 |
+
+The suite's `ui.scroll` (40 steps each way) on its own, against Silverlight's NGen build on the same devkit
+(silverlight-devkit-2.json): apps 20.2–20.8 ms (Silverlight 24.2), games 24.7–29.1 ms (33.3).
