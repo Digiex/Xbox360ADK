@@ -244,7 +244,9 @@ namespace Adk360.Controls
         public static int KeepDistance = 64;
         // Lines of tiles made ahead of the view, on either side, while the user is idle: hidden, as spares for their
         // items, ready for the first steps of a scroll (making a tile is four times showing a spare on the console).
-        public static int AheadLines = 3;
+        // 10 rather than 3: Silverdash's first 40-step scroll of games made 32 tiles on the way, not 47, and averaged
+        // 37 ms a frame, not 40, with the same memory free afterwards.
+        public static int AheadLines = 10;
         public static int TilesMadeAhead;
         bool aheadWaiting;
         // The template the tiles on screen were made with.
@@ -900,6 +902,9 @@ namespace Adk360.Controls
         }
 
         // How the grid is drawn now: tiles kept as bitmaps, the surface, where it's scrolled to.
+        // For the debug server: the tiles made ahead's state.
+        public string AheadState => $"waiting {aheadWaiting}, spares {spareCount}, lines {Lines}, next {NextAhead()}, realized {realized.Count}, reusable {TileTemplate is IReusableTileTemplate}";
+
         public int CachedTiles
         {
             get
