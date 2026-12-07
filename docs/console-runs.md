@@ -431,3 +431,26 @@ Without it, `SHA1Managed` and the rest of `System.Security.Cryptography` threw "
 threw an exception", which cost Silverdash its Marketplace art. The XEX is 4 MB larger. On this devkit art over https
 still fails, in the Silverlight build as well: mbedTLS reports the certificates' validity as starting in the future,
 because the devkit's clock is wrong.
+
+## Sections kept attached (2026-12-07)
+
+Silverdash360's section changes were three to four times Silverlight's (RB: 43 ms in the handler and 96 ms to the
+first frame, against 17 and 30 ms), and grew with each press: eleven RBs in a row went from 95 to about 500 ms to the
+first frame. Sampling the UI thread over XBDM during RB presses (dotnet-runtime-xenon's
+`src/mono/xsdk/xbdm_profile.py --threads Main --stacks`) put 36% of it under
+`InputElement.OnAttachedToVisualTreeCore`: the hub set the section shown as its `ContentControl`'s content, so each
+change took the old section out of the visual tree and put the new one in, styling each of its tiles again and making
+their composition visuals. 14% more was the nursery collections those allocations brought.
+
+`Hub` now keeps each section it has shown in a `Panel` in its place, with only the one shown visible. The first visit
+to a section still attaches it (about 100 ms to the first frame); after that a change only flips `IsVisible`. On the
+devkit, with the performance suite:
+
+| | before | after | Silverlight |
+|---|---|---|---|
+| RB: handler, first frame | 43, 96 ms | 8, 42 ms | 17, 30 ms |
+| LB back: handler, first frame | 99, 220 ms | 5, 33 ms | 19, 55 ms |
+| Scrolling the games shelf, average frame | 42 ms | 33 ms | 33 ms |
+
+The functional suite passes (15 of 15). A hub page made again (after going to another page and back) attaches the
+sections once more as they're shown, as before.

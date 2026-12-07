@@ -145,6 +145,12 @@ namespace Adk360.Controls
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             VerticalContentAlignment = VerticalAlignment.Stretch,
         };
+        // The sections shown so far, kept in the visual tree with only the one shown visible: attaching a section's
+        // controls to the tree again, as setting a ContentControl's content does, styled every tile anew and made its
+        // composition visuals, and took most of a section change's time (docs/console-runs.md, "Sections kept
+        // attached").
+        readonly Panel sectionPanel = new Panel();
+        Control shownView;
         readonly TranslateTransform sectionSlide = new TranslateTransform();
         // Shown while the section waits to be built; it takes focus so that the bumpers still work.
         readonly Border waitingView = new Border { Focusable = true };
@@ -227,6 +233,7 @@ namespace Adk360.Controls
                 },
             };
             sectionHost.RenderTransform = sectionSlide;
+            sectionHost.Content = sectionPanel;
             Grid.SetRow(sectionHost, 1);
             Grid.SetRow(prepareHost, 1);
             Grid.SetRow(Footer, 2);
@@ -285,7 +292,8 @@ namespace Adk360.Controls
                 foreach (HubSection section in sections)
                     foreach (TileGrid grid in section.EdgeGrids())
                         grid.EdgeReached -= OnSectionEdge;
-                sectionHost.Content = null;
+                sectionPanel.Children.Clear();
+                shownView = null;
                 prepareHost.Content = null;
             };
         }
@@ -380,7 +388,7 @@ namespace Adk360.Controls
             Builds++;
             foreach (TileGrid grid in section.EdgeGrids())
                 grid.EdgeReached += OnSectionEdge;
-            if (index == current && sectionHost.Content == waitingView)
+            if (index == current && shownView == waitingView)
             {
                 Host(section.View);
                 Focus(section);
@@ -405,14 +413,36 @@ namespace Adk360.Controls
                 FocusHelper.Focus(section.Grid);
         }
 
-        // A section's view moves from the hub page before, if it's still there, to this one.
-        void Host(Control view) => Host(sectionHost, view);
+        // Shows a view in the section's place: added to the panel the first time (moved from the hub page before, or
+        // from where it was built ahead), then only made visible, the one before made invisible.
+        void Host(Control view)
+        {
+            if (view.Parent != sectionPanel)
+            {
+                Release(view);
+                sectionPanel.Children.Add(view);
+            }
+            if (shownView != null && shownView != view)
+                shownView.IsVisible = false;
+            view.IsVisible = true;
+            shownView = view;
+        }
 
         static void Host(ContentControl host, Control view)
         {
-            if (view.Parent is ContentControl oldHost && oldHost != host)
-                oldHost.Content = null;
+            if (view.Parent != host)
+                Release(view);
+            view.IsVisible = true;
             host.Content = view;
+        }
+
+        // Takes a view from where it is: the hub page before's panel or host, or this one's place for building ahead.
+        static void Release(Control view)
+        {
+            if (view.Parent is ContentControl oldHost)
+                oldHost.Content = null;
+            else if (view.Parent is Panel oldPanel)
+                oldPanel.Children.Remove(view);
         }
 
         // Builds the section on screen once the user stops on it, and fades it in.
@@ -424,7 +454,7 @@ namespace Adk360.Controls
             UiIdle.Run(() =>
             {
                 buildWaiting = false;
-                if (sectionHost.Content == waitingView)
+                if (shownView == waitingView)
                 {
                     HubSection section = sections[current];
                     section.View = section.Build(section);
