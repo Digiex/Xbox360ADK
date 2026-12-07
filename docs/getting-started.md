@@ -143,6 +143,11 @@ public static class Program
 }
 ```
 
+`SimpleTheme` gives every Avalonia control its template. An app that builds its screens from panels, borders,
+text, images and the kit's controls ([controls.md](controls.md)) can add `Adk360.Controls.XboxTheme` in its place:
+it templates only the window, `ContentControl` and `UserControl`, and saves about 0.4 s of the start on the console.
+Templated controls of Avalonia's (`Button`, `TextBox`, `ScrollViewer` and the rest) draw nothing under it.
+
 The screen is 1280x720, and the console scales it to the TV's mode. The controller's buttons, sticks and triggers
 come as routed events on the focused control (`GamePad.ButtonDownEvent` and the others in `Adk360.Input`). They
 bubble up, so take them with `AddHandler`. [controls.md](controls.md) lists the controls.

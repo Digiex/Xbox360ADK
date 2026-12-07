@@ -397,7 +397,12 @@ wait the half second out: the device took 685 ms, all but 90 of them the fade. x
 thread 3, and the first frame waits for the fade (it's long over by then). Opening the GPU went from 1.04 s to 0.44 s.
 The ADK's `xenon_gpu_open` writes how long the device and the swapchain took (`xenon_gpu: the device made in`).
 
-From the launch, the first frame comes at 18.4 s with the JIT and 5.6–5.8 s ahead of time (docs\aot.md, "Compiled
+**The theme.** `SimpleTheme` took 0.49 s to add: it makes a theme for each of Avalonia's controls. Silverdash uses
+three templated controls (the window, `ContentControl`, `UserControl`), so it now adds the kit's `XboxTheme`, which
+makes only those: 0.11 s. Screenshots of the hub, its sections and five pages came out the same. With the AOT profile
+recorded again over the new theme, `main` to the first frame is 3.4 s, and the launch to it 5.4–5.6 s.
+
+From the launch, the first frame comes at 18.4 s with the JIT and 5.4–5.6 s ahead of time (docs\aot.md, "Compiled
 from a profile"). Before `main` the console loads the XEX, about 2 s for the AOT build's 43 MB. Silverlight's NGen
 build answers with its hub page 4.5 s after the launch: its small XEX loads in 0.8 s, its native images by 2.5 s, and
 its own code starts at 3.3 s.
