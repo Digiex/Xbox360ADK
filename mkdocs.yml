@@ -51,7 +51,8 @@ nav:
   - Guides:
       - Ahead of time: aot.md
       - Samples: samples.md
-  - Controls: controls.md
+  - Reference:
+      - Controls: controls.md
   - Performance:
       - AvaloniaBench: bench.md
       - "Console runs: Silverdash's controls": console-runs.md
