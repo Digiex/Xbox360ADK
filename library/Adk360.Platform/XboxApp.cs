@@ -15,6 +15,8 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
+using System.Reflection;
 using System.Threading;
 using Adk360.Input;
 using Avalonia;
@@ -107,8 +109,11 @@ public static class XboxApp
             .UseXsdk(Width, Height, gpu)
             .LogToTextWriter(Console.Out, Avalonia.Logging.LogEventLevel.Warning);
         // Inter, the default font, when the app has it (Adk360InterFont): an app with fonts of its own leaves it out
-        // and gives its own in configure (AppFonts.cs).
-        var inter = File.Exists(Path.Combine(AppContext.BaseDirectory, "Avalonia.Fonts.Inter.dll"))
+        // and gives its own in configure (AppFonts.cs). Its assembly says so (Adk360.targets), as the folder may still
+        // hold the Inter of an older build: registered, Inter's fonts cost 0.06 s of the start.
+        bool noInter = typeof(TApp).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .Any(a => a.Key == "Adk360.InterFont" && a.Value == "false");
+        var inter = !noInter && File.Exists(Path.Combine(AppContext.BaseDirectory, "Avalonia.Fonts.Inter.dll"))
             ? Type.GetType("Avalonia.AppBuilderExtension, Avalonia.Fonts.Inter")?.GetMethod("WithInterFont")
             : null;
         if (inter != null)

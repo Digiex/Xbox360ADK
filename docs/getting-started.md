@@ -164,7 +164,8 @@ controller's events itself, and logs PASS or FAIL for each step; on the devkit (
 ### Fonts
 
 By default an app gets Inter (Avalonia.Fonts.Inter, 1.9 MB), which covers Latin, Greek and Cyrillic. An app with
-fonts of its own sets `<Adk360InterFont>false</Adk360InterFont>`, so Inter isn't packaged. It copies its .ttf or .otf
+fonts of its own sets `<Adk360InterFont>false</Adk360InterFont>`, so Inter isn't packaged and isn't used, even when
+an older build left `Avalonia.Fonts.Inter.dll` in the app's folder on the console. It copies its .ttf or .otf
 files into its output, in a `Fonts\` folder say, and hands them to Avalonia with `Adk360.Platform.AppFonts` from
 `Run`'s configure:
 

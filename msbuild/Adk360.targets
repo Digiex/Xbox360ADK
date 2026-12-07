@@ -50,9 +50,11 @@
   <ItemGroup Condition="'$(Adk360InterFont)' != 'false' and '$(MSBuildProjectName)' != 'Adk360.Platform' and '$(MSBuildProjectName)' != 'Adk360.Controls'">
     <PackageReference Include="Avalonia.Fonts.Inter" Version="$(Adk360AvaloniaVersion)" />
   </ItemGroup>
-  <!-- Avalonia.Headless brings Inter along: left out of an app without it. -->
+  <!-- Avalonia.Headless brings Inter along: left out of an app without it. The app's assembly says so, for XboxApp.Run:
+       an Avalonia.Fonts.Inter.dll left in the app's folder on the console by an older build isn't used. -->
   <ItemGroup Condition="'$(Adk360InterFont)' == 'false'">
     <PackageReference Include="Avalonia.Fonts.Inter" Version="$(Adk360AvaloniaVersion)" ExcludeAssets="all" />
+    <AssemblyMetadata Include="Adk360.InterFont" Value="false" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'Adk360.Platform' and '$(MSBuildProjectName)' != 'Adk360.Controls'">
