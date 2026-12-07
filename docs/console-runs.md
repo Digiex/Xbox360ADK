@@ -377,9 +377,9 @@ The suite's `ui.scroll` (40 steps each way) on its own, against Silverlight's NG
 
 `XboxApp.Mark` writes `startup: <what> at <ms> ms` to the log, on the clock the runtime's test host writes its own
 marks on (`host: main at`, `host: .NET initialized at`, `host: <assembly> opened at`). The kit marks Run's start,
-Avalonia set up, the window's content made and shown, and the first frame begun and presented. Silverdash adds its
-own in `Dashboard.Start`. `tools\Run-OnDevkit.ps1` brings the log back when the run ends (Silverdash's `ui.exit` ends
-one).
+Avalonia set up, the window's content made and shown, and the first frame begun and presented, when it also raises
+`XboxApp.FirstPresented`. Silverdash adds marks in `Dashboard.Start` and writes the first frame to the debug channel.
+`tools\Run-OnDevkit.ps1` brings the log back when the run ends (Silverdash's `ui.exit` ends one).
 
 Silverdash on the devkit, from the host's `main`, in seconds:
 
@@ -387,19 +387,31 @@ Silverdash on the devkit, from the host's `main`, in seconds:
 |---|---|---|
 | to `XboxApp.Run` | 0.76 | 0.30 |
 | Avalonia set up | 4.6 | 1.9 |
-| the dashboard's services, modules, hub page | 2.4 | 0.5 |
+| the dashboard's services, modules, hub page | 2.4 | 0.45 |
 | `Window.Show` (the first measure and arrange) | 4.2 | 0.6 |
-| the first frame begun, then presented | 2.3, 2.7 | 0.7, 0.4 |
-| **`main` to the first frame presented** | **17.0** | **4.4** |
+| the first frame begun, then presented | 2.3, 2.7 | 0.6, 0.4 |
+| **`main` to the first frame presented** | **17.0** | **4.3** |
 
-With the JIT nearly all of it is compiling: the dashboard's own work (reading the library cache) is under a second.
-Ahead of time (docs\aot.md, "Compiled from a profile"), the launch to the hub on screen went from about 16 s to
-5.8–6.3 s, against 5.6 s for Silverlight's NGen build. The XEX's size counts too: the console loads all of it before
-`main`, and the 99 MB of a build with every method compiled took about 3 s of an 8.3 s launch.
+From the launch, the first frame comes at 18.4 s with the JIT and 6.3–6.5 s ahead of time (docs\aot.md, "Compiled
+from a profile"). Before `main` the console loads the XEX, about 2 s for the AOT build's 43 MB. Silverlight's NGen
+build answers with its hub page 4.5 s after the launch: its small XEX loads in 0.8 s, its native images by 2.5 s, and
+its own code starts at 3.3 s.
 
-What's left of Avalonia's setup (1.9 s) is mostly the runtime loading AOT code: resolving each method's patches and
-making its classes' vtables, the first time each is used. The JIT still compiles some instances and wrappers.
+How it's timed: the devkit is rebooted, the title launched with XBDM's `magicboot`, and the time taken from the
+launch to the app's "first frame presented" line on the debug channel (XBDM's own timestamps); polling the app's
+debug server for the hub page with a frame presented agrees within 0.1 s. Silverlight's build has no frame count, so
+its figure is when its debug server first answers with the hub page up.
+
+What's left of Avalonia's setup (1.9 s) is mostly the runtime loading AOT code: on each method's first call,
+resolving its patches and making the vtables of its classes, plus the static constructors that run, and Mono's AOT
+loader opening the assemblies each image refers to. A sampling profile of it (`xbdm_profile.py sample --refresh
+--threads Main`) has the JIT itself at under a fifth now.
+
+**Smaller hosts.** The host is linked with `--gc-sections` (the runtime's link_check.sh), which leaves out Skia's
+unused code: 2 MB less.
 
 **.NET's hashing and TLS.** The runtime profile's host now links the runtime's crypto shim over OpenSSL (`CRYPTO=1`).
 Without it, `SHA1Managed` and the rest of `System.Security.Cryptography` threw "The type initializer for 'Crypto'
-threw an exception", which cost Silverdash its Marketplace art. The XEX is 4 MB larger.
+threw an exception", which cost Silverdash its Marketplace art. The XEX is 4 MB larger. On this devkit art over https
+still fails, in the Silverlight build as well: mbedTLS reports the certificates' validity as starting in the future,
+because the devkit's clock is wrong.

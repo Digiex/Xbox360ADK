@@ -75,6 +75,9 @@ public static class XboxApp
     // monotonic clock, Environment.TickCount64): "startup: <what> at <ms> ms". The host writes when its main started,
     // .NET's start and the app's assembly opened; the kit when Run starts, Avalonia is set up, the window's content is
     // made and shown, and the first frames are drawn and presented; an app adds its own (docs/console-runs.md, "Startup").
+    // Raised on the UI thread once the first frame has been presented: the app is on screen.
+    public static event Action FirstPresented;
+
     public static void Mark(string what) => Console.WriteLine($"startup: {what} at {Environment.TickCount64} ms");
 
     // Runs TApp with the window's content from content(); returns the exit code given to Exit. configure, when given,
@@ -203,6 +206,7 @@ public static class XboxApp
             {
                 firstPresented = true;
                 Mark("first frame presented");
+                FirstPresented?.Invoke();
             }
         }
         if (inFlight)

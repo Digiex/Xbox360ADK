@@ -81,6 +81,11 @@ if (-not $Assemblies) {
     $Assemblies = @($app, 'Adk360.Platform', 'Adk360.Controls', 'Avalonia.Base', 'Avalonia.Controls', 'Avalonia.Skia',
         'SkiaSharp', 'System.Private.CoreLib', 'System.Linq', 'System.Collections')
 }
+# From a profile only, the instances come from the profile: following the calls of compiled code too (three deep)
+# made Silverdash's images 15% larger and its start no faster.
+if ($ProfileOnly -and -not $PSBoundParameters.ContainsKey('Env')) {
+    $Env = @('MONO_XSDK_AOT_INSTANCES=calls', 'MONO_XSDK_AOT_INSTANCE_DEPTH=0')
+}
 # Images compiled other than by default (the options, the environment, a profile) are cached by a hash of how.
 $variant = ''
 $how = "$Options|$($Env -join ';')"
