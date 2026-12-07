@@ -29,6 +29,11 @@ namespace Adk360.Controls
         // How long the selected text waits before it scrolls, and at its end; and its speed.
         public static TimeSpan Wait = TimeSpan.FromSeconds(2);
         public static TimeSpan Hold = TimeSpan.FromSeconds(1.5);
+        // How long the selection stays on the tile before its marquee starts (and then waits Wait). Starting one lays its text
+        // out again untrimmed and moves it into the scroll's canvas, and stopping it undoes that: done on every step
+        // of a held D-pad that was a third of each step's work on the console (docs/console-runs.md, "Marquees once
+        // the selection rests").
+        public static TimeSpan Settle = TimeSpan.FromMilliseconds(400);
         public static double PixelsPerSecond = 55;
 
         static readonly ConditionalWeakTable<Control, List<Marquee>> byTile = new();
@@ -38,6 +43,10 @@ namespace Adk360.Controls
         Canvas track;
         CancellationTokenSource scrolling;
         bool selected;
+        IDisposable settling;
+        // The text and width last found to fit, which need no scroll: not measured again while they're the same.
+        string fitted;
+        double fittedWidth;
 
         public Marquee(TextBlock text)
         {
@@ -71,8 +80,15 @@ namespace Adk360.Controls
         public void SetSelected(bool value)
         {
             selected = value;
+            settling?.Dispose();
+            settling = null;
             if (selected && Enabled)
-                Start();
+                settling = Avalonia.Threading.DispatcherTimer.RunOnce(() =>
+                {
+                    settling = null;
+                    if (selected && Enabled)
+                        Start();
+                }, Settle);
             else
                 Stop();
         }
@@ -81,7 +97,7 @@ namespace Adk360.Controls
         {
             Size arranged = base.ArrangeOverride(finalSize);
             // Selected before it was laid out: start once it has its room.
-            if (selected && Enabled && track == null && finalSize.Width > 0)
+            if (selected && Enabled && settling == null && track == null && finalSize.Width > 0 && !Fits(finalSize.Width))
                 Avalonia.Threading.Dispatcher.UIThread.Post(() =>
                 {
                     if (selected && Enabled)
@@ -93,7 +109,7 @@ namespace Adk360.Controls
         void Start()
         {
             double width = Bounds.Width, height = Bounds.Height;
-            if (track != null || width <= 0 || height <= 0)
+            if (track != null || width <= 0 || height <= 0 || Fits(width))
                 return;
             text.TextTrimming = TextTrimming.None;
             text.Measure(Size.Infinity);
@@ -101,6 +117,8 @@ namespace Adk360.Controls
             if (distance <= 0.5)
             {
                 text.TextTrimming = TextTrimming.CharacterEllipsis;
+                fitted = text.Text;
+                fittedWidth = width;
                 return;
             }
             // The whole text on a canvas the marquee's clip shows its room of: the marquee keeps its size, and the
@@ -131,6 +149,8 @@ namespace Adk360.Controls
                 },
             }.RunAsync(text, scrolling.Token);   // on the text: Avalonia's transform animator moves its RenderTransform
         }
+
+        bool Fits(double width) => fitted != null && fitted == text.Text && fittedWidth == width;
 
         void Stop()
         {

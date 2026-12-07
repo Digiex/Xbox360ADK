@@ -220,16 +220,23 @@ namespace Adk360.Controls
         readonly Canvas viewport = new Canvas();
         readonly Canvas surface = new Canvas();
         readonly TranslateTransform scroll = new TranslateTransform();
-        readonly TextBlock emptyText = new TextBlock();
+        readonly TextBlock emptyText = new TextLabel();
         readonly Dictionary<int, Control> realized = new();
 
         // Tiles made by every grid, and the time that took; tiles shown again for another item, which count in it.
         public static int TilesMade;
         public static int TileMakingMs;
         public static int TilesReused;
-        // Tiles scrolled out of view, hidden on the surface, by kind, for IReusableTileTemplate; and each tile's kind.
-        readonly Dictionary<object, Stack<Control>> spares = new();
+        // Tiles shown again for the item they showed before, as they were.
+        public static int TilesKept;
+        // Tiles scrolled out of view, hidden on the surface, by kind, for IReusableTileTemplate, oldest first, each with
+        // the item it showed; each tile's kind; and the spare showing each item of these items. A tile scrolled back to
+        // is the spare still showing its item, shown again as it is, without the template's Reuse: text laid out again
+        // was most of a step's work on the console (docs/console-runs.md, "Spares kept by item"). Another item takes
+        // the oldest spare, so that the ones scrolled out last are still there when the user turns back.
+        readonly Dictionary<object, LinkedList<(Control Tile, object Item)>> spares = new();
         readonly Dictionary<Control, object> kinds = new();
+        readonly Dictionary<object, LinkedListNode<(Control Tile, object Item)>> parked = new();
         int spareCount;
         const int MaxSpares = 64;
         // The template the tiles on screen were made with.
@@ -452,6 +459,7 @@ namespace Adk360.Controls
                     keys = null;
                 string selectedKey = TileKey != null && SelectedItem != null ? KeyAt(selectedIndex) : null;
                 KeepTiles();
+                parked.Clear();
                 items = value ?? new List<object>();
                 keys = null;
                 emptyText.IsVisible = items.Count == 0;
@@ -530,10 +538,11 @@ namespace Adk360.Controls
             foreach (Control tile in realized.Values)
                 Remove(tile);
             realized.Clear();
-            foreach (Stack<Control> stack in spares.Values)
-                foreach (Control tile in stack)
+            foreach (LinkedList<(Control Tile, object Item)> list in spares.Values)
+                foreach ((Control tile, object _) in list)
                     Remove(tile);
             spares.Clear();
+            parked.Clear();
             spareCount = 0;
         }
 
@@ -543,8 +552,9 @@ namespace Adk360.Controls
             kinds.Remove(tile);
         }
 
-        // Hides a tile out of view for another item to use, or drops it.
-        void Park(Control tile)
+        // Hides a tile out of view for another item to use, or drops it; item is the one it showed, if it's one of these
+        // items.
+        void Park(Control tile, object item = null)
         {
             if (spareCount >= MaxSpares || tilesTemplate != TileTemplate || !kinds.TryGetValue(tile, out object kind))
             {
@@ -552,25 +562,39 @@ namespace Adk360.Controls
                 return;
             }
             tile.IsVisible = false;
-            if (!spares.TryGetValue(kind, out Stack<Control> stack))
-                spares.Add(kind, stack = new Stack<Control>());
-            stack.Push(tile);
+            if (!spares.TryGetValue(kind, out LinkedList<(Control Tile, object Item)> list))
+                spares.Add(kind, list = new LinkedList<(Control Tile, object Item)>());
+            var node = list.AddLast((tile, item));
+            if (item != null)
+                parked[item] = node;
             spareCount++;
         }
 
-        // A hidden tile of the item's kind, made to show it; null when there's none.
+        // A hidden tile of the item's kind showing it: the one that showed it last, as it is, or the oldest made to
+        // show it; null when there's none.
         Control Unpark(object item)
         {
             if (spareCount == 0 || tilesTemplate != TileTemplate || TileTemplate is not IReusableTileTemplate reusing)
                 return null;
             object kind = reusing.Kind(item);
-            if (kind == null || !spares.TryGetValue(kind, out Stack<Control> stack) || stack.Count == 0)
+            if (kind == null || !spares.TryGetValue(kind, out LinkedList<(Control Tile, object Item)> list) || list.Count == 0)
                 return null;
-            Control tile = stack.Pop();
+            bool same = parked.TryGetValue(item, out var node) && node.List == list;
+            if (!same)
+                node = list.First;
+            list.Remove(node);
+            if (node.Value.Item != null && parked.TryGetValue(node.Value.Item, out var mine) && mine == node)
+                parked.Remove(node.Value.Item);
             spareCount--;
-            reusing.Reuse(tile, item);
+            Control tile = node.Value.Tile;
+            if (same)
+                TilesKept++;
+            else
+            {
+                reusing.Reuse(tile, item);
+                TilesReused++;
+            }
             tile.IsVisible = true;
-            TilesReused++;
             return tile;
         }
 
@@ -858,7 +882,7 @@ namespace Adk360.Controls
                 realized.Remove(index);
                 if (index == selectedIndex)
                     TileTemplate.SetSelected(old, false, focused);
-                Park(old);
+                Park(old, index < items.Count ? items[index] : null);
             }
             for (int index = makeFirst; index <= makeLast; index++)
             {

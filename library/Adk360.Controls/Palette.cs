@@ -21,7 +21,7 @@ namespace Adk360.Controls
         public static readonly SolidColorBrush Scrim = new(Color.FromArgb(0xB0, 0, 0, 0));
 
         // A TextBlock in the kit's font: one line, cut short with "…" if it doesn't fit.
-        public static TextBlock TextBlock(string text, double size, IBrush brush) => new()
+        public static TextBlock TextBlock(string text, double size, IBrush brush) => new TextLabel
         {
             Text = text ?? "",
             FontSize = size,

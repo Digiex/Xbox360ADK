@@ -236,17 +236,17 @@ namespace Adk360.Controls
                 VerticalAlignment = VerticalAlignment.Center,
                 Children =
                 {
-                    new TextBlock { Text = "silverdash", FontSize = 30, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(Color.FromRgb(0xC8, 0xCC, 0xD2)) },
-                    new TextBlock { Text = "360", FontSize = 30, FontWeight = FontWeight.Bold, Foreground = Accent },
+                    new TextLabel { Text = "silverdash", FontSize = 30, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(Color.FromRgb(0xC8, 0xCC, 0xD2)) },
+                    new TextLabel { Text = "360", FontSize = 30, FontWeight = FontWeight.Bold, Foreground = Accent },
                 },
             };
             foreach (HubSection section in sections)
             {
-                var header = new TextBlock { Text = section.Header, FontSize = 26, Foreground = SubText, Margin = new Thickness(0, 0, 30, 0) };
+                var header = new TextLabel { Text = section.Header, FontSize = 26, Foreground = SubText, Margin = new Thickness(0, 0, 30, 0) };
                 headers.Add(header);
                 headersPanel.Children.Add(header);
             }
-            Footer.Children.Add(new TextBlock { Text = "LB RB  sections     A  open", FontSize = 18, Foreground = SubText, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center });
+            Footer.Children.Add(new TextLabel { Text = "LB RB  sections     A  open", FontSize = 18, Foreground = SubText, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center });
             logoPanel.Children.Add(headersPanel);
             Logo = defaultLogo;
             Content = root = new Grid

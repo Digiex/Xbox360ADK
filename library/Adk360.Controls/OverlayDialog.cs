@@ -79,7 +79,7 @@ namespace Adk360.Controls
                 body.Children.Add(heading);
             }
             if (!string.IsNullOrEmpty(text))
-                body.Children.Add(new TextBlock { Text = text, FontSize = 20, Foreground = Palette.SubText, TextWrapping = TextWrapping.Wrap });
+                body.Children.Add(new TextLabel { Text = text, FontSize = 20, Foreground = Palette.SubText, TextWrapping = TextWrapping.Wrap });
             body.Children.Add(column);
             body.Children.Add(legend);
             Children.Add(new Border
