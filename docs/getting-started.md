@@ -161,5 +161,24 @@ opens it, B comes back), an `OverlayDialog` asking about a row, and a `ButtonLeg
 number of seconds (`Build-XboxApp.ps1 -Arguments 40`), it runs a short script through all of that, raising the
 controller's events itself, and logs PASS or FAIL for each step; on the devkit (2026-12-07) all twelve passed, the footer's legend following the focus through the three sections among them.
 
+### Fonts
+
+By default an app gets Inter (Avalonia.Fonts.Inter, 1.9 MB), which covers Latin, Greek and Cyrillic. An app with
+fonts of its own sets `<Adk360InterFont>false</Adk360InterFont>`, so Inter isn't packaged. It copies its .ttf or .otf
+files into its output, in a `Fonts\` folder say, and hands them to Avalonia with `Adk360.Platform.AppFonts` from
+`Run`'s configure:
+
+```csharp
+XboxApp.Run<App>(() => new MainView(), builder => AppFonts.Use(builder, "MyApp", "Fonts", "Noto Sans",
+    new[] { "Noto Sans JP" }, new Dictionary<string, string> { ["Noto Sans JP"] = "NotoSansJP.ttf" }));
+```
+
+The first family is every text's default. The fallbacks, in order, are where a character the default lacks is
+looked for. Put the console language's own CJK font first, as Chinese, Japanese and Korean fonts draw the
+characters they share differently. A family in the last argument is read the first time a text needs it, not at the
+start. Every other font in the folder is read at the start, and a megabyte of font costs about 0.15 s on the console.
+Cut big fonts down to the characters the app shows (Silverdash360's `tools/avalonia_fonts.py` is one way). Keep each
+font's license beside it in the package.
+
 Apps run on .NET 10's Mono with its JIT. Compiled ahead of time instead (`Build-XboxApp.ps1 -Aot`), they start
 faster: [aot.md](aot.md).

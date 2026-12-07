@@ -14,6 +14,7 @@
 // dashboard.
 using System;
 using System.Diagnostics;
+using System.IO;
 using System.Threading;
 using Adk360.Input;
 using Avalonia;
@@ -99,10 +100,19 @@ public static class XboxApp
             .UseSkia()
             .UseHarfBuzz()
             .UseXsdk(Width, Height, gpu)
-            .WithInterFont()
-            .With(new FontManagerOptions { DefaultFamilyName = "fonts:Inter#Inter" })
             .LogToTextWriter(Console.Out, Avalonia.Logging.LogEventLevel.Warning);
+        // Inter, the default font, when the app has it (Adk360InterFont): an app with fonts of its own leaves it out
+        // and gives its own in configure (AppFonts.cs).
+        var inter = File.Exists(Path.Combine(AppContext.BaseDirectory, "Avalonia.Fonts.Inter.dll"))
+            ? Type.GetType("Avalonia.AppBuilderExtension, Avalonia.Fonts.Inter")?.GetMethod("WithInterFont")
+            : null;
+        if (inter != null)
+        {
+            inter.Invoke(null, new object[] { builder });
+            builder.With(new FontManagerOptions { DefaultFamilyName = "fonts:Inter#Inter" });
+        }
         configure?.Invoke(builder);
+        Mark("Avalonia configured");
         builder.AfterPlatformServicesSetup(_ => Mark("Avalonia's platform services set up"));
         builder.SetupWithoutStarting();
         Mark("Avalonia set up");

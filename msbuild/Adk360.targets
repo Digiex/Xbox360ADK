@@ -19,6 +19,7 @@
                             tools\New-RuntimeProfile.ps1 makes)
       Adk360Arguments       Main's arguments, ;-separated, written to app.txt
       Adk360Package         false: no package
+      Adk360InterFont       false: no Inter, the default font (the app brings its own: AppFonts.cs)
       Adk360SplashScreen    the splash screen image (PNG or JPEG, up to 1280x720), shown from the moment the app
                             starts until its first frame (default: SplashScreenImage.png or .jpg beside the project)
   -->
@@ -43,7 +44,15 @@
     <PackageReference Include="Avalonia.Skia" Version="$(Adk360AvaloniaVersion)" />
     <PackageReference Include="Avalonia.Headless" Version="$(Adk360AvaloniaVersion)" />
     <PackageReference Include="Avalonia.Themes.Simple" Version="$(Adk360AvaloniaVersion)" />
+  </ItemGroup>
+  <!-- Inter, the default font, in the app (XboxApp.Run finds it there); an app with fonts of its own sets
+       Adk360InterFont to false and gives them to AppFonts. -->
+  <ItemGroup Condition="'$(Adk360InterFont)' != 'false' and '$(MSBuildProjectName)' != 'Adk360.Platform' and '$(MSBuildProjectName)' != 'Adk360.Controls'">
     <PackageReference Include="Avalonia.Fonts.Inter" Version="$(Adk360AvaloniaVersion)" />
+  </ItemGroup>
+  <!-- Avalonia.Headless brings Inter along: left out of an app without it. -->
+  <ItemGroup Condition="'$(Adk360InterFont)' == 'false'">
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="$(Adk360AvaloniaVersion)" ExcludeAssets="all" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'Adk360.Platform' and '$(MSBuildProjectName)' != 'Adk360.Controls'">

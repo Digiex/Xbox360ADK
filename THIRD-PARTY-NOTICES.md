@@ -7,7 +7,7 @@ license texts go with an app that's handed out.
 |---|---|---|
 | [.NET 10 runtime and libraries](https://github.com/dotnet/runtime), as built by [dotnet-runtime-xenon](https://github.com/Digiex/dotnet-runtime-xenon) | `default.xex` (the Mono runtime), `System.*.dll`, `Microsoft.*.dll` | MIT |
 | [Avalonia](https://github.com/AvaloniaUI/Avalonia) | `Avalonia*.dll`, `MicroCom.Runtime.dll` | MIT |
-| [Inter](https://github.com/rsms/inter) (in `Avalonia.Fonts.Inter.dll`) | `Avalonia.Fonts.Inter.dll` | SIL Open Font License 1.1 |
+| [Inter](https://github.com/rsms/inter) (in `Avalonia.Fonts.Inter.dll`) | `Avalonia.Fonts.Inter.dll` (not in an app that sets `Adk360InterFont` to false) | SIL Open Font License 1.1 |
 | [SkiaSharp](https://github.com/mono/SkiaSharp) and [HarfBuzzSharp](https://github.com/mono/SkiaSharp) | `SkiaSharp.dll`, `HarfBuzzSharp.dll` | MIT |
 | [Skia](https://skia.org) ([mono/skia](https://github.com/mono/skia)) | `default.xex` | BSD 3-Clause |
 | [HarfBuzz](https://github.com/harfbuzz/harfbuzz) | `default.xex` | MIT ("Old MIT") |

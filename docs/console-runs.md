@@ -454,3 +454,21 @@ devkit, with the performance suite:
 
 The functional suite passes (15 of 15). A hub page made again (after going to another page and back) attaches the
 sections once more as they're shown, as before.
+
+## An app's own fonts (2026-12-07)
+
+Silverdash's Avalonia build now uses its own fonts, not Inter: Noto Sans for Latin, Greek and Cyrillic, and Noto Sans
+SC, JP and KR, cut down to the characters it shows (`AppFonts`, getting-started.md "Fonts"). On the devkit, from the
+assembly opened to the first frame presented: 3.02 s with Inter, 3.00 s with Noto Sans (385 KB of Latin read at the
+start; the CJK fonts, 3.1 MB, left until needed).
+
+- **Fallbacks made late.** `FontManagerOptions.FontFallbacks` takes `FontFamily` objects, and making them as the app
+  started took 0.5 s on a cold runtime: `AppFonts.Use` held Avalonia's setup up by 535 ms. AppFonts now hands
+  Avalonia a list that makes them when it's first read. Avalonia asks the collection for a fallback only when
+  FontFallbacks is set, so it can't be left empty: without it every Chinese, Japanese and Korean character drew as a
+  box.
+- **Read when needed.** A CJK font given to AppFonts as read-later is read when a text first asks for its family: on
+  a Chinese console the 1.3 MB Chinese font took 17 ms, as the hub was first measured.
+- **A font's width class.** Avalonia picks a face by weight and by stretch. A font made narrower (Noto Sans's `wdth`
+  axis at 92.5, so its letters take Segoe's widths) and left with width class 4 made every text pick the bold face,
+  whose class was nearer. A font's `usWidthClass` must say 5 (normal) for the faces of one family.
