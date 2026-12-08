@@ -538,3 +538,10 @@ The console holds every thread's whole stack in memory, with no paging. The runt
 .NET starts 512 KB, not 1 MB (dotnet-runtime-xenon's CONSOLE.md, "Threads' stacks: 512 KB"). Silverdash's stacks
 went from 14.9 to 6.9 MB. An app whose threads recurse deeply can ask for more with `env:XSDK_THREAD_STACK=<bytes>`
 in `app.txt`, or give a thread its own size (`new Thread(start, maxStackSize)`).
+
+## The render's wait for its batch without reflection (2026-12-08)
+
+`RenderThread.Begin` waits for the render to take the batch the UI thread committed. It read Avalonia's private
+`Compositor._pendingBatch` with `FieldInfo.GetValue` each frame. That checks the field's declaring type by its
+name, a new string each call. It's an `UnsafeAccessor` now, which reads the field directly. On Silverdash's games
+shelf the first 40-step pass had one nursery collection instead of two, at 35.0 ms a frame (36.1 before).

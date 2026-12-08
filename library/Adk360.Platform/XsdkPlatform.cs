@@ -127,9 +127,11 @@ public static class XsdkPlatform
             thread.Start();
         }
 
-        // The batch the UI thread committed last, until the render thread takes it (Avalonia keeps it private).
-        static readonly System.Reflection.FieldInfo pendingBatch = typeof(Compositor).GetField(
-            "_pendingBatch", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        // The batch the UI thread committed last, until the render thread takes it (Avalonia keeps it private). An
+        // UnsafeAccessor, not FieldInfo.GetValue: that checked the field's declaring type by its name each call, a new
+        // string each frame, and took a quarter of the UI thread on a shelf's first scroll.
+        [System.Runtime.CompilerServices.UnsafeAccessor(System.Runtime.CompilerServices.UnsafeAccessorKind.Field, Name = "_pendingBatch")]
+        static extern ref Avalonia.Rendering.Composition.Transport.CompositionBatch PendingBatch(Compositor compositor);
 
         // Starts a render; then after(render microseconds) runs on the render thread. Returns once the render has
         // taken the batch the UI thread committed: Avalonia's MediaContext commits nothing more while a batch waits,
@@ -139,7 +141,7 @@ public static class XsdkPlatform
         {
             this.after = after;
             go.Set();
-            if (pendingBatch?.GetValue(Compositor) is Avalonia.Rendering.Composition.Transport.CompositionBatch batch)
+            if (PendingBatch(Compositor) is Avalonia.Rendering.Composition.Transport.CompositionBatch batch)
                 batch.Processed.Wait(1000);
         }
 
