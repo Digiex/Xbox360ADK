@@ -37,8 +37,11 @@ public static class XboxApp
     // environment's ADK360_DISPLAY=720p (an env: line in app.txt) turns it off too.
     public static bool Native1080p { get; set; } = Environment.GetEnvironmentVariable("ADK360_DISPLAY") != "720p";
 
-    // The hardware thread (0-5) the render runs on; the UI thread runs on 0. -1 keeps it on the UI thread's.
-    public static int RenderHardwareThread = 1;
+    // The hardware thread (0-5) the render runs on; the UI thread runs on 0. -1 keeps it on the UI thread's. 2, a core
+    // of its own: on 1 it shared the UI thread's core, each getting about half of it while both were busy. The
+    // runtime leaves 2 out when it spreads the threads it starts. The environment's ADK360_RENDER_HW sets another.
+    public static int RenderHardwareThread =
+        int.TryParse(Environment.GetEnvironmentVariable("ADK360_RENDER_HW"), out int renderHardwareThread) ? renderHardwareThread : 2;
 
     // Whether BACK and START held together for a second end the app.
     public static bool ExitOnBackAndStart = true;

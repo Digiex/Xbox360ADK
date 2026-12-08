@@ -566,3 +566,16 @@ On the devkit, games shelf, five rounds each:
 With the hub made again but its parts made once (Silverdash's factory kept the page), B's first frame had been
 155-181 ms. A theme change makes Silverdash's hub again (its parts took the theme's brushes). That path and the
 functional tests (15) ran as before.
+
+## The render thread on a core of its own (2026-12-08)
+
+`XboxApp.RenderHardwareThread` is now 2. On 1 the render thread shared the UI thread's core, and while both were
+busy each got about half of it. The runtime now spreads the threads it starts over 4, 5, 1 and 3, leaving 2 out
+(the fork's CONSOLE.md, "The runtime's threads spread over the hardware threads"); before, every thread but the
+render thread ran on 0 with the UI thread. `ADK360_RENDER_HW` in the environment (an `env:` line in app.txt) sets
+another hardware thread.
+
+Silverdash on the kit, two runs each alternated, the old placement against the new: text laid out while the games
+shelf scrolled into new tiles took 128-133 ms for 152 layouts against 300-331, and 50 titles' names laid out on the
+UI thread 27 ms against 33-40. The shelf's frames averaged 31.2-31.6 ms against 33.4. The functional tests (15)
+passed.
