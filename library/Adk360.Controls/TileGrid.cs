@@ -755,12 +755,12 @@ namespace Adk360.Controls
             if (previous >= 0 && realized.TryGetValue(previous, out Control tile))
             {
                 TileTemplate.SetSelected(tile, false, focused);
-                tile.ZIndex = 0;
+                Raise(tile, false);
             }
             if (realized.TryGetValue(index, out tile))
             {
                 TileTemplate.SetSelected(tile, ShowsSelection, focused);
-                tile.ZIndex = 1;
+                Raise(tile, true);
             }
             if (previous != index)
                 SelectionChanged?.Invoke(this, EventArgs.Empty);
@@ -769,7 +769,38 @@ namespace Adk360.Controls
         void RefreshSelection()
         {
             if (selectedIndex >= 0 && realized.TryGetValue(selectedIndex, out Control tile))
+            {
                 TileTemplate.SetSelected(tile, ShowsSelection, focused);
+                Raise(tile, true);
+            }
+        }
+
+        // The selected tile, while it's on the surface.
+        public Control SelectedTile => selectedIndex >= 0 && realized.TryGetValue(selectedIndex, out Control tile) ? tile : null;
+
+        // Draws a tile over its neighbours while its template has grown it past half the spacing, into theirs, and in
+        // the surface's order otherwise. A ZIndex that changes reorders the surface, and Avalonia then takes every
+        // tile's composition visual off the surface and puts it back, the hidden spares' too: a sixth of a scroll
+        // step's work on the console (docs/console-runs.md, "Tiles raised only when they reach a neighbour").
+        void Raise(Control tile, bool selected)
+        {
+            int z = 0;
+            if (!selected)
+                z = 0;
+            else if (tile.RenderTransform is not ScaleTransform grow)
+                z = 1;
+            else if (grow.ScaleX > 1 || grow.ScaleY > 1)
+            {
+                Size size = new Size(Width0, TileHeight);
+                Point origin = tile.RenderTransformOrigin.ToPixels(size);
+                double room = Spacing / 2;
+                double x = Math.Max(0, grow.ScaleX - 1), y = Math.Max(0, grow.ScaleY - 1);
+                if (origin.X * x > room || (size.Width - origin.X) * x > room
+                    || origin.Y * y > room || (size.Height - origin.Y) * y > room)
+                    z = 1;
+            }
+            if (tile.ZIndex != z)
+                tile.ZIndex = z;
         }
 
         void StopScroll()
@@ -997,7 +1028,7 @@ namespace Adk360.Controls
                 Canvas.SetLeft(tile, at.X);
                 Canvas.SetTop(tile, at.Y);
                 TileTemplate.SetSelected(tile, index == selectedIndex && ShowsSelection, focused);
-                tile.ZIndex = index == selectedIndex ? 1 : 0;
+                Raise(tile, index == selectedIndex);
                 realized.Add(index, tile);
             }
             MakeAheadWhenIdle();

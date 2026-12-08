@@ -373,6 +373,24 @@ Silverdash's shelves, the devkit, `ui.scroll 40 <dir> 0` (a step a frame), avera
 The suite's `ui.scroll` (40 steps each way) on its own, against Silverlight's NGen build on the same devkit
 (silverlight-devkit-2.json): apps 20.2–20.8 ms (Silverlight 24.2), games 24.7–29.1 ms (33.3).
 
+### Tiles raised only when they reach a neighbour (2026-12-08)
+
+The selected tile had `ZIndex` 1 so that its growth drew over its neighbours, and the one left went back to 0, every
+step. Avalonia keeps a panel's composition children in z-order. When a ZIndex change reorders them, it takes every
+child's composition visual off and puts it back (`Visual.SynchronizeCompositionChildVisuals`). On a grid's surface
+that is the hidden spares too, up to 128 tiles, each re-rooted with its whole subtree. That was a sixth of the UI
+thread's samples in a warm scroll of the apps shelf. `TileGrid` now raises the selected tile only when its
+`ScaleTransform`, from its `RenderTransformOrigin`, takes it past half the spacing into a neighbour's room. A tile
+with another kind of transform is raised as before. Silverdash's shelves grow by 5–8 px against 9–14 px of
+half-spacing, so their tiles stay in the surface's order. `TileGrid.SelectedTile` gives the selected tile.
+
+Silverdash, the devkit, warm `ui.scroll 40` each way, ms between frames presented, builds A/B'd in one session:
+
+| | ZIndex every step | raised when reaching a neighbour |
+| --- | --- | --- |
+| apps | 16.8–17.8 | 13.9–15.2 |
+| games | 21.3–25.3 | 15.0–16.9 |
+
 ## Startup (2026-12-07)
 
 `XboxApp.Mark` writes `startup: <what> at <ms> ms` to the log, on the clock the runtime's test host writes its own
