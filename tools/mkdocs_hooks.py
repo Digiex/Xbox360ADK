@@ -85,6 +85,9 @@ def on_page_markdown(markdown, page, config, files):
         if re.match(r"^[a-z]+:", target) or target.startswith("/"):
             return match.group(0)
         path = posixpath.normpath(posixpath.join(page_dir, target))
+        if src in ROOT_PAGES and path.startswith("docs/"):
+            # A root page sits at the site's top, beside the docs' pages.
+            return "[%s](%s%s)" % (text, path[len("docs/"):], anchor)
         if path.startswith("docs/") or path.startswith(".."):
             return match.group(0)
         kind = "tree" if os.path.isdir(os.path.join(ROOT, path)) else "blob"
