@@ -14,6 +14,11 @@ From nothing to HelloApp on a console.
     needs until they land there: xost's fixes for Skia's shaders (#8), title DLLs (#4), the app's own splash image
     and XAM's notifications over it (#9, #14), the system slice line (#11), sockets on a devkit (#12), socket and
     descriptor lifetimes (#5, #15), thread-specific data destructors (#10), libm in registers (#7) and 1080p (#16).
+  - vulkan4xenon, from the `adk` branch of [jessenic/vulkan4xenon](https://github.com/jessenic/vulkan4xenon/tree/adk):
+    `git clone -b adk https://github.com/jessenic/vulkan4xenon.git ~/build/vulkan4xenon`. That branch is
+    [xenosworks/vulkan4xenon](https://github.com/xenosworks/vulkan4xenon)'s `main` with its open pull requests
+    merged: the GPU released between submits, so XAM's notifications show over the splash (#3, with xsdk's #14), and
+    1920x1080 on a 1080p output (#4, with xsdk's #16).
   - [dotnet-runtime-xenon](https://github.com/Digiex/dotnet-runtime-xenon) built as its
     `src/mono/xsdk/BUILDING.md` says: the runtime (`build.sh`), the managed libraries, and vulkan4xenon.
   - [skia-xenon](https://github.com/Digiex/skia-xenon), Skia for the GPU, built as its `xsdk/README.md` says
