@@ -414,33 +414,30 @@ namespace Adk360.Controls
 
         // How fast a held D-pad direction, stick or trigger moves the selection, in tiles a second (a line of a grid of
         // two rows is two tiles, so it goes half as many lines):
-        // - at first, as often as the Silverlight runtime repeated it: 1000 / (375 - 345 x how far it's pushed), 33 a
-        //   second all the way, as a D-pad held;
-        // - after GlideRampFromMs held, faster, at the rate full speed is reached held all the way (FullSpeed times
-        //   the first, GlideRampMs later), up to the share of full speed it's pushed: half a trigger, half of it.
-        // - all of it times RepeatSpeed, the share of the runtime's rate a grid starts at: all of it for a shelf of
-        //   covers, which go by as pictures, and less for a list read item by item (Lists), where at 33 a second
-        //   the one wanted went by before the D-pad was let go.
-        public static double FullSpeed = 4;
+        // - at first, RepeatSpeed times as often as the Silverlight runtime repeated it (1000 / (375 - 345 x how far
+        //   it's pushed), 33 a second all the way, as a D-pad held): ShelfSpeed for a shelf of covers, ListSpeed, less,
+        //   for a list read item by item, where the one wanted went by too soon;
+        // - after GlideRampFromMs held, faster, at the rate TopSpeed is reached GlideRampMs later held all the way, the
+        //   same for every grid, so a long list gets going as a shelf does; up to the share of TopSpeed it's pushed:
+        //   half a trigger, half of it.
+        public static double ShelfSpeed = 0.5, ListSpeed = 0.25, TopSpeed = 100;
         public static int GlideRampFromMs = 1000, GlideRampMs = 1500;
-        public static double ListSpeed = 0.3;
         const int GlideTickMs = 30;
 
-        // The share of the Silverlight runtime's repeat rate this grid moves at; by default, all of it scrolling
+        // The share of the Silverlight runtime's repeat rate this grid starts at; by default, ShelfSpeed scrolling
         // sideways and ListSpeed scrolling down.
         public double RepeatSpeed { get; set; } = double.NaN;
 
         double TilesPerSecond(double push, int heldMs)
         {
-            double share = double.IsNaN(RepeatSpeed) ? (Direction == ScrollDirection.Horizontal ? 1 : ListSpeed) : RepeatSpeed;
+            double share = double.IsNaN(RepeatSpeed) ? (Direction == ScrollDirection.Horizontal ? ShelfSpeed : ListSpeed) : RepeatSpeed;
             push = Math.Clamp(push, 0, 1);
-            double full = 1000 / GamePadInput.AnalogRepeatMs(1) * share;
             double start = 1000 / GamePadInput.AnalogRepeatMs(push) * share;
-            double top = FullSpeed * full;
             if (heldMs <= GlideRampFromMs)
                 return start;
-            double ramped = start + (top - full) * (heldMs - GlideRampFromMs) / GlideRampMs;
-            return Math.Max(start, Math.Min(ramped, top * push));
+            double full = 1000 / GamePadInput.AnalogRepeatMs(1) * share;
+            double ramped = full + (TopSpeed - full) * (heldMs - GlideRampFromMs) / GlideRampMs;
+            return Math.Max(start, Math.Min(ramped, TopSpeed * push));
         }
 
         // A held input's moves: when it was first pressed, when lines were last worked out, and the part of a line
