@@ -18,12 +18,16 @@ player.Dispose();                                              // one player at 
 
 Status: VideoApp's 17 checks pass on the devkit (2026-12-08) and in xenia-edge, with the DLL: the clip opens in
 264 ms on the devkit, plays with its sound and no frame dropped, pauses, seeks, ends and plays again, and closing a
-player gives the DLL's heap back. On an RGH console it hasn't run yet.
+player gives the DLL's heap back. On an RGH console it hasn't run yet. That was the DLL over FFmpeg-xenon b0ab7ae;
+the one over 17dc4b7, which adds the Windows Media set and the other formats below, has run only in Xenia (its decode
+checks, and WMV and WMA playing in Silverdash360).
 
 ## What plays
 
-FFmpeg-xenon's build: H.264, HEVC, MPEG-4 Part 2, MPEG-1/2, VP8 and VP9 video; AAC, MP3, MP2, AC-3, E-AC-3, Vorbis,
-Opus, FLAC and PCM sound; in MP4/MOV, Matroska/WebM, AVI, MPEG-TS/PS, MP3, Ogg and WAV, from a file (any drive:
+FFmpeg-xenon's build: H.264, HEVC, MPEG-4 Part 2, MPEG-1/2, VP8, VP9, WMV 7/8/9 and VC-1, Flash video (Sorenson),
+Motion JPEG and Theora video; AAC, MP3, MP2, AC-3, E-AC-3, DTS, Vorbis, Opus, FLAC, WMA (1/2, Pro, Lossless), ALAC,
+ADPCM and PCM sound; in MP4/MOV, Matroska/WebM, AVI, ASF (.wmv, .wma), xWMA, FLV, MPEG-TS/PS, MP3, Ogg, WAV, AIFF, CAF
+and HLS playlists (no RealMedia), from a file (any drive:
 `Assets/clip.mp4` in the app's folder, `usb:/Videos/a.mkv`, `hdd:/...`) or over `http://` (no `https://`). Its
 decoders decode bit-exactly as FFmpeg does on a PC, in Xenia (FFmpeg-xenon's `xsdk/README.md` has the checks and their
 speeds). In Xenia, H.264 decoded 854x480 at about 450 frames a second and 1920x1080 at about 105 with 6 threads; the
@@ -81,8 +85,8 @@ other. In xenia-edge loading the DLL and starting its runtime took 74 ms.
 - **Its log** goes to the app's (`default.log`): xsdk's log in the DLL would open the app's log file afresh, so its
   lines, and FFmpeg's errors, go through a function of the host's (`adk_native_log_sink`, `native\xenon_display.c`)
   that `MediaPlayer` hands to `adk_media_init`.
-- **Its base** is 0x88000000, and the image (8.3 MB of file, 10.2 MB loaded, with FFmpeg's tables) ends at
-  0x88A40000. The console's loader doesn't relocate a XEX: it maps one at its base or answers
+- **Its base** is 0x88000000, and the image (9.4 MB of file, 12.1 MB loaded, with FFmpeg's tables) ends at
+  0x88C20000. The console's loader doesn't relocate a XEX: it maps one at its base or answers
   `STATUS_CONFLICTING_ADDRESSES` (0xC0000018), so the base has to be free in every app. At 0x8F000000, where xsdk's
   small `dll_target` loads, the devkit refused it: while an ADK app runs, 64 KB pages are mapped at 0x8C000000,
   0x8E000000 to 0x8E060000 and 0x8F040000 (XBDM's `walkmem`; none of them the app's own, and a Silverlight app's
