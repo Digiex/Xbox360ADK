@@ -152,6 +152,11 @@
 needs until they land there: xost's fixes for Skia's shaders (#8), title DLLs (#4), the app's own splash image
 and XAM's notifications over it (#9, #14), the system slice line (#11), sockets on a devkit (#12), socket and
 descriptor lifetimes (#5, #15), thread-specific data destructors (#10), libm in registers (#7) and 1080p (#16).</li>
+<li>vulkan4xenon, from the <code>adk</code> branch of <a href="https://github.com/jessenic/vulkan4xenon/tree/adk">jessenic/vulkan4xenon</a>:
+<code>git clone -b adk https://github.com/jessenic/vulkan4xenon.git ~/build/vulkan4xenon</code>. That branch is
+<a href="https://github.com/xenosworks/vulkan4xenon">xenosworks/vulkan4xenon</a>'s <code>main</code> with its open pull requests
+merged: the GPU released between submits, so XAM's notifications show over the splash (#3, with xsdk's #14), and
+1920x1080 on a 1080p output (#4, with xsdk's #16).</li>
 <li><a href="https://github.com/Digiex/dotnet-runtime-xenon">dotnet-runtime-xenon</a> built as its
 <code>src/mono/xsdk/BUILDING.md</code> says: the runtime (<code>build.sh</code>), the managed libraries, and vulkan4xenon.</li>
 <li><a href="https://github.com/Digiex/skia-xenon">skia-xenon</a>, Skia for the GPU, built as its <code>xsdk/README.md</code> says
