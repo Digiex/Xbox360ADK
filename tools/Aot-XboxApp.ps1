@@ -161,6 +161,12 @@ if ($missing) {
 $runtimeWsl = ConvertTo-WslPath $profileJson.Runtime
 $nativeWsl = ConvertTo-WslPath (Resolve-Path (Join-Path $PSScriptRoot '..\native')).Path
 $native = "NATIVE='$nativeWsl/xenon_display.c $nativeWsl/xenon_display_shaders.c' NATIVE_REGISTER=adk_native_register"
+# As tools\New-RuntimeProfile.ps1 linked the profile's host (an older profile.json has neither property).
+if ($profileJson.PSObject.Properties['Media'] -and $profileJson.Media) {
+    $native = "NATIVE='$nativeWsl/xenon_display.c $nativeWsl/xenon_display_shaders.c $nativeWsl/adk_media.c' " +
+        "NATIVE_REGISTER='adk_native_register adk_media_register' FFMPEG=1 FFMPEG_OUT=$($profileJson.FfmpegOut)"
+}
+if ($profileJson.PSObject.Properties['JitAvoid84'] -and $profileJson.JitAvoid84) { $native += ' JIT_AVOID_84=1' }
 $xsdk = & $config Xsdk
 $distro = & $config WslDistro -Optional
 $asm = ($images.Values | ForEach-Object { ConvertTo-WslPath $_ }) -join ' '

@@ -1,0 +1,1000 @@
+// The kit's media playback: a file or a URL played through FFmpeg (Digiex/FFmpeg-xenon), its video as frames for the
+// app to show and its sound through xsdk's audio. Library\Adk360.Platform's MediaPlayer P/Invokes it.
+//
+// One player at a time: xsdk's audio has one client a title. A player runs three threads of its own beside FFmpeg's:
+// - the demuxer (av_read_frame) fills a packet queue for each stream, a few MB ahead, and seeks;
+// - the audio thread decodes, converts with libswresample to xsdk's frames (256 samples of 6 channels at 48 kHz,
+//   planar float) and queues them (xsdk_audio_next_frame); the frames the kernel has taken (xsdk_audio_stats) say
+//   which samples are playing, and that sets the clock;
+// - the video thread decodes, waits for each frame's time on the clock, converts it to BGRA with libswscale and hands
+//   it out (adk_media_lock_frame); a frame already late is dropped unconverted.
+// The clock runs on the time it was last set at and the wall clock from then: the audio sets it as each frame plays,
+// so it follows the audio, and goes on without it where there is none, or none left.
+//
+// The functions, P/Invoked as "__Internal" (registered by adk_media_register, which the .NET host calls), take and
+// return ints and pointers alone; times are in milliseconds. Errors are FFmpeg's (negative AVERROR codes). The host
+// links FFmpeg's libraries when the runtime profile is made with -Media (tools\New-RuntimeProfile.ps1, link_check.sh's
+// FFMPEG=1). Nothing here calls into managed code: the app polls (adk_media_state, adk_media_lock_frame) once a frame.
+#include <errno.h>
+#include <malloc.h>
+#include <pthread.h>
+#include <stdarg.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+#include <libavcodec/avcodec.h>
+#include <libavformat/avformat.h>
+#include <libavutil/channel_layout.h>
+#include <libavutil/imgutils.h>
+#include <libavutil/time.h>
+#include <libavutil/xsdk.h>
+#include <libswresample/swresample.h>
+#include <libswscale/swscale.h>
+
+#include "xsdk/audio.h"
+#include "xsdk/thread.h"
+
+int mono_xsdk_pinvoke_register(const char *module, const char *name, void *address);
+
+enum {
+	// adk_media_state's answers.
+	STATE_PAUSED = 1,
+	STATE_PLAYING = 2,
+	STATE_ENDED = 3,
+	STATE_FAILED = 4,
+	// Where the threads run. The app's UI thread is on hardware thread 0 and its render on 2 (XboxApp.cs): the
+	// demuxer and the audio, which need little, go on 1, the video thread on 3, and FFmpeg's decoding threads on 3, 4
+	// and 5, the two cores the UI and the render leave.
+	DEMUX_HARDWARE_THREAD = 1,
+	AUDIO_HARDWARE_THREAD = 1,
+	VIDEO_HARDWARE_THREAD = 3,
+	DECODER_HARDWARE_THREADS = 0x38,
+	DECODER_THREADS = 3,
+	THREAD_STACK_BYTES = 256 * 1024,
+	// The packet queues: the demuxer waits once the video has this much queued, or the audio, alone, this much.
+	VIDEO_QUEUE_BYTES = 8 * 1024 * 1024,
+	AUDIO_QUEUE_BYTES = 1024 * 1024,
+	// The audio thread's samples converted and not yet queued, each channel's; and the times of the frames queued.
+	AUDIO_FIFO_SAMPLES = 16384,
+	AUDIO_TIMES = 64,
+	AUDIO_WAIT_MS = 50,
+	// Frames handed out: one the app has, one ready, one being converted.
+	VIDEO_BUFFERS = 3,
+	// A frame this late on the clock is dropped, its conversion skipped; a frame this early is waited for in steps.
+	LATE_US = 40000,
+	WAIT_STEP_US = 5000,
+};
+
+typedef struct Packet {
+	AVPacket *packet; // NULL marks the end of the stream
+	int serial;
+	struct Packet *next;
+} Packet;
+
+typedef struct {
+	Packet *first, *last;
+	int count;
+	int64_t bytes;
+} PacketQueue;
+
+typedef struct {
+	int id;
+	AVFormatContext *format;
+	int video_index, audio_index;
+	AVCodecContext *video, *audio;
+	pthread_t demux_thread, video_thread, audio_thread;
+	bool demux_started, video_started, audio_started;
+
+	// Everything below is under lock; changed is broadcast on every change.
+	pthread_mutex_t lock;
+	pthread_cond_t changed;
+	bool quit;
+	bool playing;
+	bool failed;
+	PacketQueue video_queue, audio_queue;
+	// Bumped by each seek: packets and frames of an older serial are dropped.
+	int serial;
+	bool seek_requested;
+	int64_t seek_us;
+	bool demux_ended, video_ended, audio_ended;
+	// The audio thread stopped short (its decoder or the audio output failed): the rest plays without sound.
+	bool audio_gone;
+	// The clock: clock_us at clock_time (av_gettime_relative), running while playing.
+	int64_t clock_us, clock_time;
+	// After a seek, the time decoded frames and samples are dropped before.
+	int64_t skip_before_us;
+	int volume; // per mille
+
+	// The frames handed out, BGRA at the video's size.
+	uint8_t *buffers[VIDEO_BUFFERS];
+	int width, height, pitch;
+	int ready, locked; // indexes, -1 for none
+	int frame_number;  // of the frame in ready
+	int ready_number[VIDEO_BUFFERS];
+
+	// Counts, for adk_media_stats.
+	int frames_decoded, frames_shown, frames_dropped;
+	int audio_frames_queued;
+	bool audio_open;
+} Player;
+
+static Player *player;
+static int next_id = 1;
+static pthread_mutex_t players_lock = PTHREAD_MUTEX_INITIALIZER;
+
+static int64_t now_us(void)
+{
+	return av_gettime_relative();
+}
+
+// Under lock.
+static int64_t clock_now(Player *p)
+{
+	return p->playing ? p->clock_us + (now_us() - p->clock_time) : p->clock_us;
+}
+
+static void set_clock(Player *p, int64_t us)
+{
+	p->clock_us = us;
+	p->clock_time = now_us();
+}
+
+static void queue_clear(PacketQueue *q)
+{
+	for (Packet *n = q->first, *next; n; n = next) {
+		next = n->next;
+		av_packet_free(&n->packet);
+		av_free(n);
+	}
+	memset(q, 0, sizeof(*q));
+}
+
+// Under lock. Takes the packet (NULL for the stream's end).
+static int queue_put(PacketQueue *q, AVPacket *packet, int serial)
+{
+	Packet *n = av_mallocz(sizeof(*n));
+	if (!n)
+		return AVERROR(ENOMEM);
+	n->packet = packet;
+	n->serial = serial;
+	if (q->last)
+		q->last->next = n;
+	else
+		q->first = n;
+	q->last = n;
+	q->count++;
+	q->bytes += packet ? packet->size + (int64_t)sizeof(*n) : 0;
+	return 0;
+}
+
+// Under lock: waits for a packet of the player's serial, dropping older ones. 1 with a packet (*packet NULL at the
+// stream's end), 0 when the player is quitting.
+static int queue_get(Player *p, PacketQueue *q, AVPacket **packet, int *serial)
+{
+	for (;;) {
+		if (p->quit)
+			return 0;
+		Packet *n = q->first;
+		if (n) {
+			q->first = n->next;
+			if (!q->first)
+				q->last = NULL;
+			q->count--;
+			q->bytes -= n->packet ? n->packet->size + (int64_t)sizeof(*n) : 0;
+			pthread_cond_broadcast(&p->changed);
+			if (n->serial != p->serial) {
+				av_packet_free(&n->packet);
+				av_free(n);
+				continue;
+			}
+			*packet = n->packet;
+			*serial = n->serial;
+			av_free(n);
+			return 1;
+		}
+		pthread_cond_wait(&p->changed, &p->lock);
+	}
+}
+
+static int64_t to_us(int64_t ts, AVRational time_base)
+{
+	return ts == AV_NOPTS_VALUE ? AV_NOPTS_VALUE : av_rescale_q(ts, time_base, AV_TIME_BASE_Q);
+}
+
+static int64_t start_us(Player *p)
+{
+	return p->format->start_time == AV_NOPTS_VALUE ? 0 : p->format->start_time;
+}
+
+static void place(pthread_t thread, int hardware_thread)
+{
+	xsdk_thread_place(xsdk_pthread_handle(thread), (uint32_t)hardware_thread);
+}
+
+static void *demux_main(void *arg)
+{
+	Player *p = arg;
+	AVPacket *packet = av_packet_alloc();
+	pthread_mutex_lock(&p->lock);
+	while (!p->quit) {
+		if (p->seek_requested) {
+			int64_t target = p->seek_us + start_us(p);
+			p->seek_requested = false;
+			p->serial++;
+			queue_clear(&p->video_queue);
+			queue_clear(&p->audio_queue);
+			p->demux_ended = p->video_ended = false;
+			p->audio_ended = p->audio_gone;
+			p->skip_before_us = target;
+			set_clock(p, p->seek_us);
+			pthread_mutex_unlock(&p->lock);
+			int r = avformat_seek_file(p->format, -1, INT64_MIN, target, target, 0);
+			if (r < 0)
+				av_log(NULL, AV_LOG_ERROR, "adk_media: seek to %lld us failed (%d)\n", (long long)target, r);
+			pthread_mutex_lock(&p->lock);
+			pthread_cond_broadcast(&p->changed);
+			continue;
+		}
+		bool full = p->video_queue.bytes > VIDEO_QUEUE_BYTES ||
+			(p->audio_queue.bytes > AUDIO_QUEUE_BYTES && (p->video_index < 0 || p->video_queue.count > 0));
+		if (p->demux_ended || full) {
+			pthread_cond_wait(&p->changed, &p->lock);
+			continue;
+		}
+		pthread_mutex_unlock(&p->lock);
+		int r = av_read_frame(p->format, packet);
+		pthread_mutex_lock(&p->lock);
+		if (r == AVERROR(EAGAIN))
+			continue;
+		if (r < 0) {
+			// The end, or an error reading: either way the streams end here.
+			if (r != AVERROR_EOF) {
+				av_log(NULL, AV_LOG_ERROR, "adk_media: reading stopped (%d)\n", r);
+				p->failed = !p->quit;
+			}
+			p->demux_ended = true;
+			if (p->video_index >= 0)
+				queue_put(&p->video_queue, NULL, p->serial);
+			if (p->audio_index >= 0)
+				queue_put(&p->audio_queue, NULL, p->serial);
+			pthread_cond_broadcast(&p->changed);
+			continue;
+		}
+		PacketQueue *q = packet->stream_index == p->video_index ? &p->video_queue :
+			packet->stream_index == p->audio_index && !p->audio_gone ? &p->audio_queue : NULL;
+		if (!q || p->seek_requested) {
+			av_packet_unref(packet);
+			continue;
+		}
+		AVPacket *copy = av_packet_alloc();
+		if (copy)
+			av_packet_move_ref(copy, packet);
+		if (!copy || queue_put(q, copy, p->serial) < 0) {
+			av_packet_free(&copy);
+			av_packet_unref(packet);
+		}
+		pthread_cond_broadcast(&p->changed);
+	}
+	pthread_mutex_unlock(&p->lock);
+	av_packet_free(&packet);
+	return NULL;
+}
+
+// Under lock: a buffer neither handed out nor ready.
+static int free_buffer(Player *p)
+{
+	for (int i = 0; i < VIDEO_BUFFERS; i++) {
+		if (i != p->ready && i != p->locked)
+			return i;
+	}
+	return -1;
+}
+
+static void *video_main(void *arg)
+{
+	Player *p = arg;
+	AVFrame *frame = av_frame_alloc();
+	struct SwsContext *sws = NULL;
+	int serial = -1;
+	bool first_after_seek = true;
+	AVRational time_base = p->format->streams[p->video_index]->time_base;
+	pthread_mutex_lock(&p->lock);
+	while (!p->quit) {
+		AVPacket *packet;
+		int packet_serial;
+		if (!queue_get(p, &p->video_queue, &packet, &packet_serial))
+			break;
+		pthread_mutex_unlock(&p->lock);
+		if (packet_serial != serial) {
+			if (serial >= 0)
+				avcodec_flush_buffers(p->video);
+			serial = packet_serial;
+			first_after_seek = true;
+		}
+		int r = avcodec_send_packet(p->video, packet);
+		av_packet_free(&packet);
+		if (r < 0 && r != AVERROR_EOF && r != AVERROR(EAGAIN))
+			av_log(NULL, AV_LOG_ERROR, "adk_media: video packet refused (%d)\n", r);
+		for (;;) {
+			r = avcodec_receive_frame(p->video, frame);
+			if (r == AVERROR_EOF) {
+				pthread_mutex_lock(&p->lock);
+				if (serial == p->serial)
+					p->video_ended = true;
+				pthread_cond_broadcast(&p->changed);
+				pthread_mutex_unlock(&p->lock);
+				avcodec_flush_buffers(p->video);
+				break;
+			}
+			if (r < 0)
+				break;
+			int64_t pts = to_us(frame->best_effort_timestamp, time_base);
+			pts = pts == AV_NOPTS_VALUE ? AV_NOPTS_VALUE : pts - start_us(p);
+			pthread_mutex_lock(&p->lock);
+			p->frames_decoded++;
+			bool stale = serial != p->serial || p->quit;
+			bool before = pts != AV_NOPTS_VALUE && pts + start_us(p) < p->skip_before_us - 1000;
+			// Wait for the frame's time, or until it's moot.
+			while (!stale && !before && pts != AV_NOPTS_VALUE && !first_after_seek) {
+				int64_t ahead = pts - clock_now(p);
+				if (ahead <= 0)
+					break;
+				pthread_mutex_unlock(&p->lock);
+				av_usleep((unsigned)FFMIN(ahead, WAIT_STEP_US));
+				pthread_mutex_lock(&p->lock);
+				stale = serial != p->serial || p->quit;
+			}
+			bool late = pts != AV_NOPTS_VALUE && !first_after_seek && clock_now(p) - pts > LATE_US;
+			int target = free_buffer(p);
+			if (stale || before || late || target < 0) {
+				if (!stale && !before)
+					p->frames_dropped++;
+				pthread_mutex_unlock(&p->lock);
+				av_frame_unref(frame);
+				continue;
+			}
+			pthread_mutex_unlock(&p->lock);
+			sws = sws_getCachedContext(sws, frame->width, frame->height, frame->format, p->width, p->height,
+				AV_PIX_FMT_BGRA, SWS_BILINEAR, NULL, NULL, NULL);
+			if (sws) {
+				uint8_t *dst[4] = { p->buffers[target] };
+				int dst_pitch[4] = { p->pitch };
+				sws_scale(sws, (const uint8_t *const *)frame->data, frame->linesize, 0, frame->height, dst, dst_pitch);
+			}
+			av_frame_unref(frame);
+			pthread_mutex_lock(&p->lock);
+			if (sws && serial == p->serial) {
+				p->ready = target;
+				p->ready_number[target] = ++p->frame_number;
+				p->frames_shown++;
+				// The first frame after opening or a seek is shown at once: it sets where the clock starts when
+				// there's no audio to.
+				if (first_after_seek && p->audio_index < 0 && pts != AV_NOPTS_VALUE)
+					set_clock(p, pts);
+			}
+			pthread_mutex_unlock(&p->lock);
+			first_after_seek = false;
+		}
+		pthread_mutex_lock(&p->lock);
+	}
+	pthread_mutex_unlock(&p->lock);
+	sws_freeContext(sws);
+	av_frame_free(&frame);
+	return NULL;
+}
+
+typedef struct {
+	float *channels[XSDK_AUDIO_CHANNELS];
+	int count;       // samples held
+	int64_t head_us; // the time of the first, AV_NOPTS_VALUE if not known
+} AudioFifo;
+
+static bool audio_fifo_alloc(AudioFifo *f)
+{
+	for (int c = 0; c < XSDK_AUDIO_CHANNELS; c++) {
+		f->channels[c] = av_malloc(AUDIO_FIFO_SAMPLES * sizeof(float));
+		if (!f->channels[c])
+			return false;
+	}
+	f->count = 0;
+	f->head_us = AV_NOPTS_VALUE;
+	return true;
+}
+
+static void audio_fifo_free(AudioFifo *f)
+{
+	for (int c = 0; c < XSDK_AUDIO_CHANNELS; c++)
+		av_freep(&f->channels[c]);
+}
+
+static void audio_fifo_drop(AudioFifo *f, int samples)
+{
+	samples = FFMIN(samples, f->count);
+	for (int c = 0; c < XSDK_AUDIO_CHANNELS; c++)
+		memmove(f->channels[c], f->channels[c] + samples, (f->count - samples) * sizeof(float));
+	f->count -= samples;
+	if (f->head_us != AV_NOPTS_VALUE)
+		f->head_us += av_rescale(samples, AV_TIME_BASE, XSDK_AUDIO_RATE_HZ);
+}
+
+static struct SwrContext *audio_resampler(Player *p)
+{
+	struct SwrContext *swr = NULL;
+	AVChannelLayout out = AV_CHANNEL_LAYOUT_5POINT1_BACK;
+	if (swr_alloc_set_opts2(&swr, &out, AV_SAMPLE_FMT_FLTP, XSDK_AUDIO_RATE_HZ, &p->audio->ch_layout,
+			p->audio->sample_fmt, p->audio->sample_rate, 0, NULL) < 0 || swr_init(swr) < 0) {
+		swr_free(&swr);
+		return NULL;
+	}
+	return swr;
+}
+
+// Decodes until the fifo has a frame's samples, or the stream ends (*ended). 0 when it does, or the stream ended;
+// -1 when the player is quitting or the audio can't go on.
+static int audio_fill(Player *p, AudioFifo *fifo, struct SwrContext **swr, AVFrame *frame, int *serial, bool *ended)
+{
+	AVRational time_base = p->format->streams[p->audio_index]->time_base;
+	while (fifo->count < XSDK_AUDIO_FRAME_SAMPLES && !*ended) {
+		int r = avcodec_receive_frame(p->audio, frame);
+		if (r == AVERROR(EAGAIN)) {
+			AVPacket *packet;
+			int packet_serial;
+			pthread_mutex_lock(&p->lock);
+			int got = queue_get(p, &p->audio_queue, &packet, &packet_serial);
+			pthread_mutex_unlock(&p->lock);
+			if (!got)
+				return -1;
+			if (packet_serial != *serial) {
+				// A seek: start over from what comes after it.
+				avcodec_flush_buffers(p->audio);
+				swr_free(swr);
+				*swr = audio_resampler(p);
+				fifo->count = 0;
+				fifo->head_us = AV_NOPTS_VALUE;
+				*serial = packet_serial;
+			}
+			r = avcodec_send_packet(p->audio, packet);
+			av_packet_free(&packet);
+			if (r < 0 && r != AVERROR_EOF && r != AVERROR(EAGAIN))
+				av_log(NULL, AV_LOG_ERROR, "adk_media: audio packet refused (%d)\n", r);
+			continue;
+		}
+		if (r == AVERROR_EOF) {
+			avcodec_flush_buffers(p->audio);
+			*ended = true;
+			break;
+		}
+		if (r < 0 || !*swr)
+			return -1;
+		int64_t pts = to_us(frame->best_effort_timestamp, time_base);
+		if (fifo->count == 0 && pts != AV_NOPTS_VALUE)
+			fifo->head_us = pts - start_us(p) - swr_get_delay(*swr, AV_TIME_BASE);
+		int room = AUDIO_FIFO_SAMPLES - fifo->count;
+		uint8_t *out[XSDK_AUDIO_CHANNELS];
+		for (int c = 0; c < XSDK_AUDIO_CHANNELS; c++)
+			out[c] = (uint8_t *)(fifo->channels[c] + fifo->count);
+		int converted = swr_convert(*swr, out, room, (const uint8_t **)frame->extended_data, frame->nb_samples);
+		av_frame_unref(frame);
+		if (converted > 0)
+			fifo->count += converted;
+		// After a seek, the samples before its time go.
+		pthread_mutex_lock(&p->lock);
+		int64_t skip = p->skip_before_us - start_us(p);
+		pthread_mutex_unlock(&p->lock);
+		if (fifo->head_us != AV_NOPTS_VALUE && fifo->head_us < skip) {
+			int64_t drop = av_rescale(skip - fifo->head_us, XSDK_AUDIO_RATE_HZ, AV_TIME_BASE);
+			audio_fifo_drop(fifo, (int)FFMIN(drop, fifo->count));
+		}
+	}
+	return 0;
+}
+
+static void *audio_main(void *arg)
+{
+	Player *p = arg;
+	AVFrame *frame = av_frame_alloc();
+	struct SwrContext *swr = audio_resampler(p);
+	AudioFifo fifo = { 0 };
+	int64_t times[AUDIO_TIMES];
+	int serials[AUDIO_TIMES];
+	int serial = -1;
+	bool ended = false;
+	if (!frame || !swr || !audio_fifo_alloc(&fifo)) {
+		av_log(NULL, AV_LOG_ERROR, "adk_media: no memory for the audio\n");
+		goto done;
+	}
+	for (;;) {
+		pthread_mutex_lock(&p->lock);
+		while (!p->quit && (!p->playing || (ended && serial == p->serial)))
+			pthread_cond_wait(&p->changed, &p->lock);
+		bool quit = p->quit;
+		int volume = p->volume;
+		if (ended && serial != p->serial)
+			ended = false;
+		pthread_mutex_unlock(&p->lock);
+		if (quit)
+			break;
+		if (audio_fill(p, &fifo, &swr, frame, &serial, &ended) < 0)
+			break;
+		if (fifo.count < XSDK_AUDIO_FRAME_SAMPLES) {
+			// The stream ended: what's left of it, if anything, is padded with silence, and the audio is done.
+			if (fifo.count == 0) {
+				pthread_mutex_lock(&p->lock);
+				if (serial == p->serial)
+					p->audio_ended = true;
+				pthread_cond_broadcast(&p->changed);
+				pthread_mutex_unlock(&p->lock);
+				continue;
+			}
+			for (int c = 0; c < XSDK_AUDIO_CHANNELS; c++)
+				memset(fifo.channels[c] + fifo.count, 0, (XSDK_AUDIO_FRAME_SAMPLES - fifo.count) * sizeof(float));
+			fifo.count = XSDK_AUDIO_FRAME_SAMPLES;
+		}
+		float *out;
+		NTSTATUS status = xsdk_audio_next_frame(AUDIO_WAIT_MS, &out);
+		if (status == STATUS_IO_TIMEOUT)
+			continue;
+		if (status != STATUS_SUCCESS)
+			break;
+		float gain = volume / 1000.0f;
+		for (int c = 0; c < XSDK_AUDIO_CHANNELS; c++) {
+			float *to = out + c * XSDK_AUDIO_FRAME_SAMPLES, *from = fifo.channels[c];
+			for (int i = 0; i < XSDK_AUDIO_FRAME_SAMPLES; i++)
+				to[i] = from[i] * gain;
+		}
+		int index = p->audio_frames_queued % AUDIO_TIMES;
+		times[index] = fifo.head_us;
+		serials[index] = serial;
+		xsdk_audio_queue_frame();
+		audio_fifo_drop(&fifo, XSDK_AUDIO_FRAME_SAMPLES);
+		XsdkAudioStats stats;
+		xsdk_audio_stats(&stats);
+		pthread_mutex_lock(&p->lock);
+		p->audio_frames_queued++;
+		// The stream's last samples are queued: the audio is done (the loop then waits for a seek).
+		if (ended && fifo.count == 0 && serial == p->serial)
+			p->audio_ended = true;
+		pthread_cond_broadcast(&p->changed);
+		// The frame playing now, if it's one of this serial's: the clock is where it is.
+		if (stats.played > 0 && stats.played <= (uint32_t)p->audio_frames_queued &&
+			(uint32_t)p->audio_frames_queued - stats.played < AUDIO_TIMES) {
+			int playing = (stats.played - 1) % AUDIO_TIMES;
+			if (serials[playing] == p->serial && times[playing] != AV_NOPTS_VALUE && p->playing)
+				set_clock(p, times[playing]);
+		}
+		pthread_mutex_unlock(&p->lock);
+	}
+done:
+	// Whatever ended the loop, the audio is over: unless the player is closing, the rest plays without it.
+	pthread_mutex_lock(&p->lock);
+	if (!p->quit)
+		av_log(NULL, AV_LOG_ERROR, "adk_media: the audio stopped; playing on without it\n");
+	p->audio_gone = p->audio_ended = true;
+	queue_clear(&p->audio_queue);
+	pthread_cond_broadcast(&p->changed);
+	pthread_mutex_unlock(&p->lock);
+	audio_fifo_free(&fifo);
+	swr_free(&swr);
+	av_frame_free(&frame);
+	return NULL;
+}
+
+static int open_decoder(AVFormatContext *format, int index, bool video, AVCodecContext **out)
+{
+	AVStream *stream = format->streams[index];
+	const AVCodec *codec = avcodec_find_decoder(stream->codecpar->codec_id);
+	if (!codec)
+		return AVERROR_DECODER_NOT_FOUND;
+	AVCodecContext *c = avcodec_alloc_context3(codec);
+	if (!c)
+		return AVERROR(ENOMEM);
+	int r = avcodec_parameters_to_context(c, stream->codecpar);
+	if (r >= 0) {
+		c->pkt_timebase = stream->time_base;
+		if (video) {
+			c->thread_count = DECODER_THREADS;
+			c->thread_type = FF_THREAD_FRAME | FF_THREAD_SLICE;
+		}
+		r = avcodec_open2(c, codec, NULL);
+	}
+	if (r < 0) {
+		avcodec_free_context(&c);
+		return r;
+	}
+	*out = c;
+	return 0;
+}
+
+static void player_free(Player *p)
+{
+	pthread_mutex_lock(&p->lock);
+	__atomic_store_n(&p->quit, true, __ATOMIC_RELAXED);
+	pthread_cond_broadcast(&p->changed);
+	pthread_mutex_unlock(&p->lock);
+	if (p->audio_open)
+		xsdk_audio_close(); // a thread waiting for a frame returns
+	if (p->demux_started)
+		pthread_join(p->demux_thread, NULL);
+	if (p->video_started)
+		pthread_join(p->video_thread, NULL);
+	if (p->audio_started)
+		pthread_join(p->audio_thread, NULL);
+	queue_clear(&p->video_queue);
+	queue_clear(&p->audio_queue);
+	avcodec_free_context(&p->video);
+	avcodec_free_context(&p->audio);
+	avformat_close_input(&p->format);
+	for (int i = 0; i < VIDEO_BUFFERS; i++)
+		av_free(p->buffers[i]);
+	pthread_cond_destroy(&p->changed);
+	pthread_mutex_destroy(&p->lock);
+	av_free(p);
+}
+
+static int start_thread(pthread_t *thread, void *(*main)(void *), Player *p, int hardware_thread)
+{
+	pthread_attr_t attr;
+	pthread_attr_init(&attr);
+	pthread_attr_setstacksize(&attr, THREAD_STACK_BYTES);
+	int r = pthread_create(thread, &attr, main, p);
+	pthread_attr_destroy(&attr);
+	if (r)
+		return AVERROR(r);
+	place(*thread, hardware_thread);
+	return 0;
+}
+
+static void log_line(void *avcl, int level, const char *format, va_list args)
+{
+	if (level > av_log_get_level())
+		return;
+	char line[512];
+	vsnprintf(line, sizeof(line), format, args);
+	fputs("ffmpeg: ", stdout);
+	fputs(line, stdout);
+}
+
+// Ends a read that waits (on the network) once the player is closing.
+static int interrupted(void *opaque)
+{
+	Player *p = opaque;
+	return __atomic_load_n(&p->quit, __ATOMIC_RELAXED);
+}
+
+static Player *find(int id)
+{
+	return player && player->id == id ? player : NULL;
+}
+
+// Opens url: a path (the runtime's form, /game:/dir/file, or a drive's, hdd:\dir\file) or an http:// URL. Reads its
+// header and the start of its streams, so it can take seconds over the network: call it off the UI thread. The
+// player's id (> 0), paused at the start; AVERROR(EBUSY) while another player is open.
+int adk_media_open(const char *url)
+{
+	static bool once;
+	pthread_mutex_lock(&players_lock);
+	if (!once) {
+		once = true;
+		// Errors only: libswscale warns, each time a player opens, that its YUV to RGB has no faster path here.
+		av_log_set_level(AV_LOG_ERROR);
+		av_log_set_callback(log_line);
+		av_xsdk_set_hardware_threads(DECODER_HARDWARE_THREADS);
+	}
+	if (player) {
+		pthread_mutex_unlock(&players_lock);
+		return AVERROR(EBUSY);
+	}
+	Player *p = av_mallocz(sizeof(*p));
+	if (!p) {
+		pthread_mutex_unlock(&players_lock);
+		return AVERROR(ENOMEM);
+	}
+	pthread_mutex_init(&p->lock, NULL);
+	pthread_cond_init(&p->changed, NULL);
+	p->video_index = p->audio_index = -1;
+	p->ready = p->locked = -1;
+	p->volume = 1000;
+
+	// FFmpeg would take a drive (game:, hdd:) for a protocol's name: a path without "://" goes as file:.
+	char path[1024];
+	snprintf(path, sizeof(path), "%s%s", strstr(url, "://") ? "" : "file:", url);
+	p->format = avformat_alloc_context();
+	if (!p->format) {
+		player_free(p);
+		pthread_mutex_unlock(&players_lock);
+		return AVERROR(ENOMEM);
+	}
+	p->format->interrupt_callback = (AVIOInterruptCB){ interrupted, p };
+	int r = avformat_open_input(&p->format, path, NULL, NULL);
+	if (r >= 0)
+		r = avformat_find_stream_info(p->format, NULL);
+	if (r >= 0) {
+		p->video_index = av_find_best_stream(p->format, AVMEDIA_TYPE_VIDEO, -1, -1, NULL, 0);
+		p->audio_index = av_find_best_stream(p->format, AVMEDIA_TYPE_AUDIO, -1, p->video_index, NULL, 0);
+		if (p->video_index < 0 && p->audio_index < 0)
+			r = AVERROR_STREAM_NOT_FOUND;
+	}
+	if (r >= 0 && p->video_index >= 0) {
+		if (open_decoder(p->format, p->video_index, true, &p->video) < 0) {
+			av_log(NULL, AV_LOG_ERROR, "adk_media: no decoder for the video\n");
+			p->video_index = -1;
+		} else {
+			p->width = p->video->width;
+			p->height = p->video->height;
+			p->pitch = FFALIGN(p->width * 4, 64);
+			for (int i = 0; i < VIDEO_BUFFERS && r >= 0; i++) {
+				p->buffers[i] = av_mallocz((size_t)p->pitch * p->height);
+				if (!p->buffers[i])
+					r = AVERROR(ENOMEM);
+			}
+		}
+	}
+	if (r >= 0 && p->audio_index >= 0) {
+		if (open_decoder(p->format, p->audio_index, false, &p->audio) < 0) {
+			av_log(NULL, AV_LOG_ERROR, "adk_media: no decoder for the audio\n");
+			p->audio_index = -1;
+		} else if (xsdk_audio_open(0) != STATUS_SUCCESS) {
+			av_log(NULL, AV_LOG_ERROR, "adk_media: the audio output didn't open\n");
+			avcodec_free_context(&p->audio);
+			p->audio_index = -1;
+		} else {
+			p->audio_open = true;
+		}
+	}
+	if (r >= 0 && p->video_index < 0 && p->audio_index < 0)
+		r = AVERROR_DECODER_NOT_FOUND;
+	if (r >= 0) {
+		r = start_thread(&p->demux_thread, demux_main, p, DEMUX_HARDWARE_THREAD);
+		p->demux_started = r >= 0;
+	}
+	if (r >= 0 && p->video_index >= 0) {
+		r = start_thread(&p->video_thread, video_main, p, VIDEO_HARDWARE_THREAD);
+		p->video_started = r >= 0;
+	}
+	if (r >= 0 && p->audio_index >= 0) {
+		r = start_thread(&p->audio_thread, audio_main, p, AUDIO_HARDWARE_THREAD);
+		p->audio_started = r >= 0;
+	}
+	if (r < 0) {
+		player_free(p);
+		pthread_mutex_unlock(&players_lock);
+		return r;
+	}
+	p->id = next_id++;
+	player = p;
+	pthread_mutex_unlock(&players_lock);
+	return p->id;
+}
+
+// out[0] the duration (ms, -1 if not known), out[1] and out[2] the video's width and height (0 without video), out[3]
+// and out[4] the audio's channels and rate (0 without audio), out[5] and out[6] the video's frame rate as a fraction.
+int adk_media_info(int id, int32_t *out)
+{
+	Player *p = find(id);
+	if (!p)
+		return AVERROR(EINVAL);
+	out[0] = p->format->duration == AV_NOPTS_VALUE ? -1 : (int32_t)(p->format->duration / 1000);
+	out[1] = p->video_index >= 0 ? p->width : 0;
+	out[2] = p->video_index >= 0 ? p->height : 0;
+	out[3] = p->audio_index >= 0 ? p->audio->ch_layout.nb_channels : 0;
+	out[4] = p->audio_index >= 0 ? p->audio->sample_rate : 0;
+	AVRational rate = p->video_index >= 0 ? av_guess_frame_rate(p->format, p->format->streams[p->video_index], NULL)
+		: (AVRational){ 0, 1 };
+	out[5] = rate.num;
+	out[6] = rate.den;
+	return 0;
+}
+
+// The video's and the audio's decoders' and the container's names into buffer, as "h264 aac mov,mp4,m4a,3gp,3g2,mj2".
+int adk_media_codecs(int id, char *buffer, int bytes)
+{
+	Player *p = find(id);
+	if (!p || bytes <= 0)
+		return AVERROR(EINVAL);
+	snprintf(buffer, (size_t)bytes, "%s %s %s", p->video ? p->video->codec->name : "-",
+		p->audio ? p->audio->codec->name : "-", p->format->iformat->name);
+	return 0;
+}
+
+static int set_playing(int id, bool playing)
+{
+	Player *p = find(id);
+	if (!p)
+		return AVERROR(EINVAL);
+	pthread_mutex_lock(&p->lock);
+	if (p->playing != playing) {
+		set_clock(p, clock_now(p));
+		p->playing = playing;
+	}
+	pthread_cond_broadcast(&p->changed);
+	pthread_mutex_unlock(&p->lock);
+	return 0;
+}
+
+int adk_media_play(int id)
+{
+	return set_playing(id, true);
+}
+
+int adk_media_pause(int id)
+{
+	return set_playing(id, false);
+}
+
+// Seeks to ms from the start, to the key frame at or before it, then shows from ms on; playing or paused, as it was.
+int adk_media_seek(int id, int ms)
+{
+	Player *p = find(id);
+	if (!p)
+		return AVERROR(EINVAL);
+	pthread_mutex_lock(&p->lock);
+	p->seek_requested = true;
+	p->seek_us = (int64_t)FFMAX(ms, 0) * 1000;
+	set_clock(p, p->seek_us);
+	pthread_cond_broadcast(&p->changed);
+	pthread_mutex_unlock(&p->lock);
+	return 0;
+}
+
+// The time playing, in ms from the start.
+int adk_media_position(int id)
+{
+	Player *p = find(id);
+	if (!p)
+		return AVERROR(EINVAL);
+	pthread_mutex_lock(&p->lock);
+	int64_t us = clock_now(p);
+	if (p->format->duration != AV_NOPTS_VALUE)
+		us = FFMIN(us, p->format->duration);
+	pthread_mutex_unlock(&p->lock);
+	return (int)(FFMAX(us, 0) / 1000);
+}
+
+// STATE_PAUSED, STATE_PLAYING, STATE_ENDED (every stream played to its end; it stays paused there) or STATE_FAILED.
+int adk_media_state(int id)
+{
+	Player *p = find(id);
+	if (!p)
+		return AVERROR(EINVAL);
+	pthread_mutex_lock(&p->lock);
+	bool ended = p->demux_ended && !p->seek_requested && (p->video_index < 0 || p->video_ended) &&
+		(p->audio_index < 0 || p->audio_ended);
+	if (ended && p->playing) {
+		set_clock(p, clock_now(p));
+		p->playing = false;
+	}
+	int state = p->failed ? STATE_FAILED : ended ? STATE_ENDED : p->playing ? STATE_PLAYING : STATE_PAUSED;
+	pthread_mutex_unlock(&p->lock);
+	return state;
+}
+
+// 0-1000; 1000, the default, as decoded.
+int adk_media_set_volume(int id, int per_mille)
+{
+	Player *p = find(id);
+	if (!p)
+		return AVERROR(EINVAL);
+	pthread_mutex_lock(&p->lock);
+	p->volume = FFMAX(0, FFMIN(per_mille, 1000));
+	pthread_mutex_unlock(&p->lock);
+	return 0;
+}
+
+// The video frame due now, BGRA (bytes B, G, R, A, Avalonia's Bgra8888), held for the caller until
+// adk_media_unlock_frame: *pixels, and out[0] its width, out[1] its height, out[2] its bytes a row, out[3] its number
+// (from 1, one more for each frame shown). 1 with a frame, 0 before the first.
+int adk_media_lock_frame(int id, uint8_t **pixels, int32_t *out)
+{
+	Player *p = find(id);
+	if (!p)
+		return AVERROR(EINVAL);
+	pthread_mutex_lock(&p->lock);
+	int locked = p->locked >= 0 ? p->locked : p->ready;
+	if (locked < 0) {
+		pthread_mutex_unlock(&p->lock);
+		return 0;
+	}
+	// The newest frame: the ready one is taken, and the one held before goes back.
+	if (p->ready >= 0 && p->ready != locked)
+		locked = p->ready;
+	p->locked = locked;
+	if (p->ready == locked)
+		p->ready = -1;
+	*pixels = p->buffers[locked];
+	out[0] = p->width;
+	out[1] = p->height;
+	out[2] = p->pitch;
+	out[3] = p->ready_number[locked];
+	pthread_mutex_unlock(&p->lock);
+	return 1;
+}
+
+// Hands the frame adk_media_lock_frame gave back; it stays the one given until a newer one is ready.
+int adk_media_unlock_frame(int id)
+{
+	Player *p = find(id);
+	if (!p)
+		return AVERROR(EINVAL);
+	pthread_mutex_lock(&p->lock);
+	if (p->locked >= 0 && p->ready < 0)
+		p->ready = p->locked; // still the newest: given again next time
+	p->locked = -1;
+	pthread_mutex_unlock(&p->lock);
+	return 0;
+}
+
+// out[0] video frames decoded, out[1] shown, out[2] dropped late, out[3] audio frames queued, out[4] and out[5] the
+// kernel's played and silent counts (xsdk_audio_stats), out[6] and out[7] packets queued (video, audio).
+int adk_media_stats(int id, int32_t *out)
+{
+	Player *p = find(id);
+	if (!p)
+		return AVERROR(EINVAL);
+	XsdkAudioStats stats = { 0 };
+	if (p->audio_open)
+		xsdk_audio_stats(&stats);
+	pthread_mutex_lock(&p->lock);
+	out[0] = p->frames_decoded;
+	out[1] = p->frames_shown;
+	out[2] = p->frames_dropped;
+	out[3] = p->audio_frames_queued;
+	out[4] = (int32_t)stats.played;
+	out[5] = (int32_t)stats.silent;
+	out[6] = p->video_queue.count;
+	out[7] = p->audio_queue.count;
+	pthread_mutex_unlock(&p->lock);
+	return 0;
+}
+
+// The C library's heap in use, in KB: what malloc holds in its heap and the blocks it mapped apart (FFmpeg's frames),
+// for a check that opening and closing players gives the memory back.
+int adk_media_heap_kb(void)
+{
+	struct mallinfo info = mallinfo();
+	return (int)(((size_t)info.uordblks + (size_t)info.hblkhd) / 1024);
+}
+
+// Stops the player and frees it, its frames with it: a frame locked is gone too.
+int adk_media_close(int id)
+{
+	pthread_mutex_lock(&players_lock);
+	Player *p = find(id);
+	if (!p) {
+		pthread_mutex_unlock(&players_lock);
+		return AVERROR(EINVAL);
+	}
+	player = NULL;
+	player_free(p);
+	pthread_mutex_unlock(&players_lock);
+	return 0;
+}
+
+int adk_media_register(void)
+{
+	static const struct {
+		const char *name;
+		void *address;
+	} functions[] = {
+		{ "adk_media_open", (void *)adk_media_open },
+		{ "adk_media_info", (void *)adk_media_info },
+		{ "adk_media_codecs", (void *)adk_media_codecs },
+		{ "adk_media_play", (void *)adk_media_play },
+		{ "adk_media_pause", (void *)adk_media_pause },
+		{ "adk_media_seek", (void *)adk_media_seek },
+		{ "adk_media_position", (void *)adk_media_position },
+		{ "adk_media_state", (void *)adk_media_state },
+		{ "adk_media_set_volume", (void *)adk_media_set_volume },
+		{ "adk_media_lock_frame", (void *)adk_media_lock_frame },
+		{ "adk_media_unlock_frame", (void *)adk_media_unlock_frame },
+		{ "adk_media_stats", (void *)adk_media_stats },
+		{ "adk_media_close", (void *)adk_media_close },
+		{ "adk_media_heap_kb", (void *)adk_media_heap_kb },
+	};
+	for (size_t i = 0; i < sizeof functions / sizeof functions[0]; i++) {
+		if (mono_xsdk_pinvoke_register("__Internal", functions[i].name, functions[i].address) != 0)
+			return -1;
+	}
+	return 0;
+}

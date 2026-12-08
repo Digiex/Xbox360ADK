@@ -29,6 +29,7 @@ Status:
 | `XboxTheme` | a theme with templates for the window, `ContentControl` and `UserControl` only, for apps drawn from panels, text and the kit's controls: 0.11 s to add on the console where `SimpleTheme` takes 0.49 | `XboxApplication`'s default styles | Run on a console (Silverdash360, ControlsCheck, HelloApp) |
 | `Palette` | the kit's colours (accent, text, panels, success, the dialog's dim), its text style, placeholder colours and initials, as Silverdash360's theme has them | — | Run on a console |
 | `TileTemplateBase`, `RowTemplate` and `RowData`, `LetterTileTemplate`, `MixedTileTemplate` | tile templates for `TileGrid`: the selection (an accent frame, the tile a little larger, dimmer without focus), a list row (icon or initials on a colour of its own, two lines, a detail, a progress bar, a padlock, a "new" mark), a letter heading a sorted list, and grids of more than one kind of tile | Silverdash360's `Tiles` | Run in xenia (Silverdash360 on Avalonia) |
+| `MediaPlayer` (`Adk360.Platform`), `VideoView` | video and sound from a file or an `http://` URL through FFmpeg: play, pause, seek, volume, the end; the video shown at its shape on black ([Media playback](media.md)) | `MediaElement` | Run in xenia (VideoApp) |
 | `Guide` (`Adk360.Platform`) | the console's own UI: XAM's message box (`ShowMessageBoxAsync`, up to three buttons, `int?` answer) and keyboard (`ShowKeyboardAsync`, `null` when cancelled), `IsVisible` for the Guide or a dialog of XAM's, `GuideAlreadyVisibleException` | XNA's `Guide.BeginShowMessageBox`, `Guide.BeginShowKeyboardInput` (`MessageBox`, `SoftwareKeyboardInput`) | Partly: see below |
 
 "Run on a console" for `TileGrid`, `Hub` and `AppFrame` means their behaviour on a devkit, with stand-in content, in
@@ -65,6 +66,6 @@ New, for what Silverlight apps used:
 
 | Control | What it is | In place of |
 |---|---|---|
-| `MediaTransport` | play, pause and seek for media | `MediaTransport`, `TransportBar` |
+| `MediaTransport` | play, pause and seek for media (over `MediaPlayer`) | `MediaTransport`, `TransportBar` |
 
 Kinect and voice (`Nui*`, `Vui*`, `Kinect`) aren't planned.

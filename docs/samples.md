@@ -21,6 +21,7 @@ small and about one thing. Build one, then run it on a console, a devkit or xeni
 | [`system/GuideApp`](#guideapp) | XAM's message box and keyboard (`Guide`), and `OverlayDialog` |
 | [`storage/StorageApp`](#storageapp) | files in the app's folder with `System.IO` |
 | [`network/NetworkApp`](#networkapp) | an HTTP request with `HttpClient` |
+| [`media/VideoApp`](#videoapp) | a video with its sound: `MediaPlayer` and `VideoView` (needs a profile with media) |
 | [`xaml/HelloXaml`](#helloxaml) | HelloApp with its view in XAML |
 | [`xaml/BindingXaml`](#bindingxaml) | a XAML view bound to a view model, with styles and resources |
 
@@ -132,6 +133,15 @@ when the app runs from the hard drive or a USB stick; xenia-edge needs `--allow_
 frames go on while it waits. It fetches `http://example.com/` at the start and again on A, and shows the status, the
 size, the time and the first headers. HTTPS needs the certificate authorities where OpenSSL looks for them,
 `game:\ssl\cert.pem`, as Silverdash360 ships them.
+
+## VideoApp
+
+[`samples/media/VideoApp`](../samples/media/VideoApp): a clip (H.264 and AAC, 854x480, 5 seconds) played with
+`MediaPlayer` and shown in a `VideoView`; A plays and pauses, LB and RB seek a second, X starts over. It takes the
+`xenon-media` runtime profile, made with `tools\New-RuntimeProfile.ps1 -Name xenon-media -Media`
+([Media playback](media.md)). Its check opens a missing file and a second player (both refused), reads the first
+frame's colours, plays, pauses, seeks, plays to the end and again, closes and opens it five times with the native heap
+checked, and plays a clip without sound. In Xenia all 17 steps pass.
 
 ## HelloXaml
 

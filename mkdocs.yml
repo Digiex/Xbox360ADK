@@ -50,6 +50,7 @@ nav:
   - Getting started: getting-started.md
   - Guides:
       - Ahead of time: aot.md
+      - Media playback: media.md
       - Samples: samples.md
       - XAML or code: xaml.md
   - Reference:

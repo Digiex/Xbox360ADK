@@ -24,6 +24,12 @@ host over the runtime built with Mono's AOT compiler (build.sh's AOT=1, -AotOut)
 images on the console's own terms. The images go in aot\images, kept until the profile is made again: an image fits
 only the runtime that compiled it and the build of the assembly it came from.
 
+-Media links media playback into the host (native\adk_media.c, which Adk360.Platform's MediaPlayer calls): FFmpeg's
+libraries as Digiex/FFmpeg-xenon's xsdk/build_ffmpeg.sh built them (-FfmpegOut; link_check.sh's FFMPEG=1). They add
+about 8 MB to the host, so only apps that play media should take such a profile: make it under a name of its own
+(-Name xenon-media) and point those apps at it (Adk360RuntimeProfile). FFmpeg is LGPL: the profile's package\ gets
+its licence's text and a notice, so every app packaged with it carries them (docs/media.md, "Licence").
+
 Uses Runtime, Xsdk and WslDistro from tools\Configure.ps1.
 
 .EXAMPLE
@@ -31,6 +37,9 @@ Uses Runtime, Xsdk and WslDistro from tools\Configure.ps1.
 
 .EXAMPLE
 .\tools\New-RuntimeProfile.ps1 -Aot
+
+.EXAMPLE
+.\tools\New-RuntimeProfile.ps1 -Name xenon-media -Media -Aot
 
 .EXAMPLE
 .\tools\New-RuntimeProfile.ps1 -Libraries System.Text.Json,System.Net.Http
@@ -46,7 +55,15 @@ param(
     # Ready the profile for AOT: link the compiler host from the runtime built with AOT=1.
     [switch]$Aot,
     # The build.sh out folder (in WSL) of the runtime built with AOT=1.
-    [string]$AotOut = '~/build/dotnet-xenon-mono-aot'
+    [string]$AotOut = '~/build/dotnet-xenon-mono-aot',
+    # Link media playback (FFmpeg) into the host.
+    [switch]$Media,
+    # The out folder (in WSL) of FFmpeg-xenon's xsdk/build_ffmpeg.sh.
+    [string]$FfmpegOut = '~/build/ffmpeg-xsdk',
+    # Move the host's JIT pool past 0x84000000, where Xenia can't run JIT code (link_check.sh's JIT_AVOID_84): for a
+    # profile run in Xenia whose host is large enough that the pool holds that address, as a -Media one's does. It
+    # costs the title the memory of the padding, up to 16 MB.
+    [switch]$JitAvoid84
 )
 $ErrorActionPreference = 'Stop'
 $config = Join-Path $PSScriptRoot 'Config.ps1'
@@ -85,6 +102,11 @@ $runtimeWsl = ConvertTo-WslPath $runtime
 # The kit's native platform (native\), linked into the host, and the function that registers its P/Invokes.
 $nativeWsl = ConvertTo-WslPath (Resolve-Path (Join-Path $PSScriptRoot '..\native')).Path
 $native = "NATIVE='$nativeWsl/xenon_display.c $nativeWsl/xenon_display_shaders.c' NATIVE_REGISTER=adk_native_register"
+if ($Media) {
+    $native = "NATIVE='$nativeWsl/xenon_display.c $nativeWsl/xenon_display_shaders.c $nativeWsl/adk_media.c' " +
+        "NATIVE_REGISTER='adk_native_register adk_media_register' FFMPEG=1 FFMPEG_OUT=$FfmpegOut"
+}
+if ($JitAvoid84) { $native += ' JIT_AVOID_84=1' }
 
 if ($HostXex) {
     Copy-Item $HostXex (Join-Path $package 'default.xex')
@@ -97,6 +119,20 @@ if ($HostXex) {
 }
 $xsdkCommit = Invoke-Wsl $distro "git -C $xsdk log -1 --format='%h %s'"
 Copy-Item $corelib $package
+if ($Media) {
+    # FFmpeg's licence and what an app built with this profile owes under it, beside every app's default.xex.
+    $ffmpegCommit = (Invoke-Wsl $distro "head -1 $FfmpegOut/ffmpeg-xenon.commit").Trim()
+    $licence = Invoke-Wsl $distro "cat $FfmpegOut/COPYING.LGPLv2.1"
+    if (-not $licence) { throw "no COPYING.LGPLv2.1 in ${FfmpegOut}: build FFmpeg-xenon with its xsdk/build_ffmpeg.sh" }
+    $licence | Set-Content (Join-Path $package 'COPYING.LGPLv2.1') -Encoding ascii
+    @"
+This app plays media with FFmpeg (https://ffmpeg.org), licensed under the GNU Lesser General Public License,
+version 2.1 or later (COPYING.LGPLv2.1, beside this file). FFmpeg's libraries are linked into default.xex.
+
+FFmpeg's source as built: https://github.com/Digiex/FFmpeg-xenon at commit $ffmpegCommit
+(its xsdk/build_ffmpeg.sh builds the libraries).
+"@ | Set-Content (Join-Path $package 'FFMPEG-NOTICE.txt') -Encoding ascii
+}
 
 if ($Aot) {
     $aotDir = New-Item -ItemType Directory -Force (Join-Path $profileDir 'aot')
@@ -129,7 +165,11 @@ $commit = (git -C $runtime rev-parse --short HEAD 2>$null)
     Runtime = $runtime
     Commit = $commit
     Made = (Get-Date).ToString('yyyy-MM-dd HH:mm')
-    Host = $(if ($HostXex) { $HostXex } else { "linked: host.c, SKIA=1, V4X=1, CRYPTO=1, native\xenon_display.c" })
+    Host = $(if ($HostXex) { $HostXex } else { "linked: host.c, SKIA=1, V4X=1, CRYPTO=1, native\xenon_display.c$(if ($Media) { ', native\adk_media.c, FFMPEG=1' })" })
+    Media = [bool]$Media
+    FfmpegOut = $(if ($Media) { $FfmpegOut } else { $null })
+    Ffmpeg = $(if ($Media) { $ffmpegCommit } else { $null })
+    JitAvoid84 = [bool]$JitAvoid84
     Xsdk = $xsdkCommit
     SkiaOut = $SkiaOut
     Aot = [bool]$Aot

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- Media playback is linked only into a profile made with it: tools\New-RuntimeProfile.ps1 -Name xenon-media -Media. -->
+    <Adk360RuntimeProfile>$(MSBuildThisFileDirectory)..\..\..\runtime\xenon-media</Adk360RuntimeProfile>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The clip, beside default.xex in Assets\. -->
+    <None Include="Assets\*.mp4" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Import Project="..\..\..\msbuild\Adk360.targets" />
+</Project>
