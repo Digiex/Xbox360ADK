@@ -420,7 +420,7 @@ namespace Adk360.Controls
         // - after GlideRampFromMs held, faster, at the rate TopSpeed is reached GlideRampMs later held all the way, the
         //   same for every grid, so a long list gets going as a shelf does; up to the share of TopSpeed it's pushed:
         //   half a trigger, half of it.
-        public static double ShelfSpeed = 0.5, ListSpeed = 0.25, TopSpeed = 100;
+        public static double ShelfSpeed = 0.5, ListSpeed = 0.25, TopSpeed = 40;
         public static int GlideRampFromMs = 1000, GlideRampMs = 1500;
         const int GlideTickMs = 30;
 
@@ -478,6 +478,10 @@ namespace Adk360.Controls
 
         readonly Glide dpadGlide, stickGlide, triggerGlide;
         bool dpadRepeating;
+        // When the stick was pushed into its direction, and whether it has moved again since, held.
+        int stickPushed;
+        bool stickRepeating;
+        const int StickFirstRepeatMs = 375;
 
         // Moves the selection lines back (-1) or forward (1) along the scroll, staying in its row or column; false at
         // that end, without raising EdgeReached (a held trigger stops there).
@@ -1185,8 +1189,8 @@ namespace Adk360.Controls
             }
         }
 
-        // One move per push, then, while it's held, as fast as TilesPerSecond has it for a stick pushed that far past
-        // StickFrom: at first as often as the Silverlight runtime repeated it, then speeding up, as far as the push.
+        // One move per push; held, another after 375 ms, as a held D-pad, then as fast as TilesPerSecond has it for a
+        // stick pushed that far past StickFrom: speeding up, as far as the push.
         void OnThumbStickMoved(object sender, GamePadThumbStickMovedEventArgs e)
         {
             if (e.Side != GamePadSide.Left)
@@ -1202,25 +1206,44 @@ namespace Adk360.Controls
                 if (e.YPosition > StickThreshold) direction = 3;
                 else if (e.YPosition < -StickThreshold) direction = 4;
             }
+            double magnitude = Math.Max(Math.Abs(e.XPosition), Math.Abs(e.YPosition));
             if (direction == 0)
             {
-                stickDirection = 0;
+                // Let go only once it's back under StickFrom: a tap that wavers about the threshold is one push.
+                if (magnitude < StickFrom)
+                    stickDirection = 0;
                 return;
             }
             int lines = 1;
             if (direction == stickDirection)
             {
-                double push = (Math.Max(Math.Abs(e.XPosition), Math.Abs(e.YPosition)) - StickFrom) / (1 - StickFrom);
-                lines = stickGlide.Lines(push);
-                if (lines == 0)
+                // Held: nothing more until the D-pad's first repeat would come, then a line, then the glide.
+                int held = Environment.TickCount - stickPushed;
+                if (held < StickFirstRepeatMs)
                 {
                     e.Handled = true;
                     return;
+                }
+                if (!stickRepeating)
+                {
+                    stickRepeating = true;
+                    stickGlide.Restart();
+                }
+                else
+                {
+                    lines = stickGlide.Lines((magnitude - StickFrom) / (1 - StickFrom));
+                    if (lines == 0)
+                    {
+                        e.Handled = true;
+                        return;
+                    }
                 }
             }
             else
             {
                 stickGlide.Start();
+                stickPushed = Environment.TickCount;
+                stickRepeating = false;
             }
             stickDirection = direction;
             switch (direction)
