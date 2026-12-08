@@ -6,9 +6,11 @@
 // - the audio thread decodes, converts with libswresample to xsdk's frames (256 samples of 6 channels at 48 kHz,
 //   planar float) and queues them (xsdk_audio_next_frame); the frames the kernel has taken (xsdk_audio_stats) say
 //   which samples are playing, and that sets the clock;
-// - the video thread decodes, waits for each frame's time on the clock, converts it to BGRA with libswscale and hands
-//   it out (adk_media_lock_frame); a frame already late is dropped unconverted. Falling behind, it skips the loop
-//   filter and then the frames nothing refers to, and stops skipping once it keeps up again (set_skip_level).
+// - the video thread decodes, waits for each frame's time on the clock and hands it out: converted to BGRA with
+//   libswscale (adk_media_lock_frame), or as its Y, U and V planes for the GPU to convert as it draws
+//   (adk_media_set_output, adk_media_lock_planes); a frame already late is dropped unconverted. Falling behind, it
+//   skips the loop filter and then the frames nothing refers to, and stops skipping once it keeps up again
+//   (set_skip_level).
 // The clock runs on the time it was last set at and the wall clock from then: the audio sets it as each frame plays,
 // so it follows the audio, and goes on without it where there is none, or none left.
 //
@@ -52,13 +54,14 @@ enum {
 	STATE_ENDED = 3,
 	STATE_FAILED = 4,
 	// Where the threads run. The app's UI thread is on hardware thread 0 and its render on 2 (XboxApp.cs): the
-	// demuxer and the audio, which need little, go on 1, the video thread on 3, and FFmpeg's decoding threads on 3, 4
-	// and 5, the two cores the UI and the render leave.
+	// demuxer and the audio, which need little, go on 1, the video thread on 3, and FFmpeg's decoding threads on 1 to
+	// 5, one each, every hardware thread but the UI's. While a video plays the UI does little, and the render and the
+	// demuxer, sharing theirs with a decoding thread, little more; HEVC at 720p needs all five to come near 30 fps.
 	DEMUX_HARDWARE_THREAD = 1,
 	AUDIO_HARDWARE_THREAD = 1,
 	VIDEO_HARDWARE_THREAD = 3,
-	DECODER_HARDWARE_THREADS = 0x38,
-	DECODER_THREADS = 3,
+	DECODER_HARDWARE_THREADS = 0x3E,
+	DECODER_THREADS = 5,
 	THREAD_STACK_BYTES = 256 * 1024,
 	// The packet queues: the demuxer waits once the video has this much queued, or the audio, alone, this much.
 	VIDEO_QUEUE_BYTES = 8 * 1024 * 1024,
@@ -79,6 +82,13 @@ enum {
 	BEHIND_SKIP_FILTER = 3,
 	BEHIND_SKIP_FRAMES = 12,
 	CAUGHT_UP = 120,
+	// adk_media_set_output's choices: what the video thread makes of each frame.
+	OUTPUT_BGRA = 0,
+	OUTPUT_PLANES = 1,
+	// What a buffer holds, either or both: the first frame after opening or a seek, made BGRA, keeps its planes too,
+	// so that an app switching to planes right after opening has a frame to show while paused.
+	HOLDS_BGRA = 1,
+	HOLDS_PLANES = 2,
 };
 
 typedef struct Packet {
@@ -121,8 +131,13 @@ typedef struct {
 	int64_t skip_before_us;
 	int volume; // per mille
 
-	// The frames handed out, BGRA at the video's size.
+	// The frames handed out: BGRA at the video's size (buffers, allocated once needed), or 8-bit 4:2:0 planes (planes:
+	// the decoder's frame itself when it's in that format, else libswscale's conversion of it). kinds says what a
+	// buffer holds (HOLDS_BGRA, HOLDS_PLANES), and output which the video thread makes (OUTPUT_BGRA, OUTPUT_PLANES).
 	uint8_t *buffers[VIDEO_BUFFERS];
+	AVFrame *planes[VIDEO_BUFFERS];
+	int kinds[VIDEO_BUFFERS];
+	int output;
 	int width, height, pitch;
 	int ready, locked; // indexes, -1 for none
 	int frame_number;  // of the frame in ready
@@ -323,6 +338,58 @@ static void set_skip_level(Player *p, int level)
 	av_log(NULL, AV_LOG_INFO, "adk_media: video behind, skipping %s\n", names[level]);
 }
 
+// A frame into buffers[target] as BGRA at the video's size. The scaler, used without being set up, sets itself up for
+// each frame's format and size, and converts in slices on its threads.
+static bool to_bgra(Player *p, struct SwsContext *sws, AVFrame *out, int target, const AVFrame *frame)
+{
+	if (!sws || !out)
+		return false;
+	if (!p->buffers[target]) {
+		p->buffers[target] = av_mallocz((size_t)p->pitch * p->height);
+		if (!p->buffers[target])
+			return false;
+	}
+	out->format = AV_PIX_FMT_BGRA;
+	out->width = p->width;
+	out->height = p->height;
+	out->data[0] = p->buffers[target];
+	out->linesize[0] = p->pitch;
+	int r = sws_scale_frame(sws, out, frame);
+	if (r < 0)
+		av_log(NULL, AV_LOG_ERROR, "adk_media: converting a frame failed (%d)\n", r);
+	out->data[0] = NULL;
+	return r >= 0;
+}
+
+// A frame into planes[target] as 8-bit 4:2:0: the frame itself, its reference moved, when it's in that format (as
+// H.264, HEVC, VP8, VP9, MPEG-1, -2 and -4 at 8 bits and most files are), else libswscale's conversion at its size.
+static bool to_planes(Player *p, struct SwsContext *sws, int target, AVFrame *frame)
+{
+	AVFrame *slot = p->planes[target];
+	if (!slot)
+		return false;
+	av_frame_unref(slot);
+	if (frame->format == AV_PIX_FMT_YUV420P || frame->format == AV_PIX_FMT_YUVJ420P) {
+		av_frame_move_ref(slot, frame);
+		return true;
+	}
+	if (!sws)
+		return false;
+	slot->format = AV_PIX_FMT_YUV420P;
+	slot->width = frame->width;
+	slot->height = frame->height;
+	int r = av_frame_get_buffer(slot, 0);
+	if (r >= 0)
+		r = av_frame_copy_props(slot, frame);
+	if (r >= 0)
+		r = sws_scale_frame(sws, slot, frame);
+	if (r < 0) {
+		av_log(NULL, AV_LOG_ERROR, "adk_media: converting a frame to planes failed (%d)\n", r);
+		av_frame_unref(slot);
+	}
+	return r >= 0;
+}
+
 static void *video_main(void *arg)
 {
 	Player *p = arg;
@@ -408,25 +475,23 @@ static void *video_main(void *arg)
 				av_frame_unref(frame);
 				continue;
 			}
+			int output = p->output;
 			pthread_mutex_unlock(&p->lock);
-			// Into the buffer as it is: the scaler, used without being set up, sets itself up for each frame's
-			// format and size, and converts in slices on its threads.
-			bool converted = false;
-			if (sws && out) {
-				out->format = AV_PIX_FMT_BGRA;
-				out->width = p->width;
-				out->height = p->height;
-				out->data[0] = p->buffers[target];
-				out->linesize[0] = p->pitch;
-				int r2 = sws_scale_frame(sws, out, frame);
-				if (r2 < 0)
-					av_log(NULL, AV_LOG_ERROR, "adk_media: converting a frame failed (%d)\n", r2);
-				converted = r2 >= 0;
-				out->data[0] = NULL;
+			int holds = output == OUTPUT_PLANES ? HOLDS_PLANES : HOLDS_BGRA;
+			bool converted;
+			if (output == OUTPUT_PLANES) {
+				converted = to_planes(p, sws, target, frame);
+			} else {
+				converted = to_bgra(p, sws, out, target, frame);
+				av_frame_unref(p->planes[target]);
+				if (converted && first_after_seek && (frame->format == AV_PIX_FMT_YUV420P ||
+					frame->format == AV_PIX_FMT_YUVJ420P) && av_frame_ref(p->planes[target], frame) >= 0)
+					holds |= HOLDS_PLANES;
 			}
 			av_frame_unref(frame);
 			pthread_mutex_lock(&p->lock);
 			if (converted && serial == p->serial) {
+				p->kinds[target] = holds;
 				p->ready = target;
 				p->ready_number[target] = ++p->frame_number;
 				p->frames_shown++;
@@ -689,8 +754,10 @@ static void player_free(Player *p)
 	avcodec_free_context(&p->video);
 	avcodec_free_context(&p->audio);
 	avformat_close_input(&p->format);
-	for (int i = 0; i < VIDEO_BUFFERS; i++)
+	for (int i = 0; i < VIDEO_BUFFERS; i++) {
 		av_free(p->buffers[i]);
+		av_frame_free(&p->planes[i]);
+	}
 	pthread_cond_destroy(&p->changed);
 	pthread_mutex_destroy(&p->lock);
 	av_free(p);
@@ -793,8 +860,8 @@ int adk_media_open(const char *url)
 			p->height = p->video->height;
 			p->pitch = FFALIGN(p->width * 4, 64);
 			for (int i = 0; i < VIDEO_BUFFERS && r >= 0; i++) {
-				p->buffers[i] = av_mallocz((size_t)p->pitch * p->height);
-				if (!p->buffers[i])
+				p->planes[i] = av_frame_alloc();
+				if (!p->planes[i])
 					r = AVERROR(ENOMEM);
 			}
 		}
@@ -950,33 +1017,86 @@ int adk_media_set_volume(int id, int per_mille)
 	return 0;
 }
 
+// Under lock: takes the newest frame of the kind given for the caller (the ready one, and the one held before goes
+// back), its buffer's index; -1 if there's none, or the newest is of the other kind.
+static int lock_newest(Player *p, int kind)
+{
+	int locked = p->locked >= 0 ? p->locked : p->ready;
+	if (locked < 0)
+		return -1;
+	if (p->ready >= 0 && p->ready != locked)
+		locked = p->ready;
+	if (!(p->kinds[locked] & kind))
+		return -1;
+	p->locked = locked;
+	if (p->ready == locked)
+		p->ready = -1;
+	return locked;
+}
+
 // The video frame due now, BGRA (bytes B, G, R, A, Avalonia's Bgra8888), held for the caller until
 // adk_media_unlock_frame: *pixels, and out[0] its width, out[1] its height, out[2] its bytes a row, out[3] its number
-// (from 1, one more for each frame shown). 1 with a frame, 0 before the first.
+// (from 1, one more for each frame shown). 1 with a frame, 0 before the first, or while the output is planes.
 int adk_media_lock_frame(int id, uint8_t **pixels, int32_t *out)
 {
 	Player *p = find(id);
 	if (!p)
 		return AVERROR(EINVAL);
 	pthread_mutex_lock(&p->lock);
-	int locked = p->locked >= 0 ? p->locked : p->ready;
-	if (locked < 0) {
-		pthread_mutex_unlock(&p->lock);
-		return 0;
+	int locked = lock_newest(p, HOLDS_BGRA);
+	if (locked >= 0) {
+		*pixels = p->buffers[locked];
+		out[0] = p->width;
+		out[1] = p->height;
+		out[2] = p->pitch;
+		out[3] = p->ready_number[locked];
 	}
-	// The newest frame: the ready one is taken, and the one held before goes back.
-	if (p->ready >= 0 && p->ready != locked)
-		locked = p->ready;
-	p->locked = locked;
-	if (p->ready == locked)
-		p->ready = -1;
-	*pixels = p->buffers[locked];
-	out[0] = p->width;
-	out[1] = p->height;
-	out[2] = p->pitch;
-	out[3] = p->ready_number[locked];
 	pthread_mutex_unlock(&p->lock);
-	return 1;
+	return locked >= 0;
+}
+
+// What the video thread makes of each frame from now on: OUTPUT_BGRA (0, the default) for adk_media_lock_frame, or
+// OUTPUT_PLANES (1) for adk_media_lock_planes. Frames made before stay as they were.
+int adk_media_set_output(int id, int output)
+{
+	Player *p = find(id);
+	if (!p || (output != OUTPUT_BGRA && output != OUTPUT_PLANES))
+		return AVERROR(EINVAL);
+	pthread_mutex_lock(&p->lock);
+	p->output = output;
+	pthread_mutex_unlock(&p->lock);
+	return 0;
+}
+
+// The video frame due now as 8-bit 4:2:0 planes (adk_media_set_output), held for the caller until
+// adk_media_unlock_frame: planes[0] Y, planes[1] U (Cb) and planes[2] V (Cr), the chroma half the width and height
+// rounded up; out[0] the width, out[1] the height, out[2] to out[4] each plane's bytes a row, out[5] the frame's number
+// (as adk_media_lock_frame's), out[6] its matrix, 709 for BT.709 or 601 for BT.601 (the file's, or by its height when
+// it doesn't say), and out[7] 1 for full range (0-255), 0 for video range (Y 16-235). 1 with a frame, 0 before the
+// first, or while the output is BGRA.
+int adk_media_lock_planes(int id, uint8_t **planes, int32_t *out)
+{
+	Player *p = find(id);
+	if (!p)
+		return AVERROR(EINVAL);
+	pthread_mutex_lock(&p->lock);
+	int locked = lock_newest(p, HOLDS_PLANES);
+	if (locked >= 0) {
+		const AVFrame *f = p->planes[locked];
+		for (int i = 0; i < 3; i++) {
+			planes[i] = f->data[i];
+			out[2 + i] = f->linesize[i];
+		}
+		out[0] = f->width;
+		out[1] = f->height;
+		out[5] = p->ready_number[locked];
+		out[6] = f->colorspace == AVCOL_SPC_BT709 ? 709 :
+			f->colorspace == AVCOL_SPC_BT470BG || f->colorspace == AVCOL_SPC_SMPTE170M ? 601 :
+			f->height > 576 ? 709 : 601;
+		out[7] = f->color_range == AVCOL_RANGE_JPEG || f->format == AV_PIX_FMT_YUVJ420P;
+	}
+	pthread_mutex_unlock(&p->lock);
+	return locked >= 0;
 }
 
 // Hands the frame adk_media_lock_frame gave back; it stays the one given until a newer one is ready.
@@ -1034,17 +1154,18 @@ int adk_media_details(int id, char *buffer, int bytes)
 	pthread_mutex_lock(&p->lock);
 	int64_t read = p->bytes_read, video_queue = p->video_queue.bytes, audio_queue = p->audio_queue.bytes;
 	int64_t clock = clock_now(p), shown = p->shown_us;
+	int output = p->output;
 	pthread_mutex_unlock(&p->lock);
 	snprintf(buffer, (size_t)bytes,
 		"video=%s\naudio=%s\ncontainer=%s\nbitrate=%" PRId64 "\nvideo_bitrate=%" PRId64 "\naudio_bitrate=%" PRId64 "\n"
 		"read_bytes=%" PRId64 "\nvideo_queue_bytes=%" PRId64 "\naudio_queue_bytes=%" PRId64 "\nclock_ms=%" PRId64 "\n"
-		"shown_ms=%" PRId64 "\ndecoder_threads=%d\nthreading=%s\nscale_threads=%d\nskip=%d\n",
+		"shown_ms=%" PRId64 "\ndecoder_threads=%d\nthreading=%s\nscale_threads=%d\nskip=%d\noutput=%s\n",
 		video, audio, p->format->iformat->long_name ? p->format->iformat->long_name : p->format->iformat->name,
 		p->format->bit_rate, video_rate, audio_rate, read, video_queue, audio_queue, clock / 1000, shown / 1000,
 		p->video ? p->video->thread_count : 0,
 		!p->video ? "-" : p->video->active_thread_type == FF_THREAD_FRAME ? "frame" :
 			p->video->active_thread_type == FF_THREAD_SLICE ? "slice" : "none",
-		SCALE_THREADS, p->skip_level);
+		SCALE_THREADS, p->skip_level, output == OUTPUT_PLANES ? "planes" : "bgra");
 	return 0;
 }
 
@@ -1099,3 +1220,5 @@ XSDK_EXPORT(13, adk_media_stats);
 XSDK_EXPORT(14, adk_media_close);
 XSDK_EXPORT(15, adk_media_heap_kb);
 XSDK_EXPORT(16, adk_media_details);
+XSDK_EXPORT(17, adk_media_set_output);
+XSDK_EXPORT(18, adk_media_lock_planes);

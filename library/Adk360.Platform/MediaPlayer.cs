@@ -29,6 +29,20 @@ public enum MediaState
     Failed = 4,
 }
 
+// What a player makes of its video frames: BGRA for CopyFrame, or the Y, U and V planes for CopyPlanes, which a GPU
+// converts as it draws.
+public enum VideoOutput
+{
+    Bgra = 0,
+    Planes = 1,
+}
+
+// A frame as 8-bit 4:2:0 planes (MediaPlayer.CopyPlanes): Y at Width x Height, U (Cb) and V (Cr) at half each, rounded
+// up, with each plane's bytes a row. Matrix is 709 (BT.709) or 601 (BT.601); FullRange is 0-255 rather than video range
+// (Y 16-235, U and V 16-240).
+public readonly record struct VideoPlanes(nint Y, nint U, nint V, int Width, int Height, int StrideY, int StrideU,
+    int StrideV, int Number, int Matrix, bool FullRange);
+
 public readonly record struct MediaStats(int FramesDecoded, int FramesShown, int FramesDropped, int AudioFramesQueued,
     int AudioFramesPlayed, int AudioFramesSilent, int VideoPacketsQueued, int AudioPacketsQueued);
 
@@ -225,6 +239,52 @@ public sealed unsafe class MediaPlayer : IDisposable
         }
     }
 
+    VideoOutput output;
+
+    // What the player makes of its video frames from now on: Bgra (the default) for CopyFrame, converted on the CPU, or
+    // Planes for CopyPlanes, left for the GPU to convert (VideoView does, when the app draws on the GPU). Frames made
+    // before stay as they were. Throws NotSupportedException with an adkmedia.dll older than planes.
+    public VideoOutput Output
+    {
+        get => output;
+        set
+        {
+            try
+            {
+                Check(adk_media_set_output(Live, (int)value), "setting the video output");
+            }
+            catch (EntryPointNotFoundException)
+            {
+                throw new NotSupportedException("this adkmedia.dll hands out BGRA frames only");
+            }
+            output = value;
+        }
+    }
+
+    // The newest video frame as planes (Output Planes), for as long as copy runs. False before the first frame, while
+    // the output is Bgra, and when its number is the one given (nothing new to copy).
+    public bool CopyPlanes(int lastNumber, Action<VideoPlanes> copy)
+    {
+        if (id == 0)
+            return false;
+        byte** planes = stackalloc byte*[3];
+        int* frame = stackalloc int[8];
+        if (adk_media_lock_planes(id, planes, frame) != 1)
+            return false;
+        try
+        {
+            if (frame[5] == lastNumber)
+                return false;
+            copy(new VideoPlanes((nint)planes[0], (nint)planes[1], (nint)planes[2], frame[0], frame[1], frame[2], frame[3],
+                frame[4], frame[5], frame[6], frame[7] != 0));
+            return true;
+        }
+        finally
+        {
+            adk_media_unlock_frame(id);
+        }
+    }
+
     void Poll()
     {
         if (id == 0)
@@ -288,6 +348,8 @@ public sealed unsafe class MediaPlayer : IDisposable
     [DllImport(Dll, EntryPoint = "#14")] static extern int adk_media_close(int id);
     [DllImport(Dll, EntryPoint = "#15")] static extern int adk_media_heap_kb();
     [DllImport(Dll, EntryPoint = "#16")] static extern int adk_media_details(int id, byte* buffer, int bytes);
+    [DllImport(Dll, EntryPoint = "#17")] static extern int adk_media_set_output(int id, int output);
+    [DllImport(Dll, EntryPoint = "#18")] static extern int adk_media_lock_planes(int id, byte** planes, int* frame);
 
     [DllImport("__Internal")] static extern nint adk_native_log_sink();
 }

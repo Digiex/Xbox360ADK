@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Adk360.Input;
 using Adk360.Platform;
 using Avalonia.Controls;
+using Avalonia;
 
 namespace VideoApp;
 
@@ -90,18 +91,55 @@ sealed partial class MainView : UserControl
             $"frames {s.FramesShown} shown, {s.FramesDropped} late    audio {s.AudioFramesPlayed} played, {s.AudioFramesSilent} silent";
     }
 
-    // The red square in the clip's top left corner, from the newest frame: whether its middle is red, and the pixel.
+    // The red square in the clip's top left corner, from the newest frame as the player hands it out (BGRA, or planes
+    // when the view converts on the GPU): whether its middle is red, and the pixel.
     unsafe (bool red, string pixel) Corner()
     {
         bool red = false;
         string pixel = "no frame";
-        player.CopyFrame(-1, (pixels, width, height, pitch, number) =>
-        {
-            byte* at = (byte*)pixels + 32 * pitch + 32 * 4;
-            pixel = $"B {at[0]} G {at[1]} R {at[2]} A {at[3]}";
-            red = at[2] > 200 && at[1] < 60 && at[0] < 60;
-        });
+        if (video.ConvertsOnGpu)
+            player.CopyPlanes(-1, p =>
+            {
+                byte y = ((byte*)p.Y)[32 * p.StrideY + 32], u = ((byte*)p.U)[16 * p.StrideU + 16], v = ((byte*)p.V)[16 * p.StrideV + 16];
+                pixel = $"Y {y} U {u} V {v}, BT.{p.Matrix}, {(p.FullRange ? "full" : "video")} range";
+                // Red is Y 81, U 90, V 240 in BT.601's video range.
+                red = v > 200 && u < 128 && y < 128;
+            });
+        else
+            player.CopyFrame(-1, (pixels, width, height, pitch, number) =>
+            {
+                byte* at = (byte*)pixels + 32 * pitch + 32 * 4;
+                pixel = $"B {at[0]} G {at[1]} R {at[2]} A {at[3]}";
+                red = at[2] > 200 && at[1] < 60 && at[0] < 60;
+            });
         return (red, pixel);
+    }
+
+    // The same corner as drawn on the screen, read back from the GPU's next frame (XsdkGpu.CaptureNext): with planes,
+    // what the GPU's conversion made of it. Null when the app draws without a GPU or no frame was read back.
+    async Task<(bool red, string pixel)?> ScreenCorner()
+    {
+        XsdkGpu gpu = XboxApp.Gpu;
+        TopLevel top = TopLevel.GetTopLevel(video);
+        if (gpu == null || top == null)
+            return null;
+        Size room = video.Bounds.Size;
+        double scale = Math.Min(room.Width / player.Width, room.Height / player.Height);
+        var at = new Point((room.Width - player.Width * scale) / 2 + 32.5 * scale,
+            (room.Height - player.Height * scale) / 2 + 32.5 * scale);
+        Point? onScreen = video.TranslatePoint(at, top);
+        if (onScreen == null)
+            return null;
+        int x = (int)(onScreen.Value.X * top.RenderScaling), y = (int)(onScreen.Value.Y * top.RenderScaling);
+        var pixels = new byte[gpu.Width * gpu.Height * 4];
+        gpu.CaptureDone = false;
+        gpu.CaptureNext = pixels;
+        // The status line changes each frame, so a frame is drawn and read back.
+        if (!await Checks.Until(() => gpu.CaptureDone, 2000))
+            return null;
+        int i = (y * gpu.Width + x) * 4;
+        return (pixels[i + 2] > 200 && pixels[i + 1] < 60 && pixels[i] < 60,
+            $"at {x},{y} of {gpu.Width}x{gpu.Height}: B {pixels[i]} G {pixels[i + 1]} R {pixels[i + 2]}");
     }
 
     async Task Check()
@@ -137,7 +175,11 @@ sealed partial class MainView : UserControl
         bool first = await Checks.Until(() => video.FramesCopied > 0, 3000);
         Checks.Check("paused at the start, the first frame shows", first, $"{video.FramesCopied} copied");
         var (red, pixel) = Corner();
-        Checks.Check("the red corner comes out red (BGRA byte order)", red, pixel);
+        Checks.Check(video.ConvertsOnGpu ? "the red corner comes out red (planes)" : "the red corner comes out red (BGRA byte order)", red, pixel);
+        var screen = await ScreenCorner();
+        if (screen != null)
+            Checks.Check(video.ConvertsOnGpu ? "on the screen, the red corner is red (converted on the GPU)" : "on the screen, the red corner is red",
+                screen.Value.red, screen.Value.pixel);
 
         player.Play();
         double playFrom = XboxApp.Now;

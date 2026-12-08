@@ -107,24 +107,34 @@ other. In xenia-edge loading the DLL and starting its runtime took 74 ms.
 - **The audio thread** decodes, converts with libswresample to the console's audio frames (256 samples of 6 channels
   at 48 kHz, planar float; stereo goes to the front pair) and queues them through xsdk (`xsdk/audio.h`). The frames
   the console has taken say which samples are playing, and that sets the clock.
-- **The video thread** decodes, waits for each frame's time on the clock, converts it to BGRA with libswscale and
-  hands it out. A frame more than 40 ms late is dropped before its conversion.
+- **The video thread** decodes, waits for each frame's time on the clock and hands it out: as its Y, U and V planes
+  for the GPU to convert (`MediaPlayer.Output` `Planes`, what `VideoView` asks for when the app draws on the GPU), or
+  converted to BGRA with libswscale (`Bgra`, the default). A frame more than 40 ms late is dropped before either.
 
 The clock runs from the time it was last set at by the wall clock: the sound sets it as each frame plays, so the
 pictures follow the sound, and it goes on by itself where there's no sound, or none left. Seeking goes to the key
 frame at or before the time and drops what decodes before it.
 
 **Threads.** The app's UI thread is on hardware thread 0 and its render on 2 (`XboxApp`). The demuxer and the audio go
-on 1; the video thread on 3; FFmpeg's decoding threads (3 of them, frame and slice threading) on 3, 4 and 5
-(`av_xsdk_set_hardware_threads`, which FFmpeg-xenon adds), the two cores the UI and the render leave.
+on 1; the video thread on 3; FFmpeg's decoding threads (5 of them, frame and slice threading) on 1 to 5, one each
+(`av_xsdk_set_hardware_threads`, which FFmpeg-xenon adds): every hardware thread but the UI's. While a video plays the
+UI does little, and the render and the demuxer, sharing theirs with a decoding thread, little more. On the devkit,
+HEVC decoded 1.6 times as fast on 1-5 as on 3-5 (FFmpeg-xenon's `xsdk/HEVC.md`).
 
-**Frames on the screen.** `VideoView` copies each new frame, once an app frame (`XboxApp.Frame`), into a
-`WriteableBitmap` that Skia draws scaled to the view. The conversion to BGRA is on the video thread, on the CPU: in
-Xenia libswscale took 5-6 ms a 480p frame, 11-12 at 720p and 21-28 at 1080p. That's fine at 480p and close at 720p;
-1080p needs the frames converted on the GPU instead (the three YUV planes as textures and a shader), which is the next
-step. `MediaPlayer.CopyFrame` hands out the frame and its layout, so only the conversion changes.
+**Frames on the screen.** When the app draws on the GPU (`XboxApp.Gpu`), `VideoView` sets the player's output to
+planes and copies each new frame, once an app frame (`XboxApp.Frame`), into three one-channel Skia images (Y, and U
+and V at half size: 1.5 bytes a pixel, 3.1 MB at 1080p). A custom draw operation draws them through a shader of
+Skia's (SkSL, `SKRuntimeEffect`): it samples the three, bilinear, and applies the frame's matrix (BT.709, or BT.601;
+the file's, or by its height when it doesn't say) and range, so the conversion to RGB costs the CPU nothing. A frame
+the decoder gives in another format (4:2:2, 10-bit) is converted to 8-bit 4:2:0 on the video thread first. Without a
+GPU, or with an `adkmedia.dll` older than planes, the video thread converts to BGRA on the CPU (libswscale: in Xenia
+5-6 ms a 480p frame, 11-12 at 720p and 21-28 at 1080p) and `VideoView` copies that, 4 bytes a pixel, into a
+`WriteableBitmap`. The first frame after opening or a seek keeps its planes beside its BGRA, so a view that switches to
+planes right after opening shows it while paused. VideoApp checks the red corner of its clip both in the planes and
+on the screen, read back from the GPU (`XsdkGpu.CaptureNext`).
 
-**Memory.** A player holds three BGRA frames at the video's size (1.6 MB each at 480p, 8 MB at 1080p), the packet
+**Memory.** A player holds up to three frames: the decoder's own, referenced, for planes, or BGRA at the video's size
+(1.6 MB each at 480p, 8 MB at 1080p, allocated only once BGRA is asked for); the packet
 queues, and FFmpeg's decoder with its reference frames for each decoding thread (FFmpeg-xenon's README has the peaks:
 H.264 at 1080p with 6 threads, 54 MB). Closing the player frees all of it: VideoApp opens and closes it five times
 and checks that the DLL's heap is back where it was (`MediaPlayer.NativeHeapKB`; in Xenia 15.9 MB with the 480p clip open, 0 KB after each close).
@@ -137,7 +147,8 @@ and checks that the DLL's heap is back where it was (`MediaPlayer.NativeHeapKB`;
 | `Width`, `Height`, `FrameRate`, `AudioChannels`, `AudioRate`, `Duration`, `Codecs` | the streams (0 for a stream it hasn't) |
 | `Play()`, `Pause()`, `Seek(time)`, `Position`, `Volume` (0-1) | the usual |
 | `State` (`Paused`, `Playing`, `Ended`, `Failed`); `StateChanged`, `Ended`, `Failed` | read and raised on the UI thread, once a frame |
-| `CopyFrame(lastNumber, copy)` | the newest frame (BGRA), for a view of the app's own; `VideoView` uses it |
+| `Output` (`Bgra`, `Planes`) | what the player makes of each frame: BGRA on the CPU (the default), or the planes for the GPU |
+| `CopyFrame(lastNumber, copy)`, `CopyPlanes(lastNumber, copy)` | the newest frame, BGRA or planes (`VideoPlanes`: the three planes, their rows, the matrix and range), for a view of the app's own; `VideoView` uses them |
 | `Stats` | frames decoded, shown and dropped, the audio's frames queued, played and silent, the packets queued |
 | `Dispose()` | stops and frees the player |
 
