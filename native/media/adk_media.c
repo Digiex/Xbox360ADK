@@ -7,7 +7,8 @@
 //   planar float) and queues them (xsdk_audio_next_frame); the frames the kernel has taken (xsdk_audio_stats) say
 //   which samples are playing, and that sets the clock;
 // - the video thread decodes, waits for each frame's time on the clock, converts it to BGRA with libswscale and hands
-//   it out (adk_media_lock_frame); a frame already late is dropped unconverted.
+//   it out (adk_media_lock_frame); a frame already late is dropped unconverted. Falling behind, it skips the loop
+//   filter and then the frames nothing refers to, and stops skipping once it keeps up again (set_skip_level).
 // The clock runs on the time it was last set at and the wall clock from then: the audio sets it as each frame plays,
 // so it follows the audio, and goes on without it where there is none, or none left.
 //
@@ -30,6 +31,7 @@
 #include <libavformat/avformat.h>
 #include <libavutil/channel_layout.h>
 #include <libavutil/imgutils.h>
+#include <libavutil/opt.h>
 #include <libavutil/time.h>
 #include <libavutil/xsdk.h>
 #include <libswresample/swresample.h>
@@ -69,6 +71,13 @@ enum {
 	// A frame this late on the clock is dropped, its conversion skipped; a frame this early is waited for in steps.
 	LATE_US = 40000,
 	WAIT_STEP_US = 5000,
+	// The conversion to BGRA in slices on this many threads: at 1080p it took longer than the decode on one.
+	SCALE_THREADS = 3,
+	// Falling behind: this many frames late in a row skips the loop filter, and more the non-reference frames;
+	// this many on time in a row undoes one step.
+	BEHIND_SKIP_FILTER = 3,
+	BEHIND_SKIP_FRAMES = 12,
+	CAUGHT_UP = 120,
 };
 
 typedef struct Packet {
@@ -296,11 +305,27 @@ static int free_buffer(Player *p)
 	return -1;
 }
 
+// How much of its work the video decoder skips to keep up: nothing, the loop filter (deblocking, and SAO in HEVC),
+// or that and the frames nothing refers to. A console core decodes 1080p HEVC at a fraction of its frame rate.
+static void set_skip_level(Player *p, int level)
+{
+	static const char *const names[] = { "nothing", "the loop filter", "the loop filter and non-reference frames" };
+	p->video->skip_loop_filter = level >= 1 ? AVDISCARD_ALL : AVDISCARD_DEFAULT;
+	p->video->skip_frame = level >= 2 ? AVDISCARD_NONREF : AVDISCARD_DEFAULT;
+	av_log(NULL, AV_LOG_INFO, "adk_media: video behind, skipping %s\n", names[level]);
+}
+
 static void *video_main(void *arg)
 {
 	Player *p = arg;
 	AVFrame *frame = av_frame_alloc();
-	struct SwsContext *sws = NULL;
+	AVFrame *out = av_frame_alloc();
+	struct SwsContext *sws = sws_alloc_context();
+	if (sws) {
+		av_opt_set_int(sws, "threads", SCALE_THREADS, 0);
+		av_opt_set_int(sws, "sws_flags", SWS_BILINEAR, 0);
+	}
+	int skip_level = 0, behind = 0, on_time = 0;
 	int serial = -1;
 	bool first_after_seek = true;
 	AVRational time_base = p->format->streams[p->video_index]->time_base;
@@ -351,6 +376,22 @@ static void *video_main(void *arg)
 				stale = serial != p->serial || p->quit;
 			}
 			bool late = pts != AV_NOPTS_VALUE && !first_after_seek && clock_now(p) - pts > LATE_US;
+			if (!stale && !before && !first_after_seek) {
+				if (late) {
+					on_time = 0;
+					behind++;
+					if (skip_level < 2 && behind >= (skip_level == 0 ? BEHIND_SKIP_FILTER : BEHIND_SKIP_FRAMES)) {
+						set_skip_level(p, ++skip_level);
+						behind = 0;
+					}
+				} else {
+					behind = 0;
+					if (skip_level > 0 && ++on_time >= CAUGHT_UP) {
+						set_skip_level(p, --skip_level);
+						on_time = 0;
+					}
+				}
+			}
 			int target = free_buffer(p);
 			if (stale || before || late || target < 0) {
 				if (!stale && !before)
@@ -360,16 +401,24 @@ static void *video_main(void *arg)
 				continue;
 			}
 			pthread_mutex_unlock(&p->lock);
-			sws = sws_getCachedContext(sws, frame->width, frame->height, frame->format, p->width, p->height,
-				AV_PIX_FMT_BGRA, SWS_BILINEAR, NULL, NULL, NULL);
-			if (sws) {
-				uint8_t *dst[4] = { p->buffers[target] };
-				int dst_pitch[4] = { p->pitch };
-				sws_scale(sws, (const uint8_t *const *)frame->data, frame->linesize, 0, frame->height, dst, dst_pitch);
+			// Into the buffer as it is: the scaler, used without being set up, sets itself up for each frame's
+			// format and size, and converts in slices on its threads.
+			bool converted = false;
+			if (sws && out) {
+				out->format = AV_PIX_FMT_BGRA;
+				out->width = p->width;
+				out->height = p->height;
+				out->data[0] = p->buffers[target];
+				out->linesize[0] = p->pitch;
+				int r2 = sws_scale_frame(sws, out, frame);
+				if (r2 < 0)
+					av_log(NULL, AV_LOG_ERROR, "adk_media: converting a frame failed (%d)\n", r2);
+				converted = r2 >= 0;
+				out->data[0] = NULL;
 			}
 			av_frame_unref(frame);
 			pthread_mutex_lock(&p->lock);
-			if (sws && serial == p->serial) {
+			if (converted && serial == p->serial) {
 				p->ready = target;
 				p->ready_number[target] = ++p->frame_number;
 				p->frames_shown++;
@@ -384,7 +433,8 @@ static void *video_main(void *arg)
 		pthread_mutex_lock(&p->lock);
 	}
 	pthread_mutex_unlock(&p->lock);
-	sws_freeContext(sws);
+	sws_free_context(&sws);
+	av_frame_free(&out);
 	av_frame_free(&frame);
 	return NULL;
 }
