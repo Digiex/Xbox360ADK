@@ -140,10 +140,18 @@ of 4, from the bytes past the width in the frame's own rows (FFmpeg pads them); 
 video's last texels. vulkan4xenon uploads a texture through xsdk, which tiles rows of whole words a run at a time and
 any other row a texel at a time. With the 854x480 clip's planes as they were (rows of 854 and 427 bytes), Skia's flush
 took 224 ms a frame on the devkit and the screen showed 7 frames in 2 s of play; padded, 53 ms and 39 frames, where the
-BGRA path showed 31 (2026-12-08, all 18 checks passing). Where the remaining 53 ms go wasn't measured. Skia asks for
-its upload buffers with no preference for cached memory (skia-xenon's `VulkanAMDMemoryAllocator.cpp`,
-`kTransfersFromCpuToGpu`), so they likely sit in vulkan4xenon's write-combined type, which its CPU copy of an 8-bit
-texture reads at about 40 MB/s.
+BGRA path showed 31 (2026-12-08, all 18 checks passing).
+
+**Uploads from cached memory.** Most of what was left was the copies reading Skia's staging buffers: its memory
+allocator (skia-xenon's `XenosMemoryAllocator` in `GrVkGpu.cpp`) put them in vulkan4xenon's write-combined memory,
+which the CPU reads at about 21 MB/s, and vulkan4xenon draws an upload on the GPU only for an 8888 image with rows of
+a multiple of 64 texels; every other upload its CPU copies. vulkan4xenon's profile had those copies at 24 ms a present,
+all of it from write-combined memory. skia-xenon e3b2d14 stages the uploads the CPU copies in cached memory and keeps
+the ones the GPU draws where they were (its `xsdk/README.md`, "Uploads"). On the devkit, with the same host either way
+(`env:SKIA_XENOS_STAGING=wc` in `app.txt` gives the old staging): Skia's flush while VideoApp plays went from 42.8 and
+41.6 ms a frame to 4.2 and 3.5 ms, and the frames presented in its 2 s of play from 41-42 to 117-118, all 18 checks
+passing; the BGRA path's flush from 59 to 3.6 ms. VideoApp logs the flush's mean and longest while it plays. A
+runtime profile has it once it's made from a Skia built at that commit (`tools\New-RuntimeProfile.ps1`).
 
 **Memory.** A player holds up to three frames: the decoder's own, referenced, for planes, or BGRA at the video's size
 (1.6 MB each at 480p, 8 MB at 1080p, allocated only once BGRA is asked for); the packet

@@ -612,3 +612,13 @@ GamePadInput now repeats the D-pad as the runtime did, and TileGrid moves with t
 the runtime repeated them (GamePadInput.AnalogRepeatMs). A step every 30 ms, each scroll of 150 ms taking over from the
 one before, glides rather than stepping: what made the Silverlight build's shelves feel smooth was the repeat rate,
 not the scroll.
+
+## Skia's uploads from cached memory (2026-12-08)
+
+skia-xenon e3b2d14 stages the texture uploads vulkan4xenon copies on the CPU in its cached memory instead of its
+write-combined memory, which the CPU reads at about 21 MB/s ([media.md](media.md), "Uploads from cached memory").
+AvaloniaBench on the devkit, one host with `env:SKIA_XENOS_STAGING=wc` for the old staging, before and after: no scene
+slower; the scenes of covers faster, grid 44.4 -> 49.5 fps (95th percentile 68.6 -> 37.2 ms), tiles 53.3 -> 55.6
+(29.4 -> 21.4 ms), pages 53.6 -> 54.4 and hub 55.9 -> 56.6; the static scene's last frame the same to the byte. grid's
+presenting passes took 34.6 ms on average before (GPU 13.0 ms of it) and 25.4 after (GPU 3.8): vulkan4xenon copies an
+upload in the submit, which the bench counts as the GPU's.

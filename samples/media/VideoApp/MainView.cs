@@ -184,7 +184,24 @@ sealed partial class MainView : UserControl
         player.Play();
         double playFrom = XboxApp.Now;
         int framesBefore = video.FramesCopied;
+        // Skia's flush and submit for each frame presented while it plays: mostly the planes' uploads.
+        long flushUs = 0, flushMaxUs = 0;
+        int flushes = 0, presented = XboxApp.Presented;
+        void TimeFlush()
+        {
+            if (XboxApp.Gpu == null || XboxApp.Presented == presented)
+                return;
+            presented = XboxApp.Presented;
+            flushUs += XboxApp.Gpu.FlushUs;
+            flushMaxUs = Math.Max(flushMaxUs, XboxApp.Gpu.FlushUs);
+            flushes++;
+        }
+        XboxApp.Frame += TimeFlush;
         await Checks.Wait(2000);
+        XboxApp.Frame -= TimeFlush;
+        if (flushes > 0)
+            Console.WriteLine($"VideoApp: playing, Skia's flush {flushUs / flushes / 1000.0:0.0} ms a frame on average, " +
+                $"{flushMaxUs / 1000.0:0.0} at most, over {flushes} frames presented");
         double played = XboxApp.Now - playFrom, position = player.Position.TotalMilliseconds;
         var stats = player.Stats;
         Checks.Check("playing, the position follows the time", Math.Abs(position - played) < 400,
