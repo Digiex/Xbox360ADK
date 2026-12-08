@@ -1,8 +1,38 @@
 # Samples
 
-Two sample apps in [`samples/ui`](../samples/ui), each an ordinary .NET 10 project that imports
-`msbuild\Adk360.targets`. Build one, then run it on a console, a devkit or xenia-edge as
-[Getting started](getting-started.md) says.
+Sample apps in [`samples`](../samples), each an ordinary .NET 10 project that imports `msbuild\Adk360.targets`, each
+small and about one thing. Build one, then run it on a console, a devkit or xenia-edge as
+[Getting started](getting-started.md) says:
+
+```powershell
+.\tools\Build-XboxApp.ps1 -Project samples\input\InputApp\InputApp.csproj
+.\tools\Test-XboxApp.ps1 -Package samples\input\InputApp\bin\Release\xbox
+```
+
+| Sample | Shows |
+|---|---|
+| [`ui/HelloApp`](#helloapp) | the smallest app: a row of tiles |
+| [`ui/HubApp`](#hubapp) | a dashboard: a hub of sections, pages, a dialog, the keyboard, the legend |
+| [`input/InputApp`](#inputapp) | the controller's buttons, sticks and triggers as routed events |
+| [`ui/ListApp`](#listapp) | a thousand rows in a `TileGrid`, scrolled |
+| [`ui/TextApp`](#textapp) | sizes and weights, wrapping, text cut short, `Marquee` |
+| [`ui/ImagesApp`](#imagesapp) | a PNG from the app's folder, decoded on a thread, `Gradients`, placeholders |
+| [`ui/AnimationApp`](#animationapp) | a transition, a keyframe animation, motion from `XboxApp.Frame` |
+| [`system/GuideApp`](#guideapp) | XAM's message box and keyboard (`Guide`), and `OverlayDialog` |
+| [`storage/StorageApp`](#storageapp) | files in the app's folder with `System.IO` |
+| [`network/NetworkApp`](#networkapp) | an HTTP request with `HttpClient` |
+| [`xaml/HelloXaml`](#helloxaml) | HelloApp with its view in XAML |
+| [`xaml/BindingXaml`](#bindingxaml) | a XAML view bound to a view model, with styles and resources |
+
+**Layout and code.** The code-only samples keep a view's layout apart from what it does, as a XAML view and its
+code-behind are: `MainView.Layout.cs` holds the elements (the ones the code needs as fields) and `InitializeLayout()`,
+which builds the tree; `MainView.cs`, the other half of the `partial class`, makes the view's items and takes its
+events. The XAML samples have `MainView.axaml` and `MainView.axaml.cs` in their place. [XAML or code](xaml.md)
+compares the two.
+
+**Checks.** Given a number of seconds (`Build-XboxApp.ps1 -Arguments 20`), every sample but HelloApp runs a short
+check of what it shows, raising the controller's events itself, logs PASS or FAIL for each step, and ends after that
+long; HelloApp just ends.
 
 ## HelloApp
 
@@ -20,7 +50,8 @@ Two sample apps in [`samples/ui`](../samples/ui), each an ordinary .NET 10 proje
 
 Given a number of seconds (`-Arguments 30`), it ends by itself after that long, for a test run.
 
-The whole app is one file, [`App.cs`](../samples/ui/HelloApp/App.cs).
+The app is [`App.cs`](../samples/ui/HelloApp/App.cs) (the application and `Main`), with its view in
+[`MainView.cs`](../samples/ui/HelloApp/MainView.cs) and [`MainView.Layout.cs`](../samples/ui/HelloApp/MainView.Layout.cs).
 
 ## HubApp
 
@@ -42,7 +73,80 @@ together.
 Given a number of seconds (`-Arguments 40`), it runs a short script through all of that instead, raising the
 controller's events itself, and logs PASS or FAIL for each step.
 
-The app is [`App.cs`](../samples/ui/HubApp/App.cs).
+The app is [`App.cs`](../samples/ui/HubApp/App.cs) (`Main` and the script), with the pages in
+[`HomePage.cs`](../samples/ui/HubApp/HomePage.cs) and [`TilePage.cs`](../samples/ui/HubApp/TilePage.cs), each with its
+layout in a `.Layout.cs` beside it.
+
+## InputApp
+
+[`samples/input/InputApp`](../samples/input/InputApp): the controller as the kit gives it. A key for every button
+lights while the button is held (`GamePad.ButtonDownEvent`, `ButtonUpEvent`), each stick moves a dot in its pad
+(`ThumbStickMovedEvent`, -1 to 1, up positive), and each trigger fills a bar (`TriggerMovedEvent`, 0 to 1). The events
+go to the focused element and bubble up, so the view, focused, takes them all with `AddHandler`.
+
+## ListApp
+
+[`samples/ui/ListApp`](../samples/ui/ListApp): a thousand rows in a vertical `TileGrid` with `RowTemplate`. The D-pad
+moves a row, LB and RB a page (`TileGrid.Page`), A marks a row, and the rows' longer subtitles scroll while the row is
+selected. The grid makes only the rows near the screen and reuses them as it scrolls; the check counts them.
+
+## TextApp
+
+[`samples/ui/TextApp`](../samples/ui/TextApp): text. Five sizes and weights, a paragraph that wraps at its width, a line
+cut short with "…", and rows whose long lines scroll in a `Marquee` while the row is selected (a tile template's
+`OnSelected` calls `Marquee.Select`). `TextLabel`, the kit's `TextBlock`, keeps its measure while its text and width
+stay the same.
+
+## ImagesApp
+
+[`samples/ui/ImagesApp`](../samples/ui/ImagesApp): pictures. `Assets\picture.png` goes beside `default.xex` (the
+project's `None` item) and is read with `new Bitmap(path)` from `AppContext.BaseDirectory`, once on the UI thread and
+once on a thread of its own (`Task.Run`), so a large picture doesn't hold up the frames while it decodes. Beside them,
+a gradient made in code (`Gradients.VerticalFill`) and `Palette.PlaceholderBrush`'s colours.
+
+## AnimationApp
+
+[`samples/ui/AnimationApp`](../samples/ui/AnimationApp): three ways to move things, all on the UI thread. A
+`DoubleTransition` on a `TranslateTransform`'s `X` slides the square across when A sets a new `X`; an `Animation` of
+keyframes pulses a bar's opacity for ever; and a handler of `XboxApp.Frame`, raised once a frame, turns a spinner by
+the clock and counts the frames drawn a second.
+
+## GuideApp
+
+[`samples/system/GuideApp`](../samples/system/GuideApp): the console's own dialogs. `Guide.ShowMessageBoxAsync` and
+`Guide.ShowKeyboardAsync` open XAM's message box and keyboard over the app, which goes on drawing underneath; each is a
+task answered when the dialog closes (null when it's cancelled). `OverlayDialog`, beside them, is drawn by the app
+itself. The check answers only the overlay: XAM's dialogs wait for a person.
+
+## StorageApp
+
+[`samples/storage/StorageApp`](../samples/storage/StorageApp): files with .NET's `System.IO`. The app's folder, the
+one `default.xex` is in, is `game:`, which .NET names `/game:/` (`AppContext.BaseDirectory`). The app keeps a count of
+its launches in `data\launches.txt`, A adds a line to `data\notes.txt`, and X deletes it. The folder can be written
+when the app runs from the hard drive or a USB stick; xenia-edge needs `--allow_game_relative_writes`, which
+`Test-XboxApp.ps1` passes.
+
+## NetworkApp
+
+[`samples/network/NetworkApp`](../samples/network/NetworkApp): an HTTP request with .NET's `HttpClient`, awaited so the
+frames go on while it waits. It fetches `http://example.com/` at the start and again on A, and shows the status, the
+size, the time and the first headers. HTTPS needs the certificate authorities where OpenSSL looks for them,
+`game:\ssl\cert.pem`, as Silverdash360 ships them.
+
+## HelloXaml
+
+[`samples/xaml/HelloXaml`](../samples/xaml/HelloXaml): HelloApp with its view in XAML. `App.axaml` adds the kit's
+theme, `MainView.axaml` lays out the heading, the `TileGrid` (its tile template an object made in the XAML) and the
+status line, and `MainView.axaml.cs` does what HelloApp's `MainView.cs` does. Avalonia's XAML compiler compiles both
+files when the app builds ([XAML or code](xaml.md)).
+
+## BindingXaml
+
+[`samples/xaml/BindingXaml`](../samples/xaml/BindingXaml): a XAML view bound to a view model. A adds one, B takes one
+away and X starts again; the code-behind only changes the model (`Counter.cs`, with `INotifyPropertyChanged`), and
+compiled bindings (`x:DataType`, `AvaloniaUseCompiledBindingsByDefault`) show its count, a bar's width and the last
+button. Brushes are resources, the text's looks are styles picked by class, and a `Classes.full` binding switches the
+bar's style when the count is full. The button legend's texts are attached properties set in the XAML.
 
 ## Tests that are apps too
 

@@ -1,0 +1,60 @@
+// InputApp's view: takes the controller's routed events and shows them. The events go to the focused element and
+// bubble up, so the view, focused, sees them all. Its layout is in MainView.Layout.cs.
+using Adk360.Controls;
+using Adk360.Input;
+using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
+
+namespace InputApp;
+
+sealed partial class MainView : UserControl
+{
+    public MainView(double seconds)
+    {
+        InitializeLayout();
+        AddHandler(GamePad.ButtonDownEvent, (object _, GamePadButtonEventArgs e) =>
+        {
+            keys[e.Button].Background = Palette.Accent;
+            lastEvent.Text = $"{e.Button} down{(e.IsRepeat ? " (repeat)" : "")}";
+        });
+        AddHandler(GamePad.ButtonUpEvent, (object _, GamePadButtonEventArgs e) =>
+        {
+            keys[e.Button].Background = Palette.Panel;
+            lastEvent.Text = $"{e.Button} up";
+        });
+        AddHandler(GamePad.ThumbStickMovedEvent, (object _, GamePadThumbStickMovedEventArgs e) =>
+        {
+            // Right and up are positive; the canvas's y grows downwards.
+            Ellipse dot = e.Side == GamePadSide.Left ? leftDot : rightDot;
+            double room = (PadSize - DotSize) / 2;
+            Canvas.SetLeft(dot, room + e.XPosition * room);
+            Canvas.SetTop(dot, room - e.YPosition * room);
+            lastEvent.Text = $"{e.Side} stick at {e.XPosition:0.00}, {e.YPosition:0.00}";
+        });
+        AddHandler(GamePad.TriggerMovedEvent, (object _, GamePadTriggerMovedEventArgs e) =>
+        {
+            (e.Side == GamePadSide.Left ? leftBar : rightBar).Height = e.Position * BarHeight;
+            lastEvent.Text = $"{e.Side} trigger at {e.Position:0.00}";
+        });
+        Focusable = true;
+        FocusHelper.Focus(this);
+
+        if (seconds > 0)
+            Checks.Run(seconds, async () =>
+            {
+                Checks.Check("the view has the focus", IsFocused);
+                RaiseEvent(new GamePadButtonEventArgs(GamePad.ButtonDownEvent, GamePadButton.X, false));
+                await Checks.Wait(200);
+                Checks.Check("X lights while held", keys[GamePadButton.X].Background == Palette.Accent, lastEvent.Text);
+                RaiseEvent(new GamePadButtonEventArgs(GamePad.ButtonUpEvent, GamePadButton.X, false));
+                await Checks.Wait(200);
+                Checks.Check("X goes out when let go", keys[GamePadButton.X].Background == Palette.Panel, lastEvent.Text);
+                RaiseEvent(new GamePadThumbStickMovedEventArgs(GamePadSide.Left, 1, 0));
+                await Checks.Wait(200);
+                Checks.Check("the left stick moves its dot right", Canvas.GetLeft(leftDot) > (PadSize - DotSize) / 2, lastEvent.Text);
+                RaiseEvent(new GamePadTriggerMovedEventArgs(GamePadSide.Right, 0.5));
+                await Checks.Wait(200);
+                Checks.Check("RT fills half its bar", rightBar.Height == BarHeight / 2, lastEvent.Text);
+            });
+    }
+}

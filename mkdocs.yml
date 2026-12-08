@@ -51,6 +51,7 @@ nav:
   - Guides:
       - Ahead of time: aot.md
       - Samples: samples.md
+      - XAML or code: xaml.md
   - Reference:
       - Controls: controls.md
   - Performance:

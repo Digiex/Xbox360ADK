@@ -1,0 +1,9 @@
+<!-- The application: the kit's theme, as HelloApp adds it in code. -->
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:adk="clr-namespace:Adk360.Controls;assembly=Adk360.Controls"
+             x:Class="HelloXaml.App">
+  <Application.Styles>
+    <adk:XboxTheme />
+  </Application.Styles>
+</Application>

@@ -1,0 +1,48 @@
+<!-- BindingXaml's view. x:DataType says what the bindings bind to, so the compiler checks each path and compiles it to
+     code. Brushes are resources, and the text's looks are styles picked by class, as a theme would have them. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:adk="clr-namespace:Adk360.Controls;assembly=Adk360.Controls"
+             xmlns:local="clr-namespace:BindingXaml"
+             x:Class="BindingXaml.MainView"
+             x:DataType="local:Counter"
+             adk:ButtonLegend.AButtonText="add"
+             adk:ButtonLegend.BButtonText="take away"
+             adk:ButtonLegend.XButtonText="reset">
+  <UserControl.Resources>
+    <SolidColorBrush x:Key="Accent" Color="#3FA9F5" />
+    <SolidColorBrush x:Key="Track" Color="#1A222C" />
+    <SolidColorBrush x:Key="Full" Color="#6CC04A" />
+  </UserControl.Resources>
+  <UserControl.Styles>
+    <Style Selector="TextBlock.title">
+      <Setter Property="FontSize" Value="40" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="TextBlock.note">
+      <Setter Property="FontSize" Value="20" />
+      <Setter Property="Foreground" Value="#9AA8B6" />
+    </Style>
+    <Style Selector="Border.bar">
+      <Setter Property="Background" Value="{StaticResource Accent}" />
+    </Style>
+    <!-- A style that applies while a class is on: the code sets "full" when the model is full. -->
+    <Style Selector="Border.bar.full">
+      <Setter Property="Background" Value="{StaticResource Full}" />
+    </Style>
+  </UserControl.Styles>
+  <StackPanel Margin="80,60" Spacing="26">
+    <TextBlock Classes="title" Text="Bound to a view model" />
+    <TextBlock Classes="note" Text="A adds one, B takes one away, X starts again." />
+    <TextBlock x:Name="SummaryText" FontSize="64" Foreground="White" Text="{Binding Summary}" />
+    <Border Width="600" Height="24" HorizontalAlignment="Left" Background="{StaticResource Track}">
+      <Border x:Name="Bar" Classes="bar" Classes.full="{Binding IsFull}" HorizontalAlignment="Left"
+              Width="{Binding BarWidth}" />
+    </Border>
+    <TextBlock Classes="note">
+      <Run Text="The last button: " />
+      <Run Text="{Binding LastButton}" Foreground="White" />
+    </TextBlock>
+    <adk:ButtonLegend FollowsFocus="True" />
+  </StackPanel>
+</UserControl>

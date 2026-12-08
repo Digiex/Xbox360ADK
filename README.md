@@ -22,7 +22,7 @@ content. [docs/controls.md](docs/controls.md) says what's ported, what's run on 
 | `library/Adk360.Controls` | UI controls: `TileGrid`, `Hub`, `AppFrame` and `AppPage`, focus and motion helpers |
 | `native` | the native platform linked into the host XEX: the GPU's device and swapchain over vulkan4xenon for whatever renders (Skia here), frames drawn on the CPU, the controller, and moving threads between hardware threads |
 | `msbuild/Adk360.targets` | the build every app project imports: Avalonia, the libraries, and the app's package |
-| `samples/ui` | sample apps: `HelloApp`, the smallest (a row of tiles); `HubApp`, a dashboard-shaped app (a hub of sections, pages with B for back, a dialog, the on-screen keyboard, the legend following the focus) |
+| `samples` | sample apps, each about one thing ([docs/samples.md](docs/samples.md)): `ui/HelloApp`, the smallest (a row of tiles); `ui/HubApp`, a dashboard-shaped app (a hub of sections, pages with B for back, a dialog, the on-screen keyboard, the legend following the focus); `input/InputApp`, the controller; `ui/ListApp`, a long list; `ui/TextApp`, text and marquees; `ui/ImagesApp`, pictures; `ui/AnimationApp`, transitions, animations and per-frame motion; `system/GuideApp`, XAM's dialogs; `storage/StorageApp`, files; `network/NetworkApp`, HTTP; and in XAML, `xaml/HelloXaml` and `xaml/BindingXaml` ([docs/xaml.md](docs/xaml.md)) |
 | `tests` | `AvaloniaBench`, how fast Avalonia animates on the console ([docs/bench.md](docs/bench.md)), and `LongNames` |
 | `tools` | making the runtime profile, building, and running in xenia-edge or on a devkit |
 | `docs` | guides |
