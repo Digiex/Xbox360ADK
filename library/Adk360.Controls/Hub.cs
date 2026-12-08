@@ -335,7 +335,8 @@ namespace Adk360.Controls
         // the move before it: holding the D-pad or the stick to run through a shelf stops at its end.
         void OnSectionEdge(object sender, EdgeEventArgs e)
         {
-            if ((e.Edge == Edge.Left || e.Edge == Edge.Right) && e.SincePreviousMove < EdgeCooldownMs)
+            // Only a new press goes on to the next section: a held one, scrolling to the end, stops there.
+            if ((e.Edge == Edge.Left || e.Edge == Edge.Right) && (e.Held || e.SincePreviousMove < EdgeCooldownMs))
             {
                 EdgesHeld++;
                 e.Handled = true;

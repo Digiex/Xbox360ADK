@@ -182,11 +182,15 @@ namespace Adk360.Controls
 
     public class EdgeEventArgs : EventArgs
     {
-        public EdgeEventArgs(Edge edge, int sincePreviousMove)
+        public EdgeEventArgs(Edge edge, int sincePreviousMove, bool held = false)
         {
             Edge = edge;
             SincePreviousMove = sincePreviousMove;
+            Held = held;
         }
+
+        // Reached by a held D-pad or stick moving on, not a new press: a hub stays on its section.
+        public bool Held { get; }
 
         public Edge Edge { get; }
 
@@ -526,6 +530,10 @@ namespace Adk360.Controls
         double quickSpeed;
         int quickInput;
         double quickLast;
+        // Let go: the frame goes on to the next tile, slowing into it, and that's the selection.
+        bool quickSettling;
+        // How fast the frame slows into where it stops, a second: as the scroll's EaseOut (5 over ScrollMs).
+        static double QuickSettleRate => 5000.0 / Math.Max(1, Motion.ScrollMs);
         readonly Border quickFrame = new Border
         {
             BorderThickness = new Thickness(4), IsVisible = false, IsHitTestVisible = false, RenderTransform = new ScaleTransform(),
@@ -552,6 +560,7 @@ namespace Adk360.Controls
             }
             quickSpeed = Math.Max(QuickLinesPerSecond, speed);
             quickInput = Environment.TickCount;
+            quickSettling = false;
             return true;
         }
 
@@ -574,6 +583,7 @@ namespace Adk360.Controls
         {
             FinishRearrange();
             quick = true;
+            quickSettling = false;
             quickDirection = direction;
             quickLine = selectedIndex / Lines;
             quickLast = XboxApp.Now;
@@ -612,14 +622,23 @@ namespace Adk360.Controls
             double now = XboxApp.Now;
             double elapsed = Math.Min(50, now - quickLast);
             quickLast = now;
-            if (!focused || Environment.TickCount - quickInput > QuickIdleMs)
+            if (!focused)
             {
                 EndQuick();
                 return;
             }
+            if (!quickSettling && Environment.TickCount - quickInput > QuickIdleMs)
+                quickSettling = true;
             UiIdle.Input();
             double last = LineCount - 1;
-            quickLine = Math.Max(0, Math.Min(last, quickLine + quickDirection * quickSpeed * elapsed / 1000));
+            // Where it's going: on to the next tile when let go, else the end. It slows into it as the scroll eases into
+            // a selection, from the held speed.
+            double stop = quickSettling ? AheadLine() : quickDirection > 0 ? last : 0;
+            double left = Math.Abs(stop - quickLine);
+            double speed = Math.Min(quickSpeed, left * QuickSettleRate);
+            double moved = speed * elapsed / 1000;
+            bool there = moved >= left || (left - moved) * (Direction == ScrollDirection.Horizontal ? StepX : StepY) < 0.5;
+            quickLine = there ? stop : quickLine + quickDirection * moved;
             // The scroll follows once the frame is at its edge, and never goes back the other way.
             bool horizontal = Direction == ScrollDirection.Horizontal;
             double step = horizontal ? StepX : StepY;
@@ -642,11 +661,15 @@ namespace Adk360.Controls
             int index = Math.Min(items.Count - 1, (int)Math.Round(quickLine) * Lines + selectedIndex % Lines);
             selectedIndex = index;
             PlaceQuickFrame();
-            // Near an end, the rest is a selection change as any other: the end selected and the scroll easing to it,
-            // with about the speed the glide had (EaseOut sets off at about 5 times its average).
-            double left = quickDirection > 0 ? last - quickLine : quickLine;
-            if (left <= Math.Max(1, quickSpeed * Motion.ScrollMs / 1000 / 5))
-                EndQuick(quickDirection > 0 ? (int)last : 0);
+            if (there)
+                EndQuick((int)stop);
+        }
+
+        // The line the frame is at or next comes to, the way it's going: never back.
+        int AheadLine()
+        {
+            int line = quickDirection > 0 ? (int)Math.Ceiling(quickLine - 0.001) : (int)Math.Floor(quickLine + 0.001);
+            return Math.Max(0, Math.Min(LineCount - 1, line));
         }
 
         // The frame over where quickLine is, in the selection's row or column.
@@ -667,7 +690,7 @@ namespace Adk360.Controls
             scroll.Y = horizontal ? 0 : -Math.Round(at);
         }
 
-        void EndQuick() => EndQuick((int)Math.Round(quickLine));
+        void EndQuick() => EndQuick(AheadLine());
 
         void EndQuick(int line)
         {
@@ -1468,6 +1491,7 @@ namespace Adk360.Controls
                     return;
                 }
             }
+            moveHeld = e.IsRepeat;
             e.Handled = e.Button switch
             {
                 GamePadButton.DPadLeft => Move(-1, 0, lines),
@@ -1568,6 +1592,7 @@ namespace Adk360.Controls
                 stickPushed = Environment.TickCount;
                 stickRepeating = false;
             }
+            moveHeld = direction == stickDirection;
             stickDirection = direction;
             switch (direction)
             {
@@ -1581,6 +1606,8 @@ namespace Adk360.Controls
         // When the last move was, in any grid, and the time before it.
         static int lastMove;
         static int sincePreviousMove = int.MaxValue;
+        // Whether the move being made is a held input's repeat.
+        bool moveHeld;
 
         // Moves the selection by tiles on screen, along the scroll by lines of them (a held move goes further, stopping
         // at the last line before raising the edge); false at an edge nobody took.
@@ -1619,7 +1646,7 @@ namespace Adk360.Controls
         {
             if (EdgeReached == null)
                 return false;
-            var args = new EdgeEventArgs(edge, sincePreviousMove);
+            var args = new EdgeEventArgs(edge, sincePreviousMove, moveHeld);
             EdgeReached(this, args);
             return args.Handled;
         }
