@@ -22,6 +22,7 @@
 
 #include <errno.h>
 #include <inttypes.h>
+#include <limits.h>
 #include <malloc.h>
 #include <pthread.h>
 #include <stdarg.h>
@@ -619,6 +620,73 @@ static int audio_fill(Player *p, AudioFifo *fifo, struct SwrContext **swr, AVFra
 	return 0;
 }
 
+// Short sounds, such as a UI's clicks (adk_media_sound). The title has one audio client: while a player has it, its
+// audio thread mixes them in; otherwise a thread of their own (sounds_main) opens the audio for them and closes it
+// once they're over. A player opening stops that thread and takes the audio, the sounds playing on in its. A player
+// paused holds the audio and queues nothing, so sounds made meanwhile wait till it plays or closes.
+enum {
+	SOUND_VOICES = 8,
+	// The longest sound, 10 seconds.
+	SOUND_MAX_SAMPLES = XSDK_AUDIO_RATE_HZ * 10,
+	// The frames of silence the sounds thread plays after the last sound before it closes the audio (128 ms).
+	SOUND_TAIL_FRAMES = 24,
+};
+
+typedef struct {
+	float *left, *right;
+	int count, at;
+	bool used;
+} Voice;
+
+static Voice voices[SOUND_VOICES];
+static int sounds_volume = 1000;
+// voices, sounds_volume and sounds_done.
+static pthread_mutex_t sounds_lock = PTHREAD_MUTEX_INITIALIZER;
+// The sounds thread, under players_lock: started and not yet joined; told to stop.
+static pthread_t sounds_thread;
+static bool sounds_started, sounds_quit;
+// Set by the thread, under sounds_lock, as it decides it's done: nothing more to play. It then closes the audio.
+static bool sounds_done;
+
+// Adds the sounds' next frame to a frame of xsdk's, in front left and right. Whether any sound is still playing.
+static bool sounds_mix(float *out)
+{
+	bool playing = false;
+	float *left = out + XSDK_AUDIO_FRONT_LEFT * XSDK_AUDIO_FRAME_SAMPLES;
+	float *right = out + XSDK_AUDIO_FRONT_RIGHT * XSDK_AUDIO_FRAME_SAMPLES;
+	pthread_mutex_lock(&sounds_lock);
+	float gain = sounds_volume / 1000.0f;
+	for (int v = 0; v < SOUND_VOICES; v++) {
+		Voice *voice = &voices[v];
+		if (!voice->used)
+			continue;
+		int n = FFMIN(XSDK_AUDIO_FRAME_SAMPLES, voice->count - voice->at);
+		const float *l = voice->left + voice->at, *r = voice->right + voice->at;
+		for (int i = 0; i < n; i++) {
+			left[i] += l[i] * gain;
+			right[i] += r[i] * gain;
+		}
+		voice->at += n;
+		if (voice->at >= voice->count) {
+			av_freep(&voice->left);
+			av_freep(&voice->right);
+			voice->used = false;
+		} else {
+			playing = true;
+		}
+	}
+	pthread_mutex_unlock(&sounds_lock);
+	return playing;
+}
+
+static bool sounds_waiting(void)
+{
+	for (int v = 0; v < SOUND_VOICES; v++)
+		if (voices[v].used)
+			return true;
+	return false;
+}
+
 static void *audio_main(void *arg)
 {
 	Player *p = arg;
@@ -672,6 +740,7 @@ static void *audio_main(void *arg)
 			for (int i = 0; i < XSDK_AUDIO_FRAME_SAMPLES; i++)
 				to[i] = from[i] * gain;
 		}
+		sounds_mix(out);
 		int index = p->audio_frames_queued % AUDIO_TIMES;
 		times[index] = fifo.head_us;
 		serials[index] = serial;
@@ -776,6 +845,79 @@ static int start_thread(pthread_t *thread, void *(*main)(void *), Player *p, int
 	return 0;
 }
 
+// The sounds thread: opens the audio, plays the sounds and silence after them, and closes it.
+static void *sounds_main(void *arg)
+{
+	(void)arg;
+	bool open = xsdk_audio_open(0) == STATUS_SUCCESS;
+	if (!open)
+		av_log(NULL, AV_LOG_ERROR, "adk_media: the audio output didn't open for the sounds\n");
+	int quiet = 0;
+	for (;;) {
+		pthread_mutex_lock(&sounds_lock);
+		bool quit = __atomic_load_n(&sounds_quit, __ATOMIC_RELAXED) || !open;
+		if (quit || (quiet >= SOUND_TAIL_FRAMES && !sounds_waiting())) {
+			// Without the audio, what's waiting is dropped; a player taking it over plays the rest.
+			for (int v = 0; v < SOUND_VOICES && !open; v++) {
+				av_freep(&voices[v].left);
+				av_freep(&voices[v].right);
+				voices[v].used = false;
+			}
+			sounds_done = true;
+			pthread_mutex_unlock(&sounds_lock);
+			break;
+		}
+		pthread_mutex_unlock(&sounds_lock);
+		float *out;
+		NTSTATUS status = xsdk_audio_next_frame(AUDIO_WAIT_MS, &out);
+		if (status == STATUS_IO_TIMEOUT)
+			continue;
+		if (status != STATUS_SUCCESS) {
+			open = false;
+			continue;
+		}
+		memset(out, 0, XSDK_AUDIO_FRAME_FLOATS * sizeof(float));
+		quiet = sounds_mix(out) ? 0 : quiet + 1;
+		xsdk_audio_queue_frame();
+	}
+	if (open)
+		xsdk_audio_close();
+	return NULL;
+}
+
+// Under players_lock: the sounds thread joined if it's done, or stopped and joined if stop; false if it still runs.
+static bool sounds_join(bool stop)
+{
+	if (!sounds_started)
+		return true;
+	pthread_mutex_lock(&sounds_lock);
+	bool done = sounds_done;
+	pthread_mutex_unlock(&sounds_lock);
+	if (!done && !stop)
+		return false;
+	__atomic_store_n(&sounds_quit, true, __ATOMIC_RELAXED);
+	pthread_join(sounds_thread, NULL);
+	sounds_started = false;
+	return true;
+}
+
+// Under players_lock: the sounds waiting played, by the player's audio if it has it, or else by the sounds thread.
+static void sounds_start(void)
+{
+	if (player && player->audio_open)
+		return;
+	if (!sounds_join(false))
+		return;
+	pthread_mutex_lock(&sounds_lock);
+	bool waiting = sounds_waiting();
+	sounds_done = false;
+	pthread_mutex_unlock(&sounds_lock);
+	if (!waiting)
+		return;
+	__atomic_store_n(&sounds_quit, false, __ATOMIC_RELAXED);
+	sounds_started = start_thread(&sounds_thread, sounds_main, NULL, AUDIO_HARDWARE_THREAD) >= 0;
+}
+
 // FFmpeg's messages, to the host's log (runtime.c), a line each.
 static void log_line(void *avcl, int level, const char *format, va_list args)
 {
@@ -870,7 +1012,7 @@ int adk_media_open(const char *url)
 		if (open_decoder(p->format, p->audio_index, false, &p->audio) < 0) {
 			av_log(NULL, AV_LOG_ERROR, "adk_media: no decoder for the audio\n");
 			p->audio_index = -1;
-		} else if (xsdk_audio_open(0) != STATUS_SUCCESS) {
+		} else if (!sounds_join(true) || xsdk_audio_open(0) != STATUS_SUCCESS) {
 			av_log(NULL, AV_LOG_ERROR, "adk_media: the audio output didn't open\n");
 			avcodec_free_context(&p->audio);
 			p->audio_index = -1;
@@ -1188,7 +1330,59 @@ int adk_media_close(int id)
 	}
 	player = NULL;
 	player_free(p);
+	sounds_start();
 	pthread_mutex_unlock(&players_lock);
+	return 0;
+}
+
+// Plays a sound over whatever else plays: frames samples of 16-bit PCM at 48 kHz, channels 1 (mono) or 2 (left and
+// right interleaved), copied, so pcm can go once this returns. Up to 8 play at once; a 9th takes the place of the one
+// nearest its end. 0, or AVERROR(EINVAL) for a sound it can't play.
+int adk_media_sound(const int16_t *pcm, int frames, int channels)
+{
+	if (!pcm || frames <= 0 || frames > SOUND_MAX_SAMPLES || (channels != 1 && channels != 2))
+		return AVERROR(EINVAL);
+	float *left = av_malloc(frames * sizeof(float)), *right = av_malloc(frames * sizeof(float));
+	if (!left || !right) {
+		av_free(left);
+		av_free(right);
+		return AVERROR(ENOMEM);
+	}
+	for (int i = 0; i < frames; i++) {
+		left[i] = pcm[i * channels] / 32768.0f;
+		right[i] = pcm[i * channels + channels - 1] / 32768.0f;
+	}
+	pthread_mutex_lock(&players_lock);
+	pthread_mutex_lock(&sounds_lock);
+	int slot = -1, least = INT_MAX;
+	for (int v = 0; v < SOUND_VOICES && slot < 0; v++) {
+		if (!voices[v].used)
+			slot = v;
+		else if (voices[v].count - voices[v].at < least)
+			least = voices[v].count - voices[v].at;
+	}
+	if (slot < 0) {
+		for (int v = 0; v < SOUND_VOICES; v++)
+			if (voices[v].count - voices[v].at == least)
+				slot = v;
+		av_freep(&voices[slot].left);
+		av_freep(&voices[slot].right);
+	}
+	voices[slot] = (Voice){ .left = left, .right = right, .count = frames, .at = 0, .used = true };
+	pthread_mutex_unlock(&sounds_lock);
+	sounds_start();
+	pthread_mutex_unlock(&players_lock);
+	return 0;
+}
+
+// The sounds' volume, 0 to 1000 (as loud as they are), apart from a player's.
+int adk_media_sound_volume(int per_mille)
+{
+	if (per_mille < 0 || per_mille > 1000)
+		return AVERROR(EINVAL);
+	pthread_mutex_lock(&sounds_lock);
+	sounds_volume = per_mille;
+	pthread_mutex_unlock(&sounds_lock);
 	return 0;
 }
 
@@ -1222,3 +1416,5 @@ XSDK_EXPORT(15, adk_media_heap_kb);
 XSDK_EXPORT(16, adk_media_details);
 XSDK_EXPORT(17, adk_media_set_output);
 XSDK_EXPORT(18, adk_media_lock_planes);
+XSDK_EXPORT(19, adk_media_sound);
+XSDK_EXPORT(20, adk_media_sound_volume);

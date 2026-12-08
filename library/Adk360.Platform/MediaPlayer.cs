@@ -116,7 +116,7 @@ public sealed unsafe class MediaPlayer : IDisposable
     static bool started;
 
     // Loads adkmedia.dll, the first time, and sets its runtime up, its log lines going to the app's log.
-    static void Start()
+    internal static void Start()
     {
         lock (startLock)
         {

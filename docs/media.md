@@ -173,6 +173,27 @@ and checks that the DLL's heap is back where it was (`MediaPlayer.NativeHeapKB`;
 | `Stats` | frames decoded, shown and dropped, the audio's frames queued, played and silent, the packets queued |
 | `Dispose()` | stops and frees the player |
 
+## Sounds
+
+`Sound` plays short sounds for a UI, a click or a swish, over whatever else plays, a player's sound included:
+
+```csharp
+Sound.Preload();                                   // loads adkmedia.dll off the UI thread, early
+Sound click = Sound.FromWav(File.ReadAllBytes("Assets/click.wav"));
+click.Play();                                      // returns at once
+```
+
+`FromWav` takes 16-bit PCM in one or two channels, at any rate (one not 48 kHz is resampled as it's read). Up to 8
+play at once. They're played by `adkmedia.dll` (`adk_media_sound`, ordinal 19, and `adk_media_sound_volume`, 20), as
+the title has one audio client and the DLL is it: while a player has the audio its audio thread mixes them in, and
+otherwise a thread of their own opens the audio for them and closes it 128 ms after the last. A player opening stops
+that thread and plays the rest of them. A player paused, or played to its end but not closed, holds the audio and
+queues nothing, so a sound made meanwhile waits till it plays again or closes. A sound played before the DLL is loaded
+is dropped; where the DLL is missing or older than the sounds, `Sound.Available` turns false and nothing plays.
+`Sound.Volume` (0 to 1) is theirs apart from a player's.
+
+Not checked yet beyond the DLL loading for them in Xenia: whether they're heard, in Xenia or on a console, is still to see.
+
 ## Licence
 
 FFmpeg is licensed under the LGPL 2.1 or later, so an app that's handed out with it carries the LGPL's obligations
