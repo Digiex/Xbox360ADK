@@ -7,8 +7,13 @@ From nothing to HelloApp on a console.
 - Windows with the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and PowerShell 7.
 - An Xbox 360 that runs unsigned code (RGH or JTAG), or a devkit.
 - Until prebuilt runtime profiles are released, the runtime built from source:
-  - WSL (Ubuntu 24.04) with [xsdk](https://github.com/xenosworks/xsdk) and its GCC built (its README). The GPU
-    needs xost's fixes for Skia's shaders, xenosworks/xsdk#8.
+  - WSL (Ubuntu 24.04) with xsdk and its GCC built (its README), from the `adk` branch of
+    [jessenic/xsdk](https://github.com/jessenic/xsdk/tree/adk):
+    `git clone -b adk https://github.com/jessenic/xsdk.git ~/xsdk`. That branch is
+    [xenosworks/xsdk](https://github.com/xenosworks/xsdk)'s `main` with its open pull requests merged, which the ADK
+    needs until they land there: xost's fixes for Skia's shaders (#8), title DLLs (#4), the app's own splash image
+    and XAM's notifications over it (#9, #14), the system slice line (#11), sockets on a devkit (#12), socket and
+    descriptor lifetimes (#5, #15), thread-specific data destructors (#10), libm in registers (#7) and 1080p (#16).
   - [dotnet-runtime-xenon](https://github.com/Digiex/dotnet-runtime-xenon) built as its
     `src/mono/xsdk/BUILDING.md` says: the runtime (`build.sh`), the managed libraries, and vulkan4xenon.
   - [skia-xenon](https://github.com/Digiex/skia-xenon), Skia for the GPU, built as its `xsdk/README.md` says

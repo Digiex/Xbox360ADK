@@ -49,7 +49,9 @@ public static int Main(string[] args) => XboxApp.Run<App>(() => new MainView());
 ## Requirements
 
 - An Xbox 360 that runs unsigned code (RGH or JTAG), or a devkit.
-- Windows, the .NET 10 SDK, and WSL with xsdk to make the runtime profile (until prebuilt profiles are released).
+- Windows, the .NET 10 SDK, and WSL with xsdk to make the runtime profile (until prebuilt profiles are released):
+  the `adk` branch of [jessenic/xsdk](https://github.com/jessenic/xsdk/tree/adk), xenosworks/xsdk with its open pull
+  requests merged.
 - [dotnet-runtime-xenon](https://github.com/Digiex/dotnet-runtime-xenon), built as its `src/mono/xsdk/BUILDING.md` says,
   and [skia-xenon](https://github.com/Digiex/skia-xenon), built for the GPU as its `xsdk/README.md` says.
 
