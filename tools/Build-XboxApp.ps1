@@ -28,7 +28,7 @@ param(
     [switch]$Aot,
     # With -Aot: where missing images are compiled.
     [ValidateSet('Xenia', 'Devkit')][string]$CompileOn = 'Xenia',
-    # With -Aot: bytes the host adds to the runtime's 4 MB .jit pool (tools/Aot-XboxApp.ps1).
+    # With -Aot: the size of the host's .jit pool, 2 MB by default (tools/Aot-XboxApp.ps1).
     [string]$JitPool
 )
 $ErrorActionPreference = 'Stop'
