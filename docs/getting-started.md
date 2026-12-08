@@ -166,6 +166,9 @@ opens it, B comes back), an `OverlayDialog` asking about a row, and a `ButtonLeg
 number of seconds (`Build-XboxApp.ps1 -Arguments 40`), it runs a short script through all of that, raising the
 controller's events itself, and logs PASS or FAIL for each step; on the devkit (2026-12-07) all twelve passed, the footer's legend following the focus through the three sections among them.
 
+The other samples ([Samples](samples.md)) each show one thing: the controller, a long list, text, pictures,
+animation, XAM's dialogs, files and the network. Views can be laid out in XAML too: [XAML or code](xaml.md).
+
 ### Fonts
 
 By default an app gets Inter (Avalonia.Fonts.Inter, 1.9 MB), which covers Latin, Greek and Cyrillic. An app with

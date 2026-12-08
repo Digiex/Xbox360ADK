@@ -29,7 +29,7 @@ what's run on a console, and what's planned.</p>
 </a>
 <a class="adk-tile grey" href="samples/">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14"/><path d="M2.5 9h19M6 7h.01M8.5 7h.01"/></svg>
-<span class="label">Samples<span class="sub">HelloApp and HubApp</span></span>
+<span class="label">Samples<span class="sub">Twelve small apps, two in XAML</span></span>
 </a>
 <a class="adk-tile grey" href="aot/">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>
@@ -87,7 +87,7 @@ Then copy `samples\ui\HelloApp\bin\Release\xbox` to the console and start its `d
 | [`library/Adk360.Controls`](../library/Adk360.Controls) | UI controls: `TileGrid`, `Hub`, `AppFrame` and `AppPage`, focus and motion helpers |
 | [`native`](../native) | the native platform linked into the host XEX: the GPU's device and swapchain over vulkan4xenon, frames drawn on the CPU, the controller, and moving threads between hardware threads |
 | [`msbuild/Adk360.targets`](../msbuild/Adk360.targets) | the build every app project imports: Avalonia, the libraries, and the app's package |
-| [`samples/ui`](../samples/ui) | sample apps: HelloApp and HubApp ([Samples](samples.md)) |
+| [`samples`](../samples) | sample apps, each about one thing, two of them in XAML ([Samples](samples.md), [XAML or code](xaml.md)) |
 | [`tests`](../tests) | AvaloniaBench ([AvaloniaBench](bench.md)), ControlsCheck and LongNames |
 | [`tools`](../tools) | making the runtime profile, building, and running in xenia-edge or on a devkit |
 

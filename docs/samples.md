@@ -30,9 +30,9 @@ which builds the tree; `MainView.cs`, the other half of the `partial class`, mak
 events. The XAML samples have `MainView.axaml` and `MainView.axaml.cs` in their place. [XAML or code](xaml.md)
 compares the two.
 
-**Checks.** Given a number of seconds (`Build-XboxApp.ps1 -Arguments 20`), every sample but HelloApp runs a short
-check of what it shows, raising the controller's events itself, logs PASS or FAIL for each step, and ends after that
-long; HelloApp just ends.
+**Checks.** Given a number of seconds (`Build-XboxApp.ps1 -Arguments 20`), every sample but HelloApp and HelloXaml
+runs a short check of what it shows, raising the controller's events itself, logs PASS or FAIL for each step, and
+ends after that long; those two just end.
 
 ## HelloApp
 
