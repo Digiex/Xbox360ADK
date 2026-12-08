@@ -11,10 +11,12 @@
 // The clock runs on the time it was last set at and the wall clock from then: the audio sets it as each frame plays,
 // so it follows the audio, and goes on without it where there is none, or none left.
 //
-// The functions, P/Invoked as "__Internal" (registered by adk_media_register, which the .NET host calls), take and
-// return ints and pointers alone; times are in milliseconds. Errors are FFmpeg's (negative AVERROR codes). The host
-// links FFmpeg's libraries when the runtime profile is made with -Media (tools\New-RuntimeProfile.ps1, link_check.sh's
-// FFMPEG=1). Nothing here calls into managed code: the app polls (adk_media_state, adk_media_lock_frame) once a frame.
+// The functions, exported by ordinal from adkmedia.dll (the list at the end) and P/Invoked by MediaPlayer as
+// [DllImport("adkmedia.dll", EntryPoint = "#n")], take and return ints and pointers alone; times are in milliseconds.
+// Errors are FFmpeg's (negative AVERROR codes). adk_media_init (ordinal 1) comes first: it sets up the DLL's own C
+// runtime (runtime.c). native\media\Makefile builds the DLL; the runtime loads it the first time a P/Invoke needs it.
+// Nothing here calls into managed code: the app polls (adk_media_state, adk_media_lock_frame) once a frame.
+
 #include <errno.h>
 #include <malloc.h>
 #include <pthread.h>
@@ -33,10 +35,12 @@
 #include <libswresample/swresample.h>
 #include <libswscale/swscale.h>
 
+#include "runtime.h"
 #include "xsdk/audio.h"
+#include "xsdk/export.h"
+#include "xsdk/log.h"
 #include "xsdk/thread.h"
 
-int mono_xsdk_pinvoke_register(const char *module, const char *name, void *address);
 
 enum {
 	// adk_media_state's answers.
@@ -646,14 +650,19 @@ static int start_thread(pthread_t *thread, void *(*main)(void *), Player *p, int
 	return 0;
 }
 
+// FFmpeg's messages, to the host's log (runtime.c), a line each.
 static void log_line(void *avcl, int level, const char *format, va_list args)
 {
+	(void)avcl;
 	if (level > av_log_get_level())
 		return;
 	char line[512];
 	vsnprintf(line, sizeof(line), format, args);
-	fputs("ffmpeg: ", stdout);
-	fputs(line, stdout);
+	size_t length = strlen(line);
+	while (length && line[length - 1] == '\n')
+		line[--length] = '\0';
+	if (length)
+		xsdk_log_write("ffmpeg: %s", line);
 }
 
 // Ends a read that waits (on the network) once the player is closing.
@@ -971,30 +980,30 @@ int adk_media_close(int id)
 	return 0;
 }
 
-int adk_media_register(void)
+// Sets the DLL up, once, before any other call: its C runtime with a heap of up to heap_mb MB for FFmpeg's small
+// blocks (its frames are mapped apart), and its log lines sent to log_sink, a function of the host's, or nowhere for
+// NULL. 0, or the NTSTATUS that failed.
+int adk_media_init(int heap_mb, void (*log_sink)(const char *line))
 {
-	static const struct {
-		const char *name;
-		void *address;
-	} functions[] = {
-		{ "adk_media_open", (void *)adk_media_open },
-		{ "adk_media_info", (void *)adk_media_info },
-		{ "adk_media_codecs", (void *)adk_media_codecs },
-		{ "adk_media_play", (void *)adk_media_play },
-		{ "adk_media_pause", (void *)adk_media_pause },
-		{ "adk_media_seek", (void *)adk_media_seek },
-		{ "adk_media_position", (void *)adk_media_position },
-		{ "adk_media_state", (void *)adk_media_state },
-		{ "adk_media_set_volume", (void *)adk_media_set_volume },
-		{ "adk_media_lock_frame", (void *)adk_media_lock_frame },
-		{ "adk_media_unlock_frame", (void *)adk_media_unlock_frame },
-		{ "adk_media_stats", (void *)adk_media_stats },
-		{ "adk_media_close", (void *)adk_media_close },
-		{ "adk_media_heap_kb", (void *)adk_media_heap_kb },
-	};
-	for (size_t i = 0; i < sizeof functions / sizeof functions[0]; i++) {
-		if (mono_xsdk_pinvoke_register("__Internal", functions[i].name, functions[i].address) != 0)
-			return -1;
-	}
-	return 0;
+	if (heap_mb <= 0 || heap_mb > 1024)
+		return AVERROR(EINVAL);
+	return adk_media_runtime_start((uint32_t)heap_mb << 20, log_sink);
 }
+
+// The ordinals MediaPlayer's P/Invokes name: from 1, without gaps (xsdk docs/GUIDE.md, "DLLs"). A new function takes
+// the next; one never changes its ordinal, so an app built against an older adkmedia.dll goes on working.
+XSDK_EXPORT(1, adk_media_init);
+XSDK_EXPORT(2, adk_media_open);
+XSDK_EXPORT(3, adk_media_info);
+XSDK_EXPORT(4, adk_media_codecs);
+XSDK_EXPORT(5, adk_media_play);
+XSDK_EXPORT(6, adk_media_pause);
+XSDK_EXPORT(7, adk_media_seek);
+XSDK_EXPORT(8, adk_media_position);
+XSDK_EXPORT(9, adk_media_state);
+XSDK_EXPORT(10, adk_media_set_volume);
+XSDK_EXPORT(11, adk_media_lock_frame);
+XSDK_EXPORT(12, adk_media_unlock_frame);
+XSDK_EXPORT(13, adk_media_stats);
+XSDK_EXPORT(14, adk_media_close);
+XSDK_EXPORT(15, adk_media_heap_kb);

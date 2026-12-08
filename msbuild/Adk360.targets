@@ -22,6 +22,9 @@
       Adk360InterFont       false: no Inter, the default font (the app brings its own: AppFonts.cs)
       Adk360SplashScreen    the splash screen image (PNG or JPEG, up to 1280x720), shown from the moment the app
                             starts until its first frame (default: SplashScreenImage.png or .jpg beside the project)
+      Adk360Media           true: media playback (MediaPlayer), adkmedia.dll and FFmpeg's licence and notice beside
+                            default.xex, from runtime\media (tools\Build-MediaDll.ps1 builds it; docs/media.md)
+      Adk360MediaDir        where adkmedia.dll and the two files are (default: the ADK's runtime\media)
   -->
   <PropertyGroup>
     <Adk360Root>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)..'))</Adk360Root>
@@ -64,6 +67,19 @@
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Adk360.Controls'">
     <ProjectReference Include="$(Adk360Root)library\Adk360.Platform\Adk360.Platform.csproj" />
   </ItemGroup>
+
+  <!-- Media playback: the DLL MediaPlayer loads, and what FFmpeg's licence asks to go with it, in the app's folder. -->
+  <PropertyGroup Condition="'$(Adk360Media)' == 'true'">
+    <Adk360MediaDir Condition="'$(Adk360MediaDir)' == ''">$(Adk360Root)runtime\media</Adk360MediaDir>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(Adk360Media)' == 'true'">
+    <None Include="$(Adk360MediaDir)\adkmedia.dll;$(Adk360MediaDir)\COPYING.LGPLv2.1;$(Adk360MediaDir)\FFMPEG-NOTICE.txt"
+          Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+  <Target Name="Adk360CheckMedia" BeforeTargets="Build" Condition="'$(Adk360Media)' == 'true'">
+    <Error Condition="!Exists('$(Adk360MediaDir)\adkmedia.dll')"
+           Text="no adkmedia.dll in $(Adk360MediaDir): build it with tools\Build-MediaDll.ps1 (docs/media.md)" />
+  </Target>
 
   <!-- The helper the targets below run. -->
   <Target Name="Adk360BuildTool">

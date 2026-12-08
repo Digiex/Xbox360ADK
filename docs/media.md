@@ -2,8 +2,10 @@
 
 An app plays video and sound with `MediaPlayer` (`Adk360.Platform`) and shows the video with `VideoView`
 (`Adk360.Controls`). Underneath is [FFmpeg](https://ffmpeg.org), built for the console by
-[FFmpeg-xenon](https://github.com/Digiex/FFmpeg-xenon), and the kit's native playback, `native\adk_media.c`, linked
-into the host XEX. [`samples/media/VideoApp`](../samples/media/VideoApp) plays a clip.
+[FFmpeg-xenon](https://github.com/Digiex/FFmpeg-xenon), and the kit's native playback, `native\media`, built into a
+DLL of its own, `adkmedia.dll`, which goes beside the app's `default.xex` and is loaded the first time a player opens.
+An app that plays nothing doesn't carry it, and the host XEX is the same for every app.
+[`samples/media/VideoApp`](../samples/media/VideoApp) plays a clip.
 
 ```csharp
 var player = await MediaPlayer.OpenAsync("Assets/clip.mp4");   // off the UI thread; paused at the start
@@ -14,7 +16,8 @@ player.Play();
 player.Dispose();                                              // one player at a time
 ```
 
-Status: **run in Xenia only** (VideoApp's 17 checks pass in xenia-edge). Nothing here has run on a console yet.
+Status: **run in Xenia only** (VideoApp's 17 checks pass in xenia-edge, with the DLL). Nothing here has run on a
+console yet, and a DLL this size (8.3 MB) hasn't been loaded on one either ("The DLL", below).
 
 ## What plays
 
@@ -27,8 +30,7 @@ console's speed is still to be measured.
 
 ## Setting it up
 
-FFmpeg is linked into the host only for apps that play media: it adds 7.6 MB of code and 1.6 MB of tables to
-`default.xex`. Those apps take a runtime profile of their own:
+The app's runtime profile is the usual one (`runtime\xenon`); what plays media is the DLL:
 
 1. Build FFmpeg-xenon (in WSL; about a minute):
 
@@ -37,33 +39,59 @@ FFmpeg is linked into the host only for apps that play media: it adds 7.6 MB of 
     XSDK=~/xsdk ~/build/ffmpeg-xenon/xsdk/build_ffmpeg.sh       # ~/build/ffmpeg-xsdk
     ```
 
-2. Make the profile with media, under a name of its own:
+2. Build `adkmedia.dll` into `runtime\media` (`native\media\Makefile` in WSL; xsdk has to have title DLLs, which it
+   has from its `dll-modules` work on):
 
     ```powershell
-    .\tools\New-RuntimeProfile.ps1 -Name xenon-media -Media -JitAvoid84
+    .\tools\Build-MediaDll.ps1
     ```
 
-    `-JitAvoid84` is for running in Xenia (below); leave it out for a console.
-
-3. Point the app at it in its project, as VideoApp does:
+3. Turn media on in the app's project, as VideoApp does:
 
     ```xml
-    <Adk360RuntimeProfile>$(MSBuildThisFileDirectory)..\..\..\runtime\xenon-media</Adk360RuntimeProfile>
+    <Adk360Media>true</Adk360Media>
     ```
 
-In a profile without media, `MediaPlayer.Open` throws a `MediaException` saying so.
+    The build then puts `adkmedia.dll`, `COPYING.LGPLv2.1` and `FFMPEG-NOTICE.txt` beside `default.xex`
+    (`Adk360MediaDir` takes them from another folder).
 
-**Xenia and 0x84000000.** With FFmpeg in it, the host is large enough that its JIT pool (16 MB, after the image's
-code and data) holds 0x84000000. In xenia-edge, JIT code in the 64 KB from that address doesn't run: a call there
-finds no function and the app crashes (`Code fetch fault at 84000000`). The same code runs from any other address
-of the pool, and a title's own code runs there, so the cause is something about JIT code at that address; it isn't
-known, nor whether a console does the same. `-JitAvoid84` (the runtime's `link_check.sh` `JIT_AVOID_84=1`) pads the
-image's `.bss` so the pool starts past it: 2.9 MB more memory for the media profile. `link_check.sh` says so when a
-pool holds that address.
+Without the DLL beside `default.xex`, `MediaPlayer.Open` throws a `MediaException` saying so.
+
+**Xenia and 0x84000000.** In xenia-edge, JIT code in the 64 KB from 0x84000000 doesn't run (`Code fetch fault at
+84000000`); the cause isn't known, nor whether a console does the same. A host with FFmpeg linked in was large enough
+for its JIT pool to reach that address in VideoApp's run, which is one reason FFmpeg is in a DLL now: the plain host's
+pool starts at 0x83350000 and VideoApp's run used 3.6 MB of it. A host whose JIT code does reach it can be made with
+`New-RuntimeProfile.ps1 -JitAvoid84` (the runtime's `link_check.sh` `JIT_AVOID_84=1`), which pads the image's `.bss`
+so the pool starts past it.
+
+## The DLL
+
+`native\media` holds the DLL's source: `adk_media.c`, the playback, which exports its functions by ordinal
+(`XSDK_EXPORT`, from 1, without gaps), and `runtime.c`, the C runtime it runs FFmpeg on. `MediaPlayer` P/Invokes the
+ordinals (`[DllImport("adkmedia.dll", EntryPoint = "#2")]`), and the runtime loads the DLL from beside `default.xex`
+(`XexLoadImage`) the first time one is called, `adk_media_init` (ordinal 1), which `MediaPlayer` calls once before any
+other. In xenia-edge loading the DLL and starting its runtime took 74 ms.
+
+- **Its own C runtime.** The DLL links its own xsdk and C library: the host has one, and the two share the process,
+  nothing else. `adk_media_init` sets up what xsdk's title start would (its locks, pthreads, the C library's
+  per-thread state, the constructors), as Https360's `https360.dll` does. Its heap is reserved apart, 64 MB of
+  address space for small blocks; FFmpeg's frames and other blocks of 256 KB and more are mapped apart and given back
+  as they're freed. `MediaPlayer.NativeHeapKB` is this heap's use.
+- **Its log** goes to the app's (`default.log`): xsdk's log in the DLL would open the app's log file afresh, so its
+  lines, and FFmpeg's errors, go through a function of the host's (`adk_native_log_sink`, `native\xenon_display.c`)
+  that `MediaPlayer` hands to `adk_media_init`.
+- **Its base** is 0x8F000000, and the image (8.3 MB of file, 10.2 MB loaded, with FFmpeg's tables) ends at
+  0x8FA40000, below 0x90000000 where title DLLs have to end (`adkmedia.ld` checks). It's clear of `https360.dll`
+  (0x8D000000) and unrar360 (0x8C000000), so an app can load all three. On a console xsdk's `dll_target` (20 KB) loads
+  at 0x8F000000 in an xsdk title; whether one of 10 MB does there isn't known yet.
+- **It stays loaded** until the app ends, as the runtime keeps every DLL a P/Invoke loads. xsdk's DLL notes say to
+  unload a DLL before the title exits: one run on a console that exited with a DLL still loaded ended in System Error
+  E71, cause unknown. The kit closes a player still open as the app ends (`XboxApp.Run`), so the DLL's threads have
+  ended, but doesn't unload the DLL; that's for the runtime to do, once a console can show whether it helps.
 
 ## How it plays
 
-`native\adk_media.c` runs three threads of its own for a player beside FFmpeg's decoding threads:
+`adk_media.c` runs three threads of its own for a player beside FFmpeg's decoding threads:
 
 - **The demuxer** reads packets ahead into a queue for each stream (up to 8 MB of video and 1 MB of sound), and seeks.
 - **The audio thread** decodes, converts with libswresample to the console's audio frames (256 samples of 6 channels
@@ -89,7 +117,7 @@ step. `MediaPlayer.CopyFrame` hands out the frame and its layout, so only the co
 **Memory.** A player holds three BGRA frames at the video's size (1.6 MB each at 480p, 8 MB at 1080p), the packet
 queues, and FFmpeg's decoder with its reference frames for each decoding thread (FFmpeg-xenon's README has the peaks:
 H.264 at 1080p with 6 threads, 54 MB). Closing the player frees all of it: VideoApp opens and closes it five times
-and checks that the C library's heap is back where it was (`MediaPlayer.NativeHeapKB`).
+and checks that the DLL's heap is back where it was (`MediaPlayer.NativeHeapKB`; 0 KB in Xenia).
 
 ## The API
 
@@ -105,15 +133,17 @@ and checks that the C library's heap is back where it was (`MediaPlayer.NativeHe
 
 ## Licence
 
-FFmpeg is licensed under the LGPL 2.1 or later, and is linked into the app's `default.xex` statically, so an app
-that's handed out carries the LGPL's obligations (FFmpeg-xenon's `xsdk/README.md`, "Licence", has them in full).
-A profile made with `-Media` puts two files in every package built with it:
+FFmpeg is licensed under the LGPL 2.1 or later, so an app that's handed out with it carries the LGPL's obligations
+(FFmpeg-xenon's `xsdk/README.md`, "Licence", has them in full). FFmpeg is linked into `adkmedia.dll`, not into the
+app: the app uses it through the DLL, which it loads when it runs, so a user can swap in an `adkmedia.dll` of their
+own build, with FFmpeg changed, without the app's own code (the LGPL 2.1's section 6(b), a library mechanism that uses
+the copy present on the user's system at run time). The DLL keeps its ordinals across builds for that.
+`tools\Build-MediaDll.ps1` writes two files beside the DLL, which go into every package with `Adk360Media`:
 
 - `COPYING.LGPLv2.1`, the licence's text;
-- `FFMPEG-NOTICE.txt`, which says the app uses FFmpeg under the LGPL and where FFmpeg's source is, at the commit the
-  libraries were built from.
+- `FFMPEG-NOTICE.txt`, which says the app uses FFmpeg under the LGPL, that `adkmedia.dll` can be replaced, and where
+  the source of both is, at the commits they were built from: FFmpeg-xenon's, and the kit's `native\media`, which
+  holds the playback code linked with it.
 
-What the kit doesn't make yet is the rest the LGPL asks of a statically linked app: the app's own object files and
-the link command, so that a user can link it again with an FFmpeg of their own. Until it does, whoever hands out an
-app with media has to provide them (the host's objects come from the runtime's `link_check.sh`, the app's assemblies
-are in its package).
+Whoever hands out an app with media still has to offer that source as the LGPL says (a link to the commits is the
+usual way while they're public).

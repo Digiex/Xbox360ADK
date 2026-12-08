@@ -28,6 +28,7 @@
 #include "xenon_display_shaders.h"
 #include "xsdk/gpu.h"
 #include "xsdk/kernel.h"
+#include "xsdk/log.h"
 #include "xsdk/present.h"
 #include "xsdk/thread.h"
 
@@ -1114,6 +1115,19 @@ int xenon_thread_move(int hardware_thread)
 	return (int)xsdk_thread_move((uint32_t)hardware_thread);
 }
 
+// A line for the title's log, from code of the app's own that has no log of its own: adkmedia.dll's runtime sends its
+// lines here (native/media/runtime.c).
+static void adk_log_line(const char *line)
+{
+	xsdk_log_write("%s", line);
+}
+
+// adk_log_line's address, which MediaPlayer hands adkmedia.dll.
+void *adk_native_log_sink(void)
+{
+	return (void *)adk_log_line;
+}
+
 int adk_native_register(void)
 {
 	static const struct {
@@ -1137,6 +1151,7 @@ int adk_native_register(void)
 		{ "xenon_pad_buttons", (void *)xenon_pad_buttons },
 		{ "xenon_pad_state", (void *)xenon_pad_state },
 		{ "xenon_thread_move", (void *)xenon_thread_move },
+		{ "adk_native_log_sink", (void *)adk_native_log_sink },
 	};
 	for (size_t i = 0; i < sizeof functions / sizeof functions[0]; i++) {
 		if (mono_xsdk_pinvoke_register("__Internal", functions[i].name, functions[i].address) != 0)

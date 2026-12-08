@@ -13,7 +13,7 @@ license texts go with an app that's handed out.
 | [HarfBuzz](https://github.com/harfbuzz/harfbuzz) | `default.xex` | MIT ("Old MIT") |
 | [xsdk](https://github.com/xenosworks/xsdk) (its C library, kernel interface and shader compiler) | `default.xex` | MIT |
 | [vulkan4xenon](https://github.com/xenosworks/vulkan4xenon) | `default.xex` | MIT |
-| [FFmpeg](https://ffmpeg.org), as built by [FFmpeg-xenon](https://github.com/Digiex/FFmpeg-xenon) | `default.xex`, in an app whose runtime profile was made with `-Media` (with `COPYING.LGPLv2.1` and `FFMPEG-NOTICE.txt` beside it) | LGPL 2.1 or later; statically linked, so see [Media playback](docs/media.md#licence) for what that asks |
+| [FFmpeg](https://ffmpeg.org), as built by [FFmpeg-xenon](https://github.com/Digiex/FFmpeg-xenon) | `adkmedia.dll`, in an app with `Adk360Media` (with `COPYING.LGPLv2.1` and `FFMPEG-NOTICE.txt` beside it) | LGPL 2.1 or later; linked into a DLL the app loads at run time, which a user can replace: see [Media playback](docs/media.md#licence) for what that asks |
 
 Skia's own third-party code is linked into `default.xex` too, under its licenses: FreeType, libpng, zlib,
 libjpeg-turbo, libwebp and Wuffs (dotnet-runtime-xenon's `src/mono/xsdk/build_skia.sh` builds Skia with these).

@@ -137,8 +137,8 @@ size, the time and the first headers. HTTPS needs the certificate authorities wh
 ## VideoApp
 
 [`samples/media/VideoApp`](../samples/media/VideoApp): a clip (H.264 and AAC, 854x480, 5 seconds) played with
-`MediaPlayer` and shown in a `VideoView`; A plays and pauses, LB and RB seek a second, X starts over. It takes the
-`xenon-media` runtime profile, made with `tools\New-RuntimeProfile.ps1 -Name xenon-media -Media`
+`MediaPlayer` and shown in a `VideoView`; A plays and pauses, LB and RB seek a second, X starts over. Its project
+sets `Adk360Media`, which puts `adkmedia.dll` beside `default.xex`, as `tools\Build-MediaDll.ps1` built it
 ([Media playback](media.md)). Its check opens a missing file and a second player (both refused), reads the first
 frame's colours, plays, pauses, seeks, plays to the end and again, closes and opens it five times with the native heap
 checked, and plays a clip without sound. In Xenia all 17 steps pass.

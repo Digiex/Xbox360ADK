@@ -1,6 +1,7 @@
-// Plays a video or audio file, or an http:// URL, through the kit's native playback (native\adk_media.c, over
-// FFmpeg): the sound through the console's audio, the pictures for a VideoView (Adk360.Controls) to show. Its runtime
-// profile has to be made with media (tools\New-RuntimeProfile.ps1 -Media; docs/media.md); in any other, Open throws.
+// Plays a video or audio file, or an http:// URL, through the kit's native playback, adkmedia.dll (native\media, over
+// FFmpeg): the sound through the console's audio, the pictures for a VideoView (Adk360.Controls) to show. The DLL goes
+// beside default.xex (Adk360Media in the app's project; docs/media.md) and is loaded the first time a player opens;
+// without it, Open throws.
 //
 //     var player = await MediaPlayer.OpenAsync("Assets/clip.mp4");
 //     video.Player = player;          // a VideoView in the layout
@@ -72,7 +73,13 @@ public sealed unsafe class MediaPlayer : IDisposable
         Codecs = adk_media_codecs(id, codecs, 128) == 0 ? Marshal.PtrToStringUTF8((nint)codecs) : "";
         lastState = MediaState.Paused;
         XboxApp.Frame += Poll;
+        open = this;
     }
+
+    // The player open, if any (one at a time), which XboxApp.Run closes as the app ends.
+    static MediaPlayer open;
+
+    internal static void CloseOpen() => open?.Dispose();
 
     // Opens a file (a path from the app's folder, such as "Assets/clip.mp4", or a whole one, such as "usb:/Videos/a.mkv")
     // or an http:// URL, paused at its start. Reading the start of it can take seconds, over the network more: OpenAsync
@@ -80,21 +87,52 @@ public sealed unsafe class MediaPlayer : IDisposable
     public static MediaPlayer Open(string pathOrUrl)
     {
         string target = pathOrUrl.Contains("://") ? pathOrUrl : Path.GetFullPath(pathOrUrl);
-        int id;
-        try
-        {
-            id = adk_media_open(target);
-        }
-        catch (EntryPointNotFoundException)
-        {
-            throw new MediaException("this app's runtime profile has no media playback: make it with tools\\New-RuntimeProfile.ps1 -Media", -38);
-        }
+        Start();
+        int id = adk_media_open(target);
         if (id <= 0)
             throw new MediaException(id == -16 ? "another MediaPlayer is open: dispose it first" : $"can't play {pathOrUrl}", id);
         return new MediaPlayer(id);
     }
 
     public static Task<MediaPlayer> OpenAsync(string pathOrUrl) => Task.Run(() => Open(pathOrUrl));
+
+    // The heap adkmedia.dll's C runtime keeps for FFmpeg's small blocks; its frames are mapped apart.
+    const int HeapMB = 64;
+    static readonly object startLock = new();
+    static bool started;
+
+    // Loads adkmedia.dll, the first time, and sets its runtime up, its log lines going to the app's log.
+    static void Start()
+    {
+        lock (startLock)
+        {
+            if (started)
+                return;
+            nint sink = 0;
+            try
+            {
+                sink = adk_native_log_sink();
+            }
+            catch (EntryPointNotFoundException)
+            {
+                // A runtime profile older than the sink: the DLL's lines go nowhere.
+            }
+            int result;
+            long loading = System.Diagnostics.Stopwatch.GetTimestamp();
+            try
+            {
+                result = adk_media_init(HeapMB, sink);
+                Console.WriteLine($"MediaPlayer: adkmedia.dll loaded and started in {System.Diagnostics.Stopwatch.GetElapsedTime(loading).TotalMilliseconds:0} ms");
+            }
+            catch (DllNotFoundException)
+            {
+                throw new MediaException("adkmedia.dll isn't beside default.xex, or its base address is taken: set Adk360Media in the app's project (docs/media.md)", -2);
+            }
+            if (result != 0)
+                throw new MediaException("starting adkmedia.dll", result);
+            started = true;
+        }
+    }
 
     public MediaState State { get; private set; } = MediaState.Paused;
 
@@ -169,8 +207,15 @@ public sealed unsafe class MediaPlayer : IDisposable
             Failed?.Invoke();
     }
 
-    // The C library's heap in use, in KB (FFmpeg's memory among the rest), for a check that players give it back.
-    public static int NativeHeapKB => adk_media_heap_kb();
+    // adkmedia.dll's heap in use, in KB (FFmpeg's memory, its frames among it), for a check that players give it back.
+    public static int NativeHeapKB
+    {
+        get
+        {
+            Start();
+            return adk_media_heap_kb();
+        }
+    }
 
     int Live => id != 0 ? id : throw new ObjectDisposedException(nameof(MediaPlayer));
 
@@ -187,20 +232,27 @@ public sealed unsafe class MediaPlayer : IDisposable
         XboxApp.Frame -= Poll;
         adk_media_close(id);
         id = 0;
+        if (open == this)
+            open = null;
     }
 
-    [DllImport("__Internal")] static extern int adk_media_open([MarshalAs(UnmanagedType.LPUTF8Str)] string url);
-    [DllImport("__Internal")] static extern int adk_media_info(int id, int* info);
-    [DllImport("__Internal")] static extern int adk_media_codecs(int id, byte* buffer, int bytes);
-    [DllImport("__Internal")] static extern int adk_media_play(int id);
-    [DllImport("__Internal")] static extern int adk_media_pause(int id);
-    [DllImport("__Internal")] static extern int adk_media_seek(int id, int ms);
-    [DllImport("__Internal")] static extern int adk_media_position(int id);
-    [DllImport("__Internal")] static extern int adk_media_state(int id);
-    [DllImport("__Internal")] static extern int adk_media_set_volume(int id, int perMille);
-    [DllImport("__Internal")] static extern int adk_media_lock_frame(int id, byte** pixels, int* frame);
-    [DllImport("__Internal")] static extern int adk_media_unlock_frame(int id);
-    [DllImport("__Internal")] static extern int adk_media_stats(int id, int* stats);
-    [DllImport("__Internal")] static extern int adk_media_close(int id);
-    [DllImport("__Internal")] static extern int adk_media_heap_kb();
+    // adkmedia.dll's exports, by the ordinals native\media\adk_media.c gives them.
+    const string Dll = "adkmedia.dll";
+    [DllImport(Dll, EntryPoint = "#1")] static extern int adk_media_init(int heapMB, nint logSink);
+    [DllImport(Dll, EntryPoint = "#2")] static extern int adk_media_open([MarshalAs(UnmanagedType.LPUTF8Str)] string url);
+    [DllImport(Dll, EntryPoint = "#3")] static extern int adk_media_info(int id, int* info);
+    [DllImport(Dll, EntryPoint = "#4")] static extern int adk_media_codecs(int id, byte* buffer, int bytes);
+    [DllImport(Dll, EntryPoint = "#5")] static extern int adk_media_play(int id);
+    [DllImport(Dll, EntryPoint = "#6")] static extern int adk_media_pause(int id);
+    [DllImport(Dll, EntryPoint = "#7")] static extern int adk_media_seek(int id, int ms);
+    [DllImport(Dll, EntryPoint = "#8")] static extern int adk_media_position(int id);
+    [DllImport(Dll, EntryPoint = "#9")] static extern int adk_media_state(int id);
+    [DllImport(Dll, EntryPoint = "#10")] static extern int adk_media_set_volume(int id, int perMille);
+    [DllImport(Dll, EntryPoint = "#11")] static extern int adk_media_lock_frame(int id, byte** pixels, int* frame);
+    [DllImport(Dll, EntryPoint = "#12")] static extern int adk_media_unlock_frame(int id);
+    [DllImport(Dll, EntryPoint = "#13")] static extern int adk_media_stats(int id, int* stats);
+    [DllImport(Dll, EntryPoint = "#14")] static extern int adk_media_close(int id);
+    [DllImport(Dll, EntryPoint = "#15")] static extern int adk_media_heap_kb();
+
+    [DllImport("__Internal")] static extern nint adk_native_log_sink();
 }

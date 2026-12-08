@@ -1,8 +1,8 @@
 // VideoApp: a video with its sound. MediaPlayer plays Assets/clip.mp4 (H.264 and AAC, 854x480, 5 seconds) through
 // FFmpeg, and a VideoView shows it. A plays and pauses, the shoulder buttons seek back and on 1 second, X starts over.
 //
-// It needs a runtime profile with media: tools\New-RuntimeProfile.ps1 -Name xenon-media -Media (the project points at
-// runtime\xenon-media). The view is MainView.cs, its layout MainView.Layout.cs. An argument, a number of seconds, runs a
+// It needs adkmedia.dll, which tools\Build-MediaDll.ps1 builds and the project's Adk360Media puts beside default.xex.
+// The view is MainView.cs, its layout MainView.Layout.cs. An argument, a number of seconds, runs a
 // short check instead, logs PASS or FAIL for each step, and ends: tools\Build-XboxApp.ps1 -Arguments 30, then
 // tools\Test-XboxApp.ps1.
 using System;

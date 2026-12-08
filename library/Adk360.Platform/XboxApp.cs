@@ -239,6 +239,8 @@ public static class XboxApp
         }
         if (inFlight)
             renderer.End();
+        // A player still open is closed, so adkmedia.dll's threads have ended before the host does.
+        MediaPlayer.CloseOpen();
         return exitCode.Value;
     }
 }
