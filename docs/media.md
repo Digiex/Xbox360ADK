@@ -117,7 +117,7 @@ step. `MediaPlayer.CopyFrame` hands out the frame and its layout, so only the co
 **Memory.** A player holds three BGRA frames at the video's size (1.6 MB each at 480p, 8 MB at 1080p), the packet
 queues, and FFmpeg's decoder with its reference frames for each decoding thread (FFmpeg-xenon's README has the peaks:
 H.264 at 1080p with 6 threads, 54 MB). Closing the player frees all of it: VideoApp opens and closes it five times
-and checks that the DLL's heap is back where it was (`MediaPlayer.NativeHeapKB`; 0 KB in Xenia).
+and checks that the DLL's heap is back where it was (`MediaPlayer.NativeHeapKB`; in Xenia 15.9 MB with the 480p clip open, 0 KB after each close).
 
 ## The API
 
