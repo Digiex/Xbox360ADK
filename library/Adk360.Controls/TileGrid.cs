@@ -15,6 +15,7 @@
 using System;
 using System.Collections.Generic;
 using Adk360.Input;
+using Adk360.Platform;
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
@@ -46,6 +47,9 @@ namespace Adk360.Controls
     {
         // A grid's scroll to keep the selection in view.
         public static int ScrollMs = 150;
+
+        // A grid's tiles going to their places when it shows other items (TileGrid.ShowItems with a match).
+        public static int RearrangeMs = 350;
 
         // A hub section sliding in, and how far it slides.
         public static int SectionMs = 160;
@@ -307,6 +311,7 @@ namespace Adk360.Controls
             emptyText.TextWrapping = TextWrapping.Wrap;
             emptyText.IsVisible = false;
             viewport.Children.Add(emptyText);
+            viewport.Children.Add(quickFrame);
             Content = viewport;
 
             SizeChanged += (_, _) =>
@@ -331,6 +336,8 @@ namespace Adk360.Controls
             triggerRepeat.Interval = TimeSpan.FromMilliseconds(GlideTickMs);
             triggerRepeat.Tick += (_, _) =>
             {
+                if (focused && Quick(triggerDirection, triggerPosition, triggerGlide))
+                    return;
                 int lines = triggerGlide.Lines(triggerPosition);
                 if (!focused || lines > 0 && !StepLine(triggerDirection, lines))
                     StopTriggerRepeat();
@@ -422,6 +429,8 @@ namespace Adk360.Controls
         //   half a trigger, half of it.
         public static double ShelfSpeed = 0.5, ListSpeed = 0.25, TopSpeed = 40;
         public static int GlideRampFromMs = 1000, GlideRampMs = 1500;
+        // A list, which starts slower, speeds up sooner.
+        public static int ListRampFromMs = 500;
         const int GlideTickMs = 30;
 
         // The share of the Silverlight runtime's repeat rate this grid starts at; by default, ShelfSpeed scrolling
@@ -433,10 +442,11 @@ namespace Adk360.Controls
             double share = double.IsNaN(RepeatSpeed) ? (Direction == ScrollDirection.Horizontal ? ShelfSpeed : ListSpeed) : RepeatSpeed;
             push = Math.Clamp(push, 0, 1);
             double start = 1000 / GamePadInput.AnalogRepeatMs(push) * share;
-            if (heldMs <= GlideRampFromMs)
+            int rampFrom = Direction == ScrollDirection.Horizontal ? GlideRampFromMs : ListRampFromMs;
+            if (heldMs <= rampFrom)
                 return start;
             double full = 1000 / GamePadInput.AnalogRepeatMs(1) * share;
-            double ramped = full + (TopSpeed - full) * (heldMs - GlideRampFromMs) / GlideRampMs;
+            double ramped = full + (TopSpeed - full) * (heldMs - rampFrom) / GlideRampMs;
             return Math.Max(start, Math.Min(ramped, TopSpeed * push));
         }
 
@@ -462,6 +472,10 @@ namespace Adk360.Controls
                 last = Environment.TickCount;
                 owed = 0;
             }
+
+            // Lines a second, pushed this far, by now.
+            public double LinesPerSecond(double push) =>
+                grid.TilesPerSecond(push, Environment.TickCount - start) / Math.Max(1, grid.Lines);
 
             // The whole lines to move by now, pushed this far.
             public int Lines(double push)
@@ -494,6 +508,176 @@ namespace Adk360.Controls
                 return false;
             Select(Math.Min(target * Lines + selectedIndex % Lines, items.Count - 1), true);
             return true;
+        }
+
+        // Quick scroll: held fast enough, the selection stops hopping a line ahead of the scroll and back. A frame takes
+        // its place, goes to the edge the grid is going toward (LeadTiles from it) and stays there, and the tiles glide
+        // under it, moved every frame at the held input's speed. Let go (no input for QuickIdleMs), turned back or at
+        // the end, the tile under the frame is the selection and the grid settles on it.
+        public static double QuickLinesPerSecond = 8;
+        public static bool QuickScroll = true;
+        const int QuickIdleMs = 120;
+
+        bool quick;
+        // Where the frame is, in lines (a fraction while gliding), which way it goes, how fast, and when the input
+        // last said to keep going.
+        double quickLine;
+        int quickDirection;
+        double quickSpeed;
+        int quickInput;
+        double quickLast;
+        readonly Border quickFrame = new Border
+        {
+            BorderThickness = new Thickness(4), CornerRadius = new CornerRadius(6), IsVisible = false, IsHitTestVisible = false,
+        };
+
+        // A held input's say, along the scroll: true when it's quick scrolling, and the input's steps are left out.
+        bool Quick(int direction, double push, Glide glide)
+        {
+            if (!QuickScroll || items.Count == 0 || direction == 0)
+                return false;
+            double speed = glide.LinesPerSecond(push);
+            if (quick && direction != quickDirection)
+            {
+                EndQuick();
+                return false;
+            }
+            if (!quick)
+            {
+                int line = selectedIndex / Lines;
+                if (speed < QuickLinesPerSecond || LineCount <= LinesOnScreen + 1
+                    || direction > 0 && line >= LineCount - 1 || direction < 0 && line <= 0)
+                    return false;
+                StartQuick(direction);
+            }
+            quickSpeed = Math.Max(QuickLinesPerSecond, speed);
+            quickInput = Environment.TickCount;
+            return true;
+        }
+
+        // Which way along the scroll a D-pad button or a stick direction (1 left, 2 right, 3 up, 4 down) goes; 0 across.
+        int Along(GamePadButton button) => Along(button switch
+        {
+            GamePadButton.DPadLeft => 1, GamePadButton.DPadRight => 2, GamePadButton.DPadUp => 3, GamePadButton.DPadDown => 4, _ => 0,
+        });
+
+        int Along(int stick)
+        {
+            bool horizontal = Direction == ScrollDirection.Horizontal;
+            return stick switch
+            {
+                1 when horizontal => -1, 2 when horizontal => 1, 3 when !horizontal => -1, 4 when !horizontal => 1, _ => 0,
+            };
+        }
+
+        void StartQuick(int direction)
+        {
+            FinishRearrange();
+            quick = true;
+            quickDirection = direction;
+            quickLine = selectedIndex / Lines;
+            quickLast = XboxApp.Now;
+            // From where the scroll is by now, without its animation.
+            double now = ScrollNow();
+            StopScroll();
+            scrollMs = 0;
+            offset = now;
+            SetScroll(now);
+            if (realized.TryGetValue(selectedIndex, out Control tile))
+            {
+                TileTemplate.SetSelected(tile, false, focused);
+                Raise(tile, false);
+            }
+            quickFrame.BorderBrush = Palette.Accent;
+            quickFrame.Width = Width0 + 8;
+            quickFrame.Height = TileHeight + 8;
+            quickFrame.IsVisible = true;
+            PlaceQuickFrame();
+            XboxApp.Frame += QuickFrame;
+        }
+
+        void QuickFrame()
+        {
+            double now = XboxApp.Now;
+            double elapsed = Math.Min(50, now - quickLast);
+            quickLast = now;
+            if (!focused || Environment.TickCount - quickInput > QuickIdleMs)
+            {
+                EndQuick();
+                return;
+            }
+            UiIdle.Input();
+            double last = LineCount - 1;
+            quickLine = Math.Max(0, Math.Min(last, quickLine + quickDirection * quickSpeed * elapsed / 1000));
+            // The scroll follows once the frame is at its edge, and never goes back the other way.
+            bool horizontal = Direction == ScrollDirection.Horizontal;
+            double step = horizontal ? StepX : StepY;
+            double size = horizontal ? Width0 : TileHeight;
+            double view = horizontal ? ActualWidth : ActualHeight;
+            double lead = LeadTiles * step;
+            double position = quickLine * step;
+            double target = offset;
+            if (quickDirection > 0)
+                target = Math.Max(offset, position + size + lead - view);
+            else
+                target = Math.Min(offset, position - lead);
+            target = Math.Max(0, Math.Min(target, Math.Max(0, LineCount * step - Spacing - view)));
+            if (target != offset)
+            {
+                Realize(Math.Min(offset, target), Math.Max(offset, target), false);
+                offset = target;
+                SetScroll(target);
+            }
+            int index = Math.Min(items.Count - 1, (int)Math.Round(quickLine) * Lines + selectedIndex % Lines);
+            selectedIndex = index;
+            PlaceQuickFrame();
+            if (quickLine <= 0 || quickLine >= last)
+                EndQuick();
+        }
+
+        // The frame over where quickLine is, in the selection's row or column.
+        void PlaceQuickFrame()
+        {
+            bool horizontal = Direction == ScrollDirection.Horizontal;
+            double along = quickLine * (horizontal ? StepX : StepY) - offset;
+            double across = (selectedIndex % Lines) * (horizontal ? StepY : StepX);
+            Canvas.SetLeft(quickFrame, Math.Round(horizontal ? along : across) - 4);
+            Canvas.SetTop(quickFrame, Math.Round(horizontal ? across : along) - 4);
+        }
+
+        // Whole pixels, as ScrollTo's (WholePixels).
+        void SetScroll(double at)
+        {
+            bool horizontal = Direction == ScrollDirection.Horizontal;
+            scroll.X = horizontal ? -Math.Round(at) : 0;
+            scroll.Y = horizontal ? 0 : -Math.Round(at);
+        }
+
+        void EndQuick()
+        {
+            if (!quick)
+                return;
+            quick = false;
+            XboxApp.Frame -= QuickFrame;
+            quickFrame.IsVisible = false;
+            int index = Math.Min(items.Count - 1, (int)Math.Round(quickLine) * Lines + selectedIndex % Lines);
+            // The selection shows again on the tile under the frame, and the grid settles with it at the frame's edge.
+            selectedIndex = -1;
+            Select(index, true, false);
+            bool horizontal = Direction == ScrollDirection.Horizontal;
+            double step = horizontal ? StepX : StepY;
+            double size = horizontal ? Width0 : TileHeight;
+            double view = horizontal ? ActualWidth : ActualHeight;
+            double lead = LeadTiles * step;
+            double position = (index / Lines) * step;
+            double target = quickDirection > 0 ? position + size + lead - view : position - lead;
+            if (position - lead >= offset && position + size + lead <= offset + view)
+                target = quickDirection > 0 ? Math.Max(offset, target) : Math.Min(offset, target);
+            target = Math.Round(Math.Max(0, Math.Min(target, Math.Max(0, LineCount * step - Spacing - view))));
+            if (target != offset)
+                ScrollToOffset(target, true);
+            else
+                Realize();
         }
 
         // Room around the tiles for a selected tile to grow into.
@@ -639,6 +823,7 @@ namespace Adk360.Controls
 
         void DropTiles()
         {
+            FinishRearrange();
             foreach (Control tile in realized.Values)
                 Remove(tile);
             realized.Clear();
@@ -805,6 +990,7 @@ namespace Adk360.Controls
         // (PlaceOf) as far as the ends allow.
         public void ShowItems(IList<object> value, int select, double place)
         {
+            FinishRearrange();
             items = value ?? new List<object>();
             keys = null;
             DropTiles();
@@ -824,6 +1010,103 @@ namespace Adk360.Controls
             Realize();
         }
 
+        // As ShowItems, with the tiles of items matching (the same non-null match) ones shown before moving from where
+        // those were to their places, as if the grid closed up or opened out around them; the other tiles fade in.
+        public void ShowItems(IList<object> value, int select, double place, Func<object, object> match)
+        {
+            bool horizontal = Direction == ScrollDirection.Horizontal;
+            // Where each matching item was on screen.
+            var was = new Dictionary<object, Point>();
+            double now = ScrollNow();
+            for (int index = 0; index < items.Count; index++)
+            {
+                object key = match(items[index]);
+                if (key != null && !was.ContainsKey(key))
+                {
+                    Point at = PositionOf(index);
+                    was[key] = horizontal ? new Point(at.X - now, at.Y) : new Point(at.X, at.Y - now);
+                }
+            }
+            ShowItems(value, select, place);
+            if (Motion.RearrangeMs <= 0)
+                return;
+            double view = horizontal ? ActualWidth : ActualHeight;
+            double reach = view + Step;
+            foreach (KeyValuePair<int, Control> pair in realized)
+            {
+                Point to = PositionOf(pair.Key);
+                object key = match(items[pair.Key]);
+                var move = new Rearranging { Tile = pair.Value, To = to, Opacity = pair.Value.Opacity };
+                if (key != null && was.TryGetValue(key, out Point screen))
+                {
+                    // From where it was, brought to within a screen of its place: one far off comes in from the edge.
+                    double dx = screen.X + (horizontal ? offset : 0) - to.X;
+                    double dy = screen.Y + (horizontal ? 0 : offset) - to.Y;
+                    move.From = new Point(to.X + Math.Max(-reach, Math.Min(reach, dx)), to.Y + Math.Max(-reach, Math.Min(reach, dy)));
+                }
+                else
+                {
+                    move.From = to;
+                    move.Fades = true;
+                    pair.Value.Opacity = 0;
+                }
+                rearranging.Add(move);
+            }
+            if (rearranging.Count == 0)
+                return;
+            rearrangeStart = XboxApp.Now;
+            rearrangeEase = Motion.EaseOut();
+            XboxApp.Frame += Rearrange;
+            Rearrange();
+        }
+
+        sealed class Rearranging
+        {
+            public Control Tile;
+            public Point From, To;
+            public double Opacity;
+            public bool Fades;
+        }
+
+        readonly List<Rearranging> rearranging = new List<Rearranging>();
+        double rearrangeStart;
+        Easing rearrangeEase;
+
+        void Rearrange()
+        {
+            double t = Math.Min(1, (XboxApp.Now - rearrangeStart) / Motion.RearrangeMs);
+            if (t >= 1)
+            {
+                FinishRearrange();
+                return;
+            }
+            UiIdle.Input();
+            double e = rearrangeEase.Ease(t);
+            foreach (Rearranging move in rearranging)
+            {
+                Canvas.SetLeft(move.Tile, Math.Round(move.From.X + (move.To.X - move.From.X) * e));
+                Canvas.SetTop(move.Tile, Math.Round(move.From.Y + (move.To.Y - move.From.Y) * e));
+                if (move.Fades)
+                    move.Tile.Opacity = move.Opacity * e;
+            }
+        }
+
+        // Every tile at its place, at once: the rearranging's over, or the grid's moving on.
+        void FinishRearrange()
+        {
+            if (rearranging.Count == 0)
+                return;
+            XboxApp.Frame -= Rearrange;
+            foreach (Rearranging move in rearranging)
+            {
+                Canvas.SetLeft(move.Tile, move.To.X);
+                Canvas.SetTop(move.Tile, move.To.Y);
+                if (move.Fades)
+                    move.Tile.Opacity = move.Opacity;
+            }
+            rearranging.Clear();
+        }
+
         double Step => Direction == ScrollDirection.Horizontal ? StepX : StepY;
         double StepX => Width0 + Spacing;
         double StepY => TileHeight + Spacing;
@@ -838,14 +1121,15 @@ namespace Adk360.Controls
                 : new Point(within * StepX, line * StepY);
         }
 
-        void Select(int index, bool animate)
+        void Select(int index, bool animate, bool scrollToIt = true)
         {
             if (items.Count == 0)
                 return;
             index = Math.Max(0, Math.Min(items.Count - 1, index));
             int previous = selectedIndex;
             selectedIndex = index;
-            ScrollTo(index, animate);
+            if (scrollToIt)
+                ScrollTo(index, animate);
             if (previous >= 0 && realized.TryGetValue(previous, out Control tile))
             {
                 TileTemplate.SetSelected(tile, false, focused);
@@ -929,10 +1213,18 @@ namespace Adk360.Controls
                 Realize();
                 return;
             }
+            ScrollToOffset(target, animate);
+        }
+
+        // Scrolls to the offset, from where the scroll is now, over Motion.ScrollMs or at once.
+        void ScrollToOffset(double target, bool animate)
+        {
+            bool horizontal = Direction == ScrollDirection.Horizontal;
             // Where the scroll is now, mid-animation or not: where its easing puts it by the clock, not the transform's
             // value, which only moves when the animation ticks. While the UI thread is busy making tiles the ticks
             // wait, and a scroll begun from the transform started from where the last one began, so the grid fell
             // behind a selection moved by a held D-pad.
+            FinishRearrange();
             double from = ScrollNow();
             offset = target;
             Realize(Math.Min(from, target), Math.Max(from, target), false);
@@ -1121,8 +1413,8 @@ namespace Adk360.Controls
                 Point at = PositionOf(index);
                 Canvas.SetLeft(tile, at.X);
                 Canvas.SetTop(tile, at.Y);
-                TileTemplate.SetSelected(tile, index == selectedIndex && ShowsSelection, focused);
-                Raise(tile, index == selectedIndex);
+                TileTemplate.SetSelected(tile, index == selectedIndex && ShowsSelection && !quick, focused);
+                Raise(tile, index == selectedIndex && !quick);
                 realized.Add(index, tile);
             }
             MakeAheadWhenIdle();
@@ -1133,6 +1425,9 @@ namespace Adk360.Controls
             // The first press moves a line, and so does the first repeat (375 ms on); later ones as far as the glide
             // has gone since, which may be none.
             int lines = 1;
+            int along = Along(e.Button);
+            if (quick && (!e.IsRepeat || along == 0 || along != quickDirection))
+                EndQuick();
             if (!e.IsRepeat)
             {
                 dpadGlide.Start();
@@ -1145,6 +1440,11 @@ namespace Adk360.Controls
             }
             else
             {
+                if (Quick(along, 1, dpadGlide))
+                {
+                    e.Handled = true;
+                    return;
+                }
                 lines = dpadGlide.Lines(1);
                 if (lines == 0)
                 {
@@ -1231,7 +1531,13 @@ namespace Adk360.Controls
                 }
                 else
                 {
-                    lines = stickGlide.Lines((magnitude - StickFrom) / (1 - StickFrom));
+                    double push = (magnitude - StickFrom) / (1 - StickFrom);
+                    if (Quick(Along(direction), push, stickGlide))
+                    {
+                        e.Handled = true;
+                        return;
+                    }
+                    lines = stickGlide.Lines(push);
                     if (lines == 0)
                     {
                         e.Handled = true;
@@ -1241,6 +1547,7 @@ namespace Adk360.Controls
             }
             else
             {
+                EndQuick();
                 stickGlide.Start();
                 stickPushed = Environment.TickCount;
                 stickRepeating = false;
