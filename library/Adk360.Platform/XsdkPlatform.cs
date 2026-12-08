@@ -253,8 +253,22 @@ public sealed class XsdkWindowImpl : IWindowImpl, IFramebufferPlatformSurface
         protected override PlatformScreen CreateScreenFromKey(int key) => new Tv(size, scaling);
     }
 
-    // Bgra8888, premultiplied, 128-byte aligned rows (a Xenon cache line).
-    public nint Framebuffer { get; }
+    // Bgra8888, premultiplied, 128-byte aligned rows (a Xenon cache line). Made when first drawn into: drawing on the
+    // GPU (XsdkGpu.cs) never uses it, and at 1080p it's 8 MB of the console's 512.
+    nint framebuffer;
+    public unsafe nint Framebuffer
+    {
+        get
+        {
+            if (framebuffer == 0)
+            {
+                nint made = (nint)NativeMemory.AlignedAlloc((nuint)(RowBytes * PixelSize.Height), 128);
+                new Span<byte>((void*)made, RowBytes * PixelSize.Height).Clear();
+                framebuffer = made;
+            }
+            return framebuffer;
+        }
+    }
     public PixelSize PixelSize { get; }
     public int RowBytes { get; }
     // How many renders have completed.
@@ -270,8 +284,6 @@ public sealed class XsdkWindowImpl : IWindowImpl, IFramebufferPlatformSurface
         (width, height) = (pixelWidth, pixelHeight);
         PixelSize = new PixelSize(width, height);
         RowBytes = (width * 4 + 127) & ~127;
-        Framebuffer = (nint)NativeMemory.AlignedAlloc((nuint)(RowBytes * height), 128);
-        new Span<byte>((void*)Framebuffer, RowBytes * height).Clear();
         Surfaces = new IPlatformRenderSurface[] { this };
         keyboard = AvaloniaLocator.Current.GetRequiredService<IKeyboardDevice>();
         MouseDevice = new MouseDevice();
@@ -372,6 +384,8 @@ public sealed class XsdkWindowImpl : IWindowImpl, IFramebufferPlatformSurface
     public unsafe void Dispose()
     {
         Closed?.Invoke();
-        NativeMemory.AlignedFree((void*)Framebuffer);
+        if (framebuffer != 0)
+            NativeMemory.AlignedFree((void*)framebuffer);
+        framebuffer = 0;
     }
 }

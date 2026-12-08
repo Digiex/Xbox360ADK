@@ -154,6 +154,7 @@ public static class XboxApp
             Background = Brushes.Black,
             Content = SplashScreen.Wrap(new Panel { Children = { appContent, Overlay } }, appContent),
         };
+        Mark("window made");
         Window.Show();
         Mark("window shown");
 

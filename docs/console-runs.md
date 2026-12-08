@@ -520,3 +520,14 @@ session, the hub was drawn at 5.88–5.93 s at 1920x1080 and 5.88–5.97 s at 12
 render took 14.3 and 9.0 ms a frame right and left at 1920x1080 against 10.8 and 7.0 ms at 1280x720, the median frame
 28 and 17 ms against 20 and 17 ms. Silverdash's `ui.screenshot` reads a frame back from the GPU at the size drawn
 (`tools/screenshot.py` in Silverdash360); at 1920x1080 its text matched the Silverlight build's for sharpness.
+
+## The CPU framebuffer made only when drawn into (2026-12-08)
+
+`XsdkWindowImpl` allocated and cleared a framebuffer the screen's size when the window was made, for Skia to draw
+into on the CPU. Drawing on the GPU (`XsdkGpu`) never touches it, and at 1080p it's 8.3 MB. It's now made the first
+time something draws into it. Silverdash on the devkit, drawing at 1280x720, two runs each, interleaved: the title's
+virtual page memory 3.0–3.3 MB lower and its available memory as much higher.
+
+The start also marks `window made` between `content made` and `window shown`. In Silverdash, making the Window
+takes about 350 ms and showing it about 450. A profile puts most of the Window's construction in loading AOT methods
+on their first call (`load_method`, patches resolved, vtables made, classes initialized), not in the JIT.
