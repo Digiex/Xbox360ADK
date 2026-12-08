@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="description" content="The Xbox 360 Homebrew App Development Kit. C# apps for the Xbox 360 on .NET 10, with Avalonia UI drawn on the console's GPU." /><link rel="canonical" href="https://digiex.github.io/Xbox360ADK/xaml/" />
+    <link rel="icon" type="image/png" href="../assets/favicon.png" />
+    <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#43a6df" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1e7cb3" />
+    <title>XAML or code - Xbox 360 ADK</title>
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+        <link href="../extra.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "XAML or code";
+        var mkdocs_page_input_path = "xaml.md";
+        var mkdocs_page_url = "/Xbox360ADK/xaml/";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/powershell.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/csharp.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/xml.min.js"></script>
+      <script>hljs.highlightAll();</script>
+  <script>
+    // The theme picked with the toggle (light or dark), else the browser's.
+    try { var t = localStorage.getItem("digiex-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+        <a class="digiex-logo" href="https://digiex.github.io/" aria-label="Digiex on GitHub: all the projects">
+          <img src="../assets/digiex-logo.png" alt="Digiex" width="117" height="44" />
+        </a>
+        <a class="site-title" href="..">Xbox 360 ADK</a>
+        <span class="site-tagline">Homebrew App Development Kit</span>
+  <div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+        <button class="theme-toggle" type="button" id="theme-toggle" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg>
+          <span id="theme-label">Theme</span>
+        </button>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../getting-started/">Getting started</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Guides</span></p>
+              <ul class="current">
+                  <li class="toctree-l1"><a class="reference internal" href="../aot/">Ahead of time</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../samples/">Samples</a>
+                  </li>
+                  <li class="toctree-l1 current"><a class="reference internal current" href="#">XAML or code</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#laid-out-in-code">Laid out in code</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#laid-out-in-xaml">Laid out in XAML</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#what-each-costs-at-the-start">What each costs at the start</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#which-to-use">Which to use</a>
+    </li>
+    </ul>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Reference</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../controls/">Controls</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Performance</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../bench/">AvaloniaBench</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../console-runs/">Console runs: Silverdash's controls</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Licences</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../license/">Licence</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../third-party/">Third-party software</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="..">Xbox 360 ADK</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href=".." class="icon icon-home" aria-label="Docs"></a></li>
+          <li class="breadcrumb-item">Guides</li>
+      <li class="breadcrumb-item active">XAML or code</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/Digiex/Xbox360ADK/edit/main/docs/xaml.md">Edit on Digiex/Xbox360ADK</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="xaml-or-code">XAML or code<a class="headerlink" href="#xaml-or-code" title="Permanent link">&para;</a></h1>
+<p>An app's views can be laid out in XAML, as Avalonia apps usually are, or built in code. Both work with the kit; the
+samples have both (<a href="../samples/">Samples</a>). This page says how each is built and what each costs at the start.</p>
+<h2 id="laid-out-in-code">Laid out in code<a class="headerlink" href="#laid-out-in-code" title="Permanent link">&para;</a></h2>
+<p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/ui/HelloApp"><code>samples/ui/HelloApp</code></a> and the other code-only samples split a view into two halves of a
+<code>partial class</code>, as a XAML view and its code-behind are:</p>
+<ul>
+<li><code>MainView.Layout.cs</code>: the elements, the ones the code needs as fields, and <code>InitializeLayout()</code>, which builds the
+    tree and sets <code>Content</code>. It's what the <code>.axaml</code> file would hold.</li>
+<li><code>MainView.cs</code>: what the view does: its items, its events, its state. The constructor calls <code>InitializeLayout()</code>
+    where a XAML view calls <code>InitializeComponent()</code>.</li>
+</ul>
+<p>Nothing is made at run time but the controls themselves: the constructors and property setters the layout calls.
+Silverdash360's pages are built this way, from what were Silverlight XAML pages, for the start (below).</p>
+<p>Keep lambdas out of the layout half in an app compiled ahead of time from a profile (<a href="../aot/">Ahead of time</a>): the
+compiler names a lambda after the method it's in and that method's place in the class, so moving one between the halves
+renames it, and the profile no longer lists it.</p>
+<h2 id="laid-out-in-xaml">Laid out in XAML<a class="headerlink" href="#laid-out-in-xaml" title="Permanent link">&para;</a></h2>
+<p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/xaml/HelloXaml"><code>samples/xaml/HelloXaml</code></a> is HelloApp with its view in <code>MainView.axaml</code>, and
+<a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/xaml/BindingXaml"><code>samples/xaml/BindingXaml</code></a> a XAML view bound to a view model, with styles and resources.
+The project needs nothing more than any app:</p>
+<pre><code class="language-xml">&lt;Project Sdk=&quot;Microsoft.NET.Sdk&quot;&gt;
+  &lt;PropertyGroup&gt;
+    &lt;OutputType&gt;Exe&lt;/OutputType&gt;
+    &lt;TargetFramework&gt;net10.0&lt;/TargetFramework&gt;
+    &lt;AvaloniaUseCompiledBindingsByDefault&gt;true&lt;/AvaloniaUseCompiledBindingsByDefault&gt;
+  &lt;/PropertyGroup&gt;
+  &lt;Import Project=&quot;..\..\..\msbuild\Adk360.targets&quot; /&gt;
+&lt;/Project&gt;
+</code></pre>
+<p>The Avalonia package that <code>Adk360.targets</code> brings takes every <code>*.axaml</code> as an <code>AvaloniaResource</code> and compiles it when
+the app builds:</p>
+<ul>
+<li><strong>The XAML compiler</strong> (Avalonia's XamlIl) rewrites the app's assembly after the C# compiler: each XAML file becomes
+    a method, <code>!XamlIlPopulate</code>, that makes the elements and sets their properties in IL, with a little context the
+    markup extensions use (<code>CompiledAvaloniaXaml.XamlIlContext</code>). HelloXaml's assembly is 23 KB where HelloApp's is
+    11 KB. Nothing is parsed on the console.</li>
+<li><strong>The source generator</strong> writes <code>InitializeComponent()</code> and a field for each <code>x:Name</code>, so the code-behind uses
+    <code>Tiles</code> and <code>Status</code> as HelloApp uses its fields.</li>
+<li><strong>Compiled bindings</strong> (<code>x:DataType</code>, and <code>AvaloniaUseCompiledBindingsByDefault</code>) are checked at build time and read
+    the view model's properties through generated code, without reflection.</li>
+</ul>
+<p>The kit's controls are used in XAML like Avalonia's, with an <code>xmlns</code> for their namespace:</p>
+<pre><code class="language-xml">xmlns:adk=&quot;clr-namespace:Adk360.Controls;assembly=Adk360.Controls&quot;
+...
+&lt;adk:TileGrid x:Name=&quot;Tiles&quot; TileWidth=&quot;200&quot; TileHeight=&quot;200&quot; Lines=&quot;1&quot; Direction=&quot;Horizontal&quot;&gt;
+  &lt;adk:TileGrid.TileTemplate&gt;
+    &lt;local:ColourTiles /&gt;
+  &lt;/adk:TileGrid.TileTemplate&gt;
+&lt;/adk:TileGrid&gt;
+</code></pre>
+<p><code>App.axaml</code> adds the theme as <code>&lt;adk:XboxTheme /&gt;</code> in <code>Application.Styles</code>. Under <code>XboxTheme</code> a XAML view has the same
+rule as one built in code: Avalonia's templated controls (<code>Button</code>, <code>TextBox</code>, <code>ItemsControl</code> and the rest) have no
+template and draw nothing; an app that wants them adds <code>SimpleTheme</code> (<a href="../getting-started/#your-own-app">Getting started</a>).</p>
+<p><code>Avalonia.Markup.Xaml.dll</code>, which compiled XAML calls into, is in every app's package already.</p>
+<h2 id="what-each-costs-at-the-start">What each costs at the start<a class="headerlink" href="#what-each-costs-at-the-start" title="Permanent link">&para;</a></h2>
+<p>HelloApp and HelloXaml show the same view, with the same splash screen. Both ran on the devkit (2026-12-08), three
+runs each, one after the other in the same session, timed by the kit's <code>startup:</code> marks from the host's <code>main</code>.
+HelloXaml adds marks around loading <code>App.axaml</code> and around <code>InitializeComponent</code>.</p>
+<p>Compiled ahead of time (<code>Build-XboxApp.ps1 -Aot</code>, the default assemblies, no profile):</p>
+<table>
+<thead>
+<tr>
+<th>step</th>
+<th>HelloApp (code)</th>
+<th>HelloXaml (XAML)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>XboxApp.Run</code> to Avalonia set up</td>
+<td>1.12 s</td>
+<td>1.12 s, of which <code>App.axaml</code> (the theme with it) 0.21 s</td>
+</tr>
+<tr>
+<td>to the view made</td>
+<td>0.27 s</td>
+<td>0.28 s, of which <code>InitializeComponent</code> 0.11 s</td>
+</tr>
+<tr>
+<td>to the window shown</td>
+<td>0.83 s</td>
+<td>0.82 s</td>
+</tr>
+<tr>
+<td>to the first frame presented</td>
+<td>0.38 s</td>
+<td>0.38 s</td>
+</tr>
+<tr>
+<td><strong><code>main</code> to the first frame presented</strong></td>
+<td><strong>3.025–3.026 s</strong></td>
+<td><strong>3.013–3.014 s</strong></td>
+</tr>
+</tbody>
+</table>
+<p>With <code>Avalonia.Markup.Xaml</code> and <code>Avalonia.Markup</code> compiled too (<code>aot-assemblies.txt</code>), HelloXaml took 3.049–3.051 s:
+the larger images cost more to load than the loader's code saved, so they're best left to the JIT.</p>
+<p>With the JIT:</p>
+<table>
+<thead>
+<tr>
+<th>step</th>
+<th>HelloApp (code)</th>
+<th>HelloXaml (XAML)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>XboxApp.Run</code> to Avalonia set up</td>
+<td>2.64 s</td>
+<td>2.66 s, of which <code>App.axaml</code> 0.48 s</td>
+</tr>
+<tr>
+<td>to the view made</td>
+<td>0.90 s</td>
+<td>0.93 s, of which <code>InitializeComponent</code> 0.29 s</td>
+</tr>
+<tr>
+<td>to the window shown</td>
+<td>3.10 s</td>
+<td>3.10 s</td>
+</tr>
+<tr>
+<td>to the first frame presented</td>
+<td>3.01 s</td>
+<td>3.02 s</td>
+</tr>
+<tr>
+<td><strong><code>main</code> to the first frame presented</strong></td>
+<td><strong>10.40–10.41 s</strong></td>
+<td><strong>10.45–10.47 s</strong></td>
+</tr>
+</tbody>
+</table>
+<p>So for a view this size, compiled XAML costs nothing measurable ahead of time and about 0.05 s with the JIT. It isn't
+the XAML Silverlight had: Silverlight parsed its XAML on the console as a page loaded, which is why Silverdash360's
+pages were moved into code; Avalonia's is compiled to IL before the app ships. What a view costs is mostly its
+elements, how many there are and what laying them out takes, and that is the same either way.</p>
+<p>These are two small views. A large view in XAML hasn't been measured against the same view in code on the console:
+measure before moving a view on a start that counts (Silverdash360's hub is one), with the marks above
+(<code>XboxApp.Mark</code>) and <a href="../console-runs/#startup-2026-12-07">Console runs</a>'s method.</p>
+<h2 id="which-to-use">Which to use<a class="headerlink" href="#which-to-use" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>XAML</strong> for views that are mostly layout, with styles, resources and bindings to a view model: they're shorter and
+    read as the screen looks, the compiler checks names and bindings, and the start costs the same.</li>
+<li><strong>Code</strong> for views built from data or changed a lot at run time (a hub's sections, tiles made by a template), and
+    where everything a frame does should be in plain sight, as in Silverdash360. Keep the layout in its own
+    <code>.Layout.cs</code>, so it reads like the XAML it stands for.</li>
+<li>Both in one app is fine: a XAML page can hold controls made in code, and the kit's controls are used in XAML like
+    any other.</li>
+</ul>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="../samples/" class="btn btn-neutral float-left" title="Samples"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../controls/" class="btn btn-neutral float-right" title="Controls">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>The Xbox 360 Homebrew App Development Kit is licensed under the PolyForm Noncommercial License 1.0.0 with an additional condition. Not affiliated with or endorsed by Microsoft. Xbox and Xbox 360 are trademarks of Microsoft Corporation.</p>
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/Digiex/Xbox360ADK" class="fa fa-code-fork" style="color: #fcfcfc"> Digiex/Xbox360ADK</a>
+        </span>
+    
+    
+      <span><a href="../samples/" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="../controls/" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+  
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "..";</script>
+    <script src="../js/theme_extra.js"></script>
+    <script src="../js/theme.js"></script>
+      <script src="../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+  <script>
+    // Theme toggle: automatic (the browser's), light, dark, in turn. The
+    // choice is remembered; automatic forgets it.
+    (function () {
+      var root = document.documentElement, button = document.getElementById("theme-toggle"),
+          label = document.getElementById("theme-label"), names = { "": "Automatic", light: "Light", dark: "Dark" },
+          next = { "": "light", light: "dark", dark: "" };
+      if (!button) return;
+      function show() {
+        var now = root.dataset.theme || "";
+        label.textContent = names[now] + " theme";
+        button.setAttribute("aria-label", "Theme: " + names[now].toLowerCase() + ". Change to " + names[next[now]].toLowerCase());
+      }
+      button.addEventListener("click", function () {
+        var theme = next[root.dataset.theme || ""];
+        if (theme) { root.dataset.theme = theme; } else { delete root.dataset.theme; }
+        try { if (theme) { localStorage.setItem("digiex-theme", theme); } else { localStorage.removeItem("digiex-theme"); } } catch (e) {}
+        show();
+      });
+      button.hidden = false;
+      show();
+    })();
+  </script>
+
+</body>
+</html>

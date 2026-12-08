@@ -92,6 +92,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../samples/">Samples</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../xaml/">XAML or code</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Reference</span></p>
               <ul>
@@ -281,6 +283,8 @@ bubble up, so take them with <code>AddHandler</code>. <a href="../controls/">con
 opens it, B comes back), an <code>OverlayDialog</code> asking about a row, and a <code>ButtonLegend</code> that follows the focus. Given a
 number of seconds (<code>Build-XboxApp.ps1 -Arguments 40</code>), it runs a short script through all of that, raising the
 controller's events itself, and logs PASS or FAIL for each step; on the devkit (2026-12-07) all twelve passed, the footer's legend following the focus through the three sections among them.</p>
+<p>The other samples (<a href="../samples/">Samples</a>) each show one thing: the controller, a long list, text, pictures,
+animation, XAM's dialogs, files and the network. Views can be laid out in XAML too: <a href="../xaml/">XAML or code</a>.</p>
 <h3 id="fonts">Fonts<a class="headerlink" href="#fonts" title="Permanent link">&para;</a></h3>
 <p>By default an app gets Inter (Avalonia.Fonts.Inter, 1.9 MB), which covers Latin, Greek and Cyrillic. An app with
 fonts of its own sets <code>&lt;Adk360InterFont&gt;false&lt;/Adk360InterFont&gt;</code>, so Inter isn't packaged and isn't used, even when
