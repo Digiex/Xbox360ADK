@@ -473,10 +473,16 @@ namespace Adk360.Controls
             public Glide(TileGrid grid) => this.grid = grid;
             double owed;
 
+            // Lines moved since pressed, and how many it had moved when the selection came to the page's edge (-1:
+            // not yet).
+            public int Moved, EdgeAt;
+
             public void Start()
             {
                 start = last = Environment.TickCount;
                 owed = 0;
+                Moved = 0;
+                EdgeAt = -1;
             }
 
             // Counts on from now, keeping when it was first pressed.
@@ -511,10 +517,12 @@ namespace Adk360.Controls
         const int StickFirstRepeatMs = 375;
 
         // Quick scroll: a held D-pad or stick, fast enough, with the selection at the edge of the page (AtPageEdge),
-        // stops the selection hopping a line ahead of the scroll and back. A frame takes its place and stays at that
+        // and twice (QuickMovesTimes) the moves it took to get there gone, at least a page of them, stops the
+        // selection hopping a line ahead of the scroll and back. A frame takes its place and stays at that
         // edge (LeadTiles from it), and the tiles glide under it, moved every frame at the held input's speed. Let go
         // (no input for QuickIdleMs) or at the end, the frame slows into the tile ahead, which is the selection.
         public static double QuickLinesPerSecond = 8;
+        public static int QuickMovesTimes = 2;
         public static bool QuickScroll = true;
         const int QuickIdleMs = 120;
 
@@ -551,6 +559,11 @@ namespace Adk360.Controls
                 int line = selectedIndex / Lines;
                 if (speed < QuickLinesPerSecond || LineCount <= LinesOnScreen + 1
                     || direction > 0 && line >= LineCount - 1 || direction < 0 && line <= 0 || !AtPageEdge(line, direction))
+                    return false;
+                // Twice the moves it took to get to the edge, and at least a page of them.
+                if (glide.EdgeAt < 0)
+                    glide.EdgeAt = glide.Moved;
+                if (glide.Moved < Math.Max(QuickMovesTimes * glide.EdgeAt, LinesOnScreen))
                     return false;
                 StartQuick(direction);
             }
@@ -1501,6 +1514,7 @@ namespace Adk360.Controls
                 }
             }
             moveHeld = e.IsRepeat;
+            dpadGlide.Moved += lines;
             e.Handled = e.Button switch
             {
                 GamePadButton.DPadLeft => Move(-1, 0, lines),
@@ -1602,6 +1616,7 @@ namespace Adk360.Controls
                 stickRepeating = false;
             }
             moveHeld = direction == stickDirection;
+            stickGlide.Moved += lines;
             stickDirection = direction;
             switch (direction)
             {
