@@ -143,8 +143,13 @@
 <li>Windows with the <a href="https://dotnet.microsoft.com/download/dotnet/10.0">.NET 10 SDK</a> and PowerShell 7.</li>
 <li>An Xbox 360 that runs unsigned code (RGH or JTAG), or a devkit.</li>
 <li>Until prebuilt runtime profiles are released, the runtime built from source:<ul>
-<li>WSL (Ubuntu 24.04) with <a href="https://github.com/xenosworks/xsdk">xsdk</a> and its GCC built (its README). The GPU
-needs xost's fixes for Skia's shaders, xenosworks/xsdk#8.</li>
+<li>WSL (Ubuntu 24.04) with xsdk and its GCC built (its README), from the <code>adk</code> branch of
+<a href="https://github.com/jessenic/xsdk/tree/adk">jessenic/xsdk</a>:
+<code>git clone -b adk https://github.com/jessenic/xsdk.git ~/xsdk</code>. That branch is
+<a href="https://github.com/xenosworks/xsdk">xenosworks/xsdk</a>'s <code>main</code> with its open pull requests merged, which the ADK
+needs until they land there: xost's fixes for Skia's shaders (#8), title DLLs (#4), the app's own splash image
+and XAM's notifications over it (#9, #14), the system slice line (#11), sockets on a devkit (#12), socket and
+descriptor lifetimes (#5, #15), thread-specific data destructors (#10), libm in registers (#7) and 1080p (#16).</li>
 <li><a href="https://github.com/Digiex/dotnet-runtime-xenon">dotnet-runtime-xenon</a> built as its
 <code>src/mono/xsdk/BUILDING.md</code> says: the runtime (<code>build.sh</code>), the managed libraries, and vulkan4xenon.</li>
 <li><a href="https://github.com/Digiex/skia-xenon">skia-xenon</a>, Skia for the GPU, built as its <code>xsdk/README.md</code> says
