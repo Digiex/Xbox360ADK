@@ -79,7 +79,7 @@ names them in a warning. A warning also names any library the profile doesn't ha
   `default.xex` from your dashboard. The `default.xex` runs as it is.
 - **Devkit:** `.\tools\Run-OnDevkit.ps1 -Package samples\ui\HelloApp\bin\Release\xbox -Name HelloApp`. It does the
   following:
-  1. converts the XEX for the devkit's kernel;
+  1. converts the XEX, and any title DLL such as `adkmedia.dll`, for the devkit's kernel;
   2. sends the package to `HDD:\Apps\HelloApp`;
   3. starts it;
   4. copies the app's log (`default.log`) and the console's debug output back when the app ends.

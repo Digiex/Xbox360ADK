@@ -579,3 +579,20 @@ Silverdash on the kit, two runs each alternated, the old placement against the n
 shelf scrolled into new tiles took 128-133 ms for 152 layouts against 300-331, and 50 titles' names laid out on the
 UI thread 27 ms against 33-40. The shelf's frames averaged 31.2-31.6 ms against 33.4. The functional tests (15)
 passed.
+
+## The samples on the devkit (2026-12-08)
+
+Each sample's check (`Build-XboxApp.ps1 -Arguments 20`, VideoApp 60) on the devkit, through `Run-OnDevkit.ps1`: all
+pass, as in xenia-edge. InputApp 5 of 5, ListApp 5, TextApp 1, ImagesApp 3, AnimationApp 4, HubApp 12, StorageApp 2,
+NetworkApp 1, BindingXaml 5, GuideApp 3 (XAM's message box and keyboard over the app), VideoApp 17.
+
+- **VideoApp** failed at first: `Run-OnDevkit.ps1` converted only `default.xex`, and the devkit refuses an
+  unconverted `adkmedia.dll` as it does a title; it now converts every XEX in the package. Converted, the DLL still
+  didn't load at 0x8F000000 (`STATUS_CONFLICTING_ADDRESSES`); at 0x88000000 it does ([Media playback](media.md),
+  "The DLL").
+- **XAM's toasts over the host's splash.** At 1920x1080 (`XboxApp.Native1080p`) a sign-in toast shown while the app
+  started stayed on the vulkan4xenon logo until the first frame: xsdk stopped the splash's frames when the app opened
+  its display, as it told XAM of the 1920x1080 front buffers then. Fixed in xsdk (xenosworks/xsdk#16): the splash's
+  frames go on until the first frame, and XAM is told of the front buffers then. With a host linked against it,
+  ListApp's toast came and went over the logo on the devkit; the kit's `runtime\xenon` profile gets the fix when it's
+  made again against that xsdk.

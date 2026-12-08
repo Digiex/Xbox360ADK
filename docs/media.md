@@ -16,8 +16,9 @@ player.Play();
 player.Dispose();                                              // one player at a time
 ```
 
-Status: **run in Xenia only** (VideoApp's 17 checks pass in xenia-edge, with the DLL). Nothing here has run on a
-console yet, and a DLL this size (8.3 MB) hasn't been loaded on one either ("The DLL", below).
+Status: VideoApp's 17 checks pass on the devkit (2026-12-08) and in xenia-edge, with the DLL: the clip opens in
+264 ms on the devkit, plays with its sound and no frame dropped, pauses, seeks, ends and plays again, and closing a
+player gives the DLL's heap back. On an RGH console it hasn't run yet.
 
 ## What plays
 
@@ -80,10 +81,15 @@ other. In xenia-edge loading the DLL and starting its runtime took 74 ms.
 - **Its log** goes to the app's (`default.log`): xsdk's log in the DLL would open the app's log file afresh, so its
   lines, and FFmpeg's errors, go through a function of the host's (`adk_native_log_sink`, `native\xenon_display.c`)
   that `MediaPlayer` hands to `adk_media_init`.
-- **Its base** is 0x8F000000, and the image (8.3 MB of file, 10.2 MB loaded, with FFmpeg's tables) ends at
-  0x8FA40000, below 0x90000000 where title DLLs have to end (`adkmedia.ld` checks). It's clear of `https360.dll`
-  (0x8D000000) and unrar360 (0x8C000000), so an app can load all three. On a console xsdk's `dll_target` (20 KB) loads
-  at 0x8F000000 in an xsdk title; whether one of 10 MB does there isn't known yet.
+- **Its base** is 0x88000000, and the image (8.3 MB of file, 10.2 MB loaded, with FFmpeg's tables) ends at
+  0x88A40000. The console's loader doesn't relocate a XEX: it maps one at its base or answers
+  `STATUS_CONFLICTING_ADDRESSES` (0xC0000018), so the base has to be free in every app. At 0x8F000000, where xsdk's
+  small `dll_target` loads, the devkit refused it: while an ADK app runs, 64 KB pages are mapped at 0x8C000000,
+  0x8E000000 to 0x8E060000 and 0x8F040000 (XBDM's `walkmem`; none of them the app's own, and a Silverlight app's
+  process has 0x8A, 0x8C and 0x8E taken too), and 0x8F040000 falls inside the DLL. From the end of
+  the host's image (0x84350000 for VideoApp's) to 0x8C000000 nothing is mapped; 0x88000000 leaves the host's image
+  room to grow to 96 MB, and is clear of `https360.dll` (0x8D000000) and unrar360 (0x8C000000), so an app can load all
+  three. Which bases an RGH console's system takes is still to check.
 - **It stays loaded** until the app ends, as the runtime keeps every DLL a P/Invoke loads. xsdk's DLL notes say to
   unload a DLL before the title exits: one run on a console that exited with a DLL still loaded ended in System Error
   E71, cause unknown. The kit closes a player still open as the app ends (`XboxApp.Run`), so the DLL's threads have

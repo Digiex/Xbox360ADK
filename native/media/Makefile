@@ -10,9 +10,9 @@ FFMPEG_OUT ?= $(HOME)/build/ffmpeg-xsdk
 OUT ?= build
 CC := $(TOOLCHAIN)gcc
 BUILD := build
-# Free in an xsdk title on the console, where 0x8E000000 is taken (xsdk docs/GUIDE.md, "DLLs"); the image, about 10 MB,
-# ends below 0x90000000 (adkmedia.ld checks).
-BASE := 8F000000
+# Free in an ADK app on the devkit, where pages are mapped at 0x8C000000, 0x8E000000 and 0x8F040000 (XBDM's walkmem,
+# docs/media.md), clear of a host image of up to 96 MB from 0x82000000; the image, about 10 MB, ends at 0x88A40000.
+BASE := 88000000
 
 FFMPEG_LIBS := $(FFMPEG_OUT)/lib/libavformat.a $(FFMPEG_OUT)/lib/libavcodec.a $(FFMPEG_OUT)/lib/libswscale.a \
 	$(FFMPEG_OUT)/lib/libswresample.a $(FFMPEG_OUT)/lib/libavutil.a
