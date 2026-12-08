@@ -8,6 +8,9 @@
 // - The page coming in slides 30 px from the side it's coming from and fades up from 0.3, in 150 ms (Silverdash's
 //   PageInMs, PageDistance); the page going is taken away at once (PageOutMs 0). Its own transitions' comment: the
 //   platform's fade out then in took 600 ms, with input ignored all the while.
+// - A page can be kept when left (AppPage.KeepWhenLeft): hidden in the frame, not taken out of it, so coming back to it
+//   attaches, styles and lays out nothing again. Silverdash's hub: taking its shelves out of the tree and putting them
+//   back was most of A on a title and of B back to the hub.
 // - BackSelection, which selects a list's row again when B comes back to its page, is Silverdash's.
 using System;
 using System.Collections.Generic;
@@ -79,6 +82,11 @@ namespace Adk360.Controls
         public AppFrame Frame { get; internal set; }
         public string Address { get; internal set; }
 
+        // Kept in the frame when left, hidden, instead of taken out of it, for a page that's costly to put in the tree
+        // and is come back to often. Its factory returns the same page to come back to it (a new one replaces it).
+        // It's attached once: it learns it's shown and left from OnNavigatedTo and OnNavigatedFrom.
+        public bool KeepWhenLeft { get; set; }
+
         protected internal virtual void OnNavigatedTo(NavigationArgs e) { }
         protected internal virtual void OnNavigatedFrom() { }
     }
@@ -91,6 +99,9 @@ namespace Adk360.Controls
 
         readonly Dictionary<string, Func<AppPage>> factories = new();
         readonly List<string> backStack = new();
+        // The pages: the one shown, and those kept (KeepWhenLeft) hidden, by path.
+        readonly Panel layers = new();
+        readonly Dictionary<string, AppPage> kept = new();
         CancellationTokenSource transition = new();
         AppPage page;
 
@@ -105,6 +116,7 @@ namespace Adk360.Controls
         {
             HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Stretch;
             VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Stretch;
+            Content = layers;
             // B goes back. The first page stays.
             AddHandler(GamePad.ButtonDownEvent, (object _, GamePadButtonEventArgs e) =>
             {
@@ -156,6 +168,11 @@ namespace Adk360.Controls
             {
                 page.OnNavigatedFrom();
                 page.Frame = null;
+                transition.Cancel();
+                if (page.KeepWhenLeft)
+                    page.IsVisible = false;
+                else
+                    layers.Children.Remove(page);
             }
             int mark = address.IndexOf('?');
             string path = mark < 0 ? address : address.Substring(0, mark);
@@ -170,11 +187,25 @@ namespace Adk360.Controls
                         query[Uri.UnescapeDataString(pair.Substring(0, equals))] = Uri.UnescapeDataString(pair.Substring(equals + 1));
                 }
             page = factories[path]();
-            PagesMade++;
+            if (kept.TryGetValue(path, out AppPage old) && old != page)
+            {
+                kept.Remove(path);
+                layers.Children.Remove(old);
+            }
+            if (page.KeepWhenLeft)
+                kept[path] = page;
             page.Frame = this;
             page.Address = address;
             page.RenderTransform = new TranslateTransform();
-            Content = page;
+            if (page.Parent == layers)
+            {
+                page.IsVisible = true;
+            }
+            else
+            {
+                PagesMade++;
+                layers.Children.Add(page);
+            }
             page.OnNavigatedTo(new NavigationArgs { Address = address, Query = query, Back = back });
             Navigated?.Invoke(page);
             Enter(back ? -1 : 1);

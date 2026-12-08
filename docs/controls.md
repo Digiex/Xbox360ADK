@@ -18,7 +18,7 @@ Status:
 | `GamePad`, `GamePadInput` (`Adk360.Input`) | the controller as routed events: buttons (D-pad repeating), sticks and triggers, on the focused control | `UIElement.GamePadButtonDown` and the others | Run on a console |
 | `TileGrid` | a scrolling grid or list of tiles, moved through with the D-pad or stick, paging with the triggers, one line or many, horizontal or vertical | `ContinuousList`, `VirtualizingGrid` | Run on a console |
 | `Hub`, `HubSection` | the dashboard's hub: sections side by side, LB and RB or the D-pad at an edge to move, each section sliding in, wallpapers crossfading | `Pivot`, `PivotItem` | Run on a console |
-| `AppFrame`, `AppPage` | pages by address with a query string, a back stack, B for back, the page sliding in; `Has` says whether an address has a page | `XboxApplicationFrame`, `XboxApplicationPage`, `TransitionService` | Run on a console |
+| `AppFrame`, `AppPage` | pages by address with a query string, a back stack, B for back, the page sliding in; `Has` says whether an address has a page; `KeepWhenLeft` keeps a page hidden in the frame when left, for a costly one gone back to often (the factory returns it again) | `XboxApplicationFrame`, `XboxApplicationPage`, `TransitionService` | Run on a console |
 | `BackSelection` | a list's row selected again when B comes back to its page | — | Run on a console |
 | `FocusHelper` | gives a control focus once it can take it | `GridFocusHelper` | Run on a console |
 | `Motion`, `UiIdle` | the kit's timings and easing; work that waits until the user stops moving | — | Run on a console |

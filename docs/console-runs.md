@@ -545,3 +545,24 @@ in `app.txt`, or give a thread its own size (`new Thread(start, maxStackSize)`).
 `Compositor._pendingBatch` with `FieldInfo.GetValue` each frame. That checks the field's declaring type by its
 name, a new string each call. It's an `UnsafeAccessor` now, which reads the field directly. On Silverdash's games
 shelf the first 40-step pass had one nursery collection instead of two, at 35.0 ms a frame (36.1 before).
+
+## A page kept in the frame when left (2026-12-08)
+
+Silverdash's hub was made again on each visit, as its Silverlight pages are. Its sections' views outlive it, so B back
+to it put the shelves back in the visual tree, and A on a title took them out. Attaching was the biggest part. Each
+`InputElement` attached walks its descendants again (`UpdateIsEffectivelyEnabled`), and the kit's `Hub` re-added its
+section on attach after clearing its panel on detach. An `AppPage` with `KeepWhenLeft` is now hidden in the frame
+when left instead of taken out. The factory returns the same page to come back to it, and a different one replaces
+it. A kept page hears it's left and shown from `OnNavigatedFrom` and `OnNavigatedTo`, not from being attached. `Hub`
+has `Leaving` and `Returning` for its page to call. The frame's pages are now in a `Panel` (its `Content`).
+
+On the devkit, games shelf, five rounds each:
+
+| | A on a title: first frame, ready | B back: first frame, ready |
+|---|---|---|
+| hub made again | 119-120, 185-193 ms | 129-151, 195-234 ms |
+| hub kept | 93-95, 169-197 ms | 30-32, 161-169 ms |
+
+With the hub made again but its parts made once (Silverdash's factory kept the page), B's first frame had been
+155-181 ms. A theme change makes Silverdash's hub again (its parts took the theme's brushes). That path and the
+functional tests (15) ran as before.

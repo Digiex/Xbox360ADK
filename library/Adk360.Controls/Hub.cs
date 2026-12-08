@@ -280,22 +280,39 @@ namespace Adk360.Controls
             };
             AddHandler(GamePad.ButtonDownEvent, (object _, GamePadButtonEventArgs e) => e.Handled = e.Handled || Press(e.Button));
             // The sections outlive the page: their edges are taken while it's shown, and let go of after.
-            AttachedToVisualTree += (_, _) =>
-            {
-                foreach (HubSection section in sections)
-                    foreach (TileGrid grid in section.EdgeGrids())
-                        grid.EdgeReached += OnSectionEdge;
-                Show(current, 0);
-            };
+            AttachedToVisualTree += (_, _) => Returning();
             DetachedFromVisualTree += (_, _) =>
             {
-                foreach (HubSection section in sections)
-                    foreach (TileGrid grid in section.EdgeGrids())
-                        grid.EdgeReached -= OnSectionEdge;
+                Leaving();
                 sectionPanel.Children.Clear();
                 shownView = null;
                 prepareHost.Content = null;
             };
+        }
+
+        bool active;
+
+        // For a hub on a page the frame keeps (AppPage.KeepWhenLeft), which is left and shown again without being
+        // detached: its page says so from OnNavigatedFrom and OnNavigatedTo. The sections stay in place meanwhile.
+        public void Leaving()
+        {
+            if (!active)
+                return;
+            active = false;
+            foreach (HubSection section in sections)
+                foreach (TileGrid grid in section.EdgeGrids())
+                    grid.EdgeReached -= OnSectionEdge;
+        }
+
+        public void Returning()
+        {
+            if (active)
+                return;
+            active = true;
+            foreach (HubSection section in sections)
+                foreach (TileGrid grid in section.EdgeGrids())
+                    grid.EdgeReached += OnSectionEdge;
+            Show(current, 0);
         }
 
         // LB and RB move to the section before and after, round the ends.
@@ -386,8 +403,10 @@ namespace Adk360.Controls
                 return false;
             section.View = section.Build(section);
             Builds++;
-            foreach (TileGrid grid in section.EdgeGrids())
-                grid.EdgeReached += OnSectionEdge;
+            // Its edges are taken now if the hub is shown, else when it is (Returning).
+            if (active)
+                foreach (TileGrid grid in section.EdgeGrids())
+                    grid.EdgeReached += OnSectionEdge;
             if (index == current && shownView == waitingView)
             {
                 Host(section.View);
@@ -459,8 +478,9 @@ namespace Adk360.Controls
                     HubSection section = sections[current];
                     section.View = section.Build(section);
                     Builds++;
-                    foreach (TileGrid grid in section.EdgeGrids())
-                        grid.EdgeReached += OnSectionEdge;
+                    if (active)
+                        foreach (TileGrid grid in section.EdgeGrids())
+                            grid.EdgeReached += OnSectionEdge;
                     Host(section.View);
                     Focus(section);
                     Fade();
