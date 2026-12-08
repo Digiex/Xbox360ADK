@@ -95,8 +95,10 @@ if (-not $Assemblies) {
 # From a profile only, the instances come from the profile: following the calls of compiled code too (three deep)
 # made Silverdash's images 15% larger and its start no faster. So did compiling every method of 16 bytes of IL or
 # fewer (MONO_XSDK_AOT_PROFILE_SMALL=16, runtime's CONSOLE.md): 8 MB more XEX to load for the JIT's few hundred small methods.
+# Only the instances the profile lists (MONO_XSDK_AOT_PROFILE_INSTANCES=listed), not every one compiled code calls:
+# Silverdash's XEX 29.3 MB instead of 37.4, the hub 0.27 s sooner, scrolling no slower (docs/aot.md).
 if ($ProfileOnly -and -not $PSBoundParameters.ContainsKey('Env')) {
-    $Env = @('MONO_XSDK_AOT_INSTANCES=calls', 'MONO_XSDK_AOT_INSTANCE_DEPTH=0')
+    $Env = @('MONO_XSDK_AOT_INSTANCES=calls', 'MONO_XSDK_AOT_INSTANCE_DEPTH=0', 'MONO_XSDK_AOT_PROFILE_INSTANCES=listed')
 }
 # Images compiled other than by default (the options, the environment, a profile) are cached by a hash of how.
 $variant = ''

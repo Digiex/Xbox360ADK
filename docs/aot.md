@@ -108,7 +108,9 @@ profile's host links in:
    `aotprofile.py stats A B` tells how many methods B lists that A doesn't.
 
 `Build-XboxApp.ps1 -Aot` then passes it to `Aot-XboxApp.ps1 -Profile <file> -ProfileOnly`:
-- each image gets only the methods the profile lists, and the generic instances it lists;
+- each image gets only the methods the profile lists, and the generic instances it lists
+  (`MONO_XSDK_AOT_PROFILE_INSTANCES=listed`; without it, every instance the compiled code calls is compiled too,
+  which made Silverdash's XEX 37.4 MB instead of 29.3 and its hub 0.27 s later);
 - the instances compiled code calls are not followed further (`MONO_XSDK_AOT_INSTANCE_DEPTH=0`): the profile
   already has those that ran;
 - methods the run didn't use go through the JIT when first called.
@@ -125,6 +127,11 @@ Silverdash on the devkit (its `src/Silverdash360.Avalonia` has both files), laun
 | JIT | 23 MB | 18.4 s | everything |
 | AOT, every method | 99 MB | about 8 s | 1156 methods |
 | AOT from a profile | 43 MB | 5.1–5.3 s | about 160, mostly runtime-invoke wrappers |
+| the same, listed instances only, 2026-12-08 | 29 MB | 4.35–4.40 s to the hub* | about 150 |
+
+\* A later runtime (direct AOT calls, typeof folded, no unwind tables, a 2 MB JIT pool), and the console's output
+off (640x480, no display), so its frames weren't waiting on the TV; same session as 4.62–4.64 s with every
+instance compiled.
 
 How it's timed: the devkit is rebooted, the title launched with XBDM's `magicboot`, and the time taken from the
 launch to the app's "first frame presented" line on the debug channel (XBDM's own timestamps); polling the app's
