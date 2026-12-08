@@ -132,15 +132,18 @@ GPU, or with an `adkmedia.dll` older than planes, the video thread converts to B
 5-6 ms a 480p frame, 11-12 at 720p and 21-28 at 1080p) and `VideoView` copies that, 4 bytes a pixel, into a
 `WriteableBitmap`. The first frame after opening or a seek keeps its planes beside its BGRA, so a view that switches to
 planes right after opening shows it while paused. VideoApp checks the red corner of its clip both in the planes and
-on the screen, read back from the GPU (`XsdkGpu.CaptureNext`).
+on the screen, read back from the GPU (`XsdkGpu.CaptureNext`). In Xenia that readback found the corner black once in three runs (2026-12-08), the next run
+passing; on the devkit it has passed each time.
 
 **Planes a whole number of words wide.** Each plane's image is made a few texels wider than the video, up to a multiple
 of 4, from the bytes past the width in the frame's own rows (FFmpeg pads them); the shader never samples past the
 video's last texels. vulkan4xenon uploads a texture through xsdk, which tiles rows of whole words a run at a time and
 any other row a texel at a time. With the 854x480 clip's planes as they were (rows of 854 and 427 bytes), Skia's flush
 took 224 ms a frame on the devkit and the screen showed 7 frames in 2 s of play; padded, 53 ms and 39 frames, where the
-BGRA path showed 31 (2026-12-08, all 18 checks passing). What's left of the 53 ms is mostly the upload reading Skia's
-staging buffer, which sits in write-combined memory.
+BGRA path showed 31 (2026-12-08, all 18 checks passing). Where the remaining 53 ms go wasn't measured. Skia asks for
+its upload buffers with no preference for cached memory (skia-xenon's `VulkanAMDMemoryAllocator.cpp`,
+`kTransfersFromCpuToGpu`), so they likely sit in vulkan4xenon's write-combined type, which its CPU copy of an 8-bit
+texture reads at about 40 MB/s.
 
 **Memory.** A player holds up to three frames: the decoder's own, referenced, for planes, or BGRA at the video's size
 (1.6 MB each at 480p, 8 MB at 1080p, allocated only once BGRA is asked for); the packet
