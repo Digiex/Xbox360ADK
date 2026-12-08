@@ -70,6 +70,8 @@
               <ul>
                   <li class="toctree-l1"><a class="reference internal" href="../aot/">Ahead of time</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../media/">Media playback</a>
+                  </li>
                   <li class="toctree-l1"><a class="reference internal" href="../samples/">Samples</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../xaml/">XAML or code</a>
@@ -238,6 +240,12 @@ controls, which were written to look and move like the console's dashboard.</p>
 <td>Run in xenia (Silverdash360 on Avalonia)</td>
 </tr>
 <tr>
+<td><code>MediaPlayer</code> (<code>Adk360.Platform</code>), <code>VideoView</code></td>
+<td>video and sound from a file or an <code>http://</code> URL through FFmpeg: play, pause, seek, volume, the end; the video shown at its shape on black (<a href="../media/">Media playback</a>)</td>
+<td><code>MediaElement</code></td>
+<td>Run in xenia (VideoApp)</td>
+</tr>
+<tr>
 <td><code>Guide</code> (<code>Adk360.Platform</code>)</td>
 <td>the console's own UI: XAM's message box (<code>ShowMessageBoxAsync</code>, up to three buttons, <code>int?</code> answer) and keyboard (<code>ShowKeyboardAsync</code>, <code>null</code> when cancelled), <code>IsVisible</code> for the Guide or a dialog of XAM's, <code>GuideAlreadyVisibleException</code></td>
 <td>XNA's <code>Guide.BeginShowMessageBox</code>, <code>Guide.BeginShowKeyboardInput</code> (<code>MessageBox</code>, <code>SoftwareKeyboardInput</code>)</td>
@@ -300,7 +308,7 @@ XAM's has been answered from an app yet, so the answers (<code>int?</code>, the 
 <tbody>
 <tr>
 <td><code>MediaTransport</code></td>
-<td>play, pause and seek for media</td>
+<td>play, pause and seek for media (over <code>MediaPlayer</code>)</td>
 <td><code>MediaTransport</code>, <code>TransportBar</code></td>
 </tr>
 </tbody>

@@ -70,6 +70,8 @@
               <ul class="current">
                   <li class="toctree-l1"><a class="reference internal" href="../aot/">Ahead of time</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../media/">Media playback</a>
+                  </li>
                   <li class="toctree-l1 current"><a class="reference internal current" href="#">Samples</a>
     <ul class="current">
     <li class="toctree-l2"><a class="reference internal" href="#helloapp">HelloApp</a>
@@ -91,6 +93,8 @@
     <li class="toctree-l2"><a class="reference internal" href="#storageapp">StorageApp</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#networkapp">NetworkApp</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#videoapp">VideoApp</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#helloxaml">HelloXaml</a>
     </li>
@@ -203,6 +207,10 @@ small and about one thing. Build one, then run it on a console, a devkit or xeni
 <td>an HTTP request with <code>HttpClient</code></td>
 </tr>
 <tr>
+<td><a href="#videoapp"><code>media/VideoApp</code></a></td>
+<td>a video with its sound: <code>MediaPlayer</code> and <code>VideoView</code> (needs a profile with media)</td>
+</tr>
+<tr>
 <td><a href="#helloxaml"><code>xaml/HelloXaml</code></a></td>
 <td>HelloApp with its view in XAML</td>
 </tr>
@@ -295,6 +303,13 @@ when the app runs from the hard drive or a USB stick; xenia-edge needs <code>--a
 frames go on while it waits. It fetches <code>http://example.com/</code> at the start and again on A, and shows the status, the
 size, the time and the first headers. HTTPS needs the certificate authorities where OpenSSL looks for them,
 <code>game:\ssl\cert.pem</code>, as Silverdash360 ships them.</p>
+<h2 id="videoapp">VideoApp<a class="headerlink" href="#videoapp" title="Permanent link">&para;</a></h2>
+<p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/media/VideoApp"><code>samples/media/VideoApp</code></a>: a clip (H.264 and AAC, 854x480, 5 seconds) played with
+<code>MediaPlayer</code> and shown in a <code>VideoView</code>; A plays and pauses, LB and RB seek a second, X starts over. Its project
+sets <code>Adk360Media</code>, which puts <code>adkmedia.dll</code> beside <code>default.xex</code>, as <code>tools\Build-MediaDll.ps1</code> built it
+(<a href="../media/">Media playback</a>). Its check opens a missing file and a second player (both refused), reads the first
+frame's colours, plays, pauses, seeks, plays to the end and again, closes and opens it five times with the native heap
+checked, and plays a clip without sound. In Xenia all 17 steps pass.</p>
 <h2 id="helloxaml">HelloXaml<a class="headerlink" href="#helloxaml" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/xaml/HelloXaml"><code>samples/xaml/HelloXaml</code></a>: HelloApp with its view in XAML. <code>App.axaml</code> adds the kit's
 theme, <code>MainView.axaml</code> lays out the heading, the <code>TileGrid</code> (its tile template an object made in the XAML) and the
@@ -318,7 +333,7 @@ bar's style when the count is full. The button legend's texts are attached prope
             </div>
           </div><footer>
     <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
-        <a href="../aot/" class="btn btn-neutral float-left" title="Ahead of time"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../media/" class="btn btn-neutral float-left" title="Media playback"><span class="icon icon-circle-arrow-left"></span> Previous</a>
         <a href="../xaml/" class="btn btn-neutral float-right" title="XAML or code">Next <span class="icon icon-circle-arrow-right"></span></a>
     </div>
 
@@ -347,7 +362,7 @@ bar's style when the count is full. The button legend's texts are attached prope
         </span>
     
     
-      <span><a href="../aot/" style="color: #fcfcfc">&laquo; Previous</a></span>
+      <span><a href="../media/" style="color: #fcfcfc">&laquo; Previous</a></span>
     
     
       <span><a href="../xaml/" style="color: #fcfcfc">Next &raquo;</a></span>
