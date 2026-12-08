@@ -120,6 +120,8 @@
     </li>
     <li class="toctree-l3"><a class="reference internal" href="#spares-kept-by-item">Spares kept by item</a>
     </li>
+    <li class="toctree-l3"><a class="reference internal" href="#tiles-raised-only-when-they-reach-a-neighbour-2026-12-08">Tiles raised only when they reach a neighbour (2026-12-08)</a>
+    </li>
         </ul>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#startup-2026-12-07">Startup (2026-12-07)</a>
@@ -129,6 +131,16 @@
     <li class="toctree-l2"><a class="reference internal" href="#an-apps-own-fonts-2026-12-07">An app's own fonts (2026-12-07)</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#native-1080p-2026-12-07">Native 1080p (2026-12-07)</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#the-cpu-framebuffer-made-only-when-drawn-into-2026-12-08">The CPU framebuffer made only when drawn into (2026-12-08)</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#threads-stacks-2026-12-08">Threads' stacks (2026-12-08)</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#the-renders-wait-for-its-batch-without-reflection-2026-12-08">The render's wait for its batch without reflection (2026-12-08)</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#a-page-kept-in-the-frame-when-left-2026-12-08">A page kept in the frame when left (2026-12-08)</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#the-render-thread-on-a-core-of-its-own-2026-12-08">The render thread on a core of its own (2026-12-08)</a>
     </li>
     </ul>
                   </li>
@@ -717,6 +729,37 @@ past the view on either side, lays them out and parks them for their items, one 
 </table>
 <p>The suite's <code>ui.scroll</code> (40 steps each way) on its own, against Silverlight's NGen build on the same devkit
 (silverlight-devkit-2.json): apps 20.2–20.8 ms (Silverlight 24.2), games 24.7–29.1 ms (33.3).</p>
+<h3 id="tiles-raised-only-when-they-reach-a-neighbour-2026-12-08">Tiles raised only when they reach a neighbour (2026-12-08)<a class="headerlink" href="#tiles-raised-only-when-they-reach-a-neighbour-2026-12-08" title="Permanent link">&para;</a></h3>
+<p>The selected tile had <code>ZIndex</code> 1 so that its growth drew over its neighbours, and the one left went back to 0, every
+step. Avalonia keeps a panel's composition children in z-order. When a ZIndex change reorders them, it takes every
+child's composition visual off and puts it back (<code>Visual.SynchronizeCompositionChildVisuals</code>). On a grid's surface
+that is the hidden spares too, up to 128 tiles, each re-rooted with its whole subtree. That was a sixth of the UI
+thread's samples in a warm scroll of the apps shelf. <code>TileGrid</code> now raises the selected tile only when its
+<code>ScaleTransform</code>, from its <code>RenderTransformOrigin</code>, takes it past half the spacing into a neighbour's room. A tile
+with another kind of transform is raised as before. Silverdash's shelves grow by 5–8 px against 9–14 px of
+half-spacing, so their tiles stay in the surface's order. <code>TileGrid.SelectedTile</code> gives the selected tile.</p>
+<p>Silverdash, the devkit, warm <code>ui.scroll 40</code> each way, ms between frames presented, builds A/B'd in one session:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>ZIndex every step</th>
+<th>raised when reaching a neighbour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>apps</td>
+<td>16.8–17.8</td>
+<td>13.9–15.2</td>
+</tr>
+<tr>
+<td>games</td>
+<td>21.3–25.3</td>
+<td>15.0–16.9</td>
+</tr>
+</tbody>
+</table>
 <h2 id="startup-2026-12-07">Startup (2026-12-07)<a class="headerlink" href="#startup-2026-12-07" title="Permanent link">&para;</a></h2>
 <p><code>XboxApp.Mark</code> writes <code>startup: &lt;what&gt; at &lt;ms&gt; ms</code> to the log, on the clock the runtime's test host writes its own
 marks on (<code>host: main at</code>, <code>host: .NET initialized at</code>, <code>host: &lt;assembly&gt; opened at</code>). The kit marks Run's start,
@@ -892,6 +935,67 @@ session, the hub was drawn at 5.88–5.93 s at 1920x1080 and 5.88–5.97 s at 12
 render took 14.3 and 9.0 ms a frame right and left at 1920x1080 against 10.8 and 7.0 ms at 1280x720, the median frame
 28 and 17 ms against 20 and 17 ms. Silverdash's <code>ui.screenshot</code> reads a frame back from the GPU at the size drawn
 (<code>tools/screenshot.py</code> in Silverdash360); at 1920x1080 its text matched the Silverlight build's for sharpness.</p>
+<h2 id="the-cpu-framebuffer-made-only-when-drawn-into-2026-12-08">The CPU framebuffer made only when drawn into (2026-12-08)<a class="headerlink" href="#the-cpu-framebuffer-made-only-when-drawn-into-2026-12-08" title="Permanent link">&para;</a></h2>
+<p><code>XsdkWindowImpl</code> allocated and cleared a framebuffer the screen's size when the window was made, for Skia to draw
+into on the CPU. Drawing on the GPU (<code>XsdkGpu</code>) never touches it, and at 1080p it's 8.3 MB. It's now made the first
+time something draws into it. Silverdash on the devkit, drawing at 1280x720, two runs each, interleaved: the title's
+virtual page memory 3.0–3.3 MB lower and its available memory as much higher.</p>
+<p>The start also marks <code>window made</code> between <code>content made</code> and <code>window shown</code>. In Silverdash, making the Window
+takes about 350 ms and showing it about 450. A profile puts most of the Window's construction in loading AOT methods
+on their first call (<code>load_method</code>, patches resolved, vtables made, classes initialized), not in the JIT.</p>
+<h2 id="threads-stacks-2026-12-08">Threads' stacks (2026-12-08)<a class="headerlink" href="#threads-stacks-2026-12-08" title="Permanent link">&para;</a></h2>
+<p>The console holds every thread's whole stack in memory, with no paging. The runtime's host now gives the threads
+.NET starts 512 KB, not 1 MB (dotnet-runtime-xenon's CONSOLE.md, "Threads' stacks: 512 KB"). Silverdash's stacks
+went from 14.9 to 6.9 MB. An app whose threads recurse deeply can ask for more with <code>env:XSDK_THREAD_STACK=&lt;bytes&gt;</code>
+in <code>app.txt</code>, or give a thread its own size (<code>new Thread(start, maxStackSize)</code>).</p>
+<h2 id="the-renders-wait-for-its-batch-without-reflection-2026-12-08">The render's wait for its batch without reflection (2026-12-08)<a class="headerlink" href="#the-renders-wait-for-its-batch-without-reflection-2026-12-08" title="Permanent link">&para;</a></h2>
+<p><code>RenderThread.Begin</code> waits for the render to take the batch the UI thread committed. It read Avalonia's private
+<code>Compositor._pendingBatch</code> with <code>FieldInfo.GetValue</code> each frame. That checks the field's declaring type by its
+name, a new string each call. It's an <code>UnsafeAccessor</code> now, which reads the field directly. On Silverdash's games
+shelf the first 40-step pass had one nursery collection instead of two, at 35.0 ms a frame (36.1 before).</p>
+<h2 id="a-page-kept-in-the-frame-when-left-2026-12-08">A page kept in the frame when left (2026-12-08)<a class="headerlink" href="#a-page-kept-in-the-frame-when-left-2026-12-08" title="Permanent link">&para;</a></h2>
+<p>Silverdash's hub was made again on each visit, as its Silverlight pages are. Its sections' views outlive it, so B back
+to it put the shelves back in the visual tree, and A on a title took them out. Attaching was the biggest part. Each
+<code>InputElement</code> attached walks its descendants again (<code>UpdateIsEffectivelyEnabled</code>), and the kit's <code>Hub</code> re-added its
+section on attach after clearing its panel on detach. An <code>AppPage</code> with <code>KeepWhenLeft</code> is now hidden in the frame
+when left instead of taken out. The factory returns the same page to come back to it, and a different one replaces
+it. A kept page hears it's left and shown from <code>OnNavigatedFrom</code> and <code>OnNavigatedTo</code>, not from being attached. <code>Hub</code>
+has <code>Leaving</code> and <code>Returning</code> for its page to call. The frame's pages are now in a <code>Panel</code> (its <code>Content</code>).</p>
+<p>On the devkit, games shelf, five rounds each:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>A on a title: first frame, ready</th>
+<th>B back: first frame, ready</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>hub made again</td>
+<td>119-120, 185-193 ms</td>
+<td>129-151, 195-234 ms</td>
+</tr>
+<tr>
+<td>hub kept</td>
+<td>93-95, 169-197 ms</td>
+<td>30-32, 161-169 ms</td>
+</tr>
+</tbody>
+</table>
+<p>With the hub made again but its parts made once (Silverdash's factory kept the page), B's first frame had been
+155-181 ms. A theme change makes Silverdash's hub again (its parts took the theme's brushes). That path and the
+functional tests (15) ran as before.</p>
+<h2 id="the-render-thread-on-a-core-of-its-own-2026-12-08">The render thread on a core of its own (2026-12-08)<a class="headerlink" href="#the-render-thread-on-a-core-of-its-own-2026-12-08" title="Permanent link">&para;</a></h2>
+<p><code>XboxApp.RenderHardwareThread</code> is now 2. On 1 the render thread shared the UI thread's core, and while both were
+busy each got about half of it. The runtime now spreads the threads it starts over 4, 5, 1 and 3, leaving 2 out
+(the fork's CONSOLE.md, "The runtime's threads spread over the hardware threads"); before, every thread but the
+render thread ran on 0 with the UI thread. <code>ADK360_RENDER_HW</code> in the environment (an <code>env:</code> line in app.txt) sets
+another hardware thread.</p>
+<p>Silverdash on the kit, two runs each alternated, the old placement against the new: text laid out while the games
+shelf scrolled into new tiles took 128-133 ms for 152 layouts against 300-331, and 50 titles' names laid out on the
+UI thread 27 ms against 33-40. The shelf's frames averaged 31.2-31.6 ms against 33.4. The functional tests (15)
+passed.</p>
               
             </div>
           </div><footer>

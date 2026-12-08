@@ -278,7 +278,8 @@ number of seconds (<code>Build-XboxApp.ps1 -Arguments 40</code>), it runs a shor
 controller's events itself, and logs PASS or FAIL for each step; on the devkit (2026-12-07) all twelve passed, the footer's legend following the focus through the three sections among them.</p>
 <h3 id="fonts">Fonts<a class="headerlink" href="#fonts" title="Permanent link">&para;</a></h3>
 <p>By default an app gets Inter (Avalonia.Fonts.Inter, 1.9 MB), which covers Latin, Greek and Cyrillic. An app with
-fonts of its own sets <code>&lt;Adk360InterFont&gt;false&lt;/Adk360InterFont&gt;</code>, so Inter isn't packaged. It copies its .ttf or .otf
+fonts of its own sets <code>&lt;Adk360InterFont&gt;false&lt;/Adk360InterFont&gt;</code>, so Inter isn't packaged and isn't used, even when
+an older build left <code>Avalonia.Fonts.Inter.dll</code> in the app's folder on the console. It copies its .ttf or .otf
 files into its output, in a <code>Fonts\</code> folder say, and hands them to Avalonia with <code>Adk360.Platform.AppFonts</code> from
 <code>Run</code>'s configure:</p>
 <pre><code class="language-csharp">XboxApp.Run&lt;App&gt;(() =&gt; new MainView(), builder =&gt; AppFonts.Use(builder, &quot;MyApp&quot;, &quot;Fonts&quot;, &quot;Noto Sans&quot;,

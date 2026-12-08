@@ -206,10 +206,23 @@ profile's host links in:</p>
       first 150 seconds to <code>app.aotprofile</code> beside <code>default.xex</code>.</li>
 <li>Run it on the console and use the app the way its users would, every screen of it, within that time.</li>
 <li>Copy <code>app.aotprofile</code> back and put it beside the app's project.</li>
+<li>
+<p>Then record once more, the same way, on the AOT build itself, and merge the two profiles:
+      <code>python toolsotprofile.py merge app.aotprofile jit.aotprofile aot.aotprofile</code>.</p>
+<p>The second recording matters because the JIT inlines small methods into their callers, such as
+  <code>Visual.get_VisualParent</code>, so the first profile never lists them. An AOT image doesn't inline a method from another
+  assembly, so the AOT build calls them, and the JIT compiles them there. Recorded on the AOT build, the profiler
+  lists them too, along with what the app's code has gained since.</p>
+<p>For Silverdash this took the methods compiled by the JIT during the start from 2243 to 198, mostly runtime
+  wrappers, and the hub came up 0.05 s sooner (5.18–5.19 s against 5.22–5.29 s, both in one devkit session).
+  <code>aotprofile.py stats A B</code> tells how many methods B lists that A doesn't.</p>
+</li>
 </ol>
 <p><code>Build-XboxApp.ps1 -Aot</code> then passes it to <code>Aot-XboxApp.ps1 -Profile &lt;file&gt; -ProfileOnly</code>:</p>
 <ul>
-<li>each image gets only the methods the profile lists, and the generic instances it lists;</li>
+<li>each image gets only the methods the profile lists, and the generic instances it lists
+    (<code>MONO_XSDK_AOT_PROFILE_INSTANCES=listed</code>; without it, every instance the compiled code calls is compiled too,
+    which made Silverdash's XEX 37.4 MB instead of 29.3 and its hub 0.27 s later);</li>
 <li>the instances compiled code calls are not followed further (<code>MONO_XSDK_AOT_INSTANCE_DEPTH=0</code>): the profile
     already has those that ran;</li>
 <li>methods the run didn't use go through the JIT when first called.</li>
@@ -247,8 +260,17 @@ others, by a hash of the options and the profile.</p>
 <td>5.1–5.3 s</td>
 <td>about 160, mostly runtime-invoke wrappers</td>
 </tr>
+<tr>
+<td>the same, listed instances only, 2026-12-08</td>
+<td>29 MB</td>
+<td>4.35–4.40 s to the hub*</td>
+<td>about 150</td>
+</tr>
 </tbody>
 </table>
+<p>* A later runtime (direct AOT calls, typeof folded, no unwind tables, a 2 MB JIT pool), and the console's output
+off (640x480, no display), so its frames weren't waiting on the TV; same session as 4.62–4.64 s with every
+instance compiled.</p>
 <p>How it's timed: the devkit is rebooted, the title launched with XBDM's <code>magicboot</code>, and the time taken from the
 launch to the app's "first frame presented" line on the debug channel (XBDM's own timestamps); polling the app's
 debug server for the hub page with a frame presented agrees within 0.1 s. Silverlight's build has no frame count, so
