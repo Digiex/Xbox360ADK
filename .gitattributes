@@ -1,1 +1,3 @@
 * text=auto
+# Built in WSL: make and the C compiler read these as they are, so they keep LF in a Windows checkout too.
+native/** text eol=lf
