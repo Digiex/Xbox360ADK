@@ -210,7 +210,7 @@ names them in a warning. A warning also names any library the profile doesn't ha
     <code>default.xex</code> from your dashboard. The <code>default.xex</code> runs as it is.</li>
 <li><strong>Devkit:</strong> <code>.\tools\Run-OnDevkit.ps1 -Package samples\ui\HelloApp\bin\Release\xbox -Name HelloApp</code>. It does the
     following:<ol>
-<li>converts the XEX for the devkit's kernel;</li>
+<li>converts the XEX, and any title DLL such as <code>adkmedia.dll</code>, for the devkit's kernel;</li>
 <li>sends the package to <code>HDD:\Apps\HelloApp</code>;</li>
 <li>starts it;</li>
 <li>copies the app's log (<code>default.log</code>) and the console's debug output back when the app ends.</li>

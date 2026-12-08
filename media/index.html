@@ -149,11 +149,16 @@ player.Play();
 ...
 player.Dispose();                                              // one player at a time
 </code></pre>
-<p>Status: <strong>run in Xenia only</strong> (VideoApp's 17 checks pass in xenia-edge, with the DLL). Nothing here has run on a
-console yet, and a DLL this size (8.3 MB) hasn't been loaded on one either ("The DLL", below).</p>
+<p>Status: VideoApp's 17 checks pass on the devkit (2026-12-08) and in xenia-edge, with the DLL: the clip opens in
+264 ms on the devkit, plays with its sound and no frame dropped, pauses, seeks, ends and plays again, and closing a
+player gives the DLL's heap back. On an RGH console it hasn't run yet. That was the DLL over FFmpeg-xenon b0ab7ae;
+the one over 17dc4b7, which adds the Windows Media set and the other formats below, has run only in Xenia (its decode
+checks, and WMV and WMA playing in Silverdash360).</p>
 <h2 id="what-plays">What plays<a class="headerlink" href="#what-plays" title="Permanent link">&para;</a></h2>
-<p>FFmpeg-xenon's build: H.264, HEVC, MPEG-4 Part 2, MPEG-1/2, VP8 and VP9 video; AAC, MP3, MP2, AC-3, E-AC-3, Vorbis,
-Opus, FLAC and PCM sound; in MP4/MOV, Matroska/WebM, AVI, MPEG-TS/PS, MP3, Ogg and WAV, from a file (any drive:
+<p>FFmpeg-xenon's build: H.264, HEVC, MPEG-4 Part 2, MPEG-1/2, VP8, VP9, WMV 7/8/9 and VC-1, Flash video (Sorenson),
+Motion JPEG and Theora video; AAC, MP3, MP2, AC-3, E-AC-3, DTS, Vorbis, Opus, FLAC, WMA (1/2, Pro, Lossless), ALAC,
+ADPCM and PCM sound; in MP4/MOV, Matroska/WebM, AVI, ASF (.wmv, .wma), xWMA, FLV, MPEG-TS/PS, MP3, Ogg, WAV, AIFF, CAF
+and HLS playlists (no RealMedia), from a file (any drive:
 <code>Assets/clip.mp4</code> in the app's folder, <code>usb:/Videos/a.mkv</code>, <code>hdd:/...</code>) or over <code>http://</code> (no <code>https://</code>). Its
 decoders decode bit-exactly as FFmpeg does on a PC, in Xenia (FFmpeg-xenon's <code>xsdk/README.md</code> has the checks and their
 speeds). In Xenia, H.264 decoded 854x480 at about 450 frames a second and 1920x1080 at about 105 with 6 threads; the
@@ -203,10 +208,15 @@ other. In xenia-edge loading the DLL and starting its runtime took 74 ms.</p>
 <li><strong>Its log</strong> goes to the app's (<code>default.log</code>): xsdk's log in the DLL would open the app's log file afresh, so its
     lines, and FFmpeg's errors, go through a function of the host's (<code>adk_native_log_sink</code>, <code>native\xenon_display.c</code>)
     that <code>MediaPlayer</code> hands to <code>adk_media_init</code>.</li>
-<li><strong>Its base</strong> is 0x8F000000, and the image (8.3 MB of file, 10.2 MB loaded, with FFmpeg's tables) ends at
-    0x8FA40000, below 0x90000000 where title DLLs have to end (<code>adkmedia.ld</code> checks). It's clear of <code>https360.dll</code>
-    (0x8D000000) and unrar360 (0x8C000000), so an app can load all three. On a console xsdk's <code>dll_target</code> (20 KB) loads
-    at 0x8F000000 in an xsdk title; whether one of 10 MB does there isn't known yet.</li>
+<li><strong>Its base</strong> is 0x88000000, and the image (9.4 MB of file, 12.1 MB loaded, with FFmpeg's tables) ends at
+    0x88C20000. The console's loader doesn't relocate a XEX: it maps one at its base or answers
+    <code>STATUS_CONFLICTING_ADDRESSES</code> (0xC0000018), so the base has to be free in every app. At 0x8F000000, where xsdk's
+    small <code>dll_target</code> loads, the devkit refused it: while an ADK app runs, 64 KB pages are mapped at 0x8C000000,
+    0x8E000000 to 0x8E060000 and 0x8F040000 (XBDM's <code>walkmem</code>; none of them the app's own, and a Silverlight app's
+    process has 0x8A, 0x8C and 0x8E taken too), and 0x8F040000 falls inside the DLL. From the end of
+    the host's image (0x84350000 for VideoApp's) to 0x8C000000 nothing is mapped; 0x88000000 leaves the host's image
+    room to grow to 96 MB, and is clear of <code>https360.dll</code> (0x8D000000) and unrar360 (0x8C000000), so an app can load all
+    three. Which bases an RGH console's system takes is still to check.</li>
 <li><strong>It stays loaded</strong> until the app ends, as the runtime keeps every DLL a P/Invoke loads. xsdk's DLL notes say to
     unload a DLL before the title exits: one run on a console that exited with a DLL still loaded ended in System Error
     E71, cause unknown. The kit closes a player still open as the app ends (<code>XboxApp.Run</code>), so the DLL's threads have

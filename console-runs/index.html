@@ -146,6 +146,8 @@
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#the-render-thread-on-a-core-of-its-own-2026-12-08">The render thread on a core of its own (2026-12-08)</a>
     </li>
+    <li class="toctree-l2"><a class="reference internal" href="#the-samples-on-the-devkit-2026-12-08">The samples on the devkit (2026-12-08)</a>
+    </li>
     </ul>
                   </li>
               </ul>
@@ -1000,6 +1002,22 @@ another hardware thread.</p>
 shelf scrolled into new tiles took 128-133 ms for 152 layouts against 300-331, and 50 titles' names laid out on the
 UI thread 27 ms against 33-40. The shelf's frames averaged 31.2-31.6 ms against 33.4. The functional tests (15)
 passed.</p>
+<h2 id="the-samples-on-the-devkit-2026-12-08">The samples on the devkit (2026-12-08)<a class="headerlink" href="#the-samples-on-the-devkit-2026-12-08" title="Permanent link">&para;</a></h2>
+<p>Each sample's check (<code>Build-XboxApp.ps1 -Arguments 20</code>, VideoApp 60) on the devkit, through <code>Run-OnDevkit.ps1</code>: all
+pass, as in xenia-edge. InputApp 5 of 5, ListApp 5, TextApp 1, ImagesApp 3, AnimationApp 4, HubApp 12, StorageApp 2,
+NetworkApp 1, BindingXaml 5, GuideApp 3 (XAM's message box and keyboard over the app), VideoApp 17.</p>
+<ul>
+<li><strong>VideoApp</strong> failed at first: <code>Run-OnDevkit.ps1</code> converted only <code>default.xex</code>, and the devkit refuses an
+    unconverted <code>adkmedia.dll</code> as it does a title; it now converts every XEX in the package. Converted, the DLL still
+    didn't load at 0x8F000000 (<code>STATUS_CONFLICTING_ADDRESSES</code>); at 0x88000000 it does (<a href="../media/">Media playback</a>,
+    "The DLL").</li>
+<li><strong>XAM's toasts over the host's splash.</strong> At 1920x1080 (<code>XboxApp.Native1080p</code>) a sign-in toast shown while the app
+    started stayed on the vulkan4xenon logo until the first frame: xsdk stopped the splash's frames when the app opened
+    its display, as it told XAM of the 1920x1080 front buffers then. Fixed in xsdk (xenosworks/xsdk#16): the splash's
+    frames go on until the first frame, and XAM is told of the front buffers then. With a host linked against it,
+    ListApp's toast came and went over the logo on the devkit; the kit's <code>runtime\xenon</code> profile gets the fix when it's
+    made again against that xsdk.</li>
+</ul>
               
             </div>
           </div><footer>
