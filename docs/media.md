@@ -151,7 +151,8 @@ the ones the GPU draws where they were (its `xsdk/README.md`, "Uploads"). On the
 (`env:SKIA_XENOS_STAGING=wc` in `app.txt` gives the old staging): Skia's flush while VideoApp plays went from 42.8 and
 41.6 ms a frame to 4.2 and 3.5 ms, and the frames presented in its 2 s of play from 41-42 to 117-118, all 18 checks
 passing; the BGRA path's flush from 59 to 3.6 ms. VideoApp logs the flush's mean and longest while it plays. A
-runtime profile has it once it's made from a Skia built at that commit (`tools\New-RuntimeProfile.ps1`).
+runtime profile has it once it's made from a Skia built at that commit (`tools\New-RuntimeProfile.ps1`); on the
+devkit, the profile remade so (2026-12-09, the no-lha GCC) gave a 3.4 ms flush and 18 of 18 checks.
 
 **Memory.** A player holds up to three frames: the decoder's own, referenced, for planes, or BGRA at the video's size
 (1.6 MB each at 480p, 8 MB at 1080p, allocated only once BGRA is asked for); the packet
