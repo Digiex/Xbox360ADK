@@ -181,6 +181,8 @@ sealed partial class MainView : UserControl
         // Closing while it plays, then opening again, a few times over; the native heap, with each player closed.
         int reopened = 0;
         var heap = new int[5];
+        // The heap with a player open, so the check shows it counts FFmpeg's memory at all.
+        int heapOpen = MediaPlayer.NativeHeapKB;
         for (int i = 0; i < 5; i++)
         {
             player.Dispose();
@@ -198,8 +200,8 @@ sealed partial class MainView : UserControl
         player?.Dispose();
         player = null;
         video.Player = null;
-        Checks.Check("closing gives the native heap back", heap[4] - heap[1] < 1024,
-            $"KB in use with none open: {string.Join(", ", heap)}, then {MediaPlayer.NativeHeapKB}");
+        Checks.Check("closing gives the native heap back", heapOpen > 1024 && heap[4] - heap[1] < 1024,
+            $"KB in use with one open: {heapOpen}; with none open: {string.Join(", ", heap)}, then {MediaPlayer.NativeHeapKB}");
 
         // A clip without sound: the video keeps time by the clock alone.
         try

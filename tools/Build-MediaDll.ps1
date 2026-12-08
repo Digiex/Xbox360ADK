@@ -34,7 +34,11 @@ $dll = Join-Path $out 'adkmedia.dll'
 if (-not (Test-Path $dll)) { throw 'building adkmedia.dll failed' }
 
 $ffmpegCommit = (Invoke-Wsl $distro "head -1 $FfmpegOut/ffmpeg-xenon.commit").Trim()
-$adkCommit = (git -C $root rev-parse --short HEAD 2>$null)
+# The commit that last changed the DLL's source, which the notice points at: a change not committed isn't in it.
+$adkCommit = (git -C $root log -1 --format=%h -- native/media 2>$null)
+if (git -C $root status --porcelain -- native/media 2>$null) {
+    Write-Warning "native\media has changes not committed: FFMPEG-NOTICE.txt points at $adkCommit, which doesn't have them"
+}
 @"
 This app plays media with FFmpeg (https://ffmpeg.org), licensed under the GNU Lesser General Public License,
 version 2.1 or later (COPYING.LGPLv2.1, beside this file). FFmpeg's libraries are linked into adkmedia.dll, a DLL of
