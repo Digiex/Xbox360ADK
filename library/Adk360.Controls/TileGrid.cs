@@ -517,12 +517,13 @@ namespace Adk360.Controls
         const int StickFirstRepeatMs = 375;
 
         // Quick scroll: a held D-pad or stick, fast enough, with the selection at the edge of the page (AtPageEdge),
-        // and twice (QuickMovesTimes) the moves it took to get there gone, at least a page of them, stops the
+        // twice (QuickMovesTimes) the moves it took to get there gone, at least a page of them (three times and two
+        // pages in a shelf), and a page still to go, stops the
         // selection hopping a line ahead of the scroll and back. A frame takes its place and stays at that
         // edge (LeadTiles from it), and the tiles glide under it, moved every frame at the held input's speed. Let go
         // (no input for QuickIdleMs) or at the end, the frame slows into the tile ahead, which is the selection.
         public static double QuickLinesPerSecond = 8;
-        public static int QuickMovesTimes = 2;
+        public static int QuickMovesTimes = 2, QuickShelfMovesTimes = 3, QuickShelfPages = 2;
         public static bool QuickScroll = true;
         const int QuickIdleMs = 120;
 
@@ -557,13 +558,18 @@ namespace Adk360.Controls
             if (!quick)
             {
                 int line = selectedIndex / Lines;
-                if (speed < QuickLinesPerSecond || LineCount <= LinesOnScreen + 1
-                    || direction > 0 && line >= LineCount - 1 || direction < 0 && line <= 0 || !AtPageEdge(line, direction))
+                // A page at least still to go: less is over as soon as it starts.
+                int ahead = direction > 0 ? LineCount - 1 - line : line;
+                if (speed < QuickLinesPerSecond || ahead < LinesOnScreen || !AtPageEdge(line, direction))
                     return false;
-                // Twice the moves it took to get to the edge, and at least a page of them.
+                // Twice the moves it took to get to the edge (three times in a shelf), and at least a page of them (two
+                // in a shelf).
                 if (glide.EdgeAt < 0)
                     glide.EdgeAt = glide.Moved;
-                if (glide.Moved < Math.Max(QuickMovesTimes * glide.EdgeAt, LinesOnScreen))
+                bool shelf = Direction == ScrollDirection.Horizontal;
+                int times = shelf ? QuickShelfMovesTimes : QuickMovesTimes;
+                int pages = shelf ? QuickShelfPages : 1;
+                if (glide.Moved < Math.Max(times * glide.EdgeAt, pages * LinesOnScreen))
                     return false;
                 StartQuick(direction);
             }
