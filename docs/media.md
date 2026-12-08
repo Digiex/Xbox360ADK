@@ -16,11 +16,12 @@ player.Play();
 player.Dispose();                                              // one player at a time
 ```
 
-Status: VideoApp's 18 checks pass on the devkit (2026-12-08, the GPU conversion included) and in xenia-edge, with the DLL: the clip opens in
-264 ms on the devkit, plays with its sound and no frame dropped, pauses, seeks, ends and plays again, and closing a
-player gives the DLL's heap back. On an RGH console it hasn't run yet. That was the DLL over FFmpeg-xenon b0ab7ae;
-the one over 17dc4b7, which adds the Windows Media set and the other formats below, has run only in Xenia (its decode
-checks, and WMV and WMA playing in Silverdash360).
+Status: VideoApp's 18 checks pass on the devkit (2026-12-08, the GPU conversion included) and in xenia-edge, with
+the DLL over FFmpeg-xenon e157248 (HEVC's faster motion compensation): the clip opens in 329 ms on the devkit, plays
+with its sound and no frame dropped, pauses, seeks, ends and plays again, and closing a player gives the DLL's heap
+back. On an RGH console it hasn't run yet. The Windows Media set and the other formats below (since 17dc4b7) have
+played only in Xenia (FFmpeg-xenon's decode checks, and WMV and WMA playing in Silverdash360); HEVC's decode checks
+pass on the devkit.
 
 ## What plays
 
