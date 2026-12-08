@@ -528,7 +528,7 @@ namespace Adk360.Controls
         double quickLast;
         readonly Border quickFrame = new Border
         {
-            BorderThickness = new Thickness(4), CornerRadius = new CornerRadius(6), IsVisible = false, IsHitTestVisible = false,
+            BorderThickness = new Thickness(4), IsVisible = false, IsHitTestVisible = false, RenderTransform = new ScaleTransform(),
         };
 
         // A held input's say, along the scroll: true when it's quick scrolling, and the input's steps are left out.
@@ -589,8 +589,19 @@ namespace Adk360.Controls
                 Raise(tile, false);
             }
             quickFrame.BorderBrush = Palette.Accent;
-            quickFrame.Width = Width0 + 8;
-            quickFrame.Height = TileHeight + 8;
+            // As the selected tile shows it (TileTemplateBase): an accent frame on the tile, grown as the tile grows.
+            quickFrame.Width = Width0;
+            quickFrame.Height = TileHeight;
+            var grow = (ScaleTransform)quickFrame.RenderTransform;
+            if (TileTemplate is TileTemplateBase selection)
+            {
+                grow.ScaleX = grow.ScaleY = selection.SelectedGrow;
+                quickFrame.RenderTransformOrigin = selection.SelectedGrowOrigin;
+            }
+            else
+            {
+                grow.ScaleX = grow.ScaleY = 1;
+            }
             quickFrame.IsVisible = true;
             PlaceQuickFrame();
             XboxApp.Frame += QuickFrame;
@@ -631,8 +642,11 @@ namespace Adk360.Controls
             int index = Math.Min(items.Count - 1, (int)Math.Round(quickLine) * Lines + selectedIndex % Lines);
             selectedIndex = index;
             PlaceQuickFrame();
-            if (quickLine <= 0 || quickLine >= last)
-                EndQuick();
+            // Near an end, the rest is a selection change as any other: the end selected and the scroll easing to it,
+            // with about the speed the glide had (EaseOut sets off at about 5 times its average).
+            double left = quickDirection > 0 ? last - quickLine : quickLine;
+            if (left <= Math.Max(1, quickSpeed * Motion.ScrollMs / 1000 / 5))
+                EndQuick(quickDirection > 0 ? (int)last : 0);
         }
 
         // The frame over where quickLine is, in the selection's row or column.
@@ -641,8 +655,8 @@ namespace Adk360.Controls
             bool horizontal = Direction == ScrollDirection.Horizontal;
             double along = quickLine * (horizontal ? StepX : StepY) - offset;
             double across = (selectedIndex % Lines) * (horizontal ? StepY : StepX);
-            Canvas.SetLeft(quickFrame, Math.Round(horizontal ? along : across) - 4);
-            Canvas.SetTop(quickFrame, Math.Round(horizontal ? across : along) - 4);
+            Canvas.SetLeft(quickFrame, Math.Round(horizontal ? along : across));
+            Canvas.SetTop(quickFrame, Math.Round(horizontal ? across : along));
         }
 
         // Whole pixels, as ScrollTo's (WholePixels).
@@ -653,14 +667,16 @@ namespace Adk360.Controls
             scroll.Y = horizontal ? 0 : -Math.Round(at);
         }
 
-        void EndQuick()
+        void EndQuick() => EndQuick((int)Math.Round(quickLine));
+
+        void EndQuick(int line)
         {
             if (!quick)
                 return;
             quick = false;
             XboxApp.Frame -= QuickFrame;
             quickFrame.IsVisible = false;
-            int index = Math.Min(items.Count - 1, (int)Math.Round(quickLine) * Lines + selectedIndex % Lines);
+            int index = Math.Min(items.Count - 1, line * Lines + selectedIndex % Lines);
             // The selection shows again on the tile under the frame, and the grid settles with it at the frame's edge.
             selectedIndex = -1;
             Select(index, true, false);

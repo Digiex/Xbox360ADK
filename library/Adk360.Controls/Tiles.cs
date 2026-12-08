@@ -21,6 +21,10 @@ namespace Adk360.Controls
         protected double Grow = 1.06;
         protected RelativePoint GrowOrigin = RelativePoint.Center;
 
+        // The same, for a grid drawing a selection of its own in that style (TileGrid's quick scroll).
+        public double SelectedGrow => Grow;
+        public RelativePoint SelectedGrowOrigin => GrowOrigin;
+
         public abstract Control Create(object item);
 
         public void SetSelected(Control tile, bool selected, bool focused)
