@@ -272,8 +272,6 @@ namespace Adk360.Controls
         bool marginWaiting;
         double padOutside;
         int stickDirection;
-        DateTime stickLast;
-        int stickRepeats;
         int triggerDirection;
         double triggerPosition;
         readonly DispatcherTimer triggerRepeat = new DispatcherTimer();
@@ -283,6 +281,9 @@ namespace Adk360.Controls
 
         public TileGrid()
         {
+            dpadGlide = new Glide(this);
+            stickGlide = new Glide(this);
+            triggerGlide = new Glide(this);
             Focusable = true;
             TileWidth = 200;
             TileHeight = 200;
@@ -327,10 +328,11 @@ namespace Adk360.Controls
             AddHandler(GamePad.ButtonDownEvent, OnButtonDown);
             AddHandler(GamePad.ThumbStickMovedEvent, OnThumbStickMoved);
             AddHandler(GamePad.TriggerMovedEvent, OnTriggerMoved);
+            triggerRepeat.Interval = TimeSpan.FromMilliseconds(GlideTickMs);
             triggerRepeat.Tick += (_, _) =>
             {
-                triggerRepeat.Interval = TimeSpan.FromMilliseconds(GamePadInput.AnalogRepeatMs(triggerPosition));
-                if (!focused || !StepLine(triggerDirection))
+                int lines = triggerGlide.Lines(triggerPosition);
+                if (!focused || lines > 0 && !StepLine(triggerDirection, lines))
                     StopTriggerRepeat();
             };
         }
@@ -361,8 +363,8 @@ namespace Adk360.Controls
             {
                 triggerDirection = direction;
                 triggerPosition = e.Position;
+                triggerGlide.Start();
                 e.Handled = Page(direction);
-                triggerRepeat.Interval = TimeSpan.FromMilliseconds(GamePadInput.AnalogRepeatMs(e.Position));
                 triggerRepeat.Start();
             }
             else if (e.Position < TriggerRelease && triggerDirection == direction)
@@ -410,14 +412,84 @@ namespace Adk360.Controls
             return true;
         }
 
-        // Moves the selection a line back (-1) or forward (1) along the scroll, staying in its row or column; false at
+        // How fast a held D-pad direction, stick or trigger moves the selection, in tiles a second (a line of a grid of
+        // two rows is two tiles, so it goes half as many lines):
+        // - at first, as often as the Silverlight runtime repeated it: 1000 / (375 - 345 x how far it's pushed), 33 a
+        //   second all the way, as a D-pad held;
+        // - after GlideRampFromMs held, faster, at the rate full speed is reached held all the way (FullSpeed times
+        //   the first, GlideRampMs later), up to the share of full speed it's pushed: half a trigger, half of it.
+        // - all of it times RepeatSpeed, the share of the runtime's rate a grid starts at: all of it for a shelf of
+        //   covers, which go by as pictures, and less for a list read item by item (Lists), where at 33 a second
+        //   the one wanted went by before the D-pad was let go.
+        public static double FullSpeed = 4;
+        public static int GlideRampFromMs = 1000, GlideRampMs = 1500;
+        public static double ListSpeed = 0.3;
+        const int GlideTickMs = 30;
+
+        // The share of the Silverlight runtime's repeat rate this grid moves at; by default, all of it scrolling
+        // sideways and ListSpeed scrolling down.
+        public double RepeatSpeed { get; set; } = double.NaN;
+
+        double TilesPerSecond(double push, int heldMs)
+        {
+            double share = double.IsNaN(RepeatSpeed) ? (Direction == ScrollDirection.Horizontal ? 1 : ListSpeed) : RepeatSpeed;
+            push = Math.Clamp(push, 0, 1);
+            double full = 1000 / GamePadInput.AnalogRepeatMs(1) * share;
+            double start = 1000 / GamePadInput.AnalogRepeatMs(push) * share;
+            double top = FullSpeed * full;
+            if (heldMs <= GlideRampFromMs)
+                return start;
+            double ramped = start + (top - full) * (heldMs - GlideRampFromMs) / GlideRampMs;
+            return Math.Max(start, Math.Min(ramped, top * push));
+        }
+
+        // A held input's moves: when it was first pressed, when lines were last worked out, and the part of a line
+        // gone and not yet moved.
+        sealed class Glide
+        {
+            readonly TileGrid grid;
+            int start, last;
+
+            public Glide(TileGrid grid) => this.grid = grid;
+            double owed;
+
+            public void Start()
+            {
+                start = last = Environment.TickCount;
+                owed = 0;
+            }
+
+            // Counts on from now, keeping when it was first pressed.
+            public void Restart()
+            {
+                last = Environment.TickCount;
+                owed = 0;
+            }
+
+            // The whole lines to move by now, pushed this far.
+            public int Lines(double push)
+            {
+                int now = Environment.TickCount;
+                double elapsed = Math.Min(100, now - last);
+                last = now;
+                owed += grid.TilesPerSecond(push, now - start) / Math.Max(1, grid.Lines) * elapsed / 1000;
+                int lines = (int)owed;
+                owed -= lines;
+                return lines;
+            }
+        }
+
+        readonly Glide dpadGlide, stickGlide, triggerGlide;
+        bool dpadRepeating;
+
+        // Moves the selection lines back (-1) or forward (1) along the scroll, staying in its row or column; false at
         // that end, without raising EdgeReached (a held trigger stops there).
-        bool StepLine(int direction)
+        bool StepLine(int direction, int lines)
         {
             UiIdle.Input();
             int line = selectedIndex / Lines;
-            int target = line + direction;
-            if (items.Count == 0 || target < 0 || target >= LineCount)
+            int target = Math.Max(0, Math.Min(LineCount - 1, line + direction * lines));
+            if (items.Count == 0 || target == line)
                 return false;
             Select(Math.Min(target * Lines + selectedIndex % Lines, items.Count - 1), true);
             return true;
@@ -1055,7 +1127,39 @@ namespace Adk360.Controls
             MakeAheadWhenIdle();
         }
 
-        void OnButtonDown(object sender, GamePadButtonEventArgs e) => e.Handled = Press(e.Button);
+        void OnButtonDown(object sender, GamePadButtonEventArgs e)
+        {
+            // The first press moves a line, and so does the first repeat (375 ms on); later ones as far as the glide
+            // has gone since, which may be none.
+            int lines = 1;
+            if (!e.IsRepeat)
+            {
+                dpadGlide.Start();
+                dpadRepeating = false;
+            }
+            else if (!dpadRepeating)
+            {
+                dpadRepeating = true;
+                dpadGlide.Restart();
+            }
+            else
+            {
+                lines = dpadGlide.Lines(1);
+                if (lines == 0)
+                {
+                    e.Handled = true;
+                    return;
+                }
+            }
+            e.Handled = e.Button switch
+            {
+                GamePadButton.DPadLeft => Move(-1, 0, lines),
+                GamePadButton.DPadRight => Move(1, 0, lines),
+                GamePadButton.DPadUp => Move(0, -1, lines),
+                GamePadButton.DPadDown => Move(0, 1, lines),
+                _ => Press(e.Button),
+            };
+        }
 
         // Does what a press of the button does; false when nothing took it.
         public bool Press(GamePadButton button)
@@ -1084,8 +1188,8 @@ namespace Adk360.Controls
             }
         }
 
-        // One move per push, then, while it's held, another as often as the Silverlight runtime repeated a stick pushed
-        // that far: every 375 ms barely past StickFrom, every 30 ms all the way.
+        // One move per push, then, while it's held, as fast as TilesPerSecond has it for a stick pushed that far past
+        // StickFrom: at first as often as the Silverlight runtime repeated it, then speeding up, as far as the push.
         void OnThumbStickMoved(object sender, GamePadThumbStickMovedEventArgs e)
         {
             if (e.Side != GamePadSide.Left)
@@ -1106,27 +1210,28 @@ namespace Adk360.Controls
                 stickDirection = 0;
                 return;
             }
-            DateTime now = DateTime.Now;
+            int lines = 1;
             if (direction == stickDirection)
             {
-                double push = Math.Max(Math.Abs(e.XPosition), Math.Abs(e.YPosition));
-                double wait = GamePadInput.AnalogRepeatMs((push - StickFrom) / (1 - StickFrom));
-                if ((now - stickLast).TotalMilliseconds < wait)
+                double push = (Math.Max(Math.Abs(e.XPosition), Math.Abs(e.YPosition)) - StickFrom) / (1 - StickFrom);
+                lines = stickGlide.Lines(push);
+                if (lines == 0)
+                {
+                    e.Handled = true;
                     return;
-                stickRepeats++;
+                }
             }
             else
             {
-                stickRepeats = 0;
+                stickGlide.Start();
             }
             stickDirection = direction;
-            stickLast = now;
             switch (direction)
             {
-                case 1: e.Handled = Move(-1, 0); break;
-                case 2: e.Handled = Move(1, 0); break;
-                case 3: e.Handled = Move(0, -1); break;
-                case 4: e.Handled = Move(0, 1); break;
+                case 1: e.Handled = Move(-1, 0, lines); break;
+                case 2: e.Handled = Move(1, 0, lines); break;
+                case 3: e.Handled = Move(0, -1, lines); break;
+                case 4: e.Handled = Move(0, 1, lines); break;
             }
         }
 
@@ -1134,8 +1239,11 @@ namespace Adk360.Controls
         static int lastMove;
         static int sincePreviousMove = int.MaxValue;
 
-        // Moves the selection by tiles on screen; false at an edge nobody took.
-        public bool Move(int dx, int dy)
+        // Moves the selection by tiles on screen, along the scroll by lines of them (a held move goes further, stopping
+        // at the last line before raising the edge); false at an edge nobody took.
+        public bool Move(int dx, int dy) => Move(dx, dy, 1);
+
+        public bool Move(int dx, int dy, int lines)
         {
             UiIdle.Input();
             int now = Environment.TickCount;
@@ -1151,10 +1259,10 @@ namespace Adk360.Controls
             int within = selectedIndex % Lines;
             if (along != 0)
             {
-                int target = (line + along) * Lines + within;
                 if (line + along < 0 || line + along >= LineCount)
                     return RaiseEdge(horizontal ? (along < 0 ? Edge.Left : Edge.Right) : (along < 0 ? Edge.Top : Edge.Bottom));
-                Select(Math.Min(target, items.Count - 1), true);
+                int to = Math.Max(0, Math.Min(LineCount - 1, line + along * Math.Max(1, lines)));
+                Select(Math.Min(to * Lines + within, items.Count - 1), true);
                 return true;
             }
             int next = within + across;
