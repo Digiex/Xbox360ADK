@@ -23,6 +23,10 @@ built with AOT=1), into the package's default.xex. Skia's and HarfBuzz's P/Invok
 package's assemblies can call (Adk360.Build nativecalls, msbuild\Adk360.Build\NativeCalls.cs), so the link drops the
 native code nothing calls: 2.2 MB less of Silverdash's XEX to load. -KeepNative keeps them all (the profile's host's
 tables), for an app that reaches an entry point in a way the walk can't see (EntryPointNotFoundException).
+The host adds nothing to the runtime's 4 MB .jit pool, where the JIT writes the code of what the images don't have
+(Silverdash's AOT build uses about 1.1 MB of it): the pool is part of the image, and the 12 MB a JIT-only package
+adds cost 0.3 s of its launch and as much memory. -JitPool adds bytes to it, for an app whose JIT outgrows it (Mono
+warns that the pool "has no room").
 
 -Profile takes an AOT profile, the methods a run of the app used, recorded on the console by Mono's AOT profiler
 ("env:XSDK_AOT_PROFILE=output=/game:/app.aotprofile,duration=<s>" in app.txt; docs\aot.md, "Compiled from a
@@ -51,6 +55,8 @@ param(
     [int]$CompileSeconds = 7200,
     # Link every Skia and HarfBuzz entry point, not only those the package's assemblies can call.
     [switch]$KeepNative,
+    # Bytes the host adds to the .jit pool (above), e.g. 0x200000.
+    [string]$JitPool,
     [string]$RuntimeProfile = (Join-Path (Split-Path -Parent $PSScriptRoot) 'runtime\xenon')
 )
 $ErrorActionPreference = 'Stop'
@@ -178,7 +184,7 @@ $elf = "$($profileJson.AotOut)/link_check.elf"
 $linked = "$($profileJson.AotOut)/aot_link.txt"
 Invoke-Wsl $distro ("set -e; cd '$runtimeWsl'; rm -f $elf; " +
     "if ! SKIA=1 SKIA_OUT=$($profileJson.SkiaOut) V4X=1 CRYPTO=1 $native $keep AOT_ASM='$asm' " +
-    "OUT=$($profileJson.AotOut) TITLE=host.c XSDK=$xsdk bash src/mono/xsdk/link_check.sh > $linked 2>&1; " +
+    "$(if ($JitPool) { "JIT_POOL=$JitPool " })OUT=$($profileJson.AotOut) TITLE=host.c XSDK=$xsdk bash src/mono/xsdk/link_check.sh > $linked 2>&1; " +
     "then tail -40 $linked; exit 1; fi; tail -1 $linked; " +
     "if ! tail -1 $linked | grep -q 'link exited 0;'; then tail -40 $linked; " +
     "tail -40 $($profileJson.AotOut)/link_check.log; exit 1; fi; " +

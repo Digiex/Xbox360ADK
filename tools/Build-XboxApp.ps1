@@ -27,7 +27,9 @@ param(
     # Compile ahead of time (tools/Aot-XboxApp.ps1).
     [switch]$Aot,
     # With -Aot: where missing images are compiled.
-    [ValidateSet('Xenia', 'Devkit')][string]$CompileOn = 'Xenia'
+    [ValidateSet('Xenia', 'Devkit')][string]$CompileOn = 'Xenia',
+    # With -Aot: bytes the host adds to the runtime's 4 MB .jit pool (tools/Aot-XboxApp.ps1).
+    [string]$JitPool
 )
 $ErrorActionPreference = 'Stop'
 $extra = @()
@@ -38,6 +40,7 @@ $package = Join-Path (Split-Path -Parent (Resolve-Path $Project)) "bin\$Configur
 if ($Aot) {
     $projectDir = Split-Path -Parent (Resolve-Path $Project)
     $options = @{ Package = $package; CompileOn = $CompileOn }
+    if ($JitPool) { $options.JitPool = $JitPool }
     $list = Join-Path $projectDir 'aot-assemblies.txt'
     if (Test-Path $list) {
         $options.Assemblies = @(Get-Content $list | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
