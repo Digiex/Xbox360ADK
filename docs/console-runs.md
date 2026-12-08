@@ -531,3 +531,10 @@ virtual page memory 3.0–3.3 MB lower and its available memory as much higher.
 The start also marks `window made` between `content made` and `window shown`. In Silverdash, making the Window
 takes about 350 ms and showing it about 450. A profile puts most of the Window's construction in loading AOT methods
 on their first call (`load_method`, patches resolved, vtables made, classes initialized), not in the JIT.
+
+## Threads' stacks (2026-12-08)
+
+The console holds every thread's whole stack in memory, with no paging. The runtime's host now gives the threads
+.NET starts 512 KB, not 1 MB (dotnet-runtime-xenon's CONSOLE.md, "Threads' stacks: 512 KB"). Silverdash's stacks
+went from 14.9 to 6.9 MB. An app whose threads recurse deeply can ask for more with `env:XSDK_THREAD_STACK=<bytes>`
+in `app.txt`, or give a thread its own size (`new Thread(start, maxStackSize)`).
