@@ -219,9 +219,7 @@ namespace Adk360.Controls
     public class TileGrid : UserControl
     {
         const double StickThreshold = 0.55;
-        // A trigger pulled past this pages; held, the grid goes on a line at a time, as often as the Silverlight
-        // runtime repeated a trigger (GamePadInput.AnalogRepeatMs: every 30 ms pulled all the way); let go below the
-        // release, it stops.
+        // A trigger pulled past this pages; held, it pages on (TriggerPageMs); let go below the release, it stops.
         const double TriggerPull = 0.5;
         const double TriggerRelease = 0.3;
         // A stick pushed past StickThreshold moves; held, it moves again as often as the runtime repeated a stick, by
@@ -291,7 +289,6 @@ namespace Adk360.Controls
         {
             dpadGlide = new Glide(this);
             stickGlide = new Glide(this);
-            triggerGlide = new Glide(this);
             Focusable = true;
             TileWidth = 200;
             TileHeight = 200;
@@ -340,11 +337,17 @@ namespace Adk360.Controls
             triggerRepeat.Interval = TimeSpan.FromMilliseconds(GlideTickMs);
             triggerRepeat.Tick += (_, _) =>
             {
-                if (focused && Quick(triggerDirection, triggerPosition, triggerGlide))
-                    return;
-                int lines = triggerGlide.Lines(triggerPosition);
-                if (!focused || lines > 0 && !StepLine(triggerDirection, lines))
+                if (!focused)
+                {
                     StopTriggerRepeat();
+                    return;
+                }
+                int now = Environment.TickCount;
+                if (now - triggerNextPage < 0)
+                    return;
+                if (!Page(triggerDirection))
+                    StopTriggerRepeat();
+                triggerNextPage = now + TriggerPageMs(triggerPosition);
             };
         }
 
@@ -363,8 +366,14 @@ namespace Adk360.Controls
             }
         }
 
-        // LT pages back and RT forward, as on the console's dashboard; held, the grid glides on a line at a time, faster
-        // the further the trigger's pulled.
+        // LT pages back and RT forward, as on the console's dashboard; held, another page after 375 ms, as a held D-pad,
+        // then as often as the Silverlight runtime repeated a trigger pulled that far, but never before the page's
+        // scroll has eased in.
+        static int TriggerPageMs(double position) =>
+            (int)Math.Max(Motion.ScrollMs, GamePadInput.AnalogRepeatMs(position));
+
+        int triggerNextPage;
+
         void OnTriggerMoved(object sender, GamePadTriggerMovedEventArgs e)
         {
             int direction = e.Side == GamePadSide.Left ? -1 : 1;
@@ -374,7 +383,7 @@ namespace Adk360.Controls
             {
                 triggerDirection = direction;
                 triggerPosition = e.Position;
-                triggerGlide.Start();
+                triggerNextPage = Environment.TickCount + StickFirstRepeatMs;
                 e.Handled = Page(direction);
                 triggerRepeat.Start();
             }
@@ -423,14 +432,14 @@ namespace Adk360.Controls
             return true;
         }
 
-        // How fast a held D-pad direction, stick or trigger moves the selection, in tiles a second (a line of a grid of
+        // How fast a held D-pad direction or stick moves the selection, in tiles a second (a line of a grid of
         // two rows is two tiles, so it goes half as many lines):
         // - at first, RepeatSpeed times as often as the Silverlight runtime repeated it (1000 / (375 - 345 x how far
         //   it's pushed), 33 a second all the way, as a D-pad held): ShelfSpeed for a shelf of covers, ListSpeed, less,
         //   for a list read item by item, where the one wanted went by too soon;
         // - after GlideRampFromMs held, faster, at the rate TopSpeed is reached GlideRampMs later held all the way, the
         //   same for every grid, so a long list gets going as a shelf does; up to the share of TopSpeed it's pushed:
-        //   half a trigger, half of it.
+        //   a stick pushed half way, half of it.
         public static double ShelfSpeed = 0.5, ListSpeed = 0.25, TopSpeed = 40;
         public static int GlideRampFromMs = 1000, GlideRampMs = 1500;
         // A list, which starts slower, speeds up sooner.
@@ -494,30 +503,17 @@ namespace Adk360.Controls
             }
         }
 
-        readonly Glide dpadGlide, stickGlide, triggerGlide;
+        readonly Glide dpadGlide, stickGlide;
         bool dpadRepeating;
         // When the stick was pushed into its direction, and whether it has moved again since, held.
         int stickPushed;
         bool stickRepeating;
         const int StickFirstRepeatMs = 375;
 
-        // Moves the selection lines back (-1) or forward (1) along the scroll, staying in its row or column; false at
-        // that end, without raising EdgeReached (a held trigger stops there).
-        bool StepLine(int direction, int lines)
-        {
-            UiIdle.Input();
-            int line = selectedIndex / Lines;
-            int target = Math.Max(0, Math.Min(LineCount - 1, line + direction * lines));
-            if (items.Count == 0 || target == line)
-                return false;
-            Select(Math.Min(target * Lines + selectedIndex % Lines, items.Count - 1), true);
-            return true;
-        }
-
-        // Quick scroll: held fast enough, the selection stops hopping a line ahead of the scroll and back. A frame takes
-        // its place, goes to the edge the grid is going toward (LeadTiles from it) and stays there, and the tiles glide
-        // under it, moved every frame at the held input's speed. Let go (no input for QuickIdleMs), turned back or at
-        // the end, the tile under the frame is the selection and the grid settles on it.
+        // Quick scroll: a held D-pad or stick, fast enough, with the selection at the edge of the page (AtPageEdge),
+        // stops the selection hopping a line ahead of the scroll and back. A frame takes its place and stays at that
+        // edge (LeadTiles from it), and the tiles glide under it, moved every frame at the held input's speed. Let go
+        // (no input for QuickIdleMs) or at the end, the frame slows into the tile ahead, which is the selection.
         public static double QuickLinesPerSecond = 8;
         public static bool QuickScroll = true;
         const int QuickIdleMs = 120;
@@ -554,7 +550,7 @@ namespace Adk360.Controls
             {
                 int line = selectedIndex / Lines;
                 if (speed < QuickLinesPerSecond || LineCount <= LinesOnScreen + 1
-                    || direction > 0 && line >= LineCount - 1 || direction < 0 && line <= 0)
+                    || direction > 0 && line >= LineCount - 1 || direction < 0 && line <= 0 || !AtPageEdge(line, direction))
                     return false;
                 StartQuick(direction);
             }
@@ -562,6 +558,19 @@ namespace Adk360.Controls
             quickInput = Environment.TickCount;
             quickSettling = false;
             return true;
+        }
+
+        // Whether a step from the line the way it's going scrolls the grid: the selection's at the edge of the page,
+        // where the grid moves under it. Before that it moves over the page as any held move does.
+        bool AtPageEdge(int line, int direction)
+        {
+            bool horizontal = Direction == ScrollDirection.Horizontal;
+            double step = horizontal ? StepX : StepY;
+            double size = horizontal ? Width0 : TileHeight;
+            double view = horizontal ? ActualWidth : ActualHeight;
+            double lead = LeadTiles * step;
+            double next = (line + direction) * step;
+            return direction > 0 ? next + size + lead > offset + view + 0.5 : next - lead < offset - 0.5;
         }
 
         // Which way along the scroll a D-pad button or a stick direction (1 left, 2 right, 3 up, 4 down) goes; 0 across.
