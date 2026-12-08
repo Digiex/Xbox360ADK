@@ -167,6 +167,40 @@ public sealed unsafe class MediaPlayer : IDisposable
         }
     }
 
+    // What a statistics overlay shows, by key: "video" and "audio" (FFmpeg's description of each stream, such as
+    // "Video: hevc (Main 10), yuv420p10le(tv), 1920x1080"), "container", "bitrate", "video_bitrate" and "audio_bitrate"
+    // (bits a second as the file gives them, 0 if not), "read_bytes" (read so far), "video_queue_bytes" and
+    // "audio_queue_bytes", "clock_ms" and "shown_ms" (the clock, and the time of the frame shown last),
+    // "decoder_threads", "threading" (frame, slice or none), "scale_threads" and "skip" (0 decoding everything, 1
+    // skipping the loop filter, 2 and the frames nothing refers to, to keep up). Empty with an adkmedia.dll older
+    // than the call.
+    public System.Collections.Generic.Dictionary<string, string> Details()
+    {
+        var details = new System.Collections.Generic.Dictionary<string, string>();
+        if (id == 0 || noDetails)
+            return details;
+        byte* buffer = stackalloc byte[2048];
+        try
+        {
+            if (adk_media_details(id, buffer, 2048) != 0)
+                return details;
+        }
+        catch (EntryPointNotFoundException)
+        {
+            noDetails = true;
+            return details;
+        }
+        foreach (string line in Marshal.PtrToStringUTF8((nint)buffer).Split('\n'))
+        {
+            int equals = line.IndexOf('=');
+            if (equals > 0)
+                details[line.Substring(0, equals)] = line.Substring(equals + 1);
+        }
+        return details;
+    }
+
+    static bool noDetails;
+
     // The newest video frame, BGRA (Bgra8888's byte order), for as long as copy runs: copy gets its pixels, width,
     // height, bytes a row and number (from 1, one more each frame shown). False before the first frame, and when its
     // number is the one given (nothing new to copy).
@@ -253,6 +287,7 @@ public sealed unsafe class MediaPlayer : IDisposable
     [DllImport(Dll, EntryPoint = "#13")] static extern int adk_media_stats(int id, int* stats);
     [DllImport(Dll, EntryPoint = "#14")] static extern int adk_media_close(int id);
     [DllImport(Dll, EntryPoint = "#15")] static extern int adk_media_heap_kb();
+    [DllImport(Dll, EntryPoint = "#16")] static extern int adk_media_details(int id, byte* buffer, int bytes);
 
     [DllImport("__Internal")] static extern nint adk_native_log_sink();
 }

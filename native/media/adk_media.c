@@ -19,6 +19,7 @@
 // Nothing here calls into managed code: the app polls (adk_media_state, adk_media_lock_frame) once a frame.
 
 #include <errno.h>
+#include <inttypes.h>
 #include <malloc.h>
 #include <pthread.h>
 #include <stdarg.h>
@@ -130,6 +131,11 @@ typedef struct {
 	// Counts, for adk_media_stats.
 	int frames_decoded, frames_shown, frames_dropped;
 	int audio_frames_queued;
+	// For adk_media_details: bytes of packets read, the decoder's skip level (set_skip_level) and the time of the
+	// frame shown last.
+	int64_t bytes_read;
+	int skip_level;
+	int64_t shown_us;
 	bool audio_open;
 } Player;
 
@@ -275,6 +281,7 @@ static void *demux_main(void *arg)
 			pthread_cond_broadcast(&p->changed);
 			continue;
 		}
+		p->bytes_read += packet->size;
 		PacketQueue *q = packet->stream_index == p->video_index ? &p->video_queue :
 			packet->stream_index == p->audio_index && !p->audio_gone ? &p->audio_queue : NULL;
 		if (!q || p->seek_requested) {
@@ -312,6 +319,7 @@ static void set_skip_level(Player *p, int level)
 	static const char *const names[] = { "nothing", "the loop filter", "the loop filter and non-reference frames" };
 	p->video->skip_loop_filter = level >= 1 ? AVDISCARD_ALL : AVDISCARD_DEFAULT;
 	p->video->skip_frame = level >= 2 ? AVDISCARD_NONREF : AVDISCARD_DEFAULT;
+	p->skip_level = level;
 	av_log(NULL, AV_LOG_INFO, "adk_media: video behind, skipping %s\n", names[level]);
 }
 
@@ -422,6 +430,7 @@ static void *video_main(void *arg)
 				p->ready = target;
 				p->ready_number[target] = ++p->frame_number;
 				p->frames_shown++;
+				p->shown_us = pts;
 				// The first frame after opening or a seek is shown at once: it sets where the clock starts when
 				// there's no audio to.
 				if (first_after_seek && p->audio_index < 0 && pts != AV_NOPTS_VALUE)
@@ -1007,6 +1016,38 @@ int adk_media_stats(int id, int32_t *out)
 	return 0;
 }
 
+// What a player's statistics show, as "key=value" lines into buffer: the streams as FFmpeg describes them
+// (avcodec_string), the bit rates the file gives, the bytes read so far, the queues, the clock and the time of the
+// frame shown last, the decoder's threads and how much of its work it skips to keep up.
+int adk_media_details(int id, char *buffer, int bytes)
+{
+	Player *p = find(id);
+	if (!p || bytes <= 0)
+		return AVERROR(EINVAL);
+	char video[256] = "", audio[256] = "";
+	if (p->video)
+		avcodec_string(video, sizeof(video), p->video, 0);
+	if (p->audio)
+		avcodec_string(audio, sizeof(audio), p->audio, 0);
+	int64_t video_rate = p->video_index >= 0 ? p->format->streams[p->video_index]->codecpar->bit_rate : 0;
+	int64_t audio_rate = p->audio_index >= 0 ? p->format->streams[p->audio_index]->codecpar->bit_rate : 0;
+	pthread_mutex_lock(&p->lock);
+	int64_t read = p->bytes_read, video_queue = p->video_queue.bytes, audio_queue = p->audio_queue.bytes;
+	int64_t clock = clock_now(p), shown = p->shown_us;
+	pthread_mutex_unlock(&p->lock);
+	snprintf(buffer, (size_t)bytes,
+		"video=%s\naudio=%s\ncontainer=%s\nbitrate=%" PRId64 "\nvideo_bitrate=%" PRId64 "\naudio_bitrate=%" PRId64 "\n"
+		"read_bytes=%" PRId64 "\nvideo_queue_bytes=%" PRId64 "\naudio_queue_bytes=%" PRId64 "\nclock_ms=%" PRId64 "\n"
+		"shown_ms=%" PRId64 "\ndecoder_threads=%d\nthreading=%s\nscale_threads=%d\nskip=%d\n",
+		video, audio, p->format->iformat->long_name ? p->format->iformat->long_name : p->format->iformat->name,
+		p->format->bit_rate, video_rate, audio_rate, read, video_queue, audio_queue, clock / 1000, shown / 1000,
+		p->video ? p->video->thread_count : 0,
+		!p->video ? "-" : p->video->active_thread_type == FF_THREAD_FRAME ? "frame" :
+			p->video->active_thread_type == FF_THREAD_SLICE ? "slice" : "none",
+		SCALE_THREADS, p->skip_level);
+	return 0;
+}
+
 // The C library's heap in use, in KB: what malloc holds in its heap and the blocks it mapped apart (FFmpeg's frames),
 // for a check that opening and closing players gives the memory back.
 int adk_media_heap_kb(void)
@@ -1057,3 +1098,4 @@ XSDK_EXPORT(12, adk_media_unlock_frame);
 XSDK_EXPORT(13, adk_media_stats);
 XSDK_EXPORT(14, adk_media_close);
 XSDK_EXPORT(15, adk_media_heap_kb);
+XSDK_EXPORT(16, adk_media_details);

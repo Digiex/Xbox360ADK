@@ -211,11 +211,14 @@ namespace Adk360.Controls
     public class TileGrid : UserControl
     {
         const double StickThreshold = 0.55;
-        // A trigger pulled past this pages; let go below the release, it stops.
+        // A trigger pulled past this pages; held, the grid goes on a line at a time, as often as the Silverlight
+        // runtime repeated a trigger (GamePadInput.AnalogRepeatMs: every 30 ms pulled all the way); let go below the
+        // release, it stops.
         const double TriggerPull = 0.5;
         const double TriggerRelease = 0.3;
-        const int TriggerFirstRepeatMs = 450;
-        const int TriggerRepeatMs = 180;
+        // A stick pushed past StickThreshold moves; held, it moves again as often as the runtime repeated a stick, by
+        // how far it's pushed past StickFrom.
+        const double StickFrom = 0.3;
 
         readonly Canvas viewport = new Canvas();
         readonly Canvas surface = new Canvas();
@@ -272,6 +275,7 @@ namespace Adk360.Controls
         DateTime stickLast;
         int stickRepeats;
         int triggerDirection;
+        double triggerPosition;
         readonly DispatcherTimer triggerRepeat = new DispatcherTimer();
 
         // Scrolls begun, for a bench's report.
@@ -325,8 +329,8 @@ namespace Adk360.Controls
             AddHandler(GamePad.TriggerMovedEvent, OnTriggerMoved);
             triggerRepeat.Tick += (_, _) =>
             {
-                triggerRepeat.Interval = TimeSpan.FromMilliseconds(TriggerRepeatMs);
-                if (!focused || !Page(triggerDirection))
+                triggerRepeat.Interval = TimeSpan.FromMilliseconds(GamePadInput.AnalogRepeatMs(triggerPosition));
+                if (!focused || !StepLine(triggerDirection))
                     StopTriggerRepeat();
             };
         }
@@ -346,15 +350,19 @@ namespace Adk360.Controls
             }
         }
 
-        // LT pages back and RT forward, as on the console's dashboard, and keep paging while held.
+        // LT pages back and RT forward, as on the console's dashboard; held, the grid glides on a line at a time, faster
+        // the further the trigger's pulled.
         void OnTriggerMoved(object sender, GamePadTriggerMovedEventArgs e)
         {
             int direction = e.Side == GamePadSide.Left ? -1 : 1;
+            if (direction == triggerDirection)
+                triggerPosition = e.Position;
             if (e.Position >= TriggerPull && triggerDirection != direction)
             {
                 triggerDirection = direction;
+                triggerPosition = e.Position;
                 e.Handled = Page(direction);
-                triggerRepeat.Interval = TimeSpan.FromMilliseconds(TriggerFirstRepeatMs);
+                triggerRepeat.Interval = TimeSpan.FromMilliseconds(GamePadInput.AnalogRepeatMs(e.Position));
                 triggerRepeat.Start();
             }
             else if (e.Position < TriggerRelease && triggerDirection == direction)
@@ -399,6 +407,19 @@ namespace Adk360.Controls
             if (target == line)
                 return false;
             Select(Math.Min(target * Lines + within, items.Count - 1), true);
+            return true;
+        }
+
+        // Moves the selection a line back (-1) or forward (1) along the scroll, staying in its row or column; false at
+        // that end, without raising EdgeReached (a held trigger stops there).
+        bool StepLine(int direction)
+        {
+            UiIdle.Input();
+            int line = selectedIndex / Lines;
+            int target = line + direction;
+            if (items.Count == 0 || target < 0 || target >= LineCount)
+                return false;
+            Select(Math.Min(target * Lines + selectedIndex % Lines, items.Count - 1), true);
             return true;
         }
 
@@ -1063,7 +1084,8 @@ namespace Adk360.Controls
             }
         }
 
-        // One move per push, then repeats that speed up while it's held.
+        // One move per push, then, while it's held, another as often as the Silverlight runtime repeated a stick pushed
+        // that far: every 375 ms barely past StickFrom, every 30 ms all the way.
         void OnThumbStickMoved(object sender, GamePadThumbStickMovedEventArgs e)
         {
             if (e.Side != GamePadSide.Left)
@@ -1087,7 +1109,8 @@ namespace Adk360.Controls
             DateTime now = DateTime.Now;
             if (direction == stickDirection)
             {
-                double wait = stickRepeats == 0 ? 400 : Math.Max(70, 160 - stickRepeats * 15);
+                double push = Math.Max(Math.Abs(e.XPosition), Math.Abs(e.YPosition));
+                double wait = GamePadInput.AnalogRepeatMs((push - StickFrom) / (1 - StickFrom));
                 if ((now - stickLast).TotalMilliseconds < wait)
                     return;
                 stickRepeats++;

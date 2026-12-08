@@ -596,3 +596,19 @@ NetworkApp 1, BindingXaml 5, GuideApp 3 (XAM's message box and keyboard over the
   frames go on until the first frame, and XAM is told of the front buffers then. With a host linked against it,
   ListApp's toast came and went over the logo on the devkit; the kit's `runtime\xenon` profile gets the fix when it's
   made again against that xsdk.
+
+## The Silverlight runtime's repeats (2026-12-08)
+
+Silverdash's hub on the Silverlight runtime scrolled more pleasantly with a held D-pad than the ADK did with GamePad's
+350 / 180 ms repeat. The runtime makes its gamepad repeats itself, in its native `npctrl.dll`, not through XAM's
+keystrokes: a thread reads each controller every 16 ms, and an input tick every 16 ms counts each held input down.
+
+- A held D-pad direction repeats `GamePadButtonDown` after 375 ms, then every 30 ms, without speeding up (on the 16 ms
+  tick, about 384 ms and then every 32 ms). No other button repeats.
+- A trigger, or a stick, repeats every 375 - 345 x (how far it's pulled or pushed, 0 to 1 past its dead zone) ms,
+  worked out again for each repeat: every 30 ms all the way.
+
+GamePadInput now repeats the D-pad as the runtime did, and TileGrid moves with the stick and a held trigger as often as
+the runtime repeated them (GamePadInput.AnalogRepeatMs). A step every 30 ms, each scroll of 150 ms taking over from the
+one before, glides rather than stepping: what made the Silverlight build's shelves feel smooth was the repeat rate,
+not the scroll.

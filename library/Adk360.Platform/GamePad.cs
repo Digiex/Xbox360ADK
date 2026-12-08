@@ -7,10 +7,11 @@
 //
 // GamePadInput turns a controller's states, polled once a frame, into the events, raised on the window's focused
 // element (or the window when nothing has focus):
-// - A button's down when it's pressed and up when it's let go. A held D-pad direction repeats its down, as the Xbox
-//   Silverlight runtime's did: after 350 ms, then every 180 ms (IsRepeat). The runtime's timings aren't known. The
-//   first repeat has to come within Silverdash's hub's 400 ms edge cooldown, as its comment says a held D-pad stops at
-//   a shelf's end; the later ones are the shelf's step in AvaloniaBench's tiles scene.
+// - A button's down when it's pressed and up when it's let go. A held D-pad direction repeats its down (IsRepeat) as
+//   the Xbox Silverlight runtime's did: after 375 ms, then every 30 ms, without speeding up; its other buttons don't
+//   repeat (its npctrl.dll, docs/console-runs.md "The Silverlight runtime's repeats"). A grid scrolling a step a repeat
+//   glides, each step's scroll taking over from the last. The first repeat comes within Silverdash's hub's 400 ms edge
+//   cooldown, as its comment says a held D-pad stops at a shelf's end.
 // - A stick's moved on each poll while it's off centre past the dead zone, and once as it comes back. TileGrid makes
 //   its own repeats from these.
 // - A trigger's moved when its position changes.
@@ -109,7 +110,11 @@ public sealed class GamePadInput
 {
     // XInput's dead zones: 7849 of 32767 for the left stick, 8689 for the right, 30 of 255 for a trigger.
     const double LeftDeadZone = 7849 / 32767.0, RightDeadZone = 8689 / 32767.0, TriggerThreshold = 30 / 255.0;
-    const int FirstRepeatMs = 350, RepeatMs = 180;
+    const int FirstRepeatMs = 375, RepeatMs = 30;
+
+    // The Silverlight runtime's repeat for a trigger pulled, or a stick pushed, this far (0 to 1, past the dead zone):
+    // 375 ms barely, 30 ms all the way, worked out again for each repeat.
+    public static double AnalogRepeatMs(double amount) => 375 - 345 * Math.Clamp(amount, 0, 1);
 
     static readonly (int Bit, GamePadButton Button)[] buttons =
     {
