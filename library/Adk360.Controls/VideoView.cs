@@ -160,6 +160,8 @@ namespace Adk360.Controls
             public int Width, Height;
             // The matrix's rows: R, G and B each from Y, U and V, plus an offset, in 0-1 units.
             public float[] R, G, B;
+            // The last texel centres the shader samples in Y and in U and V: their images may be wider (Padded).
+            public float[] Edge;
             int refs = 1;
 
             public static PlaneFrame Copy(VideoPlanes p)
@@ -169,9 +171,10 @@ namespace Adk360.Controls
                 {
                     Width = p.Width,
                     Height = p.Height,
-                    Y = SKImage.FromPixelCopy(new SKImageInfo(p.Width, p.Height, SKColorType.Gray8, SKAlphaType.Opaque), p.Y, p.StrideY),
-                    U = SKImage.FromPixelCopy(new SKImageInfo(cw, ch, SKColorType.Gray8, SKAlphaType.Opaque), p.U, p.StrideU),
-                    V = SKImage.FromPixelCopy(new SKImageInfo(cw, ch, SKColorType.Gray8, SKAlphaType.Opaque), p.V, p.StrideV),
+                    Y = Plane(p.Y, p.Width, p.Height, p.StrideY),
+                    U = Plane(p.U, cw, ch, p.StrideU),
+                    V = Plane(p.V, cw, ch, p.StrideV),
+                    Edge = new[] { p.Width - 0.5f, p.Height - 0.5f, cw - 0.5f, ch - 0.5f },
                 };
                 // Y' = (Y - yo) ys and C' = (C - 128/255) cs, then R = Y' + 2(1 - kr) Cr', B = Y' + 2(1 - kb) Cb',
                 // G = Y' - 2 kb (1 - kb) / kg Cb' - 2 kr (1 - kr) / kg Cr'.
@@ -184,6 +187,17 @@ namespace Adk360.Controls
                 f.G = Row(-2 * kb * (1 - kb) / kg, -2 * kr * (1 - kr) / kg);
                 f.B = Row(2 * (1 - kb), 0);
                 return f;
+            }
+
+            // A plane as an image whose rows are a whole number of words, taking the bytes past its width from the
+            // frame's own row padding: vulkan4xenon's upload goes through xsdk, which tiles rows of whole words a run at
+            // a time and any other row a texel at a time, 224 ms a frame for a 854x480 clip's planes on the console.
+            static SKImage Plane(nint pixels, int width, int height, int stride)
+            {
+                int padded = (width + 3) & ~3;
+                if (padded <= stride)
+                    width = padded;
+                return SKImage.FromPixelCopy(new SKImageInfo(width, height, SKColorType.Gray8, SKAlphaType.Opaque), pixels, stride);
             }
 
             public PlaneFrame AddRef()
@@ -212,8 +226,10 @@ uniform shader v;
 uniform float4 rowR;
 uniform float4 rowG;
 uniform float4 rowB;
+uniform float4 edge;
 half4 main(float2 p) {
-    float3 c = float3(y.eval(p).r, u.eval(p * 0.5).r, v.eval(p * 0.5).r);
+    float2 q = min(p * 0.5, edge.zw);
+    float3 c = float3(y.eval(min(p, edge.xy)).r, u.eval(q).r, v.eval(q).r);
     return half4(half(dot(rowR.xyz, c) + rowR.w), half(dot(rowG.xyz, c) + rowG.w), half(dot(rowB.xyz, c) + rowB.w), 1);
 }";
 
@@ -259,6 +275,7 @@ half4 main(float2 p) {
                     ["rowR"] = frame.R,
                     ["rowG"] = frame.G,
                     ["rowB"] = frame.B,
+                    ["edge"] = frame.Edge,
                 };
                 var children = new SKRuntimeEffectChildren(Effect)
                 {
