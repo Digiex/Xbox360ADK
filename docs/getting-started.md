@@ -21,10 +21,10 @@ extract it in PowerShell:
 
 ```powershell
 cd $HOME\Downloads
-Unblock-File Xbox360ADK-0.1.0.zip
-Expand-Archive Xbox360ADK-0.1.0.zip C:\
+Unblock-File Xbox360ADK-0.2.0.zip
+Expand-Archive Xbox360ADK-0.2.0.zip C:\
 Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-cd C:\Xbox360ADK-0.1.0
+cd C:\Xbox360ADK-0.2.0
 ```
 
 - **`Set-ExecutionPolicy`:** by default Windows runs no PowerShell scripts at all: the kit's scripts stop with

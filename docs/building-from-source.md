@@ -78,7 +78,7 @@ with Windows git:
 git clone -b xenon https://github.com/Digiex/dotnet-runtime-xenon.git C:\src\dotnet-runtime-xenon
 ```
 
-Then, in WSL, build OpenSSL for .NET's hashing and TLS, and then the runtime. Release 0.1.0 has OpenSSL 3.5.10
+Then, in WSL, build OpenSSL for .NET's hashing and TLS, and then the runtime. Release 0.2.0 has OpenSSL 3.5.10
 ([openssl.org](https://www.openssl.org/source/) has its other releases).
 
 ```sh
@@ -136,7 +136,7 @@ A release is the kit at a commit, plus a runtime profile and `adkmedia.dll`:
 
 ```powershell
 .\tools\New-RuntimeProfile.ps1 -Name release
-.\tools\New-Release.ps1 -Version 0.1.0
+.\tools\New-Release.ps1 -Version 0.2.0
 ```
 
 `dist\` then holds two zips and their SHA-256 files:
