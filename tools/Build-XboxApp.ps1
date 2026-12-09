@@ -29,7 +29,9 @@ param(
     # With -Aot: where missing images are compiled.
     [ValidateSet('Xenia', 'Devkit')][string]$CompileOn = 'Xenia',
     # With -Aot: the size of the host's .jit pool, 2 MB by default (tools/Aot-XboxApp.ps1).
-    [string]$JitPool
+    [string]$JitPool,
+    # With -Aot: the images in the package's aot.dll, not linked into default.xex (a prototype, tools/Aot-XboxApp.ps1).
+    [switch]$Dll
 )
 $ErrorActionPreference = 'Stop'
 $extra = @()
@@ -43,6 +45,7 @@ if ($Aot) {
     $projectDir = Split-Path -Parent (Resolve-Path $Project)
     $options = @{ Package = $package; CompileOn = $CompileOn }
     if ($JitPool) { $options.JitPool = $JitPool }
+    if ($Dll) { $options.Dll = $true }
     $list = Join-Path $projectDir 'aot-assemblies.txt'
     if (Test-Path $list) {
         $options.Assemblies = @(Get-Content $list | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })

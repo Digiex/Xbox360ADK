@@ -35,6 +35,10 @@ otherwise leave to the JIT), and with -ProfileOnly compiles only the methods it 
 the XEX loads sooner, while what the run didn't use goes through the JIT. An image compiled with other options or
 another profile is cached apart.
 
+-Dll (a prototype) links the images into the package's aot.dll instead, a title DLL at -DllBase that the host loads
+beside it (native\aot\build_aotdll.sh), as Silverlight's runtime loads a .ni.dll beside each assembly; the host is
+linked with no images, its .jit pool as with them.
+
 Needs a profile made with tools\New-RuntimeProfile.ps1 -Aot, and Xenia (or Devkit, Xextool and Python) from
 tools\Configure.ps1. tools\Build-XboxApp.ps1 -Aot builds and then runs this.
 
@@ -57,6 +61,9 @@ param(
     [switch]$KeepNative,
     # The size of the host's .jit pool (above), e.g. 0x400000.
     [string]$JitPool,
+    # The images in aot.dll, at DllBase (hex), not linked into default.xex.
+    [switch]$Dll,
+    [string]$DllBase = '89000000',
     [string]$RuntimeProfile = (Join-Path (Split-Path -Parent $PSScriptRoot) 'runtime\xenon')
 )
 $ErrorActionPreference = 'Stop'
@@ -73,7 +80,7 @@ $cache = Join-Path $RuntimeProfile 'aot\images'
 $tool = Join-Path (Split-Path -Parent $PSScriptRoot) 'msbuild\Adk360.Build\bin\Release\net10.0\Adk360.Build.dll'
 
 # The app's package as the host sees it: app.txt names the app; names.txt maps renamed files.
-$appLines = Get-Content (Join-Path $Package 'app.txt')
+$appLines = @(Get-Content (Join-Path $Package 'app.txt'))
 $app = $appLines[0]
 $renamed = @{}
 if (Test-Path (Join-Path $Package 'names.txt')) {
@@ -181,19 +188,34 @@ if (-not $KeepNative) {
     }
     "native entry points the package can call, kept: $($counts -join ', ')"
 }
-"linking $($images.Count) images into $Package\default.xex"
+$hostAsm = $asm
+if ($Dll) {
+    # The host without images, its pool as an AOT host's (link_check.sh gives 2 MB only when AOT_ASM is set).
+    $hostAsm = ''
+    if (-not $JitPool) { $JitPool = '0x200000' }
+    "linking the host into $Package\default.xex, $($images.Count) images into aot.dll"
+} else {
+    "linking $($images.Count) images into $Package\default.xex"
+}
 # link_check.sh exits 0 when the link itself fails (it lists what's undefined), so its last line is checked; and the
 # last link's ELF goes first, so a failed compile or link can't put it into the package. (No double quotes: wsl.exe's
 # command line loses them.)
 $elf = "$($profileJson.AotOut)/link_check.elf"
 $linked = "$($profileJson.AotOut)/aot_link.txt"
 Invoke-Wsl $distro ("set -e; cd '$runtimeWsl'; rm -f $elf; " +
-    "if ! SKIA=1 SKIA_OUT=$($profileJson.SkiaOut) V4X=1 CRYPTO=1 $native $keep AOT_ASM='$asm' " +
+    "if ! SKIA=1 SKIA_OUT=$($profileJson.SkiaOut) V4X=1 CRYPTO=1 $native $keep AOT_ASM='$hostAsm' " +
     "$(if ($JitPool) { "JIT_POOL=$JitPool " })OUT=$($profileJson.AotOut) TITLE=host.c XSDK=$xsdk bash src/mono/xsdk/link_check.sh > $linked 2>&1; " +
     "then tail -40 $linked; exit 1; fi; tail -1 $linked; " +
     "if ! tail -1 $linked | grep -q 'link exited 0;'; then tail -40 $linked; " +
     "tail -40 $($profileJson.AotOut)/link_check.log; exit 1; fi; " +
     "python3 $xsdk/tools/elf2xex.py $elf '$(ConvertTo-WslPath $Package)/default.xex' > /dev/null")
 if (-not $KeepNative) { Remove-Item -Recurse -Force $keepDir }
+$aotDll = Join-Path $Package 'aot.dll'
+if (Test-Path $aotDll) { Remove-Item $aotDll }
+if ($Dll) {
+    $builder = ConvertTo-WslPath (Resolve-Path (Join-Path $PSScriptRoot '..\native\aot\build_aotdll.sh')).Path
+    # Ends below 0x8C000000: the devkit maps pages there in an ADK app (native\media\Makefile).
+    Invoke-Wsl $distro ("set -e; XSDK=$xsdk bash '$builder' '$(ConvertTo-WslPath $Package)/aot.dll' $DllBase 8C000000 $asm")
+}
 $images.Keys | Set-Content (Join-Path $Package 'aot.txt') -Encoding ascii
 "$app compiled ahead of time: $($images.Keys -join ', ') (aot.txt)"

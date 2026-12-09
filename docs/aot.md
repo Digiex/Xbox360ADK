@@ -148,3 +148,38 @@ frame, the AOT build's 67 ms.
 
 **Record the profile again** when the app changes much. A method the profile doesn't name still works, through the
 JIT, but a screen added since the profile was recorded starts as slowly as it would without AOT.
+
+## Images in a DLL (prototype)
+
+`-Dll` (Build-XboxApp.ps1 or Aot-XboxApp.ps1) puts the images in the package's `aot.dll` instead of linking them
+into `default.xex`. `native\aot\build_aotdll.sh` links them into a title DLL at `-DllBase` (0x89000000 by default,
+asserted to end below 0x8C000000), whose ordinal 1 lists the images. A host linked with no images loads
+`game:\aot.dll` before the runtime starts and registers them, as it registers linked ones. It is how Silverlight's
+runtime on the console used native images: a prebuilt `.ni.dll` beside each assembly, loaded at a fixed address with
+no fixups. The images need nothing of the host: each assembles to an object with no undefined symbols, and the JIT's
+calls into them are indirect (no branch-reach limit). The host needs the runtime built with AOT=1 (dotnet-runtime-xenon
+branch `aot-dll`, `tests/host.c`), which a release's host isn't.
+
+Silverdash's package on the devkit, 2026-12-09, one session, the same assemblies throughout, hub drawn (launchtime):
+
+| | `default.xex` | `aot.dll` | hub drawn | JIT pool used |
+|---|---|---|---|---|
+| images linked in (today's build) | 28.8 MB | - | 4.26–4.34 s | 1280 KB |
+| all 20 images in `aot.dll` | 17.5 MB | 11.3 MB, loaded in 0.32 s | 4.33–4.46 s | 1280 KB |
+| 19 framework images in `aot.dll`, the app's own to the JIT | 17.5 MB | 9.8 MB, loaded in 0.28 s | 5.02–5.18 s | 1856 KB |
+
+So a DLL costs about 0.1 s against linking, and uses the images as fully (the same JIT pool use). With only the
+framework's images prebuilt, an app needs no toolchain to build and starts in about 5.1 s instead of the JIT's 18 s.
+
+What it would take beyond the prototype:
+
+- Framework images shared by every app have to be compiled without an app's profile. Silverdash's framework images
+  above are profile-only (its methods only); full images of CoreLib and Avalonia are several times larger (every
+  method: a 99 MB XEX), and each MB of image takes 0.03–0.04 s to load. A release could ship full images, or
+  images from a profile of the ADK's samples.
+- An image fits only the assembly build it was compiled from (its module version id): shipped images serve only the
+  release's own CoreLib, libraries, Avalonia and SkiaSharp. A mismatched image is left out and the JIT takes over.
+- The host has to be linked against the AOT runtime, and Skia's entry points can't be trimmed per app (2.2 MB).
+- An app's own image still needs the assembler, linker and elf2xex in WSL.
+- Untested on a retail console, whose loader takes a title DLL only at a free base (docs/media.md); 0x89000000 to
+  0x8C000000 was free on the devkit.
