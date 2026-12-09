@@ -68,6 +68,8 @@
               </ul>
               <p class="caption"><span class="caption-text">Guides</span></p>
               <ul class="current">
+                  <li class="toctree-l1"><a class="reference internal" href="../building-from-source/">Building from source</a>
+                  </li>
                   <li class="toctree-l1"><a class="reference internal" href="../aot/">Ahead of time</a>
                   </li>
                   <li class="toctree-l1 current"><a class="reference internal current" href="#">Media playback</a>
@@ -167,7 +169,8 @@ decoders decode bit-exactly as FFmpeg does on a PC, in Xenia (FFmpeg-xenon's <co
 speeds). In Xenia, H.264 decoded 854x480 at about 450 frames a second and 1920x1080 at about 105 with 6 threads; the
 console's speed is still to be measured.</p>
 <h2 id="setting-it-up">Setting it up<a class="headerlink" href="#setting-it-up" title="Permanent link">&para;</a></h2>
-<p>The app's runtime profile is the usual one (<code>runtime\xenon</code>); what plays media is the DLL:</p>
+<p>The app's runtime profile is the usual one (<code>runtime\xenon</code>); what plays media is the DLL. A release has it, built,
+in <code>runtime\media</code>, so only step 3 is needed there. From source:</p>
 <ol>
 <li>
 <p>Build FFmpeg-xenon (in WSL; about a minute):</p>

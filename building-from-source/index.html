@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="description" content="The Xbox 360 Homebrew App Development Kit. C# apps for the Xbox 360 on .NET 10, with Avalonia UI drawn on the console's GPU." /><link rel="canonical" href="https://digiex.github.io/Xbox360ADK/building-from-source/" />
+    <link rel="icon" type="image/png" href="../assets/favicon.png" />
+    <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#43a6df" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1e7cb3" />
+    <title>Building from source - Xbox 360 ADK</title>
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+        <link href="../extra.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Building from source";
+        var mkdocs_page_input_path = "building-from-source.md";
+        var mkdocs_page_url = "/Xbox360ADK/building-from-source/";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/powershell.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/csharp.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/xml.min.js"></script>
+      <script>hljs.highlightAll();</script>
+  <script>
+    // The theme picked with the toggle (light or dark), else the browser's.
+    try { var t = localStorage.getItem("digiex-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+        <a class="digiex-logo" href="https://digiex.github.io/" aria-label="Digiex on GitHub: all the projects">
+          <img src="../assets/digiex-logo.png" alt="Digiex" width="117" height="44" />
+        </a>
+        <a class="site-title" href="..">Xbox 360 ADK</a>
+        <span class="site-tagline">Homebrew App Development Kit</span>
+  <div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+        <button class="theme-toggle" type="button" id="theme-toggle" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg>
+          <span id="theme-label">Theme</span>
+        </button>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../getting-started/">Getting started</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Guides</span></p>
+              <ul class="current">
+                  <li class="toctree-l1 current"><a class="reference internal current" href="#">Building from source</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#1-windows">1. Windows</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#2-packages-in-wsl">2. Packages in WSL</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#3-xsdk-and-its-gcc">3. xsdk and its GCC</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#4-vulkan4xenon">4. vulkan4xenon</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#5-skia">5. Skia</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#6-the-runtime">6. The runtime</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#7-the-kit-and-its-runtime-profile">7. The kit and its runtime profile</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#8-media-playback">8. Media playback</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#making-a-release">Making a release</a>
+    </li>
+    </ul>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../aot/">Ahead of time</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../media/">Media playback</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../samples/">Samples</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../xaml/">XAML or code</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Reference</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../controls/">Controls</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Performance</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../bench/">AvaloniaBench</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../console-runs/">Console runs: Silverdash's controls</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Licences</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../license/">Licence</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../third-party/">Third-party software</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="..">Xbox 360 ADK</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href=".." class="icon icon-home" aria-label="Docs"></a></li>
+          <li class="breadcrumb-item">Guides</li>
+      <li class="breadcrumb-item active">Building from source</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/Digiex/Xbox360ADK/edit/main/docs/building-from-source.md">Edit on Digiex/Xbox360ADK</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="building-from-source">Building from source<a class="headerlink" href="#building-from-source" title="Permanent link">&para;</a></h1>
+<p>A release (<a href="../getting-started/">Getting started</a>) has the runtime built already, which is all an app compiled with
+the JIT needs. Build the runtime from source to:</p>
+<ul>
+<li>compile apps ahead of time (<a href="../aot/">Ahead of time</a>): each AOT app is linked with the runtime in WSL;</li>
+<li>change the runtime, Skia, vulkan4xenon or the kit's native platform (<code>native\</code>);</li>
+<li>add framework libraries a release doesn't have;</li>
+<li>build <code>adkmedia.dll</code> (<a href="../media/">Media playback</a>);</li>
+<li>make a release.</li>
+</ul>
+<p>These steps take a clean Windows 10 or 11 PC to a runtime profile. The native side builds in WSL, and the managed side
+on Windows. Each repository's own docs go further; the steps below are the ones the kit needs, in order. Paths in WSL
+are the ones the kit's tools look in by default.</p>
+<h2 id="1-windows">1. Windows<a class="headerlink" href="#1-windows" title="Permanent link">&para;</a></h2>
+<p>Install the following:</p>
+<ul>
+<li><a href="https://git-scm.com/download/win">Git for Windows</a>;</li>
+<li>the <a href="https://dotnet.microsoft.com/download/dotnet/10.0">.NET 10 SDK</a> (<code>winget install Microsoft.DotNet.SDK.10</code>);</li>
+<li>WSL with Ubuntu 24.04. In an administrator PowerShell, run <code>wsl --install -d Ubuntu-24.04</code>, restart when asked,
+    and then make the Linux user when Ubuntu first starts.</li>
+</ul>
+<p>Let PowerShell run the kit's scripts: <code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code>.</p>
+<h2 id="2-packages-in-wsl">2. Packages in WSL<a class="headerlink" href="#2-packages-in-wsl" title="Permanent link">&para;</a></h2>
+<p>In Ubuntu:</p>
+<pre><code class="language-sh">sudo apt update
+sudo apt install build-essential bison flex texinfo libgmp-dev libmpfr-dev libmpc-dev curl xz-utils patch python3 \
+  cmake ninja-build git
+</code></pre>
+<h2 id="3-xsdk-and-its-gcc">3. xsdk and its GCC<a class="headerlink" href="#3-xsdk-and-its-gcc" title="Permanent link">&para;</a></h2>
+<p>Use the <code>adk</code> branch of <a href="https://github.com/jessenic/xsdk/tree/adk">jessenic/xsdk</a>. It is
+<a href="https://github.com/xenosworks/xsdk">xenosworks/xsdk</a>'s <code>main</code> with the pull requests the kit needs merged in, until
+they land there. These include xost's fixes for Skia's shaders, title DLLs, the app's own splash image and XAM's
+notifications over it, sockets on a devkit, libm in registers, 1080p output and texture uploads.</p>
+<pre><code class="language-sh">git clone -b adk https://github.com/jessenic/xsdk.git ~/xsdk
+~/xsdk/tools/toolchain/build.sh          # GCC 15, binutils and newlib for the console, into ~/xsdk-gcc
+make -C ~/xsdk                           # libxsdk.a, elf2xex and xost
+</code></pre>
+<p>The toolchain build downloads its sources and checks their hashes. It takes the longest of all these steps.</p>
+<h2 id="4-vulkan4xenon">4. vulkan4xenon<a class="headerlink" href="#4-vulkan4xenon" title="Permanent link">&para;</a></h2>
+<p>Use the <code>adk</code> branch of <a href="https://github.com/jessenic/vulkan4xenon/tree/adk">jessenic/vulkan4xenon</a>, for the same
+reason as xsdk's.</p>
+<pre><code class="language-sh">git clone -b adk https://github.com/jessenic/vulkan4xenon.git ~/build/vulkan4xenon
+make -C ~/build/vulkan4xenon XSDK=$HOME/xsdk
+</code></pre>
+<h2 id="5-skia">5. Skia<a class="headerlink" href="#5-skia" title="Permanent link">&para;</a></h2>
+<p>Use <a href="https://github.com/Digiex/skia-xenon">Digiex/skia-xenon</a>, branch <code>xenon</code>. Its externals (FreeType, HarfBuzz,
+libpng and the others) come from <code>git-sync-deps</code>. The kit needs the GPU build:</p>
+<pre><code class="language-sh">git clone -b xenon https://github.com/Digiex/skia-xenon.git ~/build/skia-xenon
+cd ~/build/skia-xenon &amp;&amp; python3 tools/git-sync-deps
+SKIA_GPU=vulkan XSDK=$HOME/xsdk ~/build/skia-xenon/xsdk/build_skia.sh ~/build/skia-xsdk-vk
+</code></pre>
+<p>A Skia built without <code>SKIA_GPU=vulkan</code> links, but apps then stop at <code>GRContext.CreateVulkan failed</code>.</p>
+<h2 id="6-the-runtime">6. The runtime<a class="headerlink" href="#6-the-runtime" title="Permanent link">&para;</a></h2>
+<p>Clone <a href="https://github.com/Digiex/dotnet-runtime-xenon">Digiex/dotnet-runtime-xenon</a> (branch <code>xenon</code>) on Windows,
+with Windows git:</p>
+<pre><code class="language-powershell">git clone -b xenon https://github.com/Digiex/dotnet-runtime-xenon.git C:\src\dotnet-runtime-xenon
+</code></pre>
+<p>Then, in WSL, build OpenSSL for .NET's hashing and TLS, and then the runtime. Release 0.1.0 has OpenSSL 3.5.10
+(<a href="https://www.openssl.org/source/">openssl.org</a> has its other releases).</p>
+<pre><code class="language-sh">curl -L https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz | tar -xz -C ~/build
+cd /mnt/c/src/dotnet-runtime-xenon
+bash src/mono/xsdk/build_openssl.sh ~/build/openssl-3.5.10     # ~/build/openssl-xsdk
+XSDK=~/xsdk bash src/mono/xsdk/build.sh                          # ~/build/dotnet-xenon-mono
+AOT=1 XSDK=~/xsdk bash src/mono/xsdk/build.sh                    # ~/build/dotnet-xenon-mono-aot, for AOT apps
+</code></pre>
+<p>The runtime's own <code>src/mono/xsdk/BUILDING.md</code> describes these scripts and their options.</p>
+<h2 id="7-the-kit-and-its-runtime-profile">7. The kit and its runtime profile<a class="headerlink" href="#7-the-kit-and-its-runtime-profile" title="Permanent link">&para;</a></h2>
+<p>Clone the kit and tell its tools where the runtime and xsdk are:</p>
+<pre><code class="language-powershell">git clone https://github.com/Digiex/Xbox360ADK.git C:\src\Xbox360ADK
+cd C:\src\Xbox360ADK
+.\tools\Configure.ps1 -Runtime C:\src\dotnet-runtime-xenon -Xsdk ~/xsdk -WslDistro Ubuntu-24.04
+.\tools\New-RuntimeProfile.ps1 -Aot
+</code></pre>
+<p><code>New-RuntimeProfile.ps1</code> makes <code>runtime\xenon</code>. The first time, it builds CoreLib and the framework libraries
+<code>tools\runtime-libraries.txt</code> lists for the console, with the runtime's own SDK (<code>dotnet.cmd</code> fetches it into the
+checkout). That takes a few minutes for each one. It then links the host, <code>default.xex</code>, in WSL.</p>
+<ul>
+<li><strong><code>-Aot</code>:</strong> also links the AOT compiler (<code>aot\compiler.xex</code>) from the step 6 AOT build. Leave it out if you won't
+    compile apps ahead of time.</li>
+<li><strong><code>-Libraries System.Text.Json</code>:</strong> adds a library the list doesn't have.</li>
+<li><strong>When to run it again:</strong> after rebuilding the runtime, Skia, vulkan4xenon or xsdk, or after changing <code>native\</code>.</li>
+</ul>
+<p><code>runtime\xenon\profile.json</code> records what the profile was made from: the runtime's commit, xsdk's, Skia's,
+vulkan4xenon's and OpenSSL's version.</p>
+<p>Build HelloApp as <a href="../getting-started/">Getting started</a> does, with <code>-Aot</code> added to compile it ahead of time.</p>
+<h2 id="8-media-playback">8. Media playback<a class="headerlink" href="#8-media-playback" title="Permanent link">&para;</a></h2>
+<p><code>adkmedia.dll</code> is FFmpeg built for the console and the kit's player, linked as a DLL:</p>
+<pre><code class="language-sh">git clone -b xenon https://github.com/Digiex/FFmpeg-xenon.git ~/build/ffmpeg-xenon
+XSDK=~/xsdk ~/build/ffmpeg-xenon/xsdk/build_ffmpeg.sh       # ~/build/ffmpeg-xsdk
+</code></pre>
+<pre><code class="language-powershell">.\tools\Build-MediaDll.ps1                                  # runtime\media
+</code></pre>
+<p><a href="../media/">Media playback</a> has more, including what FFmpeg's licence asks of an app that ships it.</p>
+<h2 id="making-a-release">Making a release<a class="headerlink" href="#making-a-release" title="Permanent link">&para;</a></h2>
+<p>A release is the kit at a commit, plus a runtime profile and <code>adkmedia.dll</code>:</p>
+<pre><code class="language-powershell">.\tools\New-RuntimeProfile.ps1 -Name release
+.\tools\New-Release.ps1 -Version 0.1.0
+</code></pre>
+<p><code>dist\</code> then holds two zips and their SHA-256 files:</p>
+<ul>
+<li><code>Xbox360ADK-&lt;version&gt;.zip</code>: the kit, with <code>runtime\xenon</code>, <code>runtime\media</code> and <code>runtime\licenses</code> (the license
+    texts, copied from the sources' checkouts);</li>
+<li><code>Xbox360ADK-runtime-&lt;version&gt;.zip</code>: <code>runtime\</code> alone, for a clone of the same commit.</li>
+</ul>
+<p><code>New-Release.ps1</code> stops in two cases:</p>
+<ul>
+<li>the kit has uncommitted changes, the profile wasn't made from the runtime checkout's current commit, or
+    <code>adkmedia.dll</code> is older than the last change to <code>native\media</code>;</li>
+<li>a source the profile was built from isn't pushed to a remote branch. It writes each source's published commit into
+    the release's <code>profile.json</code>.</li>
+</ul>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="../getting-started/" class="btn btn-neutral float-left" title="Getting started"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../aot/" class="btn btn-neutral float-right" title="Ahead of time">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>The Xbox 360 Homebrew App Development Kit is licensed under the PolyForm Noncommercial License 1.0.0 with an additional condition. Not affiliated with or endorsed by Microsoft. Xbox and Xbox 360 are trademarks of Microsoft Corporation.</p>
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/Digiex/Xbox360ADK" class="fa fa-code-fork" style="color: #fcfcfc"> Digiex/Xbox360ADK</a>
+        </span>
+    
+    
+      <span><a href="../getting-started/" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="../aot/" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+  
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "..";</script>
+    <script src="../js/theme_extra.js"></script>
+    <script src="../js/theme.js"></script>
+      <script src="../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+  <script>
+    // Theme toggle: automatic (the browser's), light, dark, in turn. The
+    // choice is remembered; automatic forgets it.
+    (function () {
+      var root = document.documentElement, button = document.getElementById("theme-toggle"),
+          label = document.getElementById("theme-label"), names = { "": "Automatic", light: "Light", dark: "Dark" },
+          next = { "": "light", light: "dark", dark: "" };
+      if (!button) return;
+      function show() {
+        var now = root.dataset.theme || "";
+        label.textContent = names[now] + " theme";
+        button.setAttribute("aria-label", "Theme: " + names[now].toLowerCase() + ". Change to " + names[next[now]].toLowerCase());
+      }
+      button.addEventListener("click", function () {
+        var theme = next[root.dataset.theme || ""];
+        if (theme) { root.dataset.theme = theme; } else { delete root.dataset.theme; }
+        try { if (theme) { localStorage.setItem("digiex-theme", theme); } else { localStorage.removeItem("digiex-theme"); } } catch (e) {}
+        show();
+      });
+      button.hidden = false;
+      show();
+    })();
+  </script>
+
+</body>
+</html>

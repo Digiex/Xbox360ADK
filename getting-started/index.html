@@ -67,13 +67,11 @@
     <ul class="current">
     <li class="toctree-l2"><a class="reference internal" href="#whats-needed">What's needed</a>
     </li>
-    <li class="toctree-l2"><a class="reference internal" href="#1-configure">1. Configure</a>
+    <li class="toctree-l2"><a class="reference internal" href="#1-get-the-kit">1. Get the kit</a>
     </li>
-    <li class="toctree-l2"><a class="reference internal" href="#2-make-the-runtime-profile">2. Make the runtime profile</a>
+    <li class="toctree-l2"><a class="reference internal" href="#2-build-helloapp">2. Build HelloApp</a>
     </li>
-    <li class="toctree-l2"><a class="reference internal" href="#3-build-helloapp">3. Build HelloApp</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#4-run-it">4. Run it</a>
+    <li class="toctree-l2"><a class="reference internal" href="#3-run-it">3. Run it</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#the-splash-screen">The splash screen</a>
     </li>
@@ -88,6 +86,8 @@
               </ul>
               <p class="caption"><span class="caption-text">Guides</span></p>
               <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../building-from-source/">Building from source</a>
+                  </li>
                   <li class="toctree-l1"><a class="reference internal" href="../aot/">Ahead of time</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../media/">Media playback</a>
@@ -144,53 +144,50 @@
 <p>From nothing to HelloApp on a console.</p>
 <h2 id="whats-needed">What's needed<a class="headerlink" href="#whats-needed" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Windows with the <a href="https://dotnet.microsoft.com/download/dotnet/10.0">.NET 10 SDK</a> and PowerShell 7.</li>
-<li>An Xbox 360 that runs unsigned code (RGH or JTAG), or a devkit.</li>
-<li>Until prebuilt runtime profiles are released, the runtime built from source:<ul>
-<li>WSL (Ubuntu 24.04) with xsdk and its GCC built (its README), from the <code>adk</code> branch of
-<a href="https://github.com/jessenic/xsdk/tree/adk">jessenic/xsdk</a>:
-<code>git clone -b adk https://github.com/jessenic/xsdk.git ~/xsdk</code>. That branch is
-<a href="https://github.com/xenosworks/xsdk">xenosworks/xsdk</a>'s <code>main</code> with its open pull requests merged, which the ADK
-needs until they land there: xost's fixes for Skia's shaders (#8), title DLLs (#4), the app's own splash image
-and XAM's notifications over it (#9, #14), the system slice line (#11), sockets on a devkit (#12), socket and
-descriptor lifetimes (#5, #15), thread-specific data destructors (#10), libm in registers (#7) and 1080p (#16).</li>
-<li>vulkan4xenon, from the <code>adk</code> branch of <a href="https://github.com/jessenic/vulkan4xenon/tree/adk">jessenic/vulkan4xenon</a>:
-<code>git clone -b adk https://github.com/jessenic/vulkan4xenon.git ~/build/vulkan4xenon</code>. That branch is
-<a href="https://github.com/xenosworks/vulkan4xenon">xenosworks/vulkan4xenon</a>'s <code>main</code> with its open pull requests
-merged: the GPU released between submits, so XAM's notifications show over the splash (#3, with xsdk's #14), and
-1920x1080 on a 1080p output (#4, with xsdk's #16).</li>
-<li><a href="https://github.com/Digiex/dotnet-runtime-xenon">dotnet-runtime-xenon</a> built as its
-<code>src/mono/xsdk/BUILDING.md</code> says: the runtime (<code>build.sh</code>), the managed libraries, and vulkan4xenon.</li>
-<li><a href="https://github.com/Digiex/skia-xenon">skia-xenon</a>, Skia for the GPU, built as its <code>xsdk/README.md</code> says
-(<code>SKIA_GPU=vulkan xsdk/build_skia.sh ~/build/skia-xsdk-vk</code>).</li>
+<li><strong>A Windows 10 or 11 PC</strong> with the <a href="https://dotnet.microsoft.com/download/dotnet/10.0">.NET 10 SDK</a>: run its
+    installer, or <code>winget install Microsoft.DotNet.SDK.10</code>. The kit's scripts run in the Windows PowerShell that comes
+    with Windows, and in PowerShell 7.</li>
+<li><strong>An internet connection</strong> for the first build, which fetches Avalonia from NuGet.</li>
+<li><strong>An Xbox 360 that runs unsigned code</strong> (RGH or JTAG), or a devkit.</li>
+<li><strong>Optional:</strong> <a href="https://github.com/has207/xenia-edge">xenia-edge</a>, to try apps on the PC. For a devkit, Python 3.8
+    or later and xextool (not included).</li>
+</ul>
+<p>That's all: a release has the runtime built already. WSL and the runtime's sources are needed only to compile apps
+ahead of time or to change the runtime (<a href="../building-from-source/">Building from source</a>).</p>
+<h2 id="1-get-the-kit">1. Get the kit<a class="headerlink" href="#1-get-the-kit" title="Permanent link">&para;</a></h2>
+<p>Download <code>Xbox360ADK-&lt;version&gt;.zip</code> from the <a href="https://github.com/Digiex/Xbox360ADK/releases">releases</a>, and then
+extract it in PowerShell:</p>
+<pre><code class="language-powershell">cd $HOME\Downloads
+Unblock-File Xbox360ADK-0.1.0.zip
+Expand-Archive Xbox360ADK-0.1.0.zip C:\
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+cd C:\Xbox360ADK-0.1.0
+</code></pre>
+<ul>
+<li><strong><code>Set-ExecutionPolicy</code>:</strong> by default Windows runs no PowerShell scripts at all: the kit's scripts stop with
+    "running scripts is disabled on this system". <code>RemoteSigned</code> runs local scripts, and unsigned ones only when
+    they don't carry the internet mark. Do this once per user.</li>
+<li><strong><code>Unblock-File</code>:</strong> Windows marks what a browser downloads as coming from the internet. Explorer's "Extract All"
+    passes the mark on to every file it extracts, and PowerShell won't run marked scripts under <code>RemoteSigned</code>.
+    Unblocking the zip first keeps the files unmarked, however they're extracted.</li>
+</ul>
+<p>Next to the kit's tools, libraries and samples, a release has:</p>
+<ul>
+<li><code>runtime\xenon</code>, the runtime profile every app is packaged from:<ul>
+<li><code>package\</code>: the host <code>default.xex</code> (.NET 10's Mono runtime, Skia, vulkan4xenon and the kit's display, controller
+and GPU code) and CoreLib;</li>
+<li><code>libraries\</code>: the .NET libraries built for the console;</li>
+<li><code>profile.json</code>, which names the commit of each source it was built from;</li>
 </ul>
 </li>
-<li>To try apps on the PC: <a href="https://github.com/has207/xenia-edge">xenia-edge</a>.</li>
-<li>For a devkit: Python 3.8 or later, and xextool (not included).</li>
+<li><code>runtime\media</code>: <code>adkmedia.dll</code>, for apps that play media (<a href="../media/">Media playback</a>);</li>
+<li><code>runtime\licenses</code>: the license texts of what the runtime is built from, which go with an app you hand out
+    (<a href="../third-party/">Third-party software</a>).</li>
 </ul>
-<h2 id="1-configure">1. Configure<a class="headerlink" href="#1-configure" title="Permanent link">&para;</a></h2>
-<p>Tell the tools where things are. Each setting is kept in <code>config.json</code> at the kit's root:</p>
-<pre><code class="language-powershell">.\tools\Configure.ps1 -Runtime C:\src\dotnet-runtime-xenon -Xsdk ~/xsdk -WslDistro Ubuntu-24.04
-.\tools\Configure.ps1 -Xenia C:\xenia\xenia_edge.exe
-.\tools\Configure.ps1 -Devkit 192.168.1.50 -Xextool C:\tools\xextool.exe
-</code></pre>
-<p>It lists every setting and what's still missing.</p>
-<h2 id="2-make-the-runtime-profile">2. Make the runtime profile<a class="headerlink" href="#2-make-the-runtime-profile" title="Permanent link">&para;</a></h2>
-<pre><code class="language-powershell">.\tools\New-RuntimeProfile.ps1
-</code></pre>
-<p>This makes <code>runtime\xenon</code>:</p>
-<ul>
-<li><code>package\</code>: the host <code>default.xex</code> (the runtime, Skia, vulkan4xenon and the console's display, controller and GPU
-    code, linked in WSL) and CoreLib;</li>
-<li><code>libraries\</code>: the .NET libraries built for the console.</li>
-</ul>
-<p>Every app is packaged from it. <code>profile.json</code> records which runtime and xsdk commits it came from. The network
-libraries the runtime's own build leaves out (<code>System.Net.Requests</code> for <code>HttpWebRequest</code>, <code>WebClient</code>, <code>WebSockets</code>,
-<code>Ping</code>, <code>Mail</code>, <code>HttpListener</code>, and what they need) are always in it: the script builds them the first time, a few
-minutes. To add more of the
-.NET libraries, build them for the console first, for example
-<code>.\tools\New-RuntimeProfile.ps1 -Libraries System.Text.Json</code>.</p>
-<h2 id="3-build-helloapp">3. Build HelloApp<a class="headerlink" href="#3-build-helloapp" title="Permanent link">&para;</a></h2>
+<p><strong>From a git clone instead:</strong> extract <code>Xbox360ADK-runtime-&lt;version&gt;.zip</code>, from the release of the commit you cloned,
+into the clone's folder. It holds <code>runtime\</code> alone. Without a runtime profile, a build stops and says where to get
+one.</p>
+<h2 id="2-build-helloapp">2. Build HelloApp<a class="headerlink" href="#2-build-helloapp" title="Permanent link">&para;</a></h2>
 <pre><code class="language-powershell">.\tools\Build-XboxApp.ps1 -Project samples\ui\HelloApp\HelloApp.csproj
 </code></pre>
 <p>The package is <code>samples\ui\HelloApp\bin\Release\xbox</code>. It contains:</p>
@@ -204,10 +201,19 @@ minutes. To add more of the
 <code>System.Runtime.Serialization.Formatters.dll</code> or an app's own, is renamed to fit (<code>System.Runtime.Serialization.Formatt~1.dll</code>),
 and <code>names.txt</code> tells the host its real name. Other files with longer names can't be renamed for you, so the build
 names them in a warning. A warning also names any library the profile doesn't have.</p>
-<h2 id="4-run-it">4. Run it<a class="headerlink" href="#4-run-it" title="Permanent link">&para;</a></h2>
+<p>To build without the script, <code>dotnet build samples\ui\HelloApp\HelloApp.csproj -c Release</code> makes the same package.</p>
+<h2 id="3-run-it">3. Run it<a class="headerlink" href="#3-run-it" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>RGH console:</strong> copy the package folder to the console, such as to <code>Hdd1:\Apps\HelloApp</code>, and start its
-    <code>default.xex</code> from your dashboard. The <code>default.xex</code> runs as it is.</li>
+    <code>default.xex</code> from your dashboard. The <code>default.xex</code> runs as it is. An FTP client works where the console's
+    dashboard runs an FTP server.</li>
+</ul>
+<p>The scripts for xenia-edge and a devkit need to know where things are first. Each setting is kept in <code>config.json</code> at
+the kit's root, and <code>Configure.ps1</code> lists what's set and what's still missing:</p>
+<pre><code class="language-powershell">.\tools\Configure.ps1 -Xenia C:\xenia\xenia_edge.exe
+.\tools\Configure.ps1 -Devkit 192.168.1.50 -Xextool C:\tools\xextool.exe
+</code></pre>
+<ul>
 <li><strong>Devkit:</strong> <code>.\tools\Run-OnDevkit.ps1 -Package samples\ui\HelloApp\bin\Release\xbox -Name HelloApp</code>. It does the
     following:<ol>
 <li>converts the XEX, and any title DLL such as <code>adkmedia.dll</code>, for the devkit's kernel;</li>
@@ -314,7 +320,7 @@ faster: <a href="../aot/">aot.md</a>.</p>
           </div><footer>
     <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
         <a href=".." class="btn btn-neutral float-left" title="Home"><span class="icon icon-circle-arrow-left"></span> Previous</a>
-        <a href="../aot/" class="btn btn-neutral float-right" title="Ahead of time">Next <span class="icon icon-circle-arrow-right"></span></a>
+        <a href="../building-from-source/" class="btn btn-neutral float-right" title="Building from source">Next <span class="icon icon-circle-arrow-right"></span></a>
     </div>
 
   <hr/>
@@ -345,7 +351,7 @@ faster: <a href="../aot/">aot.md</a>.</p>
       <span><a href=".." style="color: #fcfcfc">&laquo; Previous</a></span>
     
     
-      <span><a href="../aot/" style="color: #fcfcfc">Next &raquo;</a></span>
+      <span><a href="../building-from-source/" style="color: #fcfcfc">Next &raquo;</a></span>
     
   </span>
 </div>

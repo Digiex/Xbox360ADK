@@ -68,6 +68,8 @@
               </ul>
               <p class="caption"><span class="caption-text">Guides</span></p>
               <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../building-from-source/">Building from source</a>
+                  </li>
                   <li class="toctree-l1"><a class="reference internal" href="../aot/">Ahead of time</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../media/">Media playback</a>
@@ -125,7 +127,8 @@
               
                 <h1 id="third-party-software">Third-party software<a class="headerlink" href="#third-party-software" title="Permanent link">&para;</a></h1>
 <p>An app's package (<code>bin\&lt;Configuration&gt;\xbox</code>) holds software that isn't this kit's, each under its own license. Their
-license texts go with an app that's handed out.</p>
+license texts go with an app that's handed out. A release has those of the runtime profile's builds in
+<code>runtime\licenses</code>; Avalonia's and SkiaSharp's come with their NuGet packages.</p>
 <table>
 <thead>
 <tr>
@@ -176,6 +179,21 @@ license texts go with an app that's handed out.</p>
 <td>MIT</td>
 </tr>
 <tr>
+<td><a href="https://www.openssl.org">OpenSSL</a> (.NET's hashing and TLS)</td>
+<td><code>default.xex</code></td>
+<td>Apache License 2.0</td>
+</tr>
+<tr>
+<td><a href="https://sourceware.org/newlib/">newlib</a> (the C library under xsdk's)</td>
+<td><code>default.xex</code></td>
+<td>BSD-style permissive licenses (its <code>COPYING.NEWLIB</code>)</td>
+</tr>
+<tr>
+<td><a href="https://gcc.gnu.org">GCC</a>'s runtime libraries (libgcc, libstdc++)</td>
+<td><code>default.xex</code></td>
+<td>GPL 3 with the GCC Runtime Library Exception</td>
+</tr>
+<tr>
 <td><a href="https://ffmpeg.org">FFmpeg</a>, as built by <a href="https://github.com/Digiex/FFmpeg-xenon">FFmpeg-xenon</a></td>
 <td><code>adkmedia.dll</code>, in an app with <code>Adk360Media</code> (with <code>COPYING.LGPLv2.1</code> and <code>FFMPEG-NOTICE.txt</code> beside it)</td>
 <td>LGPL 2.1 or later; linked into a DLL the app loads at run time, which a user can replace: see <a href="../media/#licence">Media playback</a> for what that asks</td>
@@ -183,7 +201,7 @@ license texts go with an app that's handed out.</p>
 </tbody>
 </table>
 <p>Skia's own third-party code is linked into <code>default.xex</code> too, under its licenses: FreeType, libpng, zlib,
-libjpeg-turbo, libwebp and Wuffs (dotnet-runtime-xenon's <code>src/mono/xsdk/build_skia.sh</code> builds Skia with these).</p>
+libjpeg-turbo, libwebp and Wuffs (skia-xenon's <code>xsdk/build_skia.sh</code> builds Skia with these).</p>
               
             </div>
           </div><footer>

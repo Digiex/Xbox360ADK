@@ -68,6 +68,8 @@
               </ul>
               <p class="caption"><span class="caption-text">Guides</span></p>
               <ul class="current">
+                  <li class="toctree-l1"><a class="reference internal" href="../building-from-source/">Building from source</a>
+                  </li>
                   <li class="toctree-l1 current"><a class="reference internal current" href="#">Ahead of time</a>
     <ul class="current">
     <li class="toctree-l2"><a class="reference internal" href="#making-a-profile-ready-for-aot">Making a profile ready for AOT</a>
@@ -146,6 +148,9 @@ ahead of time (AOT), the methods come already compiled, as images linked into th
     Silverlight and XboxNGen".</li>
 </ul>
 <h2 id="making-a-profile-ready-for-aot">Making a profile ready for AOT<a class="headerlink" href="#making-a-profile-ready-for-aot" title="Permanent link">&para;</a></h2>
+<p>A release's runtime profile isn't ready for AOT, and <code>-Aot</code> stops with a message saying so. An AOT app's
+<code>default.xex</code> is linked with the runtime in WSL, so AOT needs the runtime built from source
+(<a href="../building-from-source/">Building from source</a>).</p>
 <p>AOT needs the runtime built with Mono's AOT compiler, as well as the plain runtime:</p>
 <pre><code class="language-sh">AOT=1 XSDK=~/xsdk bash src/mono/xsdk/build.sh
 </code></pre>
@@ -288,7 +293,7 @@ JIT, but a screen added since the profile was recorded starts as slowly as it wo
             </div>
           </div><footer>
     <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
-        <a href="../getting-started/" class="btn btn-neutral float-left" title="Getting started"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../building-from-source/" class="btn btn-neutral float-left" title="Building from source"><span class="icon icon-circle-arrow-left"></span> Previous</a>
         <a href="../media/" class="btn btn-neutral float-right" title="Media playback">Next <span class="icon icon-circle-arrow-right"></span></a>
     </div>
 
@@ -317,7 +322,7 @@ JIT, but a screen added since the profile was recorded starts as slowly as it wo
         </span>
     
     
-      <span><a href="../getting-started/" style="color: #fcfcfc">&laquo; Previous</a></span>
+      <span><a href="../building-from-source/" style="color: #fcfcfc">&laquo; Previous</a></span>
     
     
       <span><a href="../media/" style="color: #fcfcfc">Next &raquo;</a></span>
