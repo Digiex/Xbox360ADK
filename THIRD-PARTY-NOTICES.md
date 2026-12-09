@@ -1,7 +1,8 @@
 # Third-party software
 
 An app's package (`bin\<Configuration>\xbox`) holds software that isn't this kit's, each under its own license. Their
-license texts go with an app that's handed out.
+license texts go with an app that's handed out. A release has those of the runtime profile's builds in
+`runtime\licenses`; Avalonia's and SkiaSharp's come with their NuGet packages.
 
 | Software | Where it is in a package | License |
 |---|---|---|

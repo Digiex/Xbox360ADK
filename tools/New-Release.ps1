@@ -62,6 +62,11 @@ $media = Join-Path $root 'runtime\media'
 foreach ($file in 'adkmedia.dll', 'COPYING.LGPLv2.1', 'FFMPEG-NOTICE.txt') {
     if (-not (Test-Path (Join-Path $media $file))) { throw "runtime\media has no ${file}: build it with tools\Build-MediaDll.ps1" }
 }
+# The DLL's notice names the kit commit its source is from: the last one to change native\media.
+$mediaCommit = git -C $root log -1 --format=%h -- native/media
+if (-not (Select-String -Quiet -SimpleMatch "Xbox360ADK at commit $mediaCommit" (Join-Path $media 'FFMPEG-NOTICE.txt'))) {
+    throw "runtime\media\adkmedia.dll isn't built from native\media as of ${mediaCommit}: build it again with tools\Build-MediaDll.ps1"
+}
 
 # A commit as published: "<commit> (<remote's URL>, <branch>)", the commit itself when a remote branch has it, else a
 # remote branch's commit with the same files (a local merge of what's been pushed), else "". Windows git reads the
@@ -114,6 +119,39 @@ Remove-Item $archive
 $target = New-Item -ItemType Directory -Force (Join-Path $stage 'runtime\xenon')
 Copy-Item -Recurse (Join-Path $profileDir 'package'), (Join-Path $profileDir 'libraries') $target
 Copy-Item -Recurse $media (Join-Path $stage 'runtime\media')
+
+# The license texts of what the host and the libraries are built from (THIRD-PARTY-NOTICES.md), which go with an app
+# that's handed out: from the sources' checkouts.
+$licenses = New-Item -ItemType Directory -Force (Join-Path $stage 'runtime\licenses')
+$skiaExternals = "$wslHome\build\skia-xenon\third_party\externals"
+$gccSources = "$wslHome\xsdk-gcc-work\src"
+$licenseFiles = [ordered]@{
+    'dotnet-runtime.txt'                = Join-Path $runtime 'LICENSE.TXT'
+    'dotnet-runtime-third-party.txt'    = Join-Path $runtime 'THIRD-PARTY-NOTICES.TXT'
+    'xsdk.txt'                          = $wslHome + ((& $config Xsdk) -replace '^~', '' -replace '/', '\') + '\LICENSE'
+    'vulkan4xenon.txt'                  = "$wslHome\build\vulkan4xenon\LICENSE"
+    'skia.txt'                          = "$wslHome\build\skia-xenon\LICENSE"
+    'freetype.txt'                      = "$skiaExternals\freetype\LICENSE.TXT"
+    'freetype-ftl.txt'                  = "$skiaExternals\freetype\docs\FTL.TXT"
+    'harfbuzz.txt'                      = "$skiaExternals\harfbuzz\COPYING"
+    'libpng.txt'                        = "$skiaExternals\libpng\LICENSE"
+    'zlib.txt'                          = "$skiaExternals\zlib\LICENSE"
+    'libjpeg-turbo.md'                  = "$skiaExternals\libjpeg-turbo\LICENSE.md"
+    'libwebp.txt'                       = "$skiaExternals\libwebp\COPYING"
+    'wuffs.txt'                         = "$skiaExternals\wuffs\LICENSE"
+    'openssl.txt'                       = (Get-Item "$wslHome\build\openssl-$($made.OpenSSL)\LICENSE.txt",
+        "$wslHome\build\openssl-src\openssl-$($made.OpenSSL)\LICENSE.txt" -ErrorAction SilentlyContinue |
+        Select-Object -First 1).FullName
+    'newlib.txt'                        = (Get-ChildItem "$gccSources\newlib-*\COPYING.NEWLIB" | Select-Object -First 1).FullName
+    'gcc-runtime-library-exception.txt' = (Get-ChildItem "$gccSources\gcc-*\COPYING.RUNTIME" | Select-Object -First 1).FullName
+    'gcc-gpl3.txt'                      = (Get-ChildItem "$gccSources\gcc-*\COPYING3" | Select-Object -First 1).FullName
+}
+foreach ($name in $licenseFiles.Keys) {
+    if (-not $licenseFiles[$name] -or -not (Test-Path -LiteralPath $licenseFiles[$name])) {
+        throw "no license text for ${name}: $($licenseFiles[$name])"
+    }
+    Copy-Item -LiteralPath $licenseFiles[$name] (Join-Path $licenses $name)
+}
 $libraries = @(Get-ChildItem (Join-Path $target 'libraries') -Filter *.dll).Count
 [ordered]@{
     Release = $Version

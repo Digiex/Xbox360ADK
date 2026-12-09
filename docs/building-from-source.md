@@ -141,10 +141,12 @@ A release is the kit at a commit, plus a runtime profile and `adkmedia.dll`:
 ```
 
 `dist\` then holds two zips and their SHA-256 files:
-- `Xbox360ADK-<version>.zip`: the kit, with `runtime\xenon` and `runtime\media`;
+- `Xbox360ADK-<version>.zip`: the kit, with `runtime\xenon`, `runtime\media` and `runtime\licenses` (the license
+  texts, copied from the sources' checkouts);
 - `Xbox360ADK-runtime-<version>.zip`: `runtime\` alone, for a clone of the same commit.
 
 `New-Release.ps1` stops in two cases:
-- the kit has uncommitted changes, or the profile wasn't made from the runtime checkout's current commit;
+- the kit has uncommitted changes, the profile wasn't made from the runtime checkout's current commit, or
+  `adkmedia.dll` is older than the last change to `native\media`;
 - a source the profile was built from isn't pushed to a remote branch. It writes each source's published commit into
   the release's `profile.json`.

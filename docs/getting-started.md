@@ -41,7 +41,9 @@ Next to the kit's tools, libraries and samples, a release has:
     and GPU code) and CoreLib;
   - `libraries\`: the .NET libraries built for the console;
   - `profile.json`, which names the commit of each source it was built from;
-- `runtime\media`: `adkmedia.dll`, for apps that play media ([Media playback](media.md)).
+- `runtime\media`: `adkmedia.dll`, for apps that play media ([Media playback](media.md));
+- `runtime\licenses`: the license texts of what the runtime is built from, which go with an app you hand out
+  ([Third-party software](third-party.md)).
 
 **From a git clone instead:** extract `Xbox360ADK-runtime-<version>.zip`, from the release of the commit you cloned,
 into the clone's folder. It holds `runtime\` alone. Without a runtime profile, a build stops and says where to get
