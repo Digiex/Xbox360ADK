@@ -1,4 +1,4 @@
-// Run on the console (an -Aot -Dll build): the first run compiles PluginCheck.Plugin's native image on the console and
+// Run on the console (an -Aot build): the first run compiles PluginCheck.Plugin's native image on the console and
 // the title starts again; the second loads the image and runs the plugin. Logs "plugincheck:" lines, then PASS when the
 // image loaded and the plugin gave the right answer. Whether its code came from the image: app.txt's
 // env:MONO_LOG_LEVEL=info and env:MONO_LOG_MASK=aot log the image Mono takes for the assembly.

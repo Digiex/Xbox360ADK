@@ -33,7 +33,8 @@
                             assemblies, app.aotprofile beside it has only the methods it lists compiled (docs/aot.md)
       Adk360AotCompileOn    Xenia (the default) or Devkit: where missing images are compiled
       Adk360AotJitPool      the host's .jit pool's size, e.g. 0x400000 (default: Aot-XboxApp.ps1's 2 MB)
-      Adk360AotDll          true: the images in .ni.dll files beside the host (a prototype)
+      Adk360AotDll          false: the images linked into default.xex (in WSL), not in .ni.dll files beside the
+                            profile's host (the default)
     The runtime comes from the runtime profile, not from a runtime pack: publish takes no runtime identifier (-r) and
     isn't self-contained.
   -->
@@ -189,7 +190,7 @@
       <_Adk360AotArgs>-Package '$(_Adk360PublishDir)' -RuntimeProfile '$(Adk360RuntimeProfile.TrimEnd('\'))'</_Adk360AotArgs>
       <_Adk360AotArgs Condition="'$(Adk360AotCompileOn)' != ''">$(_Adk360AotArgs) -CompileOn $(Adk360AotCompileOn)</_Adk360AotArgs>
       <_Adk360AotArgs Condition="'$(Adk360AotJitPool)' != ''">$(_Adk360AotArgs) -JitPool $(Adk360AotJitPool)</_Adk360AotArgs>
-      <_Adk360AotArgs Condition="'$(Adk360AotDll)' == 'true'">$(_Adk360AotArgs) -Dll</_Adk360AotArgs>
+      <_Adk360AotArgs Condition="'$(Adk360AotDll)' == 'false'">$(_Adk360AotArgs) -NoDll</_Adk360AotArgs>
       <!-- One name a line; # starts a comment. (%40 is @, which MSBuild would take for an item list.) -->
       <_Adk360AotArgs Condition="Exists('$(_Adk360AotList)')">$(_Adk360AotArgs) -Assemblies %40(Get-Content '$(_Adk360AotList)' | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })</_Adk360AotArgs>
       <_Adk360AotArgs Condition="Exists('$(_Adk360AotProfile)')">$(_Adk360AotArgs) -Profile '$(_Adk360AotProfile)' -ProfileOnly</_Adk360AotArgs>

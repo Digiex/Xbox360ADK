@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- A plugin's native image compiled on the console (library/Adk360.NativeImages): the app loads PluginCheck.Plugin
-       by name, compiling its image on the console on the first run. Build it with -Aot -Dll (docs/aot.md, "Compiling on
+       by name, compiling its image on the console on the first run. Build it with -Aot (docs/aot.md, "Compiling on
        the console"); the plugin is copied into the package here, as a download would put it there. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>

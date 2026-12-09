@@ -17,8 +17,8 @@ ahead of time (AOT), the methods come already compiled, as images linked into th
 ## Making a profile ready for AOT
 
 A release's runtime profile isn't ready for AOT, and `-Aot` stops with a message saying so. An AOT app's
-`default.xex` is linked with the runtime in WSL (or, with `-Dll`, taken from the profile), so AOT needs the runtime
-built from source
+host is the runtime built with Mono's AOT compiler (taken from the profile, or with `-NoDll` linked with the images in
+WSL), so AOT needs the runtime built from source
 ([Building from source](building-from-source.md)).
 
 AOT needs the runtime built with Mono's AOT compiler, as well as the plain runtime:
@@ -37,7 +37,7 @@ Then make the profile with `-Aot`:
 
 This adds `aot\compiler.xex`, a host that compiles assemblies instead of running them, and `aot\images`, where the
 compiled images are kept. It also adds `aot\host.xex`, an app's host over the AOT runtime with no images in it: an app
-whose images are `.ni.dll` files (`-Dll`, below) runs it as it is, so that build needs no WSL. Only the profile is
+whose images are `.ni.dll` files (the default, below) runs it as it is, so that build needs no WSL. Only the profile is
 made in WSL.
 
 ## Building an app ahead of time
@@ -55,7 +55,8 @@ dotnet publish samples\ui\HelloApp\HelloApp.csproj -c Release -p:Adk360Aot=true
 ```
 
 It takes the same files beside the project (`aot-assemblies.txt`, `app.aotprofile`, below), and properties for the
-script's other options: `Adk360AotCompileOn` (`Xenia` or `Devkit`), `Adk360AotJitPool` and `Adk360AotDll` (`true`).
+script's other options: `Adk360AotCompileOn` (`Xenia` or `Devkit`), `Adk360AotJitPool` and `Adk360AotDll` (`false`
+links the images into `default.xex`, as `-NoDll` does).
 
 **Which assemblies get images.** By default:
 - the app's own assembly;
@@ -72,9 +73,12 @@ To choose others, run `Aot-XboxApp.ps1 -Assemblies` yourself. Assemblies without
    and `MONO_XSDK_AOT_INSTANCE_DEPTH=3`.
 3. The compile runs in xenia-edge by default. `-CompileOn Devkit` runs it on a devkit instead.
 
-**Linking.** The images are assembled in WSL and linked with the host into the package's `default.xex`.
+**Where the images go.** Each image becomes a title DLL beside the host, `<assembly>.ni.dll`, and the host is the
+profile's `aot\host.xex`, which holds none ([Images in .ni.dll files](#images-in-nidll-files)). Nothing runs in WSL.
+`-NoDll` (`Build-XboxApp.ps1` or `Aot-XboxApp.ps1`; `-p:Adk360AotDll=false` with publish) assembles the images in WSL
+and links them with the host into the package's `default.xex` instead.
 
-**Native code nothing calls.** Skia and HarfBuzz are linked into the XEX statically, with a table of their entry points
+**Native code nothing calls** (when the host is linked: `-NoDll`, or `-Relink`). Skia and HarfBuzz are linked into the XEX statically, with a table of their entry points
 for the runtime's P/Invoke lookup, and every function in that table stays in the XEX. SkiaSharp declares a DllImport
 for nearly all of Skia's C API, but an app calls only some of it. So `Aot-XboxApp.ps1` makes the tables from what the
 package's assemblies can call: `Adk360.Build nativecalls` walks their IL from every method of the assemblies that
@@ -91,9 +95,10 @@ image fits only the exact build of the assembly it was compiled from, and only t
 - After a change to the app, only the app's own image is compiled again.
 - Making the profile again starts the cache afresh.
 
-The AOT package runs like any other: copy it to the console, or use `tools\Run-OnDevkit.ps1`. Its `default.xex` is
-much larger (HelloApp's is 66 MB). On a devkit, HelloApp built this way logged "AOT images linked in", and its JIT
-pool held 1024 KB at the end, against 4032 KB without AOT.
+The AOT package runs like any other: copy it to the console, or use `tools\Run-OnDevkit.ps1`. The images make it much
+larger: HelloApp's, in full, are 40 MB of `.ni.dll` files, or a 57 MB `default.xex` with `-NoDll` (2026-12-09). On a devkit,
+HelloApp built with `-NoDll` logged "AOT images linked in", and its JIT pool held 1024 KB at the end, against 4032 KB
+without AOT; built with `.ni.dll` files, it loaded its 10 images in 123 ms in xenia.
 
 ## Compiled from a profile
 
@@ -161,12 +166,12 @@ frame, the AOT build's 67 ms.
 **Record the profile again** when the app changes much. A method the profile doesn't name still works, through the
 JIT, but a screen added since the profile was recorded starts as slowly as it would without AOT.
 
-## Images in .ni.dll files (prototype)
+## Images in .ni.dll files
 
-`-Dll` (Build-XboxApp.ps1 or Aot-XboxApp.ps1) writes each image as a title DLL beside the host, `<assembly>.ni.dll`
-(`ni<n>.ni.dll` if the name would pass 42 characters), instead of linking the images into `default.xex`. It is how
-Silverlight's runtime on the console used native images: a prebuilt `.ni.dll` beside each assembly, loaded at a fixed
-address with no fixups.
+By default an AOT build writes each image as a title DLL beside the host, `<assembly>.ni.dll` (`ni<n>.ni.dll` if the
+name would pass 42 characters); `-NoDll` links the images into `default.xex` instead. It is how Silverlight's runtime
+on the console used native images: a prebuilt `.ni.dll` beside each assembly, loaded at a fixed address with no
+fixups.
 
 `Adk360.Build nidll <base> <limit> <folder> <file>=<image.s>...` writes them, in C# on the PC with no assembler,
 linker or Python. It reads the AOT compiler's PowerPC assembly text (only the forms it writes: data directives,
@@ -178,8 +183,8 @@ from `-DllBase` (0x89000000 by default) and the app's own last, so a rebuilt app
 its assembly left to the JIT. The images need nothing of the host: each has no undefined symbols, and the JIT's calls
 into them are indirect (no branch-reach limit). The host needs the runtime built with AOT=1, which a release's host
 isn't: it is the profile's `aot\host.xex`, linked when the profile was made, with a 2 MB `.jit` pool and every Skia and
-HarfBuzz entry point. So a `-Dll` build compiles its images in xenia (or on the devkit) and writes the DLLs in C#, with
-no WSL; HelloApp built so (`dotnet publish -p:Adk360Aot=true -p:Adk360AotDll=true`) ran on the devkit on 2026-12-09.
+HarfBuzz entry point. So the build compiles its images in xenia (or on the devkit) and writes the DLLs in C#, with
+no WSL; HelloApp built so (`dotnet publish -p:Adk360Aot=true`) ran on the devkit on 2026-12-09.
 `-Relink` links the host in WSL instead, keeping only the entry points the package can call (about 2.2 MB less for
 Silverdash); so does `-JitPool`, and a profile made before `aot\host.xex`.
 
@@ -204,7 +209,7 @@ launched from Silverdash's `app.launch`), the 20 `.ni.dll` files loaded in 0.41 
 4.2 s after the launch; the app exited cleanly (status 0), and then the console hung on the way back to the
 dashboard (not investigated; no other run was tried there).
 
-What it would take beyond the prototype:
+What shipping framework images with a release would take:
 
 - Framework images shared by every app have to be compiled without the app's profile, and compiled in full they
   don't pay: Silverdash's 19 framework assemblies make 391 MB of assembly text and a 63 MB DLL (48.5 MB of code),
@@ -215,8 +220,8 @@ What it would take beyond the prototype:
   the ADK makes (its samples, merged with tools\aotprofile.py) are the candidate for a release.
 - An image fits only the assembly build it was compiled from (its module version id): shipped images serve only the
   release's own CoreLib, libraries, Avalonia and SkiaSharp. A mismatched image is left out and the JIT takes over.
-- The host has to be linked against the AOT runtime, and Skia's entry points can't be trimmed per app (2.2 MB). It
-  is then the only step of an app's build that needs WSL; a release could ship it prebuilt.
+- The host is linked against the AOT runtime, once, as the profile's `aot\host.xex`, so Skia's entry points aren't
+  trimmed per app (2.2 MB) unless the app is built with `-Relink`. A release's profile could ship it as it is.
 - The AOT compiler is the console runtime's own (in xenia, or on a devkit with `-CompileOn Devkit`); what follows it
   is on the PC, and on the console itself for a plugin (below).
 
@@ -225,7 +230,8 @@ What it would take beyond the prototype:
 An app can compile the native image of an assembly it gets after it was built, such as a downloaded plugin, on the
 console itself, and load it before the assembly loads. Mono's AOT compiler is part of the runtime, so the title's own
 host compiles, and `NiDll.cs`, the same C# as the PC's nidll, writes the `.ni.dll`. The app references
-`library\Adk360.NativeImages` and is built with `-Aot -Dll` (its host has the compiler and loads `.ni.dll` images):
+`library\Adk360.NativeImages` and is built with `-Aot`, not `-NoDll` (its host has the compiler and loads `.ni.dll`
+images):
 
 ```csharp
 if (!NativeImages.Load("Plugin"))           // before the assembly loads

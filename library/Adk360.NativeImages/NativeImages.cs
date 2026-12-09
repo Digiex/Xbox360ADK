@@ -1,5 +1,5 @@
 // Native images of assemblies an app gets after it was built, such as a downloaded plugin, compiled on the console
-// itself (docs/aot.md, "Compiling on the console"), as the PC compiles the app's own (tools/Aot-XboxApp.ps1 -Dll):
+// itself (docs/aot.md, "Compiling on the console"), as the PC compiles the app's own (tools/Aot-XboxApp.ps1):
 //
 //   if (!NativeImages.Load("Plugin"))          // before the assembly loads
 //       NativeImages.CompileAndRestart("Plugin"); // or run it through the JIT this time
@@ -12,7 +12,7 @@
 // and the framework it was compiled with: a changed plugin needs compiling again (Load says no), and Mono itself leaves
 // out an image whose framework changed (to the JIT).
 //
-// The host has to be one built for .ni.dll images (an app built with -Aot -Dll); others have no compiler, and Load and
+// The host has to be one built for .ni.dll images (an app built with -Aot, not -NoDll); others have no compiler, and Load and
 // CompileAndRestart say so.
 using System;
 using System.Collections.Generic;
@@ -77,7 +77,7 @@ namespace Adk360
             catch (EntryPointNotFoundException)
             {
                 File.Delete(Folder + "job.txt");
-                throw new NotSupportedException("The title's host can't compile on the console (an app built with -Aot -Dll can).");
+                throw new NotSupportedException("The title's host can't compile on the console (an app built with -Aot, not -NoDll, can).");
             }
             File.Delete(Folder + "job.txt");
             throw new IOException($"The title couldn't start again ({result}).");

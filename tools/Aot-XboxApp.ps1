@@ -18,11 +18,19 @@ on, and CoreLib, System.Linq and System.Collections):
    (-CompileOn Devkit), with "--aot=static,asmonly,<Options>" and writes PowerPC assembly text. The options
    (hybrid, MONO_XSDK_AOT_INSTANCES=calls, MONO_XSDK_AOT_INSTANCE_DEPTH=3) are the ones the bench's images were
    compiled with. CoreLib's is the largest (about 130 MB of text, half a minute in xenia).
-Then the images are assembled and linked with the host, as the profile's default.xex is (in WSL, against the runtime
-built with AOT=1), into the package's default.xex. Skia's and HarfBuzz's P/Invoke tables keep only the entry points the
-package's assemblies can call (Adk360.Build nativecalls, msbuild\Adk360.Build\NativeCalls.cs), so the link drops the
-native code nothing calls: 2.2 MB less of Silverdash's XEX to load. -KeepNative keeps them all (the profile's host's
-tables), for an app that reaches an entry point in a way the walk can't see (EntryPointNotFoundException).
+Then each image becomes a title DLL beside the host, <assembly>.ni.dll, as Silverlight's runtime had a .ni.dll beside
+each assembly: Adk360.Build nidll lays them out from -DllBase (the framework's first, the app's last) with no
+assembler or linker, and ni.txt lists them for the host to load. The host holds no images: it is the profile's
+aot\host.xex (linked by tools\New-RuntimeProfile.ps1 -Aot, its .jit pool 2 MB, every Skia and HarfBuzz entry point in
+it), so the build needs no WSL.
+
+-NoDll links the images into the package's default.xex instead: they are assembled and linked with the host, as the
+profile's default.xex is (in WSL, against the runtime built with AOT=1). -Relink links the host in WSL too, with the
+images still in .ni.dll files. When the host is linked (-NoDll, -Relink, -JitPool, or a profile made before it had
+aot\host.xex), Skia's and HarfBuzz's P/Invoke tables keep only the entry points the package's assemblies can call
+(Adk360.Build nativecalls, msbuild\Adk360.Build\NativeCalls.cs), so the link drops the native code nothing calls:
+2.2 MB less of Silverdash's XEX to load. -KeepNative keeps them all, for an app that reaches an entry point in a way
+the walk can't see (EntryPointNotFoundException).
 The host's .jit pool, where the JIT writes the code of what the images don't have, is 2 MB, against a JIT-only
 package's 16 MB (Silverdash's AOT build uses about 1 MB of it): the pool is part of the image, and 12 MB of it cost
 0.3 s of the launch and as much memory. -JitPool sets another size, for an app whose JIT outgrows it (Mono warns
@@ -35,15 +43,8 @@ otherwise leave to the JIT), and with -ProfileOnly compiles only the methods it 
 the XEX loads sooner, while what the run didn't use goes through the JIT. An image compiled with other options or
 another profile is cached apart.
 
--Dll (a prototype) writes each image as a title DLL beside the host instead, <assembly>.ni.dll, as Silverlight's runtime
-had a .ni.dll beside each assembly: Adk360.Build nidll lays them out from -DllBase (the framework's first, the app's
-last) with no assembler or linker, ni.txt lists them for the host to load, and the host holds no images: the
-profile's aot\host.xex (linked by tools\New-RuntimeProfile.ps1 -Aot, its .jit pool 2 MB, every Skia and HarfBuzz
-entry point in it), so such a build needs no WSL. -Relink links the host in WSL instead, keeping only the entry points
-the package can call, as above; so does -JitPool, and a profile made before it had aot\host.xex.
-
 Needs a profile made with tools\New-RuntimeProfile.ps1 -Aot, and Xenia (or Devkit, Xextool and Python) from
-tools\Configure.ps1; and, unless the host is the profile's aot\host.xex (-Dll), WSL with the runtime's AOT build, Skia
+tools\Configure.ps1; and, when the host is linked (-NoDll, -Relink, -JitPool), WSL with the runtime's AOT build, Skia
 and xsdk, as the profile was made with. tools\Build-XboxApp.ps1 -Aot builds and then runs this.
 
 .EXAMPLE
@@ -65,15 +66,16 @@ param(
     [switch]$KeepNative,
     # The size of the host's .jit pool (above), e.g. 0x400000.
     [string]$JitPool,
-    # The images in .ni.dll files from DllBase (hex), not linked into default.xex.
-    [switch]$Dll,
+    # The images linked into default.xex (in WSL), not in .ni.dll files from DllBase (hex).
+    [switch]$NoDll,
     [string]$DllBase = '89000000',
-    # With -Dll: link the host in WSL, dropping the native entry points the package can't call, instead of taking the
-    # profile's aot\host.xex.
+    # With the images in .ni.dll files: link the host in WSL, dropping the native entry points the package can't call,
+    # instead of taking the profile's aot\host.xex.
     [switch]$Relink,
     [string]$RuntimeProfile = (Join-Path (Split-Path -Parent $PSScriptRoot) 'runtime\xenon')
 )
 $ErrorActionPreference = 'Stop'
+$Dll = -not $NoDll
 $config = Join-Path $PSScriptRoot 'Config.ps1'
 . (Join-Path $PSScriptRoot 'Wsl.ps1')
 $Package = (Resolve-Path $Package).Path
@@ -81,7 +83,7 @@ $profileJson = Get-Content (Join-Path $RuntimeProfile 'profile.json') -Raw | Con
 $compiler = Join-Path $RuntimeProfile 'aot\compiler.xex'
 if (-not $profileJson.Aot -or -not (Test-Path $compiler)) {
     throw ("the runtime profile $RuntimeProfile isn't ready for AOT: make it with tools\New-RuntimeProfile.ps1 -Aot. " +
-        "A release's profile never is: AOT links each app with the runtime in WSL (docs/building-from-source.md)")
+        "A release's profile never is: AOT needs the runtime built with AOT=1 (docs/building-from-source.md)")
 }
 $cache = Join-Path $RuntimeProfile 'aot\images'
 $tool = Join-Path (Split-Path -Parent $PSScriptRoot) 'msbuild\Adk360.Build\bin\Release\net10.0\Adk360.Build.dll'
@@ -172,9 +174,10 @@ if ($missing) {
     Remove-Item -Recurse -Force $work
 }
 
-# The host. With -Dll it holds no images: the profile's aot\host.xex, linked when the profile was made, serves as it is,
-# with no WSL. Relinked instead with -Relink (dropping the native entry points the package can't call, 2.2 MB of
-# Silverdash's XEX), -JitPool, or a profile made before it had one.
+# The host. With the images in .ni.dll files it holds none: the profile's aot\host.xex, linked when the profile was
+# made, serves as it is, with no WSL. Relinked instead with -Relink (dropping the native entry points the package
+# can't call, 2.2 MB of Silverdash's XEX), -JitPool, or a profile made before it had one; and with -NoDll, the images
+# linked in.
 $hostXex = Join-Path $RuntimeProfile 'aot\host.xex'
 $prelinked = $Dll -and -not $Relink -and -not $JitPool -and (Test-Path $hostXex)
 if ($Dll -and -not $Relink -and -not $JitPool -and -not $prelinked) {

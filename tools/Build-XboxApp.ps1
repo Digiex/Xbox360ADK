@@ -9,8 +9,9 @@ profile (runtime\xenon, from tools\New-RuntimeProfile.ps1). Then tools\Test-Xbox
 or tools\Run-OnDevkit.ps1 on a devkit, or copy the package folder to the console (an RGH console starts its
 default.xex as it is).
 
--Aot then compiles the package ahead of time (tools/Aot-XboxApp.ps1): its default.xex gets the AOT images of the
-app's assemblies, the ADK's, Avalonia's and CoreLib's. The first such build for a runtime profile compiles CoreLib's
+-Aot then compiles the package ahead of time (tools/Aot-XboxApp.ps1): the AOT images of the app's assemblies, the
+ADK's, Avalonia's and CoreLib's, in .ni.dll files beside the profile's host (-NoDll: linked into default.xex, in WSL).
+The first such build for a runtime profile compiles CoreLib's
 and Avalonia's images (about two minutes in xenia for HelloApp's ten); later builds compile only what changed.
 Beside the project, aot-assemblies.txt (one name a line) chooses the assemblies, and app.aotprofile, an AOT profile
 recorded on the console, has only the methods it lists compiled, with the generic instances it lists
@@ -30,8 +31,8 @@ param(
     [ValidateSet('Xenia', 'Devkit')][string]$CompileOn = 'Xenia',
     # With -Aot: the size of the host's .jit pool, 2 MB by default (tools/Aot-XboxApp.ps1).
     [string]$JitPool,
-    # With -Aot: the images in .ni.dll files beside the host, not linked into default.xex (a prototype, tools/Aot-XboxApp.ps1).
-    [switch]$Dll
+    # With -Aot: the images linked into default.xex (in WSL), not in .ni.dll files beside the host (tools/Aot-XboxApp.ps1).
+    [switch]$NoDll
 )
 $ErrorActionPreference = 'Stop'
 $extra = @()
@@ -45,7 +46,7 @@ if ($Aot) {
     $projectDir = Split-Path -Parent (Resolve-Path $Project)
     $options = @{ Package = $package; CompileOn = $CompileOn }
     if ($JitPool) { $options.JitPool = $JitPool }
-    if ($Dll) { $options.Dll = $true }
+    if ($NoDll) { $options.NoDll = $true }
     $list = Join-Path $projectDir 'aot-assemblies.txt'
     if (Test-Path $list) {
         $options.Assemblies = @(Get-Content $list | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })

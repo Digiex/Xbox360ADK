@@ -25,7 +25,7 @@ few minutes each the first time). -Libraries builds more of them.
 -Aot readies the profile for apps compiled ahead of time (tools\Aot-XboxApp.ps1): it links aot\compiler.xex, the
 host over the runtime built with Mono's AOT compiler (build.sh's AOT=1, -AotOut), which compiles assemblies to
 images on the console's own terms, and aot\host.xex, the host over that runtime with no images, which an app whose
-images are .ni.dll files runs as it is (Aot-XboxApp.ps1 -Dll, with no WSL). The images go in aot\images, kept until
+images are .ni.dll files runs as it is (Aot-XboxApp.ps1 by default, with no WSL). The images go in aot\images, kept until
 the profile is made again: an image fits only the runtime that compiled it and the build of the assembly it came from.
 
 -JitAvoid84 moves the host's JIT pool past 0x84000000, where Xenia can't run JIT code (link_check.sh's JIT_AVOID_84),
@@ -130,7 +130,7 @@ if ($Aot) {
     if (-not (Test-Path (Join-Path $aotDir 'compiler.xex'))) {
         throw "linking the AOT compiler host failed: is the runtime built with AOT=1 in $AotOut?"
     }
-    # The host for apps whose images are .ni.dll files (Aot-XboxApp.ps1 -Dll): the app's host over the AOT runtime,
+    # The host for apps whose images are .ni.dll files (Aot-XboxApp.ps1 without -NoDll): the app's host over the AOT runtime,
     # with no images and an AOT host's 2 MB .jit pool, every native entry point kept, so such a build needs no WSL.
     "linking the AOT host for .ni.dll images in WSL ($distro)"
     Invoke-Wsl $distro ("set -e; cd '$runtimeWsl'; SKIA=1 SKIA_OUT=$SkiaOut V4X=1 CRYPTO=1 $native JIT_POOL=0x200000 " +
