@@ -4,7 +4,7 @@
 // For each assembly (--assembly, repeated; by default the app's own, the ADK's libraries, Avalonia's and Skia's that the
 // UI runs on, and CoreLib, System.Linq and System.Collections):
 // 1. Its image is looked up in the image cache (--image-cache; <Settings.UserFolder>/aot-images/<the profile's
-//    compiler's hash>, since an image fits only the runtime that compiled it), by the assembly's module version id.
+//    AotCompiler id, CacheFolder>, since an image fits only the runtime that compiled it), by the assembly's module version id.
 // 2. A missing image is compiled by the runtime itself: the profile's aot/compiler.xex runs over a copy of the package,
 //    in xenia-edge (--compile-on Xenia, the default) or on a devkit (--compile-on Devkit), with
 //    "--aot=static,asmonly,<options>", and writes PowerPC assembly text.
@@ -81,11 +81,7 @@ static class Aot
         if (!File.Exists(compiler))
             throw new InvalidOperationException($"the runtime profile {runtimeProfile} isn't ready for AOT: it has no aot/compiler.xex " +
                 "(tools/New-RuntimeProfile.ps1 -Aot makes one; a release from 0.2.0 on and Adk360.Runtime.Xenon have it)");
-        if (imageCache == null)
-        {
-            string compilerId = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(compiler)))[..16].ToLowerInvariant();
-            imageCache = Path.Combine(Settings.UserFolder, "aot-images", compilerId);
-        }
+        imageCache ??= CacheFolder(runtimeProfile);
         Directory.CreateDirectory(imageCache);
 
         // The app's package as the host sees it: app.txt names the app; names.txt maps renamed files.
@@ -177,6 +173,22 @@ static class Aot
         File.WriteAllText(Path.Combine(package, "aot.txt"), string.Join("\r\n", images.Select(i => i.Name)) + "\r\n", Encoding.ASCII);
         Console.WriteLine($"{app} compiled ahead of time: {string.Join(", ", images.Select(i => i.Name))} (aot.txt)");
         return 0;
+    }
+
+    // Where a profile's images are kept: <the user's folder for the kit>/aot-images/<id>, the id what the images depend
+    // on, profile.json's AotCompiler (tools/New-RuntimeProfile.ps1: Mono's AOT runtime and CoreLib), so a profile
+    // made again with only the host's own code changed (host.c, xsdk) keeps its images. A profile made before it had
+    // one goes by aot/compiler.xex's hash, as before. (adk360 aot-cache <profile> prints it.)
+    public static string CacheFolder(string runtimeProfile)
+    {
+        string id = null;
+        string json = Path.Combine(runtimeProfile, "profile.json");
+        if (File.Exists(json) &&
+            System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(json).TrimStart('﻿'))?["AotCompiler"] is System.Text.Json.Nodes.JsonValue value &&
+            value.ToString() is { Length: > 0 } text && Regex.IsMatch(text, "^[0-9a-f]+$"))
+            id = text;
+        id ??= Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Path.Combine(runtimeProfile, "aot", "compiler.xex"))))[..16].ToLowerInvariant();
+        return Path.Combine(Settings.UserFolder, "aot-images", id);
     }
 
     static void Compile(string package, string compiler, List<(string Name, string Image)> missing, string options, List<string> env,

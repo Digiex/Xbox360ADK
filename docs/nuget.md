@@ -105,7 +105,7 @@ The packages make and run apps; they don't make the runtime. What needs the runt
 ### Where files are written
 
 Nothing is written in the NuGet cache. Compiled AOT images are kept in the user's folder for the kit
-(`%LOCALAPPDATA%\Adk360` on Windows, `~/.local/share/Adk360` on Linux), in `aot-images/<the compiler's hash>`, the
+(`%LOCALAPPDATA%\Adk360` on Windows, `~/.local/share/Adk360` on Linux), in `aot-images/<the runtime's AotCompiler id>`, the
 same place a clone keeps them, so a new version of the runtime starts with no images and an old one keeps its own.
 The settings are in `config.json` there.
 

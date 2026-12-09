@@ -179,6 +179,7 @@ $libraries = @(Get-ChildItem (Join-Path $target 'libraries') -Filter *.dll).Coun
     Vulkan4xenon = $sources.Vulkan4xenon
     OpenSSL = $made.OpenSSL
     Aot = $aot
+    AotCompiler = $(if ($aot) { $made.AotCompiler } else { $null })
     Libraries = $libraries
 } | ConvertTo-Json | Set-Content (Join-Path $target 'profile.json') -Encoding utf8
 

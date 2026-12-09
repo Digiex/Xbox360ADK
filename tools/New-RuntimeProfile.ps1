@@ -26,8 +26,8 @@ few minutes each the first time). -Libraries builds more of them.
 host over the runtime built with Mono's AOT compiler (build.sh's AOT=1, -AotOut), which compiles assemblies to
 images on the console's own terms, and aot\host.xex, the host over that runtime with no images, which an app whose
 images are .ni.dll files runs as it is (Aot-XboxApp.ps1 by default, with no WSL). The images are kept in
-%LOCALAPPDATA%\Adk360\aot-images, by the compiler's hash: an image fits only the runtime that compiled it and the
-build of the assembly it came from.
+%LOCALAPPDATA%\Adk360\aot-images, by profile.json's AotCompiler (a hash of Mono's AOT runtime and CoreLib, not of the
+host's own code): an image fits only the runtime that compiled it and the build of the assembly it came from.
 
 -JitAvoid84 moves the host's JIT pool past 0x84000000, where Xenia can't run JIT code (link_check.sh's JIT_AVOID_84),
 for a host large enough that the pool holds that address. Media playback isn't in the host: it's adkmedia.dll, which
@@ -130,6 +130,15 @@ if ($Aot) {
     if (-not (Test-Path (Join-Path $aotDir 'compiler.xex'))) {
         throw "linking the AOT compiler host failed: is the runtime built with AOT=1 in $AotOut?"
     }
+    # What the images depend on, for the image cache's folder (profile.json's AotCompiler): Mono's AOT runtime, which
+    # compiles them and runs them, and CoreLib. Not compiler.xex's hash, which the host's own code (host.c, xsdk)
+    # changes as well, though it makes the same images. The archive's members' contents, not the archive, whose
+    # timestamps a rebuild of the same code would change.
+    $monoHash = ("$(Invoke-Wsl $distro "ar p $AotOut/mono/mini/libmonosgen-2.0.a | sha256sum")" -split ' ')[0]
+    $sha256 = [Security.Cryptography.SHA256]::Create()
+    $corelibHash = -join ($sha256.ComputeHash([IO.File]::ReadAllBytes($corelib)) | ForEach-Object { $_.ToString('x2') })
+    $aotCompiler = (-join ($sha256.ComputeHash([Text.Encoding]::UTF8.GetBytes("$monoHash $corelibHash")) |
+        ForEach-Object { $_.ToString('x2') })).Substring(0, 16)
     # The host for apps whose images are .ni.dll files (Aot-XboxApp.ps1 without -NoDll): the app's host over the AOT runtime,
     # with no images and an AOT host's 2 MB .jit pool, every native entry point kept, so such a build needs no WSL.
     "linking the AOT host for .ni.dll images in WSL ($distro)"
@@ -167,6 +176,7 @@ $commit = (git -C $runtime rev-parse --short HEAD 2>$null)
     OpenSSL = "$openssl".Trim().Trim('"')
     Aot = [bool]$Aot
     AotOut = $(if ($Aot) { $AotOut } else { $null })
+    AotCompiler = $(if ($Aot) { $aotCompiler } else { $null })
     Libraries = $count
 } | ConvertTo-Json | Set-Content (Join-Path $profileDir 'profile.json') -Encoding utf8
 "runtime profile $Name made in ${profileDir}: the host, CoreLib and $count libraries (runtime $commit)$(if ($Aot) { ', ready for AOT' })"

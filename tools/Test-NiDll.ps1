@@ -27,10 +27,10 @@ $tool = Join-Path $PSScriptRoot 'build\Adk360.Build.dll'
 if (-not (Test-Path $tool)) { $tool = Join-Path (Split-Path -Parent $PSScriptRoot) 'msbuild\Adk360.Build\bin\Release\net10.0\Adk360.Build.dll' }
 $reference = ConvertTo-WslPath (Resolve-Path (Join-Path $PSScriptRoot '..\native\aot\reference_nidll.sh')).Path
 if (-not $Images) {
-    $sha = [Security.Cryptography.SHA256]::Create()
-    $compiler = [IO.File]::ReadAllBytes((Join-Path $RuntimeProfile 'aot\compiler.xex'))
-    $compilerId = (-join ($sha.ComputeHash($compiler) | ForEach-Object { $_.ToString('x2') })).Substring(0, 16)
-    $Images = @(Get-ChildItem (Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) "Adk360\aot-images\$compilerId") -Filter *.s | ForEach-Object FullName)
+    # The profile's image cache, as adk360 aot keeps it (msbuild\Adk360.Build\Aot.cs, CacheFolder).
+    $cache = & dotnet $tool aot-cache $RuntimeProfile
+    if ($LASTEXITCODE) { throw 'adk360 aot-cache failed' }
+    $Images = @(Get-ChildItem $cache -Filter *.s | ForEach-Object FullName)
 }
 $work = Join-Path ([IO.Path]::GetTempPath()) "adk360-nidll-$([Guid]::NewGuid().ToString('n'))"
 New-Item -ItemType Directory $work | Out-Null

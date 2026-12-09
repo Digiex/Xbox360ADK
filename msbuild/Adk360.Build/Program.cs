@@ -11,6 +11,9 @@
 //   devkit <package> [--name <name>] [--seconds <s>] [--out <folder>]
 //       Runs an app's package on a devkit or an XBDM console and brings back its log (Xbdm.cs).
 //
+//   aot-cache <profile>
+//       Prints the folder a profile's compiled images are kept in (Aot.cs, CacheFolder).
+//
 //   aot <package> --runtime-profile <profile> [option...]
 //       Compiles an app's package ahead of time into .ni.dll images (Aot.cs).
 //
@@ -77,6 +80,9 @@ static class Program
                     return Xbdm.Run(args.Skip(1).ToArray());
                 case "aot":
                     return Aot.Run(args.Skip(1).ToArray());
+                case "aot-cache" when args.Length == 2:
+                    Console.WriteLine(Aot.CacheFolder(Path.GetFullPath(args[1])));
+                    return 0;
                 case "splash" when args.Length == 3:
                     WriteSplash(args[1], args[2]);
                     return 0;

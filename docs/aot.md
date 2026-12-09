@@ -91,14 +91,18 @@ to 38.4 MB: HarfBuzz from 2.2 MB to 0.9, Skia from 8.2 MB to 8.0, because the co
 An app that reaches an entry point in a way the walk can't see (reflection over SkiaSharp's own P/Invoke methods)
 gets `EntryPointNotFoundException`. `-KeepNative` links every entry point, as the profile's own host does.
 
-**The image cache.** Images are kept in `%LOCALAPPDATA%\Adk360\aot-images\<the compiler's hash>` (`-ImageCache` for
-another folder), named by each assembly's module version id; the profile itself, which may be a NuGet package's, isn't
-written. An image fits only the exact build of the assembly it was compiled from, and only the runtime that compiled
-it, which the compiler's hash stands for. So:
+**The image cache.** Images are kept in `%LOCALAPPDATA%\Adk360\aot-images\<id>` (`~/.local/share/Adk360` on Linux;
+`-ImageCache` for another folder; `adk360 aot-cache <profile>` prints it), named by each assembly's module version id;
+the profile itself, which may be a NuGet package's, isn't written. An image fits only the exact build of the assembly
+it was compiled from, and only the runtime that compiled it. The id stands for that runtime: `profile.json`'s
+`AotCompiler`, a hash of Mono's AOT runtime (the contents of `libmonosgen-2.0.a` in `-AotOut`) and CoreLib, which
+`tools\New-RuntimeProfile.ps1 -Aot` records. The host's own code (`host.c`, xsdk) isn't in it: it changes
+`compiler.xex` but not the images, so a profile made again after a change there keeps its images. (A profile made
+before `AotCompiler` existed goes by `compiler.xex`'s hash.) So:
 - CoreLib's and Avalonia's images are compiled once for each profile. For HelloApp's ten images that took about two
   minutes in xenia; CoreLib's, the largest at 132 MB of assembly text, took 32 s.
 - After a change to the app, only the app's own image is compiled again.
-- Making the profile again starts the cache afresh.
+- Making the profile again keeps the cache, unless the runtime itself (Mono or CoreLib) changed.
 
 The AOT package runs like any other: copy it to the console, or use `tools\Run-OnDevkit.ps1`. The images make it much
 larger: HelloApp's, in full, are 40 MB of `.ni.dll` files, or a 57 MB `default.xex` with `-NoDll` (2026-12-09). On a devkit,

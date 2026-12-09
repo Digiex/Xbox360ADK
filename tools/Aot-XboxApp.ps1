@@ -14,7 +14,7 @@ The compiling, and the default layout (the images in .ni.dll files beside the pr
 For each assembly (-Assemblies; by default the app's own, the ADK's libraries, Avalonia's and Skia's that the UI runs
 on, and CoreLib, System.Linq and System.Collections):
 1. Its image is looked up in the image cache (-ImageCache; %LOCALAPPDATA%\Adk360\aot-images\<the profile's
-   compiler's hash>, since an image fits only the runtime that compiled it), by the assembly's module version id. An
+   AotCompiler id>, since an image fits only the runtime that compiled it), by the assembly's module version id. An
    image fits only the build of the assembly it was compiled from, so a rebuilt app compiles again, while CoreLib's
    and Avalonia's images are compiled once for the profile.
 2. A missing image is compiled by the runtime itself, the way Mono's AOT compiler works on its own target: the
@@ -76,7 +76,7 @@ param(
     # With the images in .ni.dll files: link the host in WSL, dropping the native entry points the package can't call,
     # instead of taking the profile's aot\host.xex.
     [switch]$Relink,
-    # Where compiled images are kept (default: %LOCALAPPDATA%\Adk360\aot-images\<the compiler's hash>).
+    # Where compiled images are kept (default: %LOCALAPPDATA%\Adk360\aot-images\<the profile's AotCompiler>).
     [string]$ImageCache,
     [string]$RuntimeProfile = (Join-Path (Split-Path -Parent $PSScriptRoot) 'runtime\xenon')
 )
