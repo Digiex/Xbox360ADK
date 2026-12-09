@@ -270,7 +270,7 @@ License 1.0.0 with an Additional Condition, which an SPDX expression can't say, 
 </ul>
 <h3 id="where-files-are-written">Where files are written<a class="headerlink" href="#where-files-are-written" title="Permanent link">&para;</a></h3>
 <p>Nothing is written in the NuGet cache. Compiled AOT images are kept in the user's folder for the kit
-(<code>%LOCALAPPDATA%\Adk360</code> on Windows, <code>~/.local/share/Adk360</code> on Linux), in <code>aot-images/&lt;the compiler's hash&gt;</code>, the
+(<code>%LOCALAPPDATA%\Adk360</code> on Windows, <code>~/.local/share/Adk360</code> on Linux), in <code>aot-images/&lt;the runtime's AotCompiler id&gt;</code>, the
 same place a clone keeps them, so a new version of the runtime starts with no images and an old one keeps its own.
 The settings are in <code>config.json</code> there.</p>
 <h2 id="handing-out-an-app">Handing out an app<a class="headerlink" href="#handing-out-an-app" title="Permanent link">&para;</a></h2>

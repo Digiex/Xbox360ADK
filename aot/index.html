@@ -212,15 +212,19 @@ For Silverdash that's 332 of Skia's 923 entry points and 35 of HarfBuzz's 510. I
 to 38.4 MB: HarfBuzz from 2.2 MB to 0.9, Skia from 8.2 MB to 8.0, because the core of Skia that any drawing uses stays.
 An app that reaches an entry point in a way the walk can't see (reflection over SkiaSharp's own P/Invoke methods)
 gets <code>EntryPointNotFoundException</code>. <code>-KeepNative</code> links every entry point, as the profile's own host does.</p>
-<p><strong>The image cache.</strong> Images are kept in <code>%LOCALAPPDATA%\Adk360\aot-images\&lt;the compiler's hash&gt;</code> (<code>-ImageCache</code> for
-another folder), named by each assembly's module version id; the profile itself, which may be a NuGet package's, isn't
-written. An image fits only the exact build of the assembly it was compiled from, and only the runtime that compiled
-it, which the compiler's hash stands for. So:</p>
+<p><strong>The image cache.</strong> Images are kept in <code>%LOCALAPPDATA%\Adk360\aot-images\&lt;id&gt;</code> (<code>~/.local/share/Adk360</code> on Linux;
+<code>-ImageCache</code> for another folder; <code>adk360 aot-cache &lt;profile&gt;</code> prints it), named by each assembly's module version id;
+the profile itself, which may be a NuGet package's, isn't written. An image fits only the exact build of the assembly
+it was compiled from, and only the runtime that compiled it. The id stands for that runtime: <code>profile.json</code>'s
+<code>AotCompiler</code>, a hash of Mono's AOT runtime (the contents of <code>libmonosgen-2.0.a</code> in <code>-AotOut</code>) and CoreLib, which
+<code>tools\New-RuntimeProfile.ps1 -Aot</code> records. The host's own code (<code>host.c</code>, xsdk) isn't in it: it changes
+<code>compiler.xex</code> but not the images, so a profile made again after a change there keeps its images. (A profile made
+before <code>AotCompiler</code> existed goes by <code>compiler.xex</code>'s hash.) So:</p>
 <ul>
 <li>CoreLib's and Avalonia's images are compiled once for each profile. For HelloApp's ten images that took about two
     minutes in xenia; CoreLib's, the largest at 132 MB of assembly text, took 32 s.</li>
 <li>After a change to the app, only the app's own image is compiled again.</li>
-<li>Making the profile again starts the cache afresh.</li>
+<li>Making the profile again keeps the cache, unless the runtime itself (Mono or CoreLib) changed.</li>
 </ul>
 <p>The AOT package runs like any other: copy it to the console, or use <code>tools\Run-OnDevkit.ps1</code>. The images make it much
 larger: HelloApp's, in full, are 40 MB of <code>.ni.dll</code> files, or a 57 MB <code>default.xex</code> with <code>-NoDll</code> (2026-12-09). On a devkit,
