@@ -66,6 +66,10 @@
                 <li class="toctree-l1"><a class="reference internal" href="../getting-started/">Getting started</a>
                 </li>
               </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../nuget/">NuGet packages</a>
+                </li>
+              </ul>
               <p class="caption"><span class="caption-text">Guides</span></p>
               <ul class="current">
                   <li class="toctree-l1"><a class="reference internal" href="../building-from-source/">Building from source</a>
@@ -152,10 +156,11 @@ ahead of time (AOT), the methods come already compiled, as images linked into th
     Silverlight and XboxNGen".</li>
 </ul>
 <h2 id="making-a-profile-ready-for-aot">Making a profile ready for AOT<a class="headerlink" href="#making-a-profile-ready-for-aot" title="Permanent link">&para;</a></h2>
-<p>A release's runtime profile isn't ready for AOT, and <code>-Aot</code> stops with a message saying so. An AOT app's
-host is the runtime built with Mono's AOT compiler (taken from the profile, or with <code>-NoDll</code> linked with the images in
-WSL), so AOT needs the runtime built from source
-(<a href="../building-from-source/">Building from source</a>).</p>
+<p>A release's runtime profile from 0.2.0 on, and <code>Adk360.Runtime.Xenon</code> (<a href="../nuget/">NuGet packages</a>), are ready for AOT:
+they have <code>aot\compiler.xex</code> and <code>aot\host.xex</code>, and the default build, images in <code>.ni.dll</code> files, needs nothing
+else. Making a profile ready yourself, and <code>-NoDll</code>, <code>-Relink</code> or <code>-JitPool</code>, which link the host in WSL, need the
+runtime built from source (<a href="../building-from-source/">Building from source</a>). An older release's profile isn't ready,
+and <code>-Aot</code> stops with a message saying so.</p>
 <p>AOT needs the runtime built with Mono's AOT compiler, as well as the plain runtime:</p>
 <pre><code class="language-sh">AOT=1 XSDK=~/xsdk bash src/mono/xsdk/build.sh
 </code></pre>
@@ -163,8 +168,7 @@ WSL), so AOT needs the runtime built from source
 <p>Then make the profile with <code>-Aot</code>:</p>
 <pre><code class="language-powershell">.\tools\New-RuntimeProfile.ps1 -Aot
 </code></pre>
-<p>This adds <code>aot\compiler.xex</code>, a host that compiles assemblies instead of running them, and <code>aot\images</code>, where the
-compiled images are kept. It also adds <code>aot\host.xex</code>, an app's host over the AOT runtime with no images in it: an app
+<p>This adds <code>aot\compiler.xex</code>, a host that compiles assemblies instead of running them. It also adds <code>aot\host.xex</code>, an app's host over the AOT runtime with no images in it: an app
 whose images are <code>.ni.dll</code> files (the default, below) runs it as it is, so that build needs no WSL. Only the profile is
 made in WSL.</p>
 <h2 id="building-an-app-ahead-of-time">Building an app ahead of time<a class="headerlink" href="#building-an-app-ahead-of-time" title="Permanent link">&para;</a></h2>
@@ -174,6 +178,8 @@ made in WSL.</p>
 <p><code>dotnet publish</code> does the same with <code>Adk360Aot</code>, in the publish folder:</p>
 <pre><code class="language-powershell">dotnet publish samples\ui\HelloApp\HelloApp.csproj -c Release -p:Adk360Aot=true
 </code></pre>
+<p>While an assembly compiles, the console shows the app's splash image with "Compiling, please wait" on a
+dark box below the middle, its dots counting: the compiler's host draws it when <code>app.txt</code> starts <code>--aot=</code>.</p>
 <p>It takes the same files beside the project (<code>aot-assemblies.txt</code>, <code>app.aotprofile</code>, below), and properties for the
 script's other options: <code>Adk360AotCompileOn</code> (<code>Xenia</code> or <code>Devkit</code>), <code>Adk360AotJitPool</code> and <code>Adk360AotDll</code> (<code>false</code>
 links the images into <code>default.xex</code>, as <code>-NoDll</code> does).</p>
@@ -206,8 +212,10 @@ For Silverdash that's 332 of Skia's 923 entry points and 35 of HarfBuzz's 510. I
 to 38.4 MB: HarfBuzz from 2.2 MB to 0.9, Skia from 8.2 MB to 8.0, because the core of Skia that any drawing uses stays.
 An app that reaches an entry point in a way the walk can't see (reflection over SkiaSharp's own P/Invoke methods)
 gets <code>EntryPointNotFoundException</code>. <code>-KeepNative</code> links every entry point, as the profile's own host does.</p>
-<p><strong>The image cache.</strong> Images are kept in the profile's <code>aot\images</code>, named by each assembly's module version id. An
-image fits only the exact build of the assembly it was compiled from, and only the runtime that compiled it. So:</p>
+<p><strong>The image cache.</strong> Images are kept in <code>%LOCALAPPDATA%\Adk360\aot-images\&lt;the compiler's hash&gt;</code> (<code>-ImageCache</code> for
+another folder), named by each assembly's module version id; the profile itself, which may be a NuGet package's, isn't
+written. An image fits only the exact build of the assembly it was compiled from, and only the runtime that compiled
+it, which the compiler's hash stands for. So:</p>
 <ul>
 <li>CoreLib's and Avalonia's images are compiled once for each profile. For HelloApp's ten images that took about two
     minutes in xenia; CoreLib's, the largest at 132 MB of assembly text, took 32 s.</li>
@@ -319,8 +327,8 @@ and writes the XEX title DLL with ordinal 1 the image's info symbol. Aot-XboxApp
 from <code>-DllBase</code> (0x89000000 by default) and the app's own last, so a rebuilt app moves no other, ending below
 0x8C000000, and lists the files in <code>ni.txt</code>. A host linked with no images reads <code>game:\ni.txt</code> before the runtime starts, loads each DLL and registers its image as it registers linked ones; a DLL that doesn't load is reported and
 its assembly left to the JIT. The images need nothing of the host: each has no undefined symbols, and the JIT's calls
-into them are indirect (no branch-reach limit). The host needs the runtime built with AOT=1, which a release's host
-isn't: it is the profile's <code>aot\host.xex</code>, linked when the profile was made, with a 2 MB <code>.jit</code> pool and every Skia and
+into them are indirect (no branch-reach limit). The host needs the runtime built with AOT=1, which a profile's
+<code>package\default.xex</code> isn't: it is the profile's <code>aot\host.xex</code>, linked when the profile was made, with a 2 MB <code>.jit</code> pool and every Skia and
 HarfBuzz entry point. So the build compiles its images in xenia (or on the devkit) and writes the DLLs in C#, with
 no WSL; HelloApp built so (<code>dotnet publish -p:Adk360Aot=true</code>) ran on the devkit on 2026-12-09.
 <code>-Relink</code> links the host in WSL instead, keeping only the entry points the package can call (about 2.2 MB less for
@@ -421,8 +429,8 @@ Assembly plugin = Assembly.Load(&quot;Plugin&quot;);
     (dotnet-runtime-xenon <code>tests/host.c</code>) runs the job in place of the app: it deletes the file first, so a crash
     doesn't run it again; the compiler's output goes to <code>aot\job.log</code> and <code>aot\job.err</code> (<code>NativeImages.LastCompileLog</code>),
     not <code>default.log</code>; and however the run ends, the compiler's own <code>exit(1)</code> included, xsdk's <code>xsdk_launch_at_exit</code>
-    starts the title again as the app. Meanwhile the screen shows "Compiling. Please wait." under the app's splash image
-    (or on black), for at least 2 s.</li>
+    starts the title again as the app. Meanwhile the screen shows "Compiling, please wait" under the app's splash image
+    (or on black), for at least 2 s, as a compile from the PC does (below).</li>
 <li><strong><code>Load</code></strong> turns <code>aot\&lt;name&gt;.s</code> into <code>aot\&lt;name&gt;.ni.dll</code> on the app's next start, placed above the app's images
     (<code>ni.txt</code> now gives each one's range) and the other plugins' (<code>aot\images.txt</code>), below 0x8C000000, then loads and
     registers it (the host's <code>xsdk_host_ni_load</code>; Mono takes an image registered while it runs). It says no, and the

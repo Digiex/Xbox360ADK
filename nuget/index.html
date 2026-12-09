@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="description" content="The Xbox 360 Homebrew App Development Kit. C# apps for the Xbox 360 on .NET 10, with Avalonia UI drawn on the console's GPU." /><link rel="canonical" href="https://digiex.github.io/Xbox360ADK/nuget/" />
+    <link rel="icon" type="image/png" href="../assets/favicon.png" />
+    <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#43a6df" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1e7cb3" />
+    <title>NuGet packages - Xbox 360 ADK</title>
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+        <link href="../extra.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "NuGet packages";
+        var mkdocs_page_input_path = "nuget.md";
+        var mkdocs_page_url = "/Xbox360ADK/nuget/";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/powershell.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/csharp.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/xml.min.js"></script>
+      <script>hljs.highlightAll();</script>
+  <script>
+    // The theme picked with the toggle (light or dark), else the browser's.
+    try { var t = localStorage.getItem("digiex-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+        <a class="digiex-logo" href="https://digiex.github.io/" aria-label="Digiex on GitHub: all the projects">
+          <img src="../assets/digiex-logo.png" alt="Digiex" width="117" height="44" />
+        </a>
+        <a class="site-title" href="..">Xbox 360 ADK</a>
+        <span class="site-tagline">Homebrew App Development Kit</span>
+  <div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+        <button class="theme-toggle" type="button" id="theme-toggle" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg>
+          <span id="theme-label">Theme</span>
+        </button>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../getting-started/">Getting started</a>
+                </li>
+              </ul>
+              <ul class="current">
+                <li class="toctree-l1 current"><a class="reference internal current" href="#">NuGet packages</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#an-app-from-the-packages">An app from the packages</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#on-linux-and-macos">On Linux and macOS</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#the-packages">The packages</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#what-isnt-in-the-packages">What isn't in the packages</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#where-files-are-written">Where files are written</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#handing-out-an-app">Handing out an app</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#making-the-packages">Making the packages</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#tested-2026-12-09">Tested (2026-12-09)</a>
+    </li>
+    </ul>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Guides</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../building-from-source/">Building from source</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../aot/">Ahead of time</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../media/">Media playback</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../samples/">Samples</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../xaml/">XAML or code</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Reference</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../controls/">Controls</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Performance</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../bench/">AvaloniaBench</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../console-runs/">Console runs: Silverdash's controls</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Licences</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../license/">Licence</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../third-party/">Third-party software</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="..">Xbox 360 ADK</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href=".." class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">NuGet packages</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/Digiex/Xbox360ADK/edit/main/docs/nuget.md">Edit on Digiex/Xbox360ADK</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="the-kit-as-nuget-packages">The kit as NuGet packages<a class="headerlink" href="#the-kit-as-nuget-packages" title="Permanent link">&para;</a></h1>
+<p>The kit also comes as NuGet packages: an app's project names the kit's SDK, and <code>dotnet build</code> brings in everything
+else, with no download of the kit and no clone. They're the same kit as a release's zip, built from the same commit
+by <code>tools\New-Release.ps1</code>.</p>
+<h2 id="an-app-from-the-packages">An app from the packages<a class="headerlink" href="#an-app-from-the-packages" title="Permanent link">&para;</a></h2>
+<pre><code class="language-powershell">dotnet new install Adk360.Templates
+dotnet new xbox360app -o MyApp
+</code></pre>
+<p>makes <code>MyApp</code>, HelloApp's code on the SDK at the templates' version. Or by hand, the whole project file is:</p>
+<pre><code class="language-xml">&lt;Project Sdk=&quot;Adk360.Sdk/0.2.0&quot;&gt;
+  &lt;PropertyGroup&gt;
+    &lt;OutputType&gt;Exe&lt;/OutputType&gt;
+    &lt;TargetFramework&gt;net10.0&lt;/TargetFramework&gt;
+  &lt;/PropertyGroup&gt;
+&lt;/Project&gt;
+</code></pre>
+<p>No <code>Import</code> of <code>Adk360.targets</code>, which the SDK brings. Everything in
+<a href="../getting-started/#your-own-app">Your own app</a> is the same; so are the properties <code>Adk360.targets</code> lists
+(<code>Adk360SplashScreen</code>, <code>Adk360Media</code>, <code>Adk360Aot</code> and the rest).</p>
+<pre><code class="language-powershell">dotnet build -c Release
+</code></pre>
+<p>makes <code>bin\Release\xbox</code>, the package <code>default.xex</code> starts from, as in a clone. <code>dotnet publish</code> makes it in the
+publish folder, and <code>dotnet publish -c Release -p:Adk360Aot=true</code> compiles it ahead of time (<a href="../aot/">Ahead of
+time</a>), on xenia by default, with no WSL.</p>
+<p><code>dotnet run</code> runs the app in xenia. The rest is the <code>adk360</code> command, the <code>Adk360.Tool</code> .NET tool:</p>
+<pre><code class="language-powershell">dotnet tool install -g Adk360.Tool
+adk360 configure --xenia C:\xenia\xenia_edge.exe --devkit 192.168.1.50
+adk360 run bin/Release/xbox
+adk360 devkit bin/Release/xbox
+</code></pre>
+<ul>
+<li><code>adk360 configure</code> saves the settings and lists them: <code>--xenia</code> (xenia-edge's executable) and <code>--devkit</code> (a devkit's
+    or an XBDM console's address). From the tool they go in the user's folder for the kit:
+    <code>%LOCALAPPDATA%\Adk360\config.json</code> on Windows, <code>~/.local/share/Adk360/config.json</code> on Linux,
+    <code>~/Library/Application Support/Adk360/config.json</code> on macOS. A clone's tools read the kit's own <code>config.json</code>
+    first, then that one.</li>
+<li><code>adk360 run &lt;package&gt; [--seconds &lt;s&gt;] [--headless]</code> runs a package in xenia, printing its log as it's written.</li>
+<li><code>adk360 devkit &lt;package&gt; [--name &lt;name&gt;] [--seconds &lt;s&gt;] [--out &lt;folder&gt;]</code> sends it to <code>HDD:\Apps\&lt;name&gt;</code> on the
+    console, starts it and brings back its log (<code>default.log</code>), the console's debug output and its <code>out</code> folder.</li>
+<li><code>adk360 aot &lt;package&gt; --runtime-profile &lt;profile&gt;</code> compiles a package ahead of time, as <code>-p:Adk360Aot=true</code> does.</li>
+</ul>
+<p>The tool is .NET with no native code, and the SDK's build runs the same tool with <code>dotnet</code>: nothing in building,
+publishing, AOT or running needs PowerShell or Windows (<a href="#on-linux-and-macos">On Linux and macOS</a>).</p>
+<h2 id="on-linux-and-macos">On Linux and macOS<a class="headerlink" href="#on-linux-and-macos" title="Permanent link">&para;</a></h2>
+<p>The packages work as they are with the .NET 10 SDK on Linux and macOS: <code>dotnet build</code>, <code>dotnet publish</code>
+(<code>-p:Adk360Aot=true</code> too) and <code>adk360</code>. Apps run on a devkit from any of them; xenia-edge has Linux builds, and a
+macOS one that runs less. What still needs Windows is a clone's PowerShell tools (<code>tools\*.ps1</code>), and making the
+runtime, which needs WSL or Linux (<a href="../building-from-source/">Building from source</a>).</p>
+<h2 id="the-packages">The packages<a class="headerlink" href="#the-packages" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Package</th>
+<th>What's in it</th>
+<th>License</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Adk360.Sdk</code></td>
+<td><code>Sdk/Sdk.props</code> and <code>Sdk.targets</code> over <code>msbuild/Adk360.targets</code>, and the kit's tool, <code>Adk360.Build</code>, built in <code>tools/build</code> (.NET 10, any OS), which the build runs</td>
+<td>The kit's (<code>LICENSE.md</code>)</td>
+</tr>
+<tr>
+<td><code>Adk360.Platform</code></td>
+<td><code>library\Adk360.Platform</code>: Avalonia's platform on the console</td>
+<td>The kit's</td>
+</tr>
+<tr>
+<td><code>Adk360.Controls</code></td>
+<td><code>library\Adk360.Controls</code>: the controls</td>
+<td>The kit's</td>
+</tr>
+<tr>
+<td><code>Adk360.NativeImages</code></td>
+<td><code>library\Adk360.NativeImages</code>, which an app that loads plugins references itself (<a href="../aot/">Ahead of time</a>)</td>
+<td>The kit's</td>
+</tr>
+<tr>
+<td><code>Adk360.Runtime.Xenon</code></td>
+<td>A runtime profile in <code>profile\</code>: <code>package\default.xex</code> and CoreLib, <code>libraries\</code>, and the AOT hosts <code>aot\compiler.xex</code> and <code>aot\host.xex</code></td>
+<td>Each part's own, named in its <code>LICENSE.md</code>; the texts in <code>licenses\</code></td>
+</tr>
+<tr>
+<td><code>Adk360.Media</code></td>
+<td><code>media\adkmedia.dll</code>, with FFmpeg's license and notice</td>
+<td>LGPL 2.1 or later for FFmpeg, the kit's for its player: its <code>LICENSE.md</code></td>
+</tr>
+<tr>
+<td><code>Adk360.Templates</code></td>
+<td><code>dotnet new xbox360app</code>: HelloApp's code (<code>samples\ui\HelloApp</code>) with a project on the SDK</td>
+<td>The kit's</td>
+</tr>
+<tr>
+<td><code>Adk360.Tool</code></td>
+<td>The <code>adk360</code> command (<code>dotnet tool install -g Adk360.Tool</code>): the same tool as the SDK's, from <code>msbuild\Adk360.Build</code></td>
+<td>The kit's</td>
+</tr>
+</tbody>
+</table>
+<p>The SDK references the others at its own version exactly (<code>[0.2.0]</code>), and Avalonia at the version the runtime is
+tested with, 12.2.1, exactly too: <code>Adk360.Platform</code> is built against Avalonia's internals, and the libraries call
+into the host and <code>adkmedia.dll</code> as that version of the kit built them. <code>Adk360.Runtime.Xenon</code> and <code>Adk360.Media</code>
+aren't references: their files are copied into the app's package and nothing of them reaches the app's own
+dependencies. <code>Adk360.Media</code> is restored only for an app with <code>Adk360Media</code> set to true.</p>
+<p><code>Adk360RuntimeVersion</code> takes another version of <code>Adk360.Runtime.Xenon</code>, and <code>Adk360RuntimeProfile</code> a profile folder
+of one's own (one made by <code>tools\New-RuntimeProfile.ps1</code> in a clone, say) instead of the package.</p>
+<p>The packages need a license accepted (<code>requireLicenseAcceptance</code>): the kit's license is the PolyForm Noncommercial
+License 1.0.0 with an Additional Condition, which an SPDX expression can't say, so each package carries the file.</p>
+<h3 id="what-isnt-in-the-packages">What isn't in the packages<a class="headerlink" href="#what-isnt-in-the-packages" title="Permanent link">&para;</a></h3>
+<p>The packages make and run apps; they don't make the runtime. What needs the runtime's sources and WSL needs a clone
+(<a href="../building-from-source/">Building from source</a>):</p>
+<ul>
+<li>The PowerShell tools (<code>tools\*.ps1</code>) aren't in the packages: <code>adk360</code> does what an app's maker runs (configure, run
+    on xenia or a devkit, AOT), and the rest (<code>New-RuntimeProfile.ps1</code>, <code>Build-MediaDll.ps1</code>, <code>New-Release.ps1</code>)
+    makes the kit itself.</li>
+<li>An AOT build that links its images or the host (<code>Adk360AotDll=false</code>, <code>Adk360AotJitPool</code>; <code>-NoDll</code>, <code>-Relink</code> or
+    <code>-JitPool</code>) stops with a message: it links against the runtime built from source. The default, images in <code>.ni.dll</code>
+    files beside the profile's host, needs nothing of it.</li>
+<li>The host isn't trimmed to an app's native calls: it keeps every Skia and HarfBuzz entry point (about 2.2 MB more
+    than Silverdash's trimmed host, <a href="../aot/">Ahead of time</a>).</li>
+</ul>
+<h3 id="where-files-are-written">Where files are written<a class="headerlink" href="#where-files-are-written" title="Permanent link">&para;</a></h3>
+<p>Nothing is written in the NuGet cache. Compiled AOT images are kept in the user's folder for the kit
+(<code>%LOCALAPPDATA%\Adk360</code> on Windows, <code>~/.local/share/Adk360</code> on Linux), in <code>aot-images/&lt;the compiler's hash&gt;</code>, the
+same place a clone keeps them, so a new version of the runtime starts with no images and an old one keeps its own.
+The settings are in <code>config.json</code> there.</p>
+<h2 id="handing-out-an-app">Handing out an app<a class="headerlink" href="#handing-out-an-app" title="Permanent link">&para;</a></h2>
+<p>An app's package (<code>bin\&lt;Configuration&gt;\xbox</code>) has software under several licenses, the same as one built from a
+clone (<a href="../third-party/">Third-party software</a>). The license texts that go with it are in the packages:
+<code>Adk360.Runtime.Xenon</code>'s <code>licenses\</code> and <code>LICENSE.md</code>, <code>Adk360.Media</code>'s <code>LICENSE.md</code> with <code>COPYING.LGPLv2.1</code> and
+<code>FFMPEG-NOTICE.txt</code> (copied beside <code>default.xex</code>), and Avalonia's and SkiaSharp's in their own NuGet packages.</p>
+<h2 id="making-the-packages">Making the packages<a class="headerlink" href="#making-the-packages" title="Permanent link">&para;</a></h2>
+<p><code>tools\New-Release.ps1</code> makes them with a release's zips, into <code>dist\nuget</code>, at the release's version:</p>
+<pre><code class="language-powershell">.\tools\New-RuntimeProfile.ps1 -Name release -Aot
+.\tools\New-Release.ps1 -Version 0.2.0
+</code></pre>
+<p>The runtime package needs an AOT profile (<code>-Aot</code>), whose <code>aot\compiler.xex</code> and <code>aot\host.xex</code> it ships;
+<code>-NoNuGet</code> makes only the zips. The projects that pack them are in <code>pack\</code> (the SDK, the runtime, media, the templates and the tool), with the
+metadata every package shares in <code>pack\Adk360.Pack.props</code>; the libraries pack from their own projects. To try the
+packages before publishing them, point a <code>nuget.config</code> at <code>dist\nuget</code>, with a <code>globalPackagesFolder</code> of its own so
+that a package packed again at the same version isn't taken from the cache:</p>
+<pre><code class="language-xml">&lt;configuration&gt;
+  &lt;config&gt;&lt;add key=&quot;globalPackagesFolder&quot; value=&quot;packages&quot; /&gt;&lt;/config&gt;
+  &lt;packageSources&gt;
+    &lt;clear /&gt;
+    &lt;add key=&quot;local&quot; value=&quot;C:\src\Xbox360ADK\dist\nuget&quot; /&gt;
+    &lt;add key=&quot;nuget.org&quot; value=&quot;https://api.nuget.org/v3/index.json&quot; /&gt;
+  &lt;/packageSources&gt;
+&lt;/configuration&gt;
+</code></pre>
+<p>Publishing is <code>dotnet nuget push dist\nuget\*.&lt;version&gt;.nupkg -s https://api.nuget.org/v3/index.json -k &lt;key&gt;</code>. A
+version published to nuget.org can be unlisted but never replaced.</p>
+<h2 id="tested-2026-12-09">Tested (2026-12-09)<a class="headerlink" href="#tested-2026-12-09" title="Permanent link">&para;</a></h2>
+<p>HelloApp's code, as a new project outside the kit with <code>&lt;Project Sdk="Adk360.Sdk/0.2.0-trial.1"&gt;</code>, an empty NuGet
+cache and packages from <code>dist\nuget</code>:</p>
+<ul>
+<li><code>dotnet build</code> made its package from <code>Adk360.Runtime.Xenon</code>'s profile; in xenia it dismissed its splash at 4.6 s.</li>
+<li><code>dotnet publish -p:Adk360Aot=true</code> compiled ten images on xenia in 162 s, into <code>%LOCALAPPDATA%\Adk360\aot-images</code>,
+    and wrote no file in the NuGet cache. On the devkit it loaded the ten <code>.ni.dll</code> files from 0x89000000 and drew its
+    UI; in xenia it dismissed its splash at 2.6 s.</li>
+<li>In a clean Windows Sandbox with only the .NET 10.0.405 SDK: <code>dotnet new install Adk360.Templates</code> and <code>dotnet new
+    xbox360app</code> from a local feed, then <code>dotnet build</code>, <code>-p:Adk360Media=true</code> and <code>dotnet publish</code> (no AOT: no
+    xenia there) all worked; <code>Configure.ps1</code> from the package stopped under the default policy (Restricted) and ran
+    after <code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code>, saving to <code>%LOCALAPPDATA%</code>.</li>
+<li><code>-p:Adk360Media=true</code> put <code>adkmedia.dll</code>, <code>COPYING.LGPLv2.1</code> and <code>FFMPEG-NOTICE.txt</code> in the package, and
+    <code>-p:Adk360AotDll=false</code> stopped with its message.</li>
+</ul>
+<p>Again with the <code>adk360</code> tool (0.3.0-trial.6), from a local feed and an empty package cache: <code>dotnet tool install
+Adk360.Tool</code> (46 KB) and <code>adk360 configure</code>; the template app built; <code>dotnet publish -p:Adk360Aot=true</code> compiled
+only its own and the ADK libraries' images (the rest came from the per-user cache) with no PowerShell; <code>adk360 run</code>
+and <code>dotnet run</code> printed its log from xenia; <code>adk360 devkit</code> sent it to the devkit unconverted, where its ten
+<code>.ni.dll</code> images loaded, its splash was dismissed at 2.0 s and it exited with status 0.</p>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="../getting-started/" class="btn btn-neutral float-left" title="Getting started"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../building-from-source/" class="btn btn-neutral float-right" title="Building from source">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>The Xbox 360 Homebrew App Development Kit is licensed under the PolyForm Noncommercial License 1.0.0 with an additional condition. Not affiliated with or endorsed by Microsoft. Xbox and Xbox 360 are trademarks of Microsoft Corporation.</p>
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/Digiex/Xbox360ADK" class="fa fa-code-fork" style="color: #fcfcfc"> Digiex/Xbox360ADK</a>
+        </span>
+    
+    
+      <span><a href="../getting-started/" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="../building-from-source/" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+  
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "..";</script>
+    <script src="../js/theme_extra.js"></script>
+    <script src="../js/theme.js"></script>
+      <script src="../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+  <script>
+    // Theme toggle: automatic (the browser's), light, dark, in turn. The
+    // choice is remembered; automatic forgets it.
+    (function () {
+      var root = document.documentElement, button = document.getElementById("theme-toggle"),
+          label = document.getElementById("theme-label"), names = { "": "Automatic", light: "Light", dark: "Dark" },
+          next = { "": "light", light: "dark", dark: "" };
+      if (!button) return;
+      function show() {
+        var now = root.dataset.theme || "";
+        label.textContent = names[now] + " theme";
+        button.setAttribute("aria-label", "Theme: " + names[now].toLowerCase() + ". Change to " + names[next[now]].toLowerCase());
+      }
+      button.addEventListener("click", function () {
+        var theme = next[root.dataset.theme || ""];
+        if (theme) { root.dataset.theme = theme; } else { delete root.dataset.theme; }
+        try { if (theme) { localStorage.setItem("digiex-theme", theme); } else { localStorage.removeItem("digiex-theme"); } } catch (e) {}
+        show();
+      });
+      button.hidden = false;
+      show();
+    })();
+  </script>
+
+</body>
+</html>
