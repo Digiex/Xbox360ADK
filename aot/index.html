@@ -190,8 +190,12 @@ links the images into <code>default.xex</code>, as <code>-NoDll</code> does).</p
 <li><code>Avalonia.Base</code>, <code>Avalonia.Controls</code>, <code>Avalonia.Skia</code> and <code>SkiaSharp</code>;</li>
 <li><code>System.Private.CoreLib</code>, <code>System.Linq</code> and <code>System.Collections</code>.</li>
 </ul>
-<p>To choose others, run <code>Aot-XboxApp.ps1 -Assemblies</code> yourself. Assemblies without an image still run through the JIT.
-<code>aot.txt</code> in the package lists the ones that have images.</p>
+<p>To choose others, list them in <code>aot-assemblies.txt</code> beside the project, one name a line, or run <code>Aot-XboxApp.ps1
+-Assemblies</code> yourself. Assemblies without an image still run through the JIT, in the host's 2 MB <code>.jit</code> pool, which
+fills quickly: code that generates a lot of it at run time needs its assemblies compiled. <code>dynamic</code>, for one, aborted
+with the pool full (<code>has no room for 65536 more</code>, then an assertion in <code>mini.c</code>) until <code>Microsoft.CSharp</code> and
+<code>System.Linq.Expressions</code> were added to the list (devkit, 2026-12-10: 1984 KB of the pool used). <code>aot.txt</code> in the
+package lists the ones that have images.</p>
 <p><strong>Compiling the images.</strong> Mono's AOT compiler is part of the runtime, so it compiles on the console's own terms:</p>
 <ol>
 <li>The profile's <code>compiler.xex</code> runs over a copy of the package, once for each assembly that has no image yet.</li>

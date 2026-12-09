@@ -300,6 +300,12 @@ that a package packed again at the same version isn't taken from the cache:</p>
 <p>Publishing is <code>dotnet nuget push dist\nuget\*.&lt;version&gt;.nupkg -s https://api.nuget.org/v3/index.json -k &lt;key&gt;</code>. A
 version published to nuget.org can be unlisted but never replaced.</p>
 <h2 id="tested-2026-12-09">Tested (2026-12-09)<a class="headerlink" href="#tested-2026-12-09" title="Permanent link">&para;</a></h2>
+<p>0.2.0, from its packages in a local feed and an empty package cache (2026-12-10): a template app that uses libraries
+the earlier profiles didn't have (System.Text.Json, System.Data, LINQ to XML, <code>XmlSerializer</code>, Dataflow, PLINQ, code
+pages, <code>dynamic</code>) ran each of them in xenia and on the devkit with the JIT, its package holding 69 of the profile's 171
+libraries; Deflate (<code>ZipArchive</code>) has no native zlib in the host and throws <code>ZLibException</code>. Published with
+<code>Adk360Aot</code>, it compiled its ten images in xenia in under 3 minutes and ran them on the devkit; <code>dynamic</code> needed
+<code>Microsoft.CSharp</code> and <code>System.Linq.Expressions</code> in <code>aot-assemblies.txt</code> (<a href="../aot/">Ahead of time</a>).</p>
 <p>HelloApp's code, as a new project outside the kit with <code>&lt;Project Sdk="Adk360.Sdk/0.2.0-trial.1"&gt;</code>, an empty NuGet
 cache and packages from <code>dist\nuget</code>:</p>
 <ul>

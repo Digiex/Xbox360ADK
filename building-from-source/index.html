@@ -153,7 +153,6 @@ the JIT needs. Build the runtime from source to:</p>
 <ul>
 <li>compile apps ahead of time (<a href="../aot/">Ahead of time</a>): each AOT app is linked with the runtime in WSL;</li>
 <li>change the runtime, Skia, vulkan4xenon or the kit's native platform (<code>native\</code>);</li>
-<li>add framework libraries a release doesn't have;</li>
 <li>build <code>adkmedia.dll</code> (<a href="../media/">Media playback</a>);</li>
 <li>make a release.</li>
 </ul>
@@ -204,7 +203,7 @@ SKIA_GPU=vulkan XSDK=$HOME/xsdk ~/build/skia-xenon/xsdk/build_skia.sh ~/build/sk
 with Windows git:</p>
 <pre><code class="language-powershell">git clone -b xenon https://github.com/Digiex/dotnet-runtime-xenon.git C:\src\dotnet-runtime-xenon
 </code></pre>
-<p>Then, in WSL, build OpenSSL for .NET's hashing and TLS, and then the runtime. Release 0.1.0 has OpenSSL 3.5.10
+<p>Then, in WSL, build OpenSSL for .NET's hashing and TLS, and then the runtime. Release 0.2.0 has OpenSSL 3.5.10
 (<a href="https://www.openssl.org/source/">openssl.org</a> has its other releases).</p>
 <pre><code class="language-sh">curl -L https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz | tar -xz -C ~/build
 cd /mnt/c/src/dotnet-runtime-xenon
@@ -220,13 +219,13 @@ cd C:\src\Xbox360ADK
 .\tools\Configure.ps1 -Runtime C:\src\dotnet-runtime-xenon -Xsdk ~/xsdk -WslDistro Ubuntu-24.04
 .\tools\New-RuntimeProfile.ps1 -Aot
 </code></pre>
-<p><code>New-RuntimeProfile.ps1</code> makes <code>runtime\xenon</code>. The first time, it builds CoreLib and the framework libraries
-<code>tools\runtime-libraries.txt</code> lists for the console, with the runtime's own SDK (<code>dotnet.cmd</code> fetches it into the
-checkout). That takes a few minutes for each one. It then links the host, <code>default.xex</code>, in WSL.</p>
+<p><code>New-RuntimeProfile.ps1</code> makes <code>runtime\xenon</code>. It builds CoreLib and the whole framework, every library and facade
+of a stock .NET 10 install, for the console, with the runtime's own SDK (<code>dotnet.cmd</code> fetches it into the checkout).
+The first time takes a few minutes; after that only what changed is built. It then links the host, <code>default.xex</code>, in
+WSL. An app's package takes only the libraries the app uses.</p>
 <ul>
 <li><strong><code>-Aot</code>:</strong> also links the AOT compiler (<code>aot\compiler.xex</code>) from the step 6 AOT build. Leave it out if you won't
     compile apps ahead of time.</li>
-<li><strong><code>-Libraries System.Text.Json</code>:</strong> adds a library the list doesn't have.</li>
 <li><strong>When to run it again:</strong> after rebuilding the runtime, Skia, vulkan4xenon or xsdk, or after changing <code>native\</code>.</li>
 </ul>
 <p><code>runtime\xenon\profile.json</code> records what the profile was made from: the runtime's commit, xsdk's, Skia's,
@@ -243,7 +242,7 @@ XSDK=~/xsdk ~/build/ffmpeg-xenon/xsdk/build_ffmpeg.sh       # ~/build/ffmpeg-xsd
 <h2 id="making-a-release">Making a release<a class="headerlink" href="#making-a-release" title="Permanent link">&para;</a></h2>
 <p>A release is the kit at a commit, plus a runtime profile and <code>adkmedia.dll</code>:</p>
 <pre><code class="language-powershell">.\tools\New-RuntimeProfile.ps1 -Name release
-.\tools\New-Release.ps1 -Version 0.1.0
+.\tools\New-Release.ps1 -Version 0.2.0
 </code></pre>
 <p><code>dist\</code> then holds two zips and their SHA-256 files:</p>
 <ul>
