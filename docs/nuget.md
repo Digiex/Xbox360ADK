@@ -160,3 +160,9 @@ cache and packages from `dist\nuget`:
   after `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, saving to `%LOCALAPPDATA%`.
 - `-p:Adk360Media=true` put `adkmedia.dll`, `COPYING.LGPLv2.1` and `FFMPEG-NOTICE.txt` in the package, and
   `-p:Adk360AotDll=false` stopped with its message.
+
+Again with the `adk360` tool (0.3.0-trial.6), from a local feed and an empty package cache: `dotnet tool install
+Adk360.Tool` (46 KB) and `adk360 configure`; the template app built; `dotnet publish -p:Adk360Aot=true` compiled
+only its own and the ADK libraries' images (the rest came from the per-user cache) with no PowerShell; `adk360 run`
+and `dotnet run` printed its log from xenia; `adk360 devkit` sent it to the devkit unconverted, where its ten
+`.ni.dll` images loaded, its splash was dismissed at 2.0 s and it exited with status 0.
