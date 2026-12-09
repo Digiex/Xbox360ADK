@@ -84,10 +84,11 @@ Then copy `samples\ui\HelloApp\bin\Release\xbox` to the console and start its `d
 |---|---|
 | [`library/Adk360.Platform`](../library/Adk360.Platform) | Avalonia on the console: the platform (one full-screen window), Skia on the GPU, the controller's input as routed events, and `XboxApp.Run`, an app's main loop |
 | [`library/Adk360.Controls`](../library/Adk360.Controls) | UI controls: `TileGrid`, `Hub`, `AppFrame` and `AppPage`, focus and motion helpers |
+| [`library/Adk360.NativeImages`](../library/Adk360.NativeImages) | native images of assemblies an app gets after it was built (plugins), compiled on the console ([AOT](aot.md)) |
 | [`native`](../native) | the native platform linked into the host XEX: the GPU's device and swapchain over vulkan4xenon, frames drawn on the CPU, the controller, and moving threads between hardware threads |
 | [`msbuild/Adk360.targets`](../msbuild/Adk360.targets) | the build every app project imports: Avalonia, the libraries, and the app's package |
 | [`samples`](../samples) | sample apps, each about one thing, two of them in XAML ([Samples](samples.md), [XAML or code](xaml.md)) |
-| [`tests`](../tests) | AvaloniaBench ([AvaloniaBench](bench.md)), ControlsCheck and LongNames |
+| [`tests`](../tests) | AvaloniaBench ([AvaloniaBench](bench.md)), ControlsCheck, LongNames and PluginCheck |
 | [`tools`](../tools) | making the runtime profile, building, and running in xenia-edge or on a devkit |
 
 ## Requirements

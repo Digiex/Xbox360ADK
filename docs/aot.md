@@ -201,4 +201,43 @@ What it would take beyond the prototype:
   release's own CoreLib, libraries, Avalonia and SkiaSharp. A mismatched image is left out and the JIT takes over.
 - The host has to be linked against the AOT runtime, and Skia's entry points can't be trimmed per app (2.2 MB). It
   is then the only step of an app's build that needs WSL; a release could ship it prebuilt.
-- The AOT compiler itself still runs in WSL (the cross-compiling Mono); only what follows it is on the PC.
+- The AOT compiler is the console runtime's own (in xenia, or on a devkit with `-CompileOn Devkit`); what follows it
+  is on the PC, and on the console itself for a plugin (below).
+
+## Compiling on the console
+
+An app can compile the native image of an assembly it gets after it was built, such as a downloaded plugin, on the
+console itself, and load it before the assembly loads. Mono's AOT compiler is part of the runtime, so the title's own
+host compiles, and `NiDll.cs`, the same C# as the PC's nidll, writes the `.ni.dll`. The app references
+`library\Adk360.NativeImages` and is built with `-Aot -Dll` (its host has the compiler and loads `.ni.dll` images):
+
+```csharp
+if (!NativeImages.Load("Plugin"))           // before the assembly loads
+    NativeImages.CompileAndRestart("Plugin"); // or run it through the JIT this time
+Assembly plugin = Assembly.Load("Plugin");
+```
+
+- **`CompileAndRestart`** writes `game:\aot\job.txt`, an `app.txt` for the compiler (`--aot=static,asmonly,hybrid`
+  with the app's own images' options, then the assembly, `game:\<name>.dll`), and starts the title again. The host
+  (dotnet-runtime-xenon `tests/host.c`) runs the job in place of the app: it deletes the file first, so a crash
+  doesn't run it again; the compiler's output goes to `aot\job.log` and `aot\job.err` (`NativeImages.LastCompileLog`),
+  not `default.log`; and however the run ends, the compiler's own `exit(1)` included, xsdk's `xsdk_launch_at_exit`
+  starts the title again as the app.
+- **`Load`** turns `aot\<name>.s` into `aot\<name>.ni.dll` on the app's next start, placed above the app's images
+  (`ni.txt` now gives each one's range) and the other plugins' (`aot\images.txt`), below 0x8C000000, then loads and
+  registers it (the host's `xsdk_host_ni_load`; Mono takes an image registered while it runs). It says no, and the
+  assembly goes to the JIT, when there is no image compiled from the file as it is now (its SHA-1 is kept beside it),
+  or the host can't load images. Mono itself leaves out an image whose framework changed.
+
+`tests\PluginCheck` checks it: its first run compiles `PluginCheck.Plugin` and the title starts again, the second
+loads its image (`Mono: AOT: PluginCheck.Plugin's PLT`) and runs it. 2026-12-09:
+
+| | the compile | the chain, launch to the plugin's answer | `Load` (writing the DLL) | the plugin |
+|---|---|---|---|---|
+| devkit | 24 of 24 methods, 0.13 s | within the 40 s run | 0.6 s | from its image, PASS |
+| retail (RGH, launched from Silverdash) | 24 of 24 methods, 0.12 s | 25 s, back on the dashboard after | 0.6 s | from its image, PASS |
+
+Nearly all of the time is the title starting three times. The console's `.ni.dll` is byte for byte what the PC's
+nidll writes from the same `.s` at the same base. Both consoles loaded an image the console itself wrote, unconverted,
+and every image of the app's from 0x89000000 to 0x8A440000. xenia doesn't follow a title's launch of itself, so
+there each run is started by hand (`tools\Test-XboxApp.ps1` three times).

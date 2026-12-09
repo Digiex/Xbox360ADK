@@ -166,3 +166,5 @@ bar's style when the count is full. The button legend's texts are attached prope
 - **ControlsCheck**: checks the controls on the console and logs PASS or FAIL for each ([Controls](controls.md)).
 - **LongNames**: checks that an app and an assembly whose file names were cut to the console's 42 characters still
   start and load by their names.
+- **PluginCheck**: compiles a plugin's native image on the console and runs the plugin from it ([AOT](aot.md),
+  "Compiling on the console").
