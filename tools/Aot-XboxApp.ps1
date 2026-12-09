@@ -179,7 +179,8 @@ $keep = ''
 if (-not $KeepNative) {
     $keepDir = Join-Path ([IO.Path]::GetTempPath()) "adk360-keep-$([Guid]::NewGuid().ToString('n'))"
     New-Item -ItemType Directory $keepDir | Out-Null
-    $assemblyFiles = @(Get-ChildItem $Package -Filter *.dll | ForEach-Object FullName)
+    # Not a previous build's .ni.dll images: XEX files, not assemblies.
+    $assemblyFiles = @(Get-ChildItem $Package -Filter *.dll | Where-Object Name -notlike '*.ni.dll' | ForEach-Object FullName)
     $counts = foreach ($library in 'SkiaSharp', 'HarfBuzzSharp') {
         $file = Join-Path $keepDir "$library.txt"
         & dotnet $tool nativecalls "lib$library" @assemblyFiles | Set-Content $file -Encoding ascii
