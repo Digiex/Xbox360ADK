@@ -78,6 +78,10 @@
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#compiled-from-a-profile">Compiled from a profile</a>
     </li>
+    <li class="toctree-l2"><a class="reference internal" href="#images-in-nidll-files-prototype">Images in .ni.dll files (prototype)</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#compiling-on-the-console">Compiling on the console</a>
+    </li>
     </ul>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../media/">Media playback</a>
@@ -217,7 +221,7 @@ profile's host links in:</p>
 <li>Copy <code>app.aotprofile</code> back and put it beside the app's project.</li>
 <li>
 <p>Then record once more, the same way, on the AOT build itself, and merge the two profiles:
-      <code>python toolsotprofile.py merge app.aotprofile jit.aotprofile aot.aotprofile</code>.</p>
+      <code>python tools\aotprofile.py merge app.aotprofile jit.aotprofile aot.aotprofile</code>.</p>
 <p>The second recording matters because the JIT inlines small methods into their callers, such as
   <code>Visual.get_VisualParent</code>, so the first profile never lists them. An AOT image doesn't inline a method from another
   assembly, so the AOT build calls them, and the JIT compiles them there. Recorded on the AOT build, the profiler
@@ -289,6 +293,157 @@ AOT). The first scroll after the start is where AOT counts: the JIT build's firs
 frame, the AOT build's 67 ms.</p>
 <p><strong>Record the profile again</strong> when the app changes much. A method the profile doesn't name still works, through the
 JIT, but a screen added since the profile was recorded starts as slowly as it would without AOT.</p>
+<h2 id="images-in-nidll-files-prototype">Images in .ni.dll files (prototype)<a class="headerlink" href="#images-in-nidll-files-prototype" title="Permanent link">&para;</a></h2>
+<p><code>-Dll</code> (Build-XboxApp.ps1 or Aot-XboxApp.ps1) writes each image as a title DLL beside the host, <code>&lt;assembly&gt;.ni.dll</code>
+(<code>ni&lt;n&gt;.ni.dll</code> if the name would pass 42 characters), instead of linking the images into <code>default.xex</code>. It is how
+Silverlight's runtime on the console used native images: a prebuilt <code>.ni.dll</code> beside each assembly, loaded at a fixed
+address with no fixups.</p>
+<p><code>Adk360.Build nidll &lt;base&gt; &lt;limit&gt; &lt;folder&gt; &lt;file&gt;=&lt;image.s&gt;...</code> writes them, in C# on the PC with no assembler,
+linker or Python. It reads the AOT compiler's PowerPC assembly text (only the forms it writes: data directives,
+sections, labels, and the few instructions of its PLT and GOT), lays each image out from the base one after another
+on 64 KB pages (read-only data, code with a <code>DllMain</code> that returns 1, data, bss, as <code>native\aot\aotdll.ld</code> does),
+and writes the XEX title DLL with ordinal 1 the image's info symbol. Aot-XboxApp places the framework's images first
+from <code>-DllBase</code> (0x89000000 by default) and the app's own last, so a rebuilt app moves no other, ending below
+0x8C000000, and lists the files in <code>ni.txt</code>. A host linked with no images reads <code>game:\ni.txt</code> before the runtime starts, loads each DLL and registers its image as it registers linked ones; a DLL that doesn't load is reported and
+its assembly left to the JIT. The images need nothing of the host: each has no undefined symbols, and the JIT's calls
+into them are indirect (no branch-reach limit). The host needs the runtime built with AOT=1 (dotnet-runtime-xenon
+branch <code>aot-dll</code>, <code>tests/host.c</code>), which a release's host isn't.</p>
+<p><code>tools\Test-NiDll.ps1</code> checks nidll against GNU as, ld (<code>aotdll.ld</code>) and elf2xex.py (<code>native\aot\reference_nidll.sh</code>):
+all 39 of Silverdash's cached images, from the profile and in full, are the same byte for byte; CoreLib's full image
+(17 MB) takes nidll 14 s.</p>
+<p>Silverdash's package on the devkit, 2026-12-09, the same assemblies throughout, hub drawn (launchtime). The first
+four rows are one session, the last two another:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>default.xex</code></th>
+<th>images</th>
+<th>hub drawn</th>
+<th>JIT pool used</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>images linked in</td>
+<td>28.8 MB</td>
+<td>-</td>
+<td>4.26–4.34 s</td>
+<td>1280 KB</td>
+</tr>
+<tr>
+<td>all 20 images in one <code>aot.dll</code> (an earlier prototype)</td>
+<td>17.5 MB</td>
+<td>11.3 MB, loaded in 0.32 s</td>
+<td>4.33–4.46 s</td>
+<td>1280 KB</td>
+</tr>
+<tr>
+<td>19 framework images in <code>aot.dll</code>, the app's own to the JIT</td>
+<td>17.5 MB</td>
+<td>9.8 MB, loaded in 0.28 s</td>
+<td>5.02–5.18 s</td>
+<td>1856 KB</td>
+</tr>
+<tr>
+<td>the same 19 compiled in full (every method, no profile), at 0x84000000</td>
+<td>17.5 MB</td>
+<td>63 MB, loaded in 1.67 s</td>
+<td>7.47–7.51 s</td>
+<td>over 2048 KB</td>
+</tr>
+<tr>
+<td>images linked in</td>
+<td>28.8 MB</td>
+<td>-</td>
+<td>4.27–4.48 s</td>
+<td>1280 KB</td>
+</tr>
+<tr>
+<td>20 <code>.ni.dll</code> files (nidll)</td>
+<td>17.5 MB</td>
+<td>20 files, loaded in 0.42 s</td>
+<td>4.36–4.62 s</td>
+<td>1280 KB</td>
+</tr>
+</tbody>
+</table>
+<p>So DLLs cost about 0.15 s against linking and use the images as fully. On a retail console (RGH, DashLaunch,
+launched from Silverdash's <code>app.launch</code>), the 20 <code>.ni.dll</code> files loaded in 0.41 s at the same bases and the hub came
+4.2 s after the launch; the app exited cleanly (status 0), and then the console hung on the way back to the
+dashboard (not investigated; no other run was tried there).</p>
+<p>What it would take beyond the prototype:</p>
+<ul>
+<li>Framework images shared by every app have to be compiled without the app's profile, and compiled in full they
+    don't pay: Silverdash's 19 framework assemblies make 391 MB of assembly text and a 63 MB DLL (48.5 MB of code),
+    too large for 0x89000000 (it went at 0x84000000, below adkmedia.dll), loaded in 1.67 s. The hub came 2.4 s later
+    than with the profile's images, and the app's code still overflowed the 2 MB JIT pool ("has no room"): a full
+    image has the generic instances its own code calls, not those the app's profile adds. Two of three runs hung the
+    devkit after the hub (not investigated; the full pool is the suspect). Images from a profile of the kind of app
+    the ADK makes (its samples, merged with tools\aotprofile.py) are the candidate for a release.</li>
+<li>An image fits only the assembly build it was compiled from (its module version id): shipped images serve only the
+    release's own CoreLib, libraries, Avalonia and SkiaSharp. A mismatched image is left out and the JIT takes over.</li>
+<li>The host has to be linked against the AOT runtime, and Skia's entry points can't be trimmed per app (2.2 MB). It
+    is then the only step of an app's build that needs WSL; a release could ship it prebuilt.</li>
+<li>The AOT compiler is the console runtime's own (in xenia, or on a devkit with <code>-CompileOn Devkit</code>); what follows it
+    is on the PC, and on the console itself for a plugin (below).</li>
+</ul>
+<h2 id="compiling-on-the-console">Compiling on the console<a class="headerlink" href="#compiling-on-the-console" title="Permanent link">&para;</a></h2>
+<p>An app can compile the native image of an assembly it gets after it was built, such as a downloaded plugin, on the
+console itself, and load it before the assembly loads. Mono's AOT compiler is part of the runtime, so the title's own
+host compiles, and <code>NiDll.cs</code>, the same C# as the PC's nidll, writes the <code>.ni.dll</code>. The app references
+<code>library\Adk360.NativeImages</code> and is built with <code>-Aot -Dll</code> (its host has the compiler and loads <code>.ni.dll</code> images):</p>
+<pre><code class="language-csharp">if (!NativeImages.Load(&quot;Plugin&quot;))           // before the assembly loads
+    NativeImages.CompileAndRestart(&quot;Plugin&quot;); // or run it through the JIT this time
+Assembly plugin = Assembly.Load(&quot;Plugin&quot;);
+</code></pre>
+<ul>
+<li><strong><code>CompileAndRestart</code></strong> writes <code>game:\aot\job.txt</code>, an <code>app.txt</code> for the compiler (<code>--aot=static,asmonly,hybrid</code>
+    with the app's own images' options, then the assembly, <code>game:\&lt;name&gt;.dll</code>), and starts the title again. The host
+    (dotnet-runtime-xenon <code>tests/host.c</code>) runs the job in place of the app: it deletes the file first, so a crash
+    doesn't run it again; the compiler's output goes to <code>aot\job.log</code> and <code>aot\job.err</code> (<code>NativeImages.LastCompileLog</code>),
+    not <code>default.log</code>; and however the run ends, the compiler's own <code>exit(1)</code> included, xsdk's <code>xsdk_launch_at_exit</code>
+    starts the title again as the app. Meanwhile the screen shows "Compiling. Please wait." under the app's splash image
+    (or on black), for at least 2 s.</li>
+<li><strong><code>Load</code></strong> turns <code>aot\&lt;name&gt;.s</code> into <code>aot\&lt;name&gt;.ni.dll</code> on the app's next start, placed above the app's images
+    (<code>ni.txt</code> now gives each one's range) and the other plugins' (<code>aot\images.txt</code>), below 0x8C000000, then loads and
+    registers it (the host's <code>xsdk_host_ni_load</code>; Mono takes an image registered while it runs). It says no, and the
+    assembly goes to the JIT, when there is no image compiled from the file as it is now (its SHA-1 is kept beside it),
+    or the host can't load images. Mono itself leaves out an image whose framework changed.</li>
+</ul>
+<p><code>tests\PluginCheck</code> checks it: its first run compiles <code>PluginCheck.Plugin</code> and the title starts again, the second
+loads its image (<code>Mono: AOT: PluginCheck.Plugin's PLT</code>) and runs it. 2026-12-09:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>the compile</th>
+<th>the chain, launch to the plugin's answer</th>
+<th><code>Load</code> (writing the DLL)</th>
+<th>the plugin</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>devkit</td>
+<td>24 of 24 methods, 0.13 s</td>
+<td>within the 40 s run</td>
+<td>0.6 s</td>
+<td>from its image, PASS</td>
+</tr>
+<tr>
+<td>retail (RGH, launched from Silverdash)</td>
+<td>24 of 24 methods, 0.12 s</td>
+<td>25 s, back on the dashboard after</td>
+<td>0.6 s</td>
+<td>from its image, PASS</td>
+</tr>
+</tbody>
+</table>
+<p>Nearly all of the time is the title starting three times. The console's <code>.ni.dll</code> is byte for byte what the PC's
+nidll writes from the same <code>.s</code> at the same base. Both consoles loaded an image the console itself wrote, unconverted,
+and every image of the app's from 0x89000000 to 0x8A440000. xenia doesn't follow a title's launch of itself, so
+there each run is started by hand (<code>tools\Test-XboxApp.ps1</code> three times).</p>
               
             </div>
           </div><footer>
