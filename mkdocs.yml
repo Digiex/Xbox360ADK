@@ -49,6 +49,7 @@ nav:
   - Home: index.md
   - Getting started: getting-started.md
   - Guides:
+      - Building from source: building-from-source.md
       - Ahead of time: aot.md
       - Media playback: media.md
       - Samples: samples.md

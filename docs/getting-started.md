@@ -4,59 +4,50 @@ From nothing to HelloApp on a console.
 
 ## What's needed
 
-- Windows with the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and PowerShell 7.
-- An Xbox 360 that runs unsigned code (RGH or JTAG), or a devkit.
-- Until prebuilt runtime profiles are released, the runtime built from source:
-  - WSL (Ubuntu 24.04) with xsdk and its GCC built (its README), from the `adk` branch of
-    [jessenic/xsdk](https://github.com/jessenic/xsdk/tree/adk):
-    `git clone -b adk https://github.com/jessenic/xsdk.git ~/xsdk`. That branch is
-    [xenosworks/xsdk](https://github.com/xenosworks/xsdk)'s `main` with its open pull requests merged, which the ADK
-    needs until they land there: xost's fixes for Skia's shaders (#8), title DLLs (#4), the app's own splash image
-    and XAM's notifications over it (#9, #14), the system slice line (#11), sockets on a devkit (#12), socket and
-    descriptor lifetimes (#5, #15), thread-specific data destructors (#10), libm in registers (#7) and 1080p (#16).
-  - vulkan4xenon, from the `adk` branch of [jessenic/vulkan4xenon](https://github.com/jessenic/vulkan4xenon/tree/adk):
-    `git clone -b adk https://github.com/jessenic/vulkan4xenon.git ~/build/vulkan4xenon`. That branch is
-    [xenosworks/vulkan4xenon](https://github.com/xenosworks/vulkan4xenon)'s `main` with its open pull requests
-    merged: the GPU released between submits, so XAM's notifications show over the splash (#3, with xsdk's #14), and
-    1920x1080 on a 1080p output (#4, with xsdk's #16).
-  - [dotnet-runtime-xenon](https://github.com/Digiex/dotnet-runtime-xenon) built as its
-    `src/mono/xsdk/BUILDING.md` says: the runtime (`build.sh`), the managed libraries, and vulkan4xenon.
-  - [skia-xenon](https://github.com/Digiex/skia-xenon), Skia for the GPU, built as its `xsdk/README.md` says
-    (`SKIA_GPU=vulkan xsdk/build_skia.sh ~/build/skia-xsdk-vk`).
-- To try apps on the PC: [xenia-edge](https://github.com/has207/xenia-edge).
-- For a devkit: Python 3.8 or later, and xextool (not included).
+- **A Windows 10 or 11 PC** with the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0): run its
+  installer, or `winget install Microsoft.DotNet.SDK.10`. The kit's scripts run in the Windows PowerShell that comes
+  with Windows, and in PowerShell 7.
+- **An internet connection** for the first build, which fetches Avalonia from NuGet.
+- **An Xbox 360 that runs unsigned code** (RGH or JTAG), or a devkit.
+- **Optional:** [xenia-edge](https://github.com/has207/xenia-edge), to try apps on the PC. For a devkit, Python 3.8
+  or later and xextool (not included).
 
-## 1. Configure
+That's all: a release has the runtime built already. WSL and the runtime's sources are needed only to compile apps
+ahead of time or to change the runtime ([Building from source](building-from-source.md)).
 
-Tell the tools where things are. Each setting is kept in `config.json` at the kit's root:
+## 1. Get the kit
+
+Download `Xbox360ADK-<version>.zip` from the [releases](https://github.com/Digiex/Xbox360ADK/releases), and then
+extract it in PowerShell:
 
 ```powershell
-.\tools\Configure.ps1 -Runtime C:\src\dotnet-runtime-xenon -Xsdk ~/xsdk -WslDistro Ubuntu-24.04
-.\tools\Configure.ps1 -Xenia C:\xenia\xenia_edge.exe
-.\tools\Configure.ps1 -Devkit 192.168.1.50 -Xextool C:\tools\xextool.exe
+cd $HOME\Downloads
+Unblock-File Xbox360ADK-0.1.0.zip
+Expand-Archive Xbox360ADK-0.1.0.zip C:\
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+cd C:\Xbox360ADK-0.1.0
 ```
 
-It lists every setting and what's still missing.
+- **`Set-ExecutionPolicy`:** by default Windows runs no PowerShell scripts at all: the kit's scripts stop with
+  "running scripts is disabled on this system". `RemoteSigned` runs local scripts, and unsigned ones only when
+  they don't carry the internet mark. Do this once per user.
+- **`Unblock-File`:** Windows marks what a browser downloads as coming from the internet. Explorer's "Extract All"
+  passes the mark on to every file it extracts, and PowerShell won't run marked scripts under `RemoteSigned`.
+  Unblocking the zip first keeps the files unmarked, however they're extracted.
 
-## 2. Make the runtime profile
+Next to the kit's tools, libraries and samples, a release has:
+- `runtime\xenon`, the runtime profile every app is packaged from:
+  - `package\`: the host `default.xex` (.NET 10's Mono runtime, Skia, vulkan4xenon and the kit's display, controller
+    and GPU code) and CoreLib;
+  - `libraries\`: the .NET libraries built for the console;
+  - `profile.json`, which names the commit of each source it was built from;
+- `runtime\media`: `adkmedia.dll`, for apps that play media ([Media playback](media.md)).
 
-```powershell
-.\tools\New-RuntimeProfile.ps1
-```
+**From a git clone instead:** extract `Xbox360ADK-runtime-<version>.zip`, from the release of the commit you cloned,
+into the clone's folder. It holds `runtime\` alone. Without a runtime profile, a build stops and says where to get
+one.
 
-This makes `runtime\xenon`:
-- `package\`: the host `default.xex` (the runtime, Skia, vulkan4xenon and the console's display, controller and GPU
-  code, linked in WSL) and CoreLib;
-- `libraries\`: the .NET libraries built for the console.
-
-Every app is packaged from it. `profile.json` records which runtime and xsdk commits it came from. The network
-libraries the runtime's own build leaves out (`System.Net.Requests` for `HttpWebRequest`, `WebClient`, `WebSockets`,
-`Ping`, `Mail`, `HttpListener`, and what they need) are always in it: the script builds them the first time, a few
-minutes. To add more of the
-.NET libraries, build them for the console first, for example
-`.\tools\New-RuntimeProfile.ps1 -Libraries System.Text.Json`.
-
-## 3. Build HelloApp
+## 2. Build HelloApp
 
 ```powershell
 .\tools\Build-XboxApp.ps1 -Project samples\ui\HelloApp\HelloApp.csproj
@@ -73,10 +64,22 @@ The console's drive holds file names of up to 42 characters. An assembly with a 
 and `names.txt` tells the host its real name. Other files with longer names can't be renamed for you, so the build
 names them in a warning. A warning also names any library the profile doesn't have.
 
-## 4. Run it
+To build without the script, `dotnet build samples\ui\HelloApp\HelloApp.csproj -c Release` makes the same package.
+
+## 3. Run it
 
 - **RGH console:** copy the package folder to the console, such as to `Hdd1:\Apps\HelloApp`, and start its
-  `default.xex` from your dashboard. The `default.xex` runs as it is.
+  `default.xex` from your dashboard. The `default.xex` runs as it is. An FTP client works where the console's
+  dashboard runs an FTP server.
+
+The scripts for xenia-edge and a devkit need to know where things are first. Each setting is kept in `config.json` at
+the kit's root, and `Configure.ps1` lists what's set and what's still missing:
+
+```powershell
+.\tools\Configure.ps1 -Xenia C:\xenia\xenia_edge.exe
+.\tools\Configure.ps1 -Devkit 192.168.1.50 -Xextool C:\tools\xextool.exe
+```
+
 - **Devkit:** `.\tools\Run-OnDevkit.ps1 -Package samples\ui\HelloApp\bin\Release\xbox -Name HelloApp`. It does the
   following:
   1. converts the XEX, and any title DLL such as `adkmedia.dll`, for the devkit's kernel;

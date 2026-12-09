@@ -16,6 +16,10 @@ ahead of time (AOT), the methods come already compiled, as images linked into th
 
 ## Making a profile ready for AOT
 
+A release's runtime profile isn't ready for AOT, and `-Aot` stops with a message saying so. An AOT app's
+`default.xex` is linked with the runtime in WSL, so AOT needs the runtime built from source
+([Building from source](building-from-source.md)).
+
 AOT needs the runtime built with Mono's AOT compiler, as well as the plain runtime:
 
 ```sh

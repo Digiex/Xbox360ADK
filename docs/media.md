@@ -36,7 +36,8 @@ console's speed is still to be measured.
 
 ## Setting it up
 
-The app's runtime profile is the usual one (`runtime\xenon`); what plays media is the DLL:
+The app's runtime profile is the usual one (`runtime\xenon`); what plays media is the DLL. A release has it, built,
+in `runtime\media`, so only step 3 is needed there. From source:
 
 1. Build FFmpeg-xenon (in WSL; about a minute):
 

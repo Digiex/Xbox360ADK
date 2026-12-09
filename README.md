@@ -29,16 +29,17 @@ content. [docs/controls.md](docs/controls.md) says what's ported, what's run on 
 
 ## Getting started
 
-[docs/getting-started.md](docs/getting-started.md) has each step. In short, on Windows with the .NET 10 SDK:
+[docs/getting-started.md](docs/getting-started.md) has each step. In short, on Windows with the .NET 10 SDK,
+extract a [release](https://github.com/Digiex/Xbox360ADK/releases), which has the runtime built already, and run:
 
 ```powershell
-.\tools\Configure.ps1 -Runtime <dotnet-runtime-xenon checkout> -WslDistro Ubuntu-24.04
-.\tools\New-RuntimeProfile.ps1
 .\tools\Build-XboxApp.ps1 -Project samples\ui\HelloApp\HelloApp.csproj
 ```
 
 Then copy `samples\ui\HelloApp\bin\Release\xbox` to the console and start its `default.xex`, or run
-`.\tools\Run-OnDevkit.ps1` for a devkit. Add `-Aot` to compile the app ahead of time ([docs/aot.md](docs/aot.md)).
+`.\tools\Run-OnDevkit.ps1` for a devkit. A clone of the repository takes its runtime from a release's
+`Xbox360ADK-runtime-<version>.zip`. Compiling apps ahead of time ([docs/aot.md](docs/aot.md)) needs the runtime built
+from source ([docs/building-from-source.md](docs/building-from-source.md)).
 
 An app is an ordinary .NET 10 project that imports `msbuild\Adk360.targets`, with a `Main` like:
 
@@ -49,12 +50,9 @@ public static int Main(string[] args) => XboxApp.Run<App>(() => new MainView());
 ## Requirements
 
 - An Xbox 360 that runs unsigned code (RGH or JTAG), or a devkit.
-- Windows, the .NET 10 SDK, and WSL with xsdk to make the runtime profile (until prebuilt profiles are released):
-  the `adk` branch of [jessenic/xsdk](https://github.com/jessenic/xsdk/tree/adk), xenosworks/xsdk with its open pull
-  requests merged, and the `adk` branch of [jessenic/vulkan4xenon](https://github.com/jessenic/vulkan4xenon/tree/adk),
-  the same for vulkan4xenon.
-- [dotnet-runtime-xenon](https://github.com/Digiex/dotnet-runtime-xenon), built as its `src/mono/xsdk/BUILDING.md` says,
-  and [skia-xenon](https://github.com/Digiex/skia-xenon), built for the GPU as its `xsdk/README.md` says.
+- Windows 10 or 11 with the .NET 10 SDK. A release has everything else.
+- To compile apps ahead of time or change the runtime: WSL, with xsdk, vulkan4xenon, Skia and the runtime built from
+  source ([docs/building-from-source.md](docs/building-from-source.md)).
 
 ## License
 
