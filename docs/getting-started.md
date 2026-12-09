@@ -9,8 +9,7 @@ From nothing to HelloApp on a console.
   with Windows, and in PowerShell 7.
 - **An internet connection** for the first build, which fetches Avalonia from NuGet.
 - **An Xbox 360 that runs unsigned code** (RGH or JTAG), or a devkit.
-- **Optional:** [xenia-edge](https://github.com/has207/xenia-edge), to try apps on the PC. For a devkit, Python 3.8
-  or later and xextool (not included).
+- **Optional:** [xenia-edge](https://github.com/has207/xenia-edge), to try apps on the PC.
 
 That's all: a release has the runtime built already. WSL and the runtime's sources are needed only to compile apps
 ahead of time or to change the runtime ([Building from source](building-from-source.md)).
@@ -92,24 +91,29 @@ the kit's root, and `Configure.ps1` lists what's set and what's still missing:
 
 ```powershell
 .\tools\Configure.ps1 -Xenia C:\xenia\xenia_edge.exe
-.\tools\Configure.ps1 -Devkit 192.168.1.50 -Xextool C:\tools\xextool.exe
+.\tools\Configure.ps1 -Devkit 192.168.1.50
 ```
 
 - **Devkit:** `.\tools\Run-OnDevkit.ps1 -Package samples\ui\HelloApp\bin\Release\xbox -Name HelloApp`. It does the
-  following:
-  1. converts the XEX, and any title DLL such as `adkmedia.dll`, for the devkit's kernel;
-  2. sends the package to `HDD:\Apps\HelloApp`;
-  3. starts it;
-  4. copies the app's log (`default.log`) and the console's debug output back when the app ends.
-- **xenia-edge:** `.\tools\Test-XboxApp.ps1 -Package samples\ui\HelloApp\bin\Release\xbox`. Xenia is an emulator: an
-  app can behave differently there, and its timings aren't the console's.
+  following, over XBDM:
+  1. sends the package to `HDD:\Apps\HelloApp`, as it is: the `default.xex`, the `.ni.dll` images and title DLLs such
+     as `adkmedia.dll` the build writes are unencrypted and unsigned, and a devkit's kernel (RGLoader's) loads them
+     with no conversion, as an RGH console does;
+  2. starts it;
+  3. copies the app's log (`default.log`) and the console's debug output back when the app ends.
+- **xenia-edge:** `.\tools\Test-XboxApp.ps1 -Package samples\ui\HelloApp\bin\Release\xbox`, or `dotnet run` in the
+  app's folder. Xenia is an emulator: an app can behave differently there, and its timings aren't the console's.
+
+The scripts are thin: each runs the kit's tool, `msbuild\Adk360.Build`, which is .NET and runs on Linux and macOS
+too, as `dotnet msbuild/Adk360.Build/bin/Release/net10.0/Adk360.Build.dll configure | run | devkit | aot` (or
+`adk360 ...` from the `Adk360.Tool` package, [NuGet packages](nuget.md)).
 
 To leave an app, hold BACK and START together for a second, or have the app call `XboxApp.Exit()`. The host then
 goes back to the dashboard.
 
 ## The splash screen
 
-As in a Silverlight app, put a `SplashScreenImage.png` (or `.jpg`) beside the project. It's shown from the moment
+As in a Silverlight app, put a `SplashScreenImage.png` beside the project. It has to be a PNG (a JPEG is refused: save it as a PNG first). It's shown from the moment
 the app starts until its first frame. On a devkit, HelloApp's was up for about 15 seconds while the runtime and
 Avalonia started.
 

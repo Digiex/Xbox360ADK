@@ -8,6 +8,9 @@ instead of compiled on first call, and the JIT's pool stays small. Steady speed 
 (dotnet-runtime-xenon's src/mono/xsdk/CONSOLE.md, "Ahead of time"); code the images leave out (some generic code)
 still goes through the JIT.
 
+The compiling, and the default layout (the images in .ni.dll files beside the profile's host), are adk360 aot
+(msbuild\Adk360.Build\Aot.cs), which this runs; what links the host in WSL (-NoDll, -Relink, -JitPool) is here.
+
 For each assembly (-Assemblies; by default the app's own, the ADK's libraries, Avalonia's and Skia's that the UI runs
 on, and CoreLib, System.Linq and System.Collections):
 1. Its image is looked up in the image cache (-ImageCache; %LOCALAPPDATA%\Adk360\aot-images\<the profile's
@@ -44,7 +47,7 @@ otherwise leave to the JIT), and with -ProfileOnly compiles only the methods it 
 the XEX loads sooner, while what the run didn't use goes through the JIT. An image compiled with other options or
 another profile is cached apart.
 
-Needs a profile made with tools\New-RuntimeProfile.ps1 -Aot, and Xenia (or Devkit, Xextool and Python) from
+Needs a profile made with tools\New-RuntimeProfile.ps1 -Aot, and Xenia (or Devkit) from
 tools\Configure.ps1; and, when the host is linked (-NoDll, -Relink, -JitPool), WSL with the runtime's AOT build, Skia
 and xsdk, as the profile was made with. tools\Build-XboxApp.ps1 -Aot builds and then runs this.
 
@@ -81,13 +84,6 @@ $ErrorActionPreference = 'Stop'
 $Dll = -not $NoDll
 $config = Join-Path $PSScriptRoot 'Config.ps1'
 . (Join-Path $PSScriptRoot 'Wsl.ps1')
-# A file's hash, in hex. (Not Get-FileHash: Windows PowerShell started by MSBuild under pwsh 7 inherits pwsh's module
-# path and can't load it.)
-function Get-Hash([string]$Path, [string]$Algorithm) {
-    $hasher = [Security.Cryptography.HashAlgorithm]::Create($Algorithm)
-    $stream = [IO.File]::OpenRead($Path)
-    try { -join ($hasher.ComputeHash($stream) | ForEach-Object { $_.ToString('X2') }) } finally { $stream.Dispose() }
-}
 $Package = (Resolve-Path $Package).Path
 $profileJson = Get-Content (Join-Path $RuntimeProfile 'profile.json') -Raw | ConvertFrom-Json
 $compiler = Join-Path $RuntimeProfile 'aot\compiler.xex'
@@ -101,164 +97,82 @@ if ((Test-Path (Join-Path (Split-Path -Parent $PSScriptRoot) '.nupkg.metadata'))
         'runtime built from source, which the kit as NuGet packages has no way to: build without them, or with the ' +
         'kit cloned and the runtime built (docs/building-from-source.md)')
 }
-# The images compiled, kept per user and per compiler, not in the profile (a NuGet package's isn't to be written): an
-# image fits only the runtime that compiled it, so a profile made again, or another version's, starts afresh.
-if (-not $ImageCache) {
-    $compilerId = (Get-Hash $compiler SHA256).Substring(0, 16).ToLowerInvariant()
-    $ImageCache = Join-Path $env:LOCALAPPDATA "Adk360\aot-images\$compilerId"
+. (Join-Path $PSScriptRoot 'Tool.ps1')
+$options = @('--runtime-profile', $RuntimeProfile, '--compile-on', $CompileOn, '--compile-seconds', $CompileSeconds,
+    "--options=$Options", '--dll-base', $DllBase)
+foreach ($name in $Assemblies) { $options += '--assembly', $name }
+if ($PSBoundParameters.ContainsKey('Env')) { foreach ($e in $Env) { $options += '--env', $e } }
+if ($Profile) { $options += '--profile', (Resolve-Path $Profile).Path; if ($ProfileOnly) { $options += '--profile-only' } }
+if ($ImageCache) { $options += '--image-cache', $ImageCache }
+# (--options=: Windows PowerShell drops an empty argument.)
+# The images in .ni.dll files beside the profile's aot\host.xex: all of it is adk360 aot (msbuild\Adk360.Build\Aot.cs).
+$hostXex = Join-Path $RuntimeProfile 'aot\host.xex'
+if ($Dll -and -not $Relink -and -not $JitPool -and (Test-Path $hostXex)) {
+    Invoke-Adk360 aot $Package @options
+    return
 }
-New-Item -ItemType Directory -Force $ImageCache | Out-Null
-$cache = $ImageCache
-# Adk360.Build: built already in tools\build in Adk360.Sdk; built by the app's build in a clone.
-$tool = Join-Path $PSScriptRoot 'build\Adk360.Build.dll'
-if (-not (Test-Path $tool)) { $tool = Join-Path (Split-Path -Parent $PSScriptRoot) 'msbuild\Adk360.Build\bin\Release\net10.0\Adk360.Build.dll' }
-
-# The app's package as the host sees it: app.txt names the app; names.txt maps renamed files.
-$appLines = @(Get-Content (Join-Path $Package 'app.txt'))
-$app = $appLines[0]
-$renamed = @{}
-if (Test-Path (Join-Path $Package 'names.txt')) {
-    foreach ($line in Get-Content (Join-Path $Package 'names.txt')) {
-        $short, $long = $line -split ' ', 2
-        $renamed[$long] = $short
-    }
+if ($Dll -and -not $Relink -and -not $JitPool) {
+    "the runtime profile has no aot\host.xex (tools\New-RuntimeProfile.ps1 -Aot links one): relinking the host in WSL"
 }
-function Get-PackageFile([string]$name) {
-    $file = "$name.dll"
-    if ($renamed[$file]) { $file = $renamed[$file] }
-    $path = Join-Path $Package $file
-    if (Test-Path $path) { $path }
-}
-
-if (-not $Assemblies) {
-    $Assemblies = @($app, 'Adk360.Platform', 'Adk360.Controls', 'Avalonia.Base', 'Avalonia.Controls', 'Avalonia.Skia',
-        'SkiaSharp', 'System.Private.CoreLib', 'System.Linq', 'System.Collections')
-}
-# From a profile only, the instances come from the profile: following the calls of compiled code too (three deep)
-# made Silverdash's images 15% larger and its start no faster. So did compiling every method of 16 bytes of IL or
-# fewer (MONO_XSDK_AOT_PROFILE_SMALL=16, runtime's CONSOLE.md): 8 MB more XEX to load for the JIT's few hundred small methods.
-# Only the instances the profile lists (MONO_XSDK_AOT_PROFILE_INSTANCES=listed), not every one compiled code calls:
-# Silverdash's XEX 29.3 MB instead of 37.4, the hub 0.27 s sooner, scrolling no slower (docs/aot.md).
-if ($ProfileOnly -and -not $PSBoundParameters.ContainsKey('Env')) {
-    $Env = @('MONO_XSDK_AOT_INSTANCES=calls', 'MONO_XSDK_AOT_INSTANCE_DEPTH=0', 'MONO_XSDK_AOT_PROFILE_INSTANCES=listed')
-}
-# Images compiled other than by default (the options, the environment, a profile) are cached by a hash of how.
-$variant = ''
-$how = "$Options|$($Env -join ';')"
-if ($Profile) {
-    $Profile = (Resolve-Path $Profile).Path
-    $how += "|$((Get-Hash $Profile SHA1))|$([bool]$ProfileOnly)"
-}
-if ($how -ne "hybrid|MONO_XSDK_AOT_INSTANCES=calls;MONO_XSDK_AOT_INSTANCE_DEPTH=3") {
-    $sha = [Security.Cryptography.SHA1]::Create()
-    $variant = '-' + (-join ($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($how))[0..3] | ForEach-Object { $_.ToString('x2') }))
-}
+# Otherwise the tool compiles the images and lists them, and the host is linked here, in WSL.
+$list = Join-Path ([IO.Path]::GetTempPath()) "adk360-images-$([Guid]::NewGuid().ToString('n')).txt"
+Invoke-Adk360 aot $Package @options --compile-only $list
 $images = [ordered]@{}
-foreach ($name in $Assemblies) {
-    $path = Get-PackageFile $name
-    if (-not $path) { "not in the package, left to the JIT: $name"; continue }
-    $mvid = (& dotnet $tool mvid $path).Split(' ')[1]
-    $images[$name] = Join-Path $cache "$name-$mvid$variant.s"
-}
-
-$missing = @($images.Keys | Where-Object { -not (Test-Path $images[$_]) })
-if ($missing) {
-    # The compiler runs over a copy of the package, so that each assembly finds its references as the app does.
-    $work = Join-Path ([IO.Path]::GetTempPath()) "adk360-aot-$(Split-Path -Leaf (Split-Path -Parent (Split-Path -Parent $Package)))"
-    if (Test-Path $work) { Remove-Item -Recurse -Force $work }
-    New-Item -ItemType Directory $work | Out-Null
-    Get-ChildItem $Package -Exclude out, *.log, default.xex, app.txt | Copy-Item -Destination $work -Recurse
-    Copy-Item $compiler (Join-Path $work 'default.xex')
-    New-Item -ItemType Directory (Join-Path $work 'out') | Out-Null
-    $extra = if ($Options) { ",$Options" } else { '' }
-    if ($Profile) {
-        Copy-Item $Profile (Join-Path $work 'app.aotprofile')
-        $extra += ',profile=/game:/app.aotprofile'
-        if ($ProfileOnly) { $extra += ',profile-only' }
-    }
-    foreach ($name in $missing) {
-        $file = ($name -replace '\.', '_') + '.s'
-        $lines = @("--aot=static,asmonly$extra,outfile=/game:/out/$file", $name) + @($Env | ForEach-Object { "env:$_" })
-        Set-Content (Join-Path $work 'app.txt') ($lines -join "`n") -NoNewline -Encoding ascii
-        $started = Get-Date
-        "compiling $name on $CompileOn"
-        if ($CompileOn -eq 'Xenia') {
-            & (Join-Path $PSScriptRoot 'Test-XboxApp.ps1') -Package $work -Seconds $CompileSeconds -Headless |
-                Select-String 'Compiled|returned|Assert|exit:' | ForEach-Object { "  $($_.Line)" }
-            $produced = Join-Path $work "out\$file"
-        } else {
-            $fetched = Join-Path $work 'devkit'
-            & (Join-Path $PSScriptRoot 'Run-OnDevkit.ps1') -Package $work -Name AdkAot -Seconds $CompileSeconds -Out $fetched |
-                Select-String 'Compiled|returned|Assert|exit:' | ForEach-Object { "  $($_.Line)" }
-            $produced = Join-Path $fetched "out\$file"
-        }
-        if (-not (Test-Path $produced)) { throw "compiling $name made no image (the log above says why)" }
-        Move-Item $produced $images[$name] -Force
-        '  {0:N1} MB of assembly text in {1:N0} s' -f ((Get-Item $images[$name]).Length / 1MB), ((Get-Date) - $started).TotalSeconds
-    }
-    Remove-Item -Recurse -Force $work
-}
+foreach ($line in Get-Content $list) { $name, $image = $line -split ' ', 2; $images[$name] = $image }
+Remove-Item $list
+$app = @(Get-Content (Join-Path $Package 'app.txt'))[0]
+$tool = Get-Adk360Tool
 
 # The host. With the images in .ni.dll files it holds none: the profile's aot\host.xex, linked when the profile was
 # made, serves as it is, with no WSL. Relinked instead with -Relink (dropping the native entry points the package
 # can't call, 2.2 MB of Silverdash's XEX), -JitPool, or a profile made before it had one; and with -NoDll, the images
 # linked in.
-$hostXex = Join-Path $RuntimeProfile 'aot\host.xex'
-$prelinked = $Dll -and -not $Relink -and -not $JitPool -and (Test-Path $hostXex)
-if ($Dll -and -not $Relink -and -not $JitPool -and -not $prelinked) {
-    "the runtime profile has no aot\host.xex (tools\New-RuntimeProfile.ps1 -Aot links one): relinking the host in WSL"
+# The host with the images, as the profile's default.xex is linked, over the AOT runtime.
+$runtimeWsl = ConvertTo-WslPath $profileJson.Runtime
+$nativeWsl = ConvertTo-WslPath (Resolve-Path (Join-Path $PSScriptRoot '..\native')).Path
+$native = "NATIVE='$nativeWsl/xenon_display.c $nativeWsl/xenon_display_shaders.c' NATIVE_REGISTER=adk_native_register"
+# As tools\New-RuntimeProfile.ps1 linked the profile's host (an older profile.json has no JitAvoid84).
+if ($profileJson.PSObject.Properties['JitAvoid84'] -and $profileJson.JitAvoid84) { $native += ' JIT_AVOID_84=1' }
+$xsdk = & $config Xsdk
+$distro = & $config WslDistro -Optional
+$asm = ($images.Values | ForEach-Object { ConvertTo-WslPath $_ }) -join ' '
+$keep = ''
+if (-not $KeepNative) {
+    $keepDir = Join-Path ([IO.Path]::GetTempPath()) "adk360-keep-$([Guid]::NewGuid().ToString('n'))"
+    New-Item -ItemType Directory $keepDir | Out-Null
+    # Not a previous build's .ni.dll images: XEX files, not assemblies.
+    $assemblyFiles = @(Get-ChildItem $Package -Filter *.dll | Where-Object Name -notlike '*.ni.dll' | ForEach-Object FullName)
+    $counts = foreach ($library in 'SkiaSharp', 'HarfBuzzSharp') {
+        $file = Join-Path $keepDir "$library.txt"
+        & dotnet $tool nativecalls "lib$library" @assemblyFiles | Set-Content $file -Encoding ascii
+        if ($LASTEXITCODE) { throw "Adk360.Build nativecalls lib$library failed" }
+        $keep += "$($library.Replace('Sharp', '').ToUpperInvariant())_KEEP=$(ConvertTo-WslPath $file) "
+        "$(@(Get-Content $file).Count) of $library's"
+    }
+    "native entry points the package can call, kept: $($counts -join ', ')"
 }
-if ($prelinked) {
-    Copy-Item $hostXex (Join-Path $Package 'default.xex') -Force
-    "the host: the profile's aot\host.xex, every native entry point in it; $($images.Count) images into .ni.dll files"
+$hostAsm = $asm
+if ($Dll) {
+    # The host without images, its pool as an AOT host's (link_check.sh gives 2 MB only when AOT_ASM is set).
+    $hostAsm = ''
+    if (-not $JitPool) { $JitPool = '0x200000' }
+    "linking the host into $Package\default.xex, $($images.Count) images into .ni.dll files"
 } else {
-    # The host with the images, as the profile's default.xex is linked, over the AOT runtime.
-    $runtimeWsl = ConvertTo-WslPath $profileJson.Runtime
-    $nativeWsl = ConvertTo-WslPath (Resolve-Path (Join-Path $PSScriptRoot '..\native')).Path
-    $native = "NATIVE='$nativeWsl/xenon_display.c $nativeWsl/xenon_display_shaders.c' NATIVE_REGISTER=adk_native_register"
-    # As tools\New-RuntimeProfile.ps1 linked the profile's host (an older profile.json has no JitAvoid84).
-    if ($profileJson.PSObject.Properties['JitAvoid84'] -and $profileJson.JitAvoid84) { $native += ' JIT_AVOID_84=1' }
-    $xsdk = & $config Xsdk
-    $distro = & $config WslDistro -Optional
-    $asm = ($images.Values | ForEach-Object { ConvertTo-WslPath $_ }) -join ' '
-    $keep = ''
-    if (-not $KeepNative) {
-        $keepDir = Join-Path ([IO.Path]::GetTempPath()) "adk360-keep-$([Guid]::NewGuid().ToString('n'))"
-        New-Item -ItemType Directory $keepDir | Out-Null
-        # Not a previous build's .ni.dll images: XEX files, not assemblies.
-        $assemblyFiles = @(Get-ChildItem $Package -Filter *.dll | Where-Object Name -notlike '*.ni.dll' | ForEach-Object FullName)
-        $counts = foreach ($library in 'SkiaSharp', 'HarfBuzzSharp') {
-            $file = Join-Path $keepDir "$library.txt"
-            & dotnet $tool nativecalls "lib$library" @assemblyFiles | Set-Content $file -Encoding ascii
-            if ($LASTEXITCODE) { throw "Adk360.Build nativecalls lib$library failed" }
-            $keep += "$($library.Replace('Sharp', '').ToUpperInvariant())_KEEP=$(ConvertTo-WslPath $file) "
-            "$(@(Get-Content $file).Count) of $library's"
-        }
-        "native entry points the package can call, kept: $($counts -join ', ')"
-    }
-    $hostAsm = $asm
-    if ($Dll) {
-        # The host without images, its pool as an AOT host's (link_check.sh gives 2 MB only when AOT_ASM is set).
-        $hostAsm = ''
-        if (-not $JitPool) { $JitPool = '0x200000' }
-        "linking the host into $Package\default.xex, $($images.Count) images into .ni.dll files"
-    } else {
-        "linking $($images.Count) images into $Package\default.xex"
-    }
-    # link_check.sh exits 0 when the link itself fails (it lists what's undefined), so its last line is checked; and the
-    # last link's ELF goes first, so a failed compile or link can't put it into the package. (No double quotes: wsl.exe's
-    # command line loses them.)
-    $elf = "$($profileJson.AotOut)/link_check.elf"
-    $linked = "$($profileJson.AotOut)/aot_link.txt"
-    Invoke-Wsl $distro ("set -e; cd '$runtimeWsl'; rm -f $elf; " +
-        "if ! SKIA=1 SKIA_OUT=$($profileJson.SkiaOut) V4X=1 CRYPTO=1 $native $keep AOT_ASM='$hostAsm' " +
-        "$(if ($JitPool) { "JIT_POOL=$JitPool " })OUT=$($profileJson.AotOut) TITLE=host.c XSDK=$xsdk bash src/mono/xsdk/link_check.sh > $linked 2>&1; " +
-        "then tail -40 $linked; exit 1; fi; tail -1 $linked; " +
-        "if ! tail -1 $linked | grep -q 'link exited 0;'; then tail -40 $linked; " +
-        "tail -40 $($profileJson.AotOut)/link_check.log; exit 1; fi; " +
-        "python3 $xsdk/tools/elf2xex.py $elf '$(ConvertTo-WslPath $Package)/default.xex' > /dev/null")
-    if (-not $KeepNative) { Remove-Item -Recurse -Force $keepDir }
+    "linking $($images.Count) images into $Package\default.xex"
 }
+# link_check.sh exits 0 when the link itself fails (it lists what's undefined), so its last line is checked; and the
+# last link's ELF goes first, so a failed compile or link can't put it into the package. (No double quotes: wsl.exe's
+# command line loses them.)
+$elf = "$($profileJson.AotOut)/link_check.elf"
+$linked = "$($profileJson.AotOut)/aot_link.txt"
+Invoke-Wsl $distro ("set -e; cd '$runtimeWsl'; rm -f $elf; " +
+    "if ! SKIA=1 SKIA_OUT=$($profileJson.SkiaOut) V4X=1 CRYPTO=1 $native $keep AOT_ASM='$hostAsm' " +
+    "$(if ($JitPool) { "JIT_POOL=$JitPool " })OUT=$($profileJson.AotOut) TITLE=host.c XSDK=$xsdk bash src/mono/xsdk/link_check.sh > $linked 2>&1; " +
+    "then tail -40 $linked; exit 1; fi; tail -1 $linked; " +
+    "if ! tail -1 $linked | grep -q 'link exited 0;'; then tail -40 $linked; " +
+    "tail -40 $($profileJson.AotOut)/link_check.log; exit 1; fi; " +
+    "python3 $xsdk/tools/elf2xex.py $elf '$(ConvertTo-WslPath $Package)/default.xex' > /dev/null")
+if (-not $KeepNative) { Remove-Item -Recurse -Force $keepDir }
 # A previous build's image DLLs go, whichever way this one is built.
 Get-ChildItem $Package -Filter *.ni.dll | Remove-Item
 foreach ($file in 'aot.dll', 'ni.txt') { if (Test-Path (Join-Path $Package $file)) { Remove-Item (Join-Path $Package $file) } }

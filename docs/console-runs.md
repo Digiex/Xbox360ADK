@@ -586,10 +586,9 @@ Each sample's check (`Build-XboxApp.ps1 -Arguments 20`, VideoApp 60) on the devk
 pass, as in xenia-edge. InputApp 5 of 5, ListApp 5, TextApp 1, ImagesApp 3, AnimationApp 4, HubApp 12, StorageApp 2,
 NetworkApp 1, BindingXaml 5, GuideApp 3 (XAM's message box and keyboard over the app), VideoApp 17.
 
-- **VideoApp** failed at first: `Run-OnDevkit.ps1` converted only `default.xex`, and the devkit refuses an
-  unconverted `adkmedia.dll` as it does a title; it now converts every XEX in the package. Converted, the DLL still
-  didn't load at 0x8F000000 (`STATUS_CONFLICTING_ADDRESSES`); at 0x88000000 it does ([Media playback](media.md),
-  "The DLL").
+- **VideoApp** failed at first: `adkmedia.dll` didn't load at 0x8F000000 (`STATUS_CONFLICTING_ADDRESSES`); at
+  0x88000000 it does ([Media playback](media.md), "The DLL"). The XEX conversion `Run-OnDevkit.ps1` did then (xextool
+  `-r a -m d`) wasn't needed: see "XEX files on the devkit, unconverted" below.
 - **XAM's toasts over the host's splash.** At 1920x1080 (`XboxApp.Native1080p`) a sign-in toast shown while the app
   started stayed on the vulkan4xenon logo until the first frame: xsdk stopped the splash's frames when the app opened
   its display, as it told XAM of the 1920x1080 front buffers then. Fixed in xsdk (xenosworks/xsdk#16): the splash's
@@ -622,3 +621,16 @@ slower; the scenes of covers faster, grid 44.4 -> 49.5 fps (95th percentile 68.6
 (29.4 -> 21.4 ms), pages 53.6 -> 54.4 and hub 55.9 -> 56.6; the static scene's last frame the same to the byte. grid's
 presenting passes took 34.6 ms on average before (GPU 13.0 ms of it) and 25.4 after (GPU 3.8): vulkan4xenon copies an
 upload in the submit, which the bench counts as the GPU's.
+
+## XEX files on the devkit, unconverted (2026-12-09)
+
+The XEX files the kit writes (`default.xex` from elf2xex.py, the `.ni.dll` images from `Adk360.Build nidll`,
+`adkmedia.dll`) are unencrypted and unsigned. Sent as they are to the RGLoader devkit (kernel 17559), HelloApp's
+title, its ten `.ni.dll` images and VideoApp's `adkmedia.dll` all loaded and ran, the video playing. So
+`Run-OnDevkit.ps1` (now `adk360 devkit`) sends the package as it is, with no xextool and no Python.
+
+What the conversion changed, compared byte for byte: it compressed the image (basic compression, no encryption),
+added an empty `XEX_HEADER_CHECKSUM_TIMESTAMP` header, set a fixed file key, wrote an RSA signature and recomputed
+the header digest (SHA-1 over the headers, as elf2xex.py computes it). A file with the signature and key zeroed
+loaded too: the devkit's kernel doesn't check them. The earlier failure blamed on unconverted files was
+`adkmedia.dll`'s base address.

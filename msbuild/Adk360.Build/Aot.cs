@@ -1,0 +1,264 @@
+// adk360 aot <package> --runtime-profile <profile> [options]: compiles an app's package ahead of time (docs/aot.md),
+// with no PowerShell and no WSL, on any OS xenia-edge (or a devkit's XBDM) can be reached from.
+//
+// For each assembly (--assembly, repeated; by default the app's own, the ADK's libraries, Avalonia's and Skia's that the
+// UI runs on, and CoreLib, System.Linq and System.Collections):
+// 1. Its image is looked up in the image cache (--image-cache; <Settings.UserFolder>/aot-images/<the profile's
+//    compiler's hash>, since an image fits only the runtime that compiled it), by the assembly's module version id.
+// 2. A missing image is compiled by the runtime itself: the profile's aot/compiler.xex runs over a copy of the package,
+//    in xenia-edge (--compile-on Xenia, the default) or on a devkit (--compile-on Devkit), with
+//    "--aot=static,asmonly,<options>", and writes PowerPC assembly text.
+// Then each image becomes a title DLL beside the host, <assembly>.ni.dll (NiDll.cs), laid out from --dll-base, the
+// framework's first and the app's last, below 0x8C000000; ni.txt lists them for the host, which is the profile's
+// aot/host.xex, copied in as default.xex.
+//
+// --profile <app.aotprofile> [--profile-only]: an AOT profile recorded on the console (docs/aot.md, "Compiled from a
+// profile"). --compile-only <file>: compile the images, write "<assembly> <image>" a line each to the file, and leave
+// the package as it is (tools\Aot-XboxApp.ps1 links them into the host with -NoDll, -Relink or -JitPool, in WSL).
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+
+static class Aot
+{
+    const string DefaultOptions = "hybrid";
+    static readonly string[] DefaultEnv = { "MONO_XSDK_AOT_INSTANCES=calls", "MONO_XSDK_AOT_INSTANCE_DEPTH=3" };
+    // From a profile only, the instances come from the profile (docs/aot.md): Silverdash's XEX 29.3 MB instead of 37.4.
+    static readonly string[] ProfileOnlyEnv = { "MONO_XSDK_AOT_INSTANCES=calls", "MONO_XSDK_AOT_INSTANCE_DEPTH=0", "MONO_XSDK_AOT_PROFILE_INSTANCES=listed" };
+    static readonly Regex Progress = new("Compiled|returned|Assert|exit:");
+
+    public static int Run(string[] args)
+    {
+        string package = null, runtimeProfile = null, options = DefaultOptions, compileOn = "Xenia", profile = null, imageCache = null, compileOnly = null;
+        string dllBase = "89000000";
+        bool profileOnly = false;
+        double compileSeconds = 7200;
+        var assemblies = new List<string>();
+        List<string> env = null;
+        for (int i = 0; i < args.Length; i++)
+        {
+            string Value() => i + 1 < args.Length ? args[++i] : throw new ArgumentException($"aot: {args[i]} needs a value");
+            switch (args[i])
+            {
+                case "--runtime-profile": runtimeProfile = Value(); break;
+                case "--assembly": assemblies.Add(Value()); break;
+                case "--assemblies-file":
+                    assemblies.AddRange(File.ReadAllLines(Value()).Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith('#')));
+                    break;
+                case "--options": options = Value(); break;
+                case var o when o.StartsWith("--options="): options = o["--options=".Length..]; break;
+                case "--env": (env ??= new List<string>()).Add(Value()); break;
+                case "--compile-on": compileOn = Value(); break;
+                case "--profile": profile = Value(); break;
+                case "--profile-only": profileOnly = true; break;
+                case "--compile-seconds": compileSeconds = double.Parse(Value(), System.Globalization.CultureInfo.InvariantCulture); break;
+                case "--dll-base": dllBase = Value(); break;
+                case "--image-cache": imageCache = Value(); break;
+                case "--compile-only": compileOnly = Value(); break;
+                default:
+                    if (package != null || args[i].StartsWith("--"))
+                        throw new ArgumentException($"aot: unexpected {args[i]}");
+                    package = args[i];
+                    break;
+            }
+        }
+        if (package == null || runtimeProfile == null)
+            throw new ArgumentException("usage: aot <package> --runtime-profile <profile> [--assembly <name>]... [--compile-on Xenia|Devkit] [--profile <file> [--profile-only]] [--compile-only <list>]");
+        if (compileOn != "Xenia" && compileOn != "Devkit")
+            throw new ArgumentException($"aot: --compile-on is Xenia or Devkit, not {compileOn}");
+        if (profile != null && !File.Exists(profile))
+            profile = null;
+        env ??= (profileOnly && profile != null ? ProfileOnlyEnv : DefaultEnv).ToList();
+
+        package = Path.GetFullPath(package);
+        runtimeProfile = Path.GetFullPath(runtimeProfile);
+        string compiler = Path.Combine(runtimeProfile, "aot", "compiler.xex");
+        if (!File.Exists(compiler))
+            throw new InvalidOperationException($"the runtime profile {runtimeProfile} isn't ready for AOT: it has no aot/compiler.xex " +
+                "(tools/New-RuntimeProfile.ps1 -Aot makes one; a release from 0.2.0 on and Adk360.Runtime.Xenon have it)");
+        if (imageCache == null)
+        {
+            string compilerId = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(compiler)))[..16].ToLowerInvariant();
+            imageCache = Path.Combine(Settings.UserFolder, "aot-images", compilerId);
+        }
+        Directory.CreateDirectory(imageCache);
+
+        // The app's package as the host sees it: app.txt names the app; names.txt maps renamed files.
+        string app = File.ReadLines(Path.Combine(package, "app.txt")).First().Trim();
+        var renamed = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        string names = Path.Combine(package, "names.txt");
+        if (File.Exists(names))
+            foreach (string line in File.ReadAllLines(names))
+            {
+                string[] pair = line.Split(' ', 2);
+                renamed[pair[1]] = pair[0];
+            }
+        string PackageFile(string name)
+        {
+            string file = name + ".dll";
+            string path = Path.Combine(package, renamed.TryGetValue(file, out string shortName) ? shortName : file);
+            return File.Exists(path) ? path : null;
+        }
+        if (assemblies.Count == 0)
+            assemblies.AddRange(new[] { app, "Adk360.Platform", "Adk360.Controls", "Avalonia.Base", "Avalonia.Controls", "Avalonia.Skia",
+                "SkiaSharp", "System.Private.CoreLib", "System.Linq", "System.Collections" });
+
+        // Images compiled other than by default (the options, the environment, a profile) are cached by a hash of how,
+        // as tools\Aot-XboxApp.ps1 named them.
+        string how = $"{options}|{string.Join(";", env)}";
+        if (profile != null)
+            how += $"|{Convert.ToHexString(SHA1.HashData(File.ReadAllBytes(profile)))}|{(profileOnly ? "True" : "False")}";
+        string variant = how == $"{DefaultOptions}|{string.Join(";", DefaultEnv)}" ? "" :
+            "-" + Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes(how)).AsSpan(0, 4)).ToLowerInvariant();
+        var images = new List<(string Name, string Image)>();
+        foreach (string name in assemblies.Distinct())
+        {
+            string path = PackageFile(name);
+            if (path == null)
+            {
+                Console.WriteLine($"not in the package, left to the JIT: {name}");
+                continue;
+            }
+            images.Add((name, Path.Combine(imageCache, $"{name}-{Program.Mvid(path)}{variant}.s")));
+        }
+
+        var missing = images.Where(i => !File.Exists(i.Image)).ToList();
+        if (missing.Count > 0)
+            Compile(package, compiler, missing, options, env, profile, profileOnly, compileOn, compileSeconds);
+
+        if (compileOnly != null)
+        {
+            File.WriteAllLines(compileOnly, images.Select(i => $"{i.Name} {i.Image}"));
+            return 0;
+        }
+
+        string host = Path.Combine(runtimeProfile, "aot", "host.xex");
+        if (!File.Exists(host))
+            throw new InvalidOperationException($"the runtime profile {runtimeProfile} has no aot/host.xex: make it again with tools/New-RuntimeProfile.ps1 -Aot, or link the host in a clone (tools/Aot-XboxApp.ps1 -Relink)");
+        File.Copy(host, Path.Combine(package, "default.xex"), true);
+        Console.WriteLine($"the host: the profile's aot/host.xex, every native entry point in it; {images.Count} images into .ni.dll files");
+        // A previous build's image DLLs go.
+        foreach (string old in Directory.GetFiles(package, "*.ni.dll"))
+            File.Delete(old);
+        foreach (string old in new[] { "aot.dll", "ni.txt" })
+            File.Delete(Path.Combine(package, old));
+        // A DLL an image, as Silverlight's .ni.dll: the framework's first from the base, the app's own last, so a rebuilt
+        // app moves no other. They end below 0x8C000000, where the devkit maps pages in an ADK app (native/media/Makefile).
+        var order = images.Where(i => i.Name != app).Concat(images.Where(i => i.Name == app)).ToList();
+        var items = order.Select((image, index) =>
+        {
+            // A file name the console takes: at most 42 characters.
+            string file = image.Name + ".ni.dll";
+            if (file.Length > 42)
+                file = $"ni{index}.ni.dll";
+            return $"{file}={image.Image}";
+        });
+        var placed = new StringWriter();
+        TextWriter console = Console.Out;
+        Console.SetOut(placed);
+        try
+        {
+            NiDll.Run(new[] { dllBase, "8C000000", package }.Concat(items).ToArray());
+        }
+        finally
+        {
+            Console.SetOut(console);
+        }
+        string[] lines = placed.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.TrimEnd('\r')).ToArray();
+        foreach (string line in lines)
+            Console.WriteLine($"  {line}");
+        // "<file> <base> <end>": the host reads the file, Adk360.NativeImages the range, to place a plugin's image above.
+        File.WriteAllText(Path.Combine(package, "ni.txt"), string.Join("\r\n", lines) + "\r\n", Encoding.ASCII);
+        File.WriteAllText(Path.Combine(package, "aot.txt"), string.Join("\r\n", images.Select(i => i.Name)) + "\r\n", Encoding.ASCII);
+        Console.WriteLine($"{app} compiled ahead of time: {string.Join(", ", images.Select(i => i.Name))} (aot.txt)");
+        return 0;
+    }
+
+    static void Compile(string package, string compiler, List<(string Name, string Image)> missing, string options, List<string> env,
+        string profile, bool profileOnly, string compileOn, double seconds)
+    {
+        // The compiler runs over a copy of the package, so that each assembly finds its references as the app does.
+        string work = Path.Combine(Path.GetTempPath(), $"adk360-aot-{Guid.NewGuid():n}");
+        Directory.CreateDirectory(work);
+        try
+        {
+            foreach (string file in Directory.GetFiles(package))
+            {
+                string name = Path.GetFileName(file);
+                if (name is "default.xex" or "app.txt" || name.EndsWith(".log", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                File.Copy(file, Path.Combine(work, name));
+            }
+            foreach (string folder in Directory.GetDirectories(package))
+                if (Path.GetFileName(folder) != "out")
+                    CopyFolder(folder, Path.Combine(work, Path.GetFileName(folder)));
+            File.Copy(compiler, Path.Combine(work, "default.xex"));
+            Directory.CreateDirectory(Path.Combine(work, "out"));
+            string extra = options.Length > 0 ? "," + options : "";
+            if (profile != null)
+            {
+                File.Copy(profile, Path.Combine(work, "app.aotprofile"));
+                extra += ",profile=/game:/app.aotprofile";
+                if (profileOnly)
+                    extra += ",profile-only";
+            }
+            string host = compileOn == "Devkit" ? Settings.Require("Devkit") : null;
+            foreach (var (name, image) in missing)
+            {
+                string file = name.Replace('.', '_') + ".s";
+                var lines = new[] { $"--aot=static,asmonly{extra},outfile=/game:/out/{file}", name }.Concat(env.Select(e => "env:" + e));
+                File.WriteAllText(Path.Combine(work, "app.txt"), string.Join("\n", lines), Encoding.ASCII);
+                var watch = Stopwatch.StartNew();
+                Console.WriteLine($"compiling {name} on {compileOn}");
+                string produced;
+                if (compileOn == "Xenia")
+                {
+                    Xenia.Start(work, seconds, true, line =>
+                    {
+                        if (Progress.IsMatch(line))
+                            Console.WriteLine($"  {line}");
+                    });
+                    produced = Path.Combine(work, "out", file);
+                }
+                else
+                {
+                    string fetched = Path.Combine(work, "devkit");
+                    Xbdm.RunPackage(host, work, @"HDD:\Apps\AdkAot", fetched, seconds, "out", _ => { });
+                    string log = Path.Combine(fetched, "default.log");
+                    if (File.Exists(log))
+                        foreach (string line in File.ReadLines(log).Where(l => Progress.IsMatch(l)))
+                            Console.WriteLine($"  {line}");
+                    produced = Path.Combine(fetched, "out", file);
+                }
+                if (!File.Exists(produced))
+                    throw new InvalidOperationException($"compiling {name} made no image (the log above says why)");
+                File.Move(produced, image, true);
+                Console.WriteLine(FormattableString.Invariant($"  {new FileInfo(image).Length / 1048576.0:F1} MB of assembly text in {watch.Elapsed.TotalSeconds:F0} s"));
+            }
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(work, true);
+            }
+            catch (IOException)
+            {
+            }
+        }
+    }
+
+    static void CopyFolder(string from, string to)
+    {
+        Directory.CreateDirectory(to);
+        foreach (string file in Directory.GetFiles(from))
+            File.Copy(file, Path.Combine(to, Path.GetFileName(file)));
+        foreach (string folder in Directory.GetDirectories(from))
+            CopyFolder(folder, Path.Combine(to, Path.GetFileName(folder)));
+    }
+}

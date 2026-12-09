@@ -8,7 +8,8 @@ Writes two zips to -Out (dist\ by default), each with a .sha256 file beside it:
   Xbox360ADK-<Version>.zip          the kit at its committed HEAD (git archive), with runtime\xenon and runtime\media;
   Xbox360ADK-runtime-<Version>.zip  runtime\ alone, for a git clone of the same commit;
 and the kit as NuGet packages in -Out\nuget (docs/nuget.md): Adk360.Sdk, Adk360.Platform, Adk360.Controls,
-Adk360.NativeImages, Adk360.Runtime.Xenon, Adk360.Media and Adk360.Templates, all of -Version (-NoNuGet: none).
+Adk360.NativeImages, Adk360.Runtime.Xenon, Adk360.Media, Adk360.Templates and Adk360.Tool, all of -Version
+(-NoNuGet: none).
 
 runtime\xenon is the profile -Profile names (runtime\<Profile>, from tools\New-RuntimeProfile.ps1): its package\ and
 libraries\, and from an AOT profile (-Aot) aot\compiler.xex and aot\host.xex, the hosts that compile an app's images
@@ -210,7 +211,7 @@ if (-not $NoNuGet) {
     $projects = 'library\Adk360.Platform\Adk360.Platform.csproj', 'library\Adk360.Controls\Adk360.Controls.csproj',
         'library\Adk360.NativeImages\Adk360.NativeImages.csproj', 'pack\Adk360.Sdk\Adk360.Sdk.csproj',
         'pack\Adk360.Runtime.Xenon\Adk360.Runtime.Xenon.csproj', 'pack\Adk360.Media\Adk360.Media.csproj',
-        'pack\Adk360.Templates\Adk360.Templates.csproj'
+        'pack\Adk360.Templates\Adk360.Templates.csproj', 'pack\Adk360.Tool\Adk360.Tool.csproj'
     foreach ($project in $projects) {
         dotnet pack (Join-Path $root $project) -c Release -nologo -v:q "-p:Version=$Version" "-p:Adk360Stage=$nugetStage" -o $nuget
         if ($LASTEXITCODE) { throw "packing $project failed" }

@@ -1,4 +1,18 @@
-// The ADK build's helper (msbuild/Adk360.targets runs it):
+// The ADK's tool: the build's helper (msbuild/Adk360.targets runs it), and the commands to run and compile an app,
+// as the adk360 command (the Adk360.Tool .NET tool, docs/nuget.md) or dotnet Adk360.Build.dll. It's .NET with no
+// native code, so it runs as it is on Windows, Linux and macOS.
+//
+//   configure [--user] [--xenia <path>] [--devkit <address>] [--runtime <path>] [--xsdk <path>] [--wsl-distro <name>]
+//       Saves the kit's settings and lists them (Settings.cs).
+//
+//   run <package> [--seconds <s>] [--headless]
+//       Runs an app's package in xenia-edge, printing its log as it's written (Xenia.cs).
+//
+//   devkit <package> [--name <name>] [--seconds <s>] [--out <folder>]
+//       Runs an app's package on a devkit or an XBDM console and brings back its log (Xbdm.cs).
+//
+//   aot <package> --runtime-profile <profile> [option...]
+//       Compiles an app's package ahead of time into .ni.dll images (Aot.cs).
 //
 //   publicize <assembly> <out> <type>...
 //       Writes a copy of an assembly with the named internal types made public, to compile against; the app runs
@@ -17,12 +31,15 @@
 //       Writes Mono AOT images (the AOT compiler's assembly text) as title DLLs the host loads, one an image, laid out
 //       one after another from base (hex) and ending by limit (NiDll.cs says how); prints each file, base and end.
 //
+//   splash <png> <out>
+//       Writes a splash screen image as splash.raw, as package --splash does.
+//
 //   package <runtime profile> <app output> <package> <app name> [--splash <image>] [argument...]
 //       Lays out an app's package: the runtime profile's package folder (the host default.xex and CoreLib), the app's
 //       output (its assemblies, the libraries it uses and its files, without the PC's native libraries under
 //       runtimes\), then every framework assembly those reference, and what that references, from the profile's
 //       libraries folder. app.txt names the app's assembly for the host, then Main's arguments, a line each.
-//       --splash: the app's splash screen image (PNG or JPEG), shown as the app starts, until its first frame:
+//       --splash: the app's splash screen image (a PNG, Png.cs), shown as the app starts, until its first frame:
 //       splash.raw, its pixels as the host reads them (8 bytes, the width and height, big-endian; then each pixel,
 //       0x00RRGGBB, big-endian, row by row), scaled down to fit 1280x720 if it's larger.
 using System;
@@ -52,6 +69,17 @@ static class Program
                     foreach (string name in NativeCalls.Find(args[1], args.Skip(2)))
                         Console.WriteLine(name);
                     return 0;
+                case "configure":
+                    return Settings.Configure(args.Skip(1).ToArray());
+                case "run":
+                    return Xenia.Run(args.Skip(1).ToArray());
+                case "devkit":
+                    return Xbdm.Run(args.Skip(1).ToArray());
+                case "aot":
+                    return Aot.Run(args.Skip(1).ToArray());
+                case "splash" when args.Length == 3:
+                    WriteSplash(args[1], args[2]);
+                    return 0;
                 case "nidll" when args.Length >= 5:
                     return NiDll.Run(args.Skip(1).ToArray());
                 case "package" when args.Length >= 5:
@@ -66,13 +94,15 @@ static class Program
                     return Package(args[1], args[2], args[3], args[4], splash, rest);
                 }
                 default:
-                    Console.Error.WriteLine("usage: publicize <assembly> <out> <type>... | mvid <assembly>... | package <profile> <app output> <package> <app name> [argument...]");
+                    Console.Error.WriteLine("usage: adk360 configure | run <package> | devkit <package> | aot <package> --runtime-profile <profile> " +
+                        "| package <profile> <app output> <package> <app name> [--splash <png>] [argument...] | splash <png> <out> " +
+                        "| nidll ... | nativecalls ... | publicize ... | mvid <assembly>... (Program.cs says what each does)");
                     return 2;
             }
         }
         catch (Exception e)
         {
-            Console.Error.WriteLine($"Adk360.Build: error: {e.Message}");
+            Console.Error.WriteLine($"adk360: error: {e.Message}");
             return 1;
         }
     }
@@ -106,7 +136,7 @@ static class Program
         File.WriteAllBytes(output, bytes);
     }
 
-    static Guid Mvid(string path)
+    internal static Guid Mvid(string path)
     {
         using var stream = File.OpenRead(path);
         using var pe = new PEReader(stream);
@@ -232,32 +262,28 @@ static class Program
 
     static void WriteSplash(string image, string output)
     {
-        using var decoded = SkiaSharp.SKBitmap.Decode(image)
-            ?? throw new InvalidOperationException($"{image} isn't an image SkiaSharp can read (PNG or JPEG)");
-        SkiaSharp.SKBitmap bitmap = decoded;
+        if (!Png.IsPng(image))
+            throw new InvalidOperationException($"{image} isn't a PNG image: the splash screen is a PNG (SplashScreenImage.png)");
+        Png.Image decoded = Png.Decode(image), bitmap = decoded;
         double scale = Math.Min(1, Math.Min((double)ScreenWidth / decoded.Width, (double)ScreenHeight / decoded.Height));
         if (scale < 1)
         {
-            var size = new SkiaSharp.SKImageInfo(Math.Max(1, (int)(decoded.Width * scale)), Math.Max(1, (int)(decoded.Height * scale)));
-            bitmap = decoded.Resize(size, new SkiaSharp.SKSamplingOptions(SkiaSharp.SKCubicResampler.Mitchell));
+            bitmap = Png.ScaleDown(decoded, Math.Max(1, (int)(decoded.Width * scale)), Math.Max(1, (int)(decoded.Height * scale)));
             Console.WriteLine($"Adk360.Build: {Path.GetFileName(image)} is {decoded.Width}x{decoded.Height}; scaled to {bitmap.Width}x{bitmap.Height} to fit the screen");
         }
         var bytes = new byte[8 + bitmap.Width * bitmap.Height * 4];
         System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(bytes, (uint)bitmap.Width);
         System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(bytes.AsSpan(4), (uint)bitmap.Height);
         int at = 8;
-        for (int y = 0; y < bitmap.Height; y++)
-            for (int x = 0; x < bitmap.Width; x++)
-            {
-                // Over black, as the screen around it is.
-                SkiaSharp.SKColor c = bitmap.GetPixel(x, y);
-                bytes[at++] = 0;
-                bytes[at++] = (byte)(c.Red * c.Alpha / 255);
-                bytes[at++] = (byte)(c.Green * c.Alpha / 255);
-                bytes[at++] = (byte)(c.Blue * c.Alpha / 255);
-            }
-        if (!ReferenceEquals(bitmap, decoded))
-            bitmap.Dispose();
+        for (int i = 0; i < bitmap.Rgba.Length; i += 4)
+        {
+            // Over black, as the screen around it is.
+            int alpha = bitmap.Rgba[i + 3];
+            bytes[at++] = 0;
+            bytes[at++] = (byte)(bitmap.Rgba[i] * alpha / 255);
+            bytes[at++] = (byte)(bitmap.Rgba[i + 1] * alpha / 255);
+            bytes[at++] = (byte)(bitmap.Rgba[i + 2] * alpha / 255);
+        }
         File.WriteAllBytes(output, bytes);
     }
 

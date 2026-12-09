@@ -27,8 +27,8 @@
       Adk360Arguments       Main's arguments, ;-separated, written to app.txt
       Adk360Package         false: no package
       Adk360InterFont       false: no Inter, the default font (the app brings its own: AppFonts.cs)
-      Adk360SplashScreen    the splash screen image (PNG or JPEG, up to 1280x720), shown from the moment the app
-                            starts until its first frame (default: SplashScreenImage.png or .jpg beside the project)
+      Adk360SplashScreen    the splash screen image (a PNG, up to 1280x720), shown from the moment the app
+                            starts until its first frame (default: SplashScreenImage.png beside the project)
       Adk360Media           true: media playback (MediaPlayer), adkmedia.dll and FFmpeg's licence and notice beside
                             default.xex, from runtime\media (tools\Build-MediaDll.ps1 builds it; docs/media.md)
       Adk360MediaDir        where adkmedia.dll and the two files are (default: the ADK's runtime\media)
@@ -52,8 +52,8 @@
     <Adk360RuntimeVersion Condition="'$(Adk360RuntimeVersion)' == ''">$(Adk360Version)</Adk360RuntimeVersion>
     <!-- The kit as packages: the profile is Adk360.Runtime.Xenon's folder (restore's Pkg property, set before this
          file is read; empty before the first restore, which the check below tells apart). -->
-    <Adk360RuntimeProfile Condition="'$(Adk360RuntimeProfile)' == '' and '$(Adk360FromPackage)' == 'true' and '$(PkgAdk360_Runtime_Xenon)' != ''">$(PkgAdk360_Runtime_Xenon)\profile</Adk360RuntimeProfile>
-    <Adk360RuntimeProfile Condition="'$(Adk360RuntimeProfile)' == '' and '$(Adk360FromPackage)' != 'true'">$(Adk360Root)runtime\xenon</Adk360RuntimeProfile>
+    <Adk360RuntimeProfile Condition="'$(Adk360RuntimeProfile)' == '' and '$(Adk360FromPackage)' == 'true' and '$(PkgAdk360_Runtime_Xenon)' != ''">$(PkgAdk360_Runtime_Xenon)/profile</Adk360RuntimeProfile>
+    <Adk360RuntimeProfile Condition="'$(Adk360RuntimeProfile)' == '' and '$(Adk360FromPackage)' != 'true'">$(Adk360Root)runtime/xenon</Adk360RuntimeProfile>
     <!-- Avalonia exactly: Adk360.Platform is built against its internals (below), and the runtime profile is tested
          with this version. -->
     <Adk360AvaloniaVersion>12.2.1</Adk360AvaloniaVersion>
@@ -67,8 +67,8 @@
     <GenerateDocumentationFile Condition="'$(GenerateDocumentationFile)' == ''">false</GenerateDocumentationFile>
     <Adk360Package Condition="'$(Adk360Package)' == '' and '$(OutputType)' == 'Exe'">true</Adk360Package>
     <!-- The build's helper: built here from msbuild\Adk360.Build in a clone; built already in Adk360.Sdk. -->
-    <Adk360BuildTool Condition="'$(Adk360FromPackage)' == 'true'">$(Adk360Root)tools\build\Adk360.Build.dll</Adk360BuildTool>
-    <Adk360BuildTool Condition="'$(Adk360FromPackage)' != 'true'">$(Adk360Root)msbuild\Adk360.Build\bin\Release\net10.0\Adk360.Build.dll</Adk360BuildTool>
+    <Adk360BuildTool Condition="'$(Adk360FromPackage)' == 'true'">$(Adk360Root)tools/build/Adk360.Build.dll</Adk360BuildTool>
+    <Adk360BuildTool Condition="'$(Adk360FromPackage)' != 'true'">$(Adk360Root)msbuild/Adk360.Build/bin/Release/net10.0/Adk360.Build.dll</Adk360BuildTool>
   </PropertyGroup>
 
   <ItemGroup>
@@ -101,30 +101,30 @@
                       ExcludeAssets="all" PrivateAssets="all" GeneratePathProperty="true" />
   </ItemGroup>
   <ItemGroup Condition="'$(Adk360FromPackage)' != 'true' and '$(MSBuildProjectName)' != 'Adk360.Platform' and '$(MSBuildProjectName)' != 'Adk360.Controls'">
-    <ProjectReference Include="$(Adk360Root)library\Adk360.Platform\Adk360.Platform.csproj" />
-    <ProjectReference Include="$(Adk360Root)library\Adk360.Controls\Adk360.Controls.csproj" />
+    <ProjectReference Include="$(Adk360Root)library/Adk360.Platform/Adk360.Platform.csproj" />
+    <ProjectReference Include="$(Adk360Root)library/Adk360.Controls/Adk360.Controls.csproj" />
   </ItemGroup>
   <ItemGroup Condition="'$(Adk360FromPackage)' != 'true' and '$(MSBuildProjectName)' == 'Adk360.Controls'">
-    <ProjectReference Include="$(Adk360Root)library\Adk360.Platform\Adk360.Platform.csproj" />
+    <ProjectReference Include="$(Adk360Root)library/Adk360.Platform/Adk360.Platform.csproj" />
   </ItemGroup>
 
   <!-- Media playback: the DLL MediaPlayer loads, and what FFmpeg's licence asks to go with it, in the app's folder. -->
   <PropertyGroup Condition="'$(Adk360Media)' == 'true'">
-    <Adk360MediaDir Condition="'$(Adk360MediaDir)' == '' and '$(Adk360FromPackage)' == 'true' and '$(PkgAdk360_Media)' != ''">$(PkgAdk360_Media)\media</Adk360MediaDir>
-    <Adk360MediaDir Condition="'$(Adk360MediaDir)' == '' and '$(Adk360FromPackage)' != 'true'">$(Adk360Root)runtime\media</Adk360MediaDir>
+    <Adk360MediaDir Condition="'$(Adk360MediaDir)' == '' and '$(Adk360FromPackage)' == 'true' and '$(PkgAdk360_Media)' != ''">$(PkgAdk360_Media)/media</Adk360MediaDir>
+    <Adk360MediaDir Condition="'$(Adk360MediaDir)' == '' and '$(Adk360FromPackage)' != 'true'">$(Adk360Root)runtime/media</Adk360MediaDir>
   </PropertyGroup>
   <ItemGroup Condition="'$(Adk360Media)' == 'true'">
-    <None Include="$(Adk360MediaDir)\adkmedia.dll;$(Adk360MediaDir)\COPYING.LGPLv2.1;$(Adk360MediaDir)\FFMPEG-NOTICE.txt"
+    <None Include="$(Adk360MediaDir)/adkmedia.dll;$(Adk360MediaDir)/COPYING.LGPLv2.1;$(Adk360MediaDir)/FFMPEG-NOTICE.txt"
           Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
   <Target Name="Adk360CheckMedia" BeforeTargets="Build" Condition="'$(Adk360Media)' == 'true'">
-    <Error Condition="!Exists('$(Adk360MediaDir)\adkmedia.dll')"
+    <Error Condition="!Exists('$(Adk360MediaDir)/adkmedia.dll')"
            Text="no adkmedia.dll in $(Adk360MediaDir): build it with tools\Build-MediaDll.ps1 (docs/media.md)" />
   </Target>
 
   <!-- The helper the targets below run. -->
   <Target Name="Adk360BuildTool" Condition="'$(Adk360FromPackage)' != 'true'">
-    <MSBuild Projects="$(Adk360Root)msbuild\Adk360.Build\Adk360.Build.csproj" Targets="Restore;Build"
+    <MSBuild Projects="$(Adk360Root)msbuild/Adk360.Build/Adk360.Build.csproj" Targets="Restore;Build"
              Properties="Configuration=Release" />
   </Target>
 
@@ -136,12 +136,12 @@
           DependsOnTargets="Adk360BuildTool">
     <ItemGroup>
       <_Adk360AvaloniaRef Include="@(ReferencePathWithRefAssemblies)"
-                          Condition="$([System.String]::Copy('%(FullPath)').Contains('\avalonia\$(Adk360AvaloniaVersion)\ref\')) or $([System.String]::Copy('%(FullPath)').Contains('\avalonia.skia\$(Adk360AvaloniaVersion)\'))" />
-      <_Adk360AvaloniaLib Include="$([System.String]::Copy('%(_Adk360AvaloniaRef.FullPath)').Replace('\ref\', '\lib\'))" />
+                          Condition="$([System.String]::Copy('%(FullPath)').Replace('\', '/').Contains('/avalonia/$(Adk360AvaloniaVersion)/ref/')) or $([System.String]::Copy('%(FullPath)').Replace('\', '/').Contains('/avalonia.skia/$(Adk360AvaloniaVersion)/'))" />
+      <_Adk360AvaloniaLib Include="$([System.String]::Copy('%(_Adk360AvaloniaRef.FullPath)').Replace('\', '/').Replace('/ref/', '/lib/'))" />
       <_Adk360Skia Include="@(_Adk360AvaloniaLib)" Condition="'%(Filename)' == 'Avalonia.Skia'" />
     </ItemGroup>
     <PropertyGroup>
-      <_Adk360SkiaPublic>$(IntermediateOutputPath)adk360\Avalonia.Skia.dll</_Adk360SkiaPublic>
+      <_Adk360SkiaPublic>$(IntermediateOutputPath)adk360/Avalonia.Skia.dll</_Adk360SkiaPublic>
     </PropertyGroup>
     <Exec Condition="'@(_Adk360Skia)' != ''" StandardOutputImportance="low"
           Command="dotnet &quot;$(Adk360BuildTool)&quot; publicize &quot;@(_Adk360Skia)&quot; &quot;$(_Adk360SkiaPublic)&quot; Avalonia.Skia.ISkiaGpu" />
@@ -155,9 +155,9 @@
   <!-- Every app is packaged from the runtime profile: a release has it; a clone of the kit takes it from a release's
        runtime zip, or makes it from source. -->
   <Target Name="Adk360CheckRuntime" BeforeTargets="Build" Condition="'$(Adk360Package)' == 'true'">
-    <Error Condition="'$(Adk360FromPackage)' == 'true' and !Exists('$(Adk360RuntimeProfile)\package\default.xex')"
+    <Error Condition="'$(Adk360FromPackage)' == 'true' and !Exists('$(Adk360RuntimeProfile)/package/default.xex')"
            Text="no runtime profile from Adk360.Runtime.Xenon $(Adk360RuntimeVersion) ($(Adk360RuntimeProfile)): restore the project (dotnet restore) and build again" />
-    <Error Condition="'$(Adk360FromPackage)' != 'true' and !Exists('$(Adk360RuntimeProfile)\package\default.xex')"
+    <Error Condition="'$(Adk360FromPackage)' != 'true' and !Exists('$(Adk360RuntimeProfile)/package/default.xex')"
            Text="no runtime profile in $(Adk360RuntimeProfile): extract a release's Xbox360ADK-runtime zip into the kit's folder, or make one from source with tools\New-RuntimeProfile.ps1 (docs/getting-started.md)" />
   </Target>
 
@@ -168,10 +168,9 @@
     </ItemGroup>
     <PropertyGroup>
       <_Adk360Args>@(_Adk360Argument->'&quot;%(Identity)&quot;', ' ')</_Adk360Args>
-      <!-- The splash screen: Adk360SplashScreen, or SplashScreenImage.png or .jpg beside the project, as a Silverlight
+      <!-- The splash screen: Adk360SplashScreen, or SplashScreenImage.png beside the project, as a Silverlight
            app has. -->
-      <Adk360SplashScreen Condition="'$(Adk360SplashScreen)' == '' and Exists('$(MSBuildProjectDirectory)\SplashScreenImage.png')">$(MSBuildProjectDirectory)\SplashScreenImage.png</Adk360SplashScreen>
-      <Adk360SplashScreen Condition="'$(Adk360SplashScreen)' == '' and Exists('$(MSBuildProjectDirectory)\SplashScreenImage.jpg')">$(MSBuildProjectDirectory)\SplashScreenImage.jpg</Adk360SplashScreen>
+      <Adk360SplashScreen Condition="'$(Adk360SplashScreen)' == '' and Exists('$(MSBuildProjectDirectory)/SplashScreenImage.png')">$(MSBuildProjectDirectory)/SplashScreenImage.png</Adk360SplashScreen>
       <_Adk360Splash Condition="'$(Adk360SplashScreen)' != ''">--splash &quot;$(Adk360SplashScreen)&quot;</_Adk360Splash>
     </PropertyGroup>
   </Target>
@@ -180,16 +179,16 @@
   <Target Name="Adk360Package" AfterTargets="Build" Condition="'$(Adk360Package)' == 'true'"
           DependsOnTargets="Adk360BuildTool;Adk360PackageOptions">
     <PropertyGroup>
-      <_Adk360PackageDir>$(MSBuildProjectDirectory)\bin\$(Configuration)\xbox</_Adk360PackageDir>
+      <_Adk360PackageDir>$(MSBuildProjectDirectory)/bin/$(Configuration)/xbox</_Adk360PackageDir>
     </PropertyGroup>
-    <Exec Command="dotnet &quot;$(Adk360BuildTool)&quot; package &quot;$(Adk360RuntimeProfile)&quot; &quot;$(OutDir.TrimEnd('\'))&quot; &quot;$(_Adk360PackageDir)&quot; $(AssemblyName) $(_Adk360Splash) $(_Adk360Args)" />
+    <Exec Command="dotnet &quot;$(Adk360BuildTool)&quot; package &quot;$(Adk360RuntimeProfile)&quot; &quot;$([System.IO.Path]::TrimEndingDirectorySeparator('$(OutDir)'))&quot; &quot;$(_Adk360PackageDir)&quot; $(AssemblyName) $(_Adk360Splash) $(_Adk360Args)" />
   </Target>
 
-  <!-- dotnet run: the app's package in xenia (tools\Test-XboxApp.ps1, Xenia from tools\Configure.ps1), its log
-       printed when it ends or xenia is closed. -->
+  <!-- dotnet run: the app's package in xenia (adk360 run, Xenia from adk360 configure), its log printed as it's
+       written, until the app ends or xenia is closed. -->
   <PropertyGroup Condition="'$(Adk360Package)' == 'true'">
-    <RunCommand>powershell</RunCommand>
-    <RunArguments>-NoProfile -ExecutionPolicy Bypass -File &quot;$(Adk360Root)tools\Test-XboxApp.ps1&quot; -Package &quot;$(MSBuildProjectDirectory)\bin\$(Configuration)\xbox&quot; -Seconds 86400</RunArguments>
+    <RunCommand>dotnet</RunCommand>
+    <RunArguments>&quot;$(Adk360BuildTool)&quot; run &quot;$(MSBuildProjectDirectory)/bin/$(Configuration)/xbox&quot;</RunArguments>
     <RunWorkingDirectory>$(MSBuildProjectDirectory)</RunWorkingDirectory>
   </PropertyGroup>
 
@@ -207,35 +206,50 @@
   <Target Name="Adk360PublishPackage" AfterTargets="Publish" Condition="'$(Adk360Package)' == 'true'"
           DependsOnTargets="Adk360BuildTool;Adk360PackageOptions">
     <PropertyGroup>
-      <_Adk360PublishDir>$([System.IO.Path]::GetFullPath('$(PublishDir)').TrimEnd('\'))</_Adk360PublishDir>
-      <_Adk360PublishStage>$([System.IO.Path]::GetFullPath('$(IntermediateOutputPath)adk360\publish'))</_Adk360PublishStage>
+      <_Adk360PublishDir>$([System.IO.Path]::TrimEndingDirectorySeparator($([System.IO.Path]::GetFullPath('$(PublishDir)'))))</_Adk360PublishDir>
+      <_Adk360PublishStage>$([System.IO.Path]::GetFullPath('$(IntermediateOutputPath)adk360/publish'))</_Adk360PublishStage>
     </PropertyGroup>
     <RemoveDir Directories="$(_Adk360PublishStage)" />
-    <Copy SourceFiles="@(ResolvedFileToPublish)" DestinationFiles="@(ResolvedFileToPublish->'$(_Adk360PublishStage)\%(RelativePath)')" />
+    <Copy SourceFiles="@(ResolvedFileToPublish)" DestinationFiles="@(ResolvedFileToPublish->'$(_Adk360PublishStage)/%(RelativePath)')" />
     <Exec Command="dotnet &quot;$(Adk360BuildTool)&quot; package &quot;$(Adk360RuntimeProfile)&quot; &quot;$(_Adk360PublishStage)&quot; &quot;$(_Adk360PublishDir)&quot; $(AssemblyName) $(_Adk360Splash) $(_Adk360Args)" />
     <RemoveDir Directories="$(_Adk360PublishStage)" />
     <CallTarget Targets="Adk360PublishAot" Condition="'$(Adk360Aot)' == 'true'" />
   </Target>
 
-  <!-- Adk360Aot: tools\Aot-XboxApp.ps1 over the published package, with aot-assemblies.txt and app.aotprofile beside
-       the project, as tools\Build-XboxApp.ps1 -Aot runs it. -->
+  <!-- Adk360Aot: adk360 aot (msbuild/Adk360.Build/Aot.cs) over the published package, with aot-assemblies.txt and
+       app.aotprofile beside the project, as tools\Build-XboxApp.ps1 -Aot runs it. Adk360AotJitPool and
+       Adk360AotDll=false link the host in WSL (tools\Aot-XboxApp.ps1, in a clone on Windows). -->
   <Target Name="Adk360PublishAot">
     <PropertyGroup>
-      <_Adk360PublishDir>$([System.IO.Path]::GetFullPath('$(PublishDir)').TrimEnd('\'))</_Adk360PublishDir>
-      <_Adk360AotList>$(MSBuildProjectDirectory)\aot-assemblies.txt</_Adk360AotList>
-      <_Adk360AotProfile>$(MSBuildProjectDirectory)\app.aotprofile</_Adk360AotProfile>
+      <_Adk360PublishDir>$([System.IO.Path]::TrimEndingDirectorySeparator($([System.IO.Path]::GetFullPath('$(PublishDir)'))))</_Adk360PublishDir>
+      <_Adk360AotList>$(MSBuildProjectDirectory)/aot-assemblies.txt</_Adk360AotList>
+      <_Adk360AotProfile>$(MSBuildProjectDirectory)/app.aotprofile</_Adk360AotProfile>
+      <_Adk360AotLinked Condition="'$(Adk360AotJitPool)' != '' or '$(Adk360AotDll)' == 'false'">true</_Adk360AotLinked>
+      <_Adk360RuntimeProfileDir>$([System.IO.Path]::TrimEndingDirectorySeparator('$(Adk360RuntimeProfile)'))</_Adk360RuntimeProfileDir>
     </PropertyGroup>
-    <PropertyGroup>
-      <_Adk360AotArgs>-Package '$(_Adk360PublishDir)' -RuntimeProfile '$(Adk360RuntimeProfile.TrimEnd('\'))'</_Adk360AotArgs>
+    <PropertyGroup Condition="'$(_Adk360AotLinked)' != 'true'">
+      <_Adk360AotArgs>&quot;$(_Adk360PublishDir)&quot; --runtime-profile &quot;$(_Adk360RuntimeProfileDir)&quot;</_Adk360AotArgs>
+      <_Adk360AotArgs Condition="'$(Adk360AotCompileOn)' != ''">$(_Adk360AotArgs) --compile-on $(Adk360AotCompileOn)</_Adk360AotArgs>
+      <!-- One name a line; # starts a comment. -->
+      <_Adk360AotArgs Condition="Exists('$(_Adk360AotList)')">$(_Adk360AotArgs) --assemblies-file &quot;$(_Adk360AotList)&quot;</_Adk360AotArgs>
+      <_Adk360AotArgs Condition="Exists('$(_Adk360AotProfile)')">$(_Adk360AotArgs) --profile &quot;$(_Adk360AotProfile)&quot; --profile-only</_Adk360AotArgs>
+    </PropertyGroup>
+    <Exec Condition="'$(_Adk360AotLinked)' != 'true'" Command="dotnet &quot;$(Adk360BuildTool)&quot; aot $(_Adk360AotArgs)" />
+
+    <PropertyGroup Condition="'$(_Adk360AotLinked)' == 'true'">
+      <_Adk360AotArgs>-Package '$(_Adk360PublishDir)' -RuntimeProfile '$(_Adk360RuntimeProfileDir)'</_Adk360AotArgs>
       <_Adk360AotArgs Condition="'$(Adk360AotCompileOn)' != ''">$(_Adk360AotArgs) -CompileOn $(Adk360AotCompileOn)</_Adk360AotArgs>
       <_Adk360AotArgs Condition="'$(Adk360AotJitPool)' != ''">$(_Adk360AotArgs) -JitPool $(Adk360AotJitPool)</_Adk360AotArgs>
       <_Adk360AotArgs Condition="'$(Adk360AotDll)' == 'false'">$(_Adk360AotArgs) -NoDll</_Adk360AotArgs>
-      <!-- One name a line; # starts a comment. (%40 is @, which MSBuild would take for an item list.) -->
+      <!-- (%40 is @, which MSBuild would take for an item list.) -->
       <_Adk360AotArgs Condition="Exists('$(_Adk360AotList)')">$(_Adk360AotArgs) -Assemblies %40(Get-Content '$(_Adk360AotList)' | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })</_Adk360AotArgs>
       <_Adk360AotArgs Condition="Exists('$(_Adk360AotProfile)')">$(_Adk360AotArgs) -Profile '$(_Adk360AotProfile)' -ProfileOnly</_Adk360AotArgs>
     </PropertyGroup>
+    <Error Condition="'$(_Adk360AotLinked)' == 'true' and '$(Adk360FromPackage)' == 'true'"
+           Text="Adk360AotJitPool and Adk360AotDll=false link the host in WSL against the runtime built from source, which the kit as NuGet packages has no way to: build without them, or with the kit cloned and the runtime built (docs/building-from-source.md)" />
     <!-- PSModulePath cleared: under pwsh 7 it names pwsh's modules, which Windows PowerShell can't load. -->
-    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -Command &quot;&amp; '$(Adk360Root)tools\Aot-XboxApp.ps1' $(_Adk360AotArgs)&quot;"
+    <Exec Condition="'$(_Adk360AotLinked)' == 'true'"
+          Command="powershell -NoProfile -ExecutionPolicy Bypass -Command &quot;&amp; '$(Adk360Root)tools\Aot-XboxApp.ps1' $(_Adk360AotArgs)&quot;"
           EnvironmentVariables="PSModulePath=" />
   </Target>
 </Project>

@@ -34,33 +34,47 @@ makes `bin\Release\xbox`, the package `default.xex` starts from, as in a clone. 
 publish folder, and `dotnet publish -c Release -p:Adk360Aot=true` compiles it ahead of time ([Ahead of
 time](aot.md)), on xenia by default, with no WSL.
 
-`dotnet run` runs the app in xenia. The kit's tools are in the SDK's folder in the NuGet cache
-(`%USERPROFILE%\.nuget\packages\adk360.sdk\<version>\tools`); the settings they need (xenia, a devkit's address)
-are saved per user:
+`dotnet run` runs the app in xenia. The rest is the `adk360` command, the `Adk360.Tool` .NET tool:
 
 ```powershell
-Set-ExecutionPolicy -Scope CurrentUser RemoteSigned   # once: Windows runs no scripts by default
-$tools = "$env:USERPROFILE\.nuget\packages\adk360.sdk\0.2.0\tools"
-& $tools\Configure.ps1 -Xenia C:\xenia\xenia_edge.exe
-& $tools\Configure.ps1 -Devkit 192.168.1.50 -Xextool C:\tools\xextool.exe
-& $tools\Run-OnDevkit.ps1 -Package bin\Release\xbox -Name MyApp
+dotnet tool install -g Adk360.Tool
+adk360 configure --xenia C:\xenia\xenia_edge.exe --devkit 192.168.1.50
+adk360 run bin/Release/xbox
+adk360 devkit bin/Release/xbox
 ```
 
-`Configure.ps1` saves to `%LOCALAPPDATA%\Adk360\config.json` when it runs from a package (or with `-User`).
-`tools\Config.ps1` reads the kit's own `config.json` first, then that one, so a clone uses the user's settings too
-when it has none of its own.
+- `adk360 configure` saves the settings and lists them: `--xenia` (xenia-edge's executable) and `--devkit` (a devkit's
+  or an XBDM console's address). From the tool they go in the user's folder for the kit:
+  `%LOCALAPPDATA%\Adk360\config.json` on Windows, `~/.local/share/Adk360/config.json` on Linux,
+  `~/Library/Application Support/Adk360/config.json` on macOS. A clone's tools read the kit's own `config.json`
+  first, then that one.
+- `adk360 run <package> [--seconds <s>] [--headless]` runs a package in xenia, printing its log as it's written.
+- `adk360 devkit <package> [--name <name>] [--seconds <s>] [--out <folder>]` sends it to `HDD:\Apps\<name>` on the
+  console, starts it and brings back its log (`default.log`), the console's debug output and its `out` folder.
+- `adk360 aot <package> --runtime-profile <profile>` compiles a package ahead of time, as `-p:Adk360Aot=true` does.
+
+The tool is .NET with no native code, and the SDK's build runs the same tool with `dotnet`: nothing in building,
+publishing, AOT or running needs PowerShell or Windows ([On Linux and macOS](#on-linux-and-macos)).
+
+## On Linux and macOS
+
+The packages work as they are with the .NET 10 SDK on Linux and macOS: `dotnet build`, `dotnet publish`
+(`-p:Adk360Aot=true` too) and `adk360`. Apps run on a devkit from any of them; xenia-edge has Linux builds, and a
+macOS one that runs less. What still needs Windows is a clone's PowerShell tools (`tools\*.ps1`), and making the
+runtime, which needs WSL or Linux ([Building from source](building-from-source.md)).
 
 ## The packages
 
 | Package | What's in it | License |
 |---|---|---|
-| `Adk360.Sdk` | `Sdk\Sdk.props` and `Sdk.targets` over `msbuild\Adk360.targets`; the tools that build and run apps (`tools\`), with `Adk360.Build` built (`tools\build`, for win-x64 on the .NET 10 runtime) | The kit's (`LICENSE.md`); SkiaSharp's in `licenses\` for the SkiaSharp in `Adk360.Build` |
+| `Adk360.Sdk` | `Sdk/Sdk.props` and `Sdk.targets` over `msbuild/Adk360.targets`, and the kit's tool, `Adk360.Build`, built in `tools/build` (.NET 10, any OS), which the build runs | The kit's (`LICENSE.md`) |
 | `Adk360.Platform` | `library\Adk360.Platform`: Avalonia's platform on the console | The kit's |
 | `Adk360.Controls` | `library\Adk360.Controls`: the controls | The kit's |
 | `Adk360.NativeImages` | `library\Adk360.NativeImages`, which an app that loads plugins references itself ([Ahead of time](aot.md)) | The kit's |
 | `Adk360.Runtime.Xenon` | A runtime profile in `profile\`: `package\default.xex` and CoreLib, `libraries\`, and the AOT hosts `aot\compiler.xex` and `aot\host.xex` | Each part's own, named in its `LICENSE.md`; the texts in `licenses\` |
 | `Adk360.Media` | `media\adkmedia.dll`, with FFmpeg's license and notice | LGPL 2.1 or later for FFmpeg, the kit's for its player: its `LICENSE.md` |
 | `Adk360.Templates` | `dotnet new xbox360app`: HelloApp's code (`samples\ui\HelloApp`) with a project on the SDK | The kit's |
+| `Adk360.Tool` | The `adk360` command (`dotnet tool install -g Adk360.Tool`): the same tool as the SDK's, from `msbuild\Adk360.Build` | The kit's |
 
 The SDK references the others at its own version exactly (`[0.2.0]`), and Avalonia at the version the runtime is
 tested with, 12.2.1, exactly too: `Adk360.Platform` is built against Avalonia's internals, and the libraries call
@@ -79,8 +93,9 @@ License 1.0.0 with an Additional Condition, which an SPDX expression can't say, 
 The packages make and run apps; they don't make the runtime. What needs the runtime's sources and WSL needs a clone
 ([Building from source](building-from-source.md)):
 
-- `tools\New-RuntimeProfile.ps1`, `tools\Build-MediaDll.ps1`, `tools\New-Release.ps1` and `tools\Test-NiDll.ps1` aren't in
-  `Adk360.Sdk`.
+- The PowerShell tools (`tools\*.ps1`) aren't in the packages: `adk360` does what an app's maker runs (configure, run
+  on xenia or a devkit, AOT), and the rest (`New-RuntimeProfile.ps1`, `Build-MediaDll.ps1`, `New-Release.ps1`)
+  makes the kit itself.
 - An AOT build that links its images or the host (`Adk360AotDll=false`, `Adk360AotJitPool`; `-NoDll`, `-Relink` or
   `-JitPool`) stops with a message: it links against the runtime built from source. The default, images in `.ni.dll`
   files beside the profile's host, needs nothing of it.
@@ -89,9 +104,10 @@ The packages make and run apps; they don't make the runtime. What needs the runt
 
 ### Where files are written
 
-Nothing is written in the NuGet cache. Compiled AOT images are kept in
-`%LOCALAPPDATA%\Adk360\aot-images\<the compiler's hash>`, the same place a clone keeps them, so a new version of the
-runtime starts with no images and an old one keeps its own. The settings are in `%LOCALAPPDATA%\Adk360\config.json`.
+Nothing is written in the NuGet cache. Compiled AOT images are kept in the user's folder for the kit
+(`%LOCALAPPDATA%\Adk360` on Windows, `~/.local/share/Adk360` on Linux), in `aot-images/<the compiler's hash>`, the
+same place a clone keeps them, so a new version of the runtime starts with no images and an old one keeps its own.
+The settings are in `config.json` there.
 
 ## Handing out an app
 
@@ -110,7 +126,7 @@ clone ([Third-party software](third-party.md)). The license texts that go with i
 ```
 
 The runtime package needs an AOT profile (`-Aot`), whose `aot\compiler.xex` and `aot\host.xex` it ships;
-`-NoNuGet` makes only the zips. The projects that pack them are in `pack\` (the SDK, the runtime and media), with the
+`-NoNuGet` makes only the zips. The projects that pack them are in `pack\` (the SDK, the runtime, media, the templates and the tool), with the
 metadata every package shares in `pack\Adk360.Pack.props`; the libraries pack from their own projects. To try the
 packages before publishing them, point a `nuget.config` at `dist\nuget`, with a `globalPackagesFolder` of its own so
 that a package packed again at the same version isn't taken from the cache:
@@ -128,9 +144,6 @@ that a package packed again at the same version isn't taken from the cache:
 
 Publishing is `dotnet nuget push dist\nuget\*.<version>.nupkg -s https://api.nuget.org/v3/index.json -k <key>`. A
 version published to nuget.org can be unlisted but never replaced.
-
-Building, publishing and AOT run no script that needs the policy (the build starts its own with `-ExecutionPolicy
-Bypass`); the tools you run yourself do ([Getting started](getting-started.md) says why `RemoteSigned`).
 
 ## Tested (2026-12-09)
 

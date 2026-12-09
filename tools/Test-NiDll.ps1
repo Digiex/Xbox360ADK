@@ -30,7 +30,7 @@ if (-not $Images) {
     $sha = [Security.Cryptography.SHA256]::Create()
     $compiler = [IO.File]::ReadAllBytes((Join-Path $RuntimeProfile 'aot\compiler.xex'))
     $compilerId = (-join ($sha.ComputeHash($compiler) | ForEach-Object { $_.ToString('x2') })).Substring(0, 16)
-    $Images = @(Get-ChildItem (Join-Path $env:LOCALAPPDATA "Adk360\aot-images\$compilerId") -Filter *.s | ForEach-Object FullName)
+    $Images = @(Get-ChildItem (Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) "Adk360\aot-images\$compilerId") -Filter *.s | ForEach-Object FullName)
 }
 $work = Join-Path ([IO.Path]::GetTempPath()) "adk360-nidll-$([Guid]::NewGuid().ToString('n'))"
 New-Item -ItemType Directory $work | Out-Null
