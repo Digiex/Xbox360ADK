@@ -54,6 +54,9 @@ This builds the package as usual, then runs `tools\Aot-XboxApp.ps1` on it.
 dotnet publish samples\ui\HelloApp\HelloApp.csproj -c Release -p:Adk360Aot=true
 ```
 
+While an assembly compiles, the console shows the app's splash image with "Compiling, please wait" on a
+dark box below the middle, its dots counting: the compiler's host draws it when `app.txt` starts `--aot=`.
+
 It takes the same files beside the project (`aot-assemblies.txt`, `app.aotprofile`, below), and properties for the
 script's other options: `Adk360AotCompileOn` (`Xenia` or `Devkit`), `Adk360AotJitPool` and `Adk360AotDll` (`false`
 links the images into `default.xex`, as `-NoDll` does).
@@ -246,8 +249,8 @@ Assembly plugin = Assembly.Load("Plugin");
   (dotnet-runtime-xenon `tests/host.c`) runs the job in place of the app: it deletes the file first, so a crash
   doesn't run it again; the compiler's output goes to `aot\job.log` and `aot\job.err` (`NativeImages.LastCompileLog`),
   not `default.log`; and however the run ends, the compiler's own `exit(1)` included, xsdk's `xsdk_launch_at_exit`
-  starts the title again as the app. Meanwhile the screen shows "Compiling. Please wait." under the app's splash image
-  (or on black), for at least 2 s.
+  starts the title again as the app. Meanwhile the screen shows "Compiling, please wait" under the app's splash image
+  (or on black), for at least 2 s, as a compile from the PC does (below).
 - **`Load`** turns `aot\<name>.s` into `aot\<name>.ni.dll` on the app's next start, placed above the app's images
   (`ni.txt` now gives each one's range) and the other plugins' (`aot\images.txt`), below 0x8C000000, then loads and
   registers it (the host's `xsdk_host_ni_load`; Mono takes an image registered while it runs). It says no, and the

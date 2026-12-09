@@ -136,6 +136,11 @@ static class Program
         File.WriteAllBytes(output, bytes);
     }
 
+    // Lines ending CRLF on every OS, as File.WriteAllLines writes them on Windows: a package made on Linux or macOS is
+    // the one made on Windows.
+    internal static void WriteLines(string path, IEnumerable<string> lines) =>
+        File.WriteAllText(path, string.Concat(lines.Select(l => l + "\r\n")));
+
     internal static Guid Mvid(string path)
     {
         using var stream = File.OpenRead(path);
@@ -217,7 +222,7 @@ static class Program
         if (splash != null)
             WriteSplash(splash, Path.Combine(package, "splash.raw"));
         ShortenNames(package);
-        File.WriteAllLines(Path.Combine(package, "app.txt"), new[] { appName }.Concat(arguments));
+        WriteLines(Path.Combine(package, "app.txt"), new[] { appName }.Concat(arguments));
         int assemblies = Directory.GetFiles(package, "*.dll").Length;
         Console.WriteLine($"Adk360.Build: {appName} packaged in {package} ({assemblies} assemblies)");
         return 0;
@@ -255,7 +260,7 @@ static class Program
             lines.Add($"{shortName} {name}");
         }
         if (lines.Count > 0)
-            File.WriteAllLines(Path.Combine(package, "names.txt"), lines);
+            WriteLines(Path.Combine(package, "names.txt"), lines);
     }
 
     const int ScreenWidth = 1280, ScreenHeight = 720;
