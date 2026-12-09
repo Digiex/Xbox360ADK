@@ -90,6 +90,8 @@
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#the-scenes">The scenes</a>
     </li>
+    <li class="toctree-l2"><a class="reference internal" href="#where-the-time-goes-in-scroll-and-dots">Where the time goes in scroll and dots</a>
+    </li>
     <li class="toctree-l2"><a class="reference internal" href="#where-it-came-from">Where it came from</a>
     </li>
     </ul>
@@ -170,6 +172,21 @@ though, to time each part of a frame.</p>
 <li><code>pages</code>: the kit's <code>AppFrame</code>, holding the hub, a title's page and settings pages, with A opening and B going back.</li>
 </ol>
 <p><code>spin</code>, <code>slide</code> and <code>fade</code> move by Avalonia animations; the other scenes are driven from code.</p>
+<p><code>scroll-transform</code>, a variant, scrolls <code>scroll</code>'s list by a <code>TranslateTransform</code> on a clipping <code>Canvas</code>, as the kit's
+<code>TileGrid</code> does, instead of by a <code>ScrollViewer</code>'s offset.</p>
+<h2 id="where-the-time-goes-in-scroll-and-dots">Where the time goes in scroll and dots<a class="headerlink" href="#where-the-time-goes-in-scroll-and-dots" title="Permanent link">&para;</a></h2>
+<p>A devkit profile (2026-12-09) found both scenes spending their time in Avalonia's managed code, not in Skia:</p>
+<ul>
+<li><strong>scroll:</strong> a <code>ScrollViewer</code>'s offset arranges the whole <code>StackPanel</code> again each frame, all 300 rows: 63% of the UI
+    thread was that arrange pass. <code>scroll-transform</code> arranges nothing while it scrolls. On the devkit, averaged over two
+    runs: jobs 10.4 ms to 2.1 ms a frame and render 8.9 ms to 6.8 ms, so 36 fps became 53. The kit's <code>TileGrid</code> already
+    scrolls this way and makes only the tiles in view, so prefer it, or a transform, for long lists over a
+    <code>StackPanel</code> in a <code>ScrollViewer</code>.</li>
+<li><strong>dots:</strong> about half the UI thread is Avalonia's property system handling the 240 transform values set each frame.
+    Setting one <code>MatrixTransform.Matrix</code> a dot instead of a <code>TranslateTransform</code>'s X and Y changed nothing measurable
+    (jobs 18.9 ms against 18.8 ms), so the cost is in each change's notification and invalidation, not in the count of
+    properties.</li>
+</ul>
 <p><strong>The counter:</strong> in the top right, drawn by Avalonia in every frame. It shows the frame rate over the last second,
 the last frame's time and the means of each part:</p>
 <ul>

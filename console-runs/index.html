@@ -148,6 +148,10 @@
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#the-samples-on-the-devkit-2026-12-08">The samples on the devkit (2026-12-08)</a>
     </li>
+    <li class="toctree-l2"><a class="reference internal" href="#the-silverlight-runtimes-repeats-2026-12-08">The Silverlight runtime's repeats (2026-12-08)</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#skias-uploads-from-cached-memory-2026-12-08">Skia's uploads from cached memory (2026-12-08)</a>
+    </li>
     </ul>
                   </li>
               </ul>
@@ -1018,6 +1022,28 @@ NetworkApp 1, BindingXaml 5, GuideApp 3 (XAM's message box and keyboard over the
     ListApp's toast came and went over the logo on the devkit; the kit's <code>runtime\xenon</code> profile gets the fix when it's
     made again against that xsdk.</li>
 </ul>
+<h2 id="the-silverlight-runtimes-repeats-2026-12-08">The Silverlight runtime's repeats (2026-12-08)<a class="headerlink" href="#the-silverlight-runtimes-repeats-2026-12-08" title="Permanent link">&para;</a></h2>
+<p>Silverdash's hub on the Silverlight runtime scrolled more pleasantly with a held D-pad than the ADK did with GamePad's
+350 / 180 ms repeat. The runtime makes its gamepad repeats itself, in its native <code>npctrl.dll</code>, not through XAM's
+keystrokes: a thread reads each controller every 16 ms, and an input tick every 16 ms counts each held input down.</p>
+<ul>
+<li>A held D-pad direction repeats <code>GamePadButtonDown</code> after 375 ms, then every 30 ms, without speeding up (on the 16 ms
+    tick, about 384 ms and then every 32 ms). No other button repeats.</li>
+<li>A trigger, or a stick, repeats every 375 - 345 x (how far it's pulled or pushed, 0 to 1 past its dead zone) ms,
+    worked out again for each repeat: every 30 ms all the way.</li>
+</ul>
+<p>GamePadInput now repeats the D-pad as the runtime did, and TileGrid moves with the stick and a held trigger as often as
+the runtime repeated them (GamePadInput.AnalogRepeatMs). A step every 30 ms, each scroll of 150 ms taking over from the
+one before, glides rather than stepping: what made the Silverlight build's shelves feel smooth was the repeat rate,
+not the scroll.</p>
+<h2 id="skias-uploads-from-cached-memory-2026-12-08">Skia's uploads from cached memory (2026-12-08)<a class="headerlink" href="#skias-uploads-from-cached-memory-2026-12-08" title="Permanent link">&para;</a></h2>
+<p>skia-xenon e3b2d14 stages the texture uploads vulkan4xenon copies on the CPU in its cached memory instead of its
+write-combined memory, which the CPU reads at about 21 MB/s (<a href="../media/">media.md</a>, "Uploads from cached memory").
+AvaloniaBench on the devkit, one host with <code>env:SKIA_XENOS_STAGING=wc</code> for the old staging, before and after: no scene
+slower; the scenes of covers faster, grid 44.4 -&gt; 49.5 fps (95th percentile 68.6 -&gt; 37.2 ms), tiles 53.3 -&gt; 55.6
+(29.4 -&gt; 21.4 ms), pages 53.6 -&gt; 54.4 and hub 55.9 -&gt; 56.6; the static scene's last frame the same to the byte. grid's
+presenting passes took 34.6 ms on average before (GPU 13.0 ms of it) and 25.4 after (GPU 3.8): vulkan4xenon copies an
+upload in the submit, which the bench counts as the GPU's.</p>
               
             </div>
           </div><footer>
