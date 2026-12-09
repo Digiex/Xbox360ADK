@@ -18,9 +18,10 @@ build.sh last built, the Skia that skia-xenon's xsdk/build_skia.sh built for the
 xsdk as last built (its make), which must have
 xost's fixes for Skia's shaders (xenosworks/xsdk#8). -HostXex takes a XEX linked already instead.
 
-CoreLib and the framework libraries come from the runtime's artifacts\bin. What isn't built there yet is built first
-with the runtime's own SDK: CoreLib, and the libraries tools\runtime-libraries.txt lists (the ones a release ships, a
-few minutes each the first time). -Libraries builds more of them.
+CoreLib and the framework libraries are built first, with the runtime's own SDK, for the console (linux-ppc, Mono):
+src\libraries\sfx-src.proj, the whole shared framework, CoreLib, every library and the facades (mscorlib, netstandard),
+as a stock .NET 10 install has them. The first build takes a few minutes; after that only what changed is built.
+The libraries come from the runtime pack folder that build writes (artifacts\bin\microsoft.netcore.app.runtime.linux-ppc).
 
 -Aot readies the profile for apps compiled ahead of time (tools\Aot-XboxApp.ps1): it links aot\compiler.xex, the
 host over the runtime built with Mono's AOT compiler (build.sh's AOT=1, -AotOut), which compiles assemblies to
@@ -41,15 +42,11 @@ Uses Runtime, Xsdk and WslDistro from tools\Configure.ps1.
 .EXAMPLE
 .\tools\New-RuntimeProfile.ps1 -Aot
 
-.EXAMPLE
-.\tools\New-RuntimeProfile.ps1 -Libraries System.Text.Json,System.Net.Http
 #>
 param(
     [string]$Name = 'xenon',
     # A host XEX linked already, instead of linking one.
     [string]$HostXex,
-    # Framework libraries to build for the console first, beside the ones built already.
-    [string[]]$Libraries = @(),
     # The out folder (in WSL) of skia-xenon's xsdk/build_skia.sh, Skia built for the GPU (SKIA_GPU=vulkan).
     [string]$SkiaOut = '~/build/skia-xsdk-vk',
     # Ready the profile for AOT: link the compiler host from the runtime built with AOT=1.
@@ -71,28 +68,14 @@ $corelib = Join-Path $bin 'mono\linux.ppc.Release\IL\System.Private.CoreLib.dll'
 
 # The console's builds (linux-ppc, Mono) of a project of the runtime's, with the runtime's own SDK (dotnet.cmd, which
 # fetches it into the checkout's .dotnet\ the first time).
-function Build-ForConsole([string]$What, [string]$Project) {
-    if (-not (Test-Path $Project)) { throw "no project for $What in $runtime" }
-    "building $What for the console"
-    & (Join-Path $runtime 'dotnet.cmd') build $Project -c Release -p:TargetOS=linux -p:TargetArchitecture=ppc -p:RuntimeFlavor=Mono |
-        Select-String ' error ' | Select-Object -First 5 | Out-Host
-    if ($LASTEXITCODE) { throw "building $What failed" }
-}
-if (-not (Test-Path $corelib)) {
-    Build-ForConsole 'CoreLib' (Join-Path $runtime 'src\mono\System.Private.CoreLib\System.Private.CoreLib.csproj')
-}
-
-# Every profile has the framework libraries a release ships (tools\runtime-libraries.txt): those not built yet are
-# built here, a few minutes each the first time.
-foreach ($library in Get-Content (Join-Path $PSScriptRoot 'runtime-libraries.txt')) {
-    $library = $library.Trim()
-    if (-not $library -or $library.StartsWith('#')) { continue }
-    if ($Libraries -notcontains $library -and -not (Test-Path (Join-Path $bin $library))) { $Libraries += $library }
-}
-
-foreach ($library in $Libraries) {
-    Build-ForConsole $library (Join-Path $runtime "src\libraries\$library\src\$library.csproj")
-}
+# Always built, not only when missing, so the profile never takes libraries older than the checkout: sfx-src.proj, not
+# sfx.proj, whose finishing step (the shared framework's packaging data) has nothing for linux-ppc.
+"building CoreLib and the framework's libraries for the console"
+& (Join-Path $runtime 'dotnet.cmd') build (Join-Path $runtime 'src\libraries\sfx-src.proj') -c Release -nologo -v:m `
+    -p:TargetOS=linux -p:TargetArchitecture=ppc -p:RuntimeFlavor=Mono |
+    Select-String ' error ' | Select-Object -First 5 | Out-Host
+if ($LASTEXITCODE) { throw 'building the framework for the console failed' }
+$framework = Join-Path $bin 'microsoft.netcore.app.runtime.linux-ppc\Release\runtimes\linux-ppc\lib\net10.0'
 
 if (Test-Path $profileDir) { Remove-Item -Recurse -Force $profileDir }
 $package = New-Item -ItemType Directory -Force (Join-Path $profileDir 'package')
@@ -148,19 +131,12 @@ if ($Aot) {
     if (-not (Test-Path (Join-Path $aotDir 'host.xex'))) { throw 'linking the AOT host failed' }
 }
 
-# Each library's console build: its Unix build where it has one, else the platform-neutral one.
-$count = 0
-foreach ($dir in Get-ChildItem $bin -Directory) {
-    if ($dir.Name -eq 'System.Private.CoreLib') { continue }
-    foreach ($tfm in 'net10.0-unix', 'net10.0-linux', 'net10.0') {
-        $dll = Join-Path $dir.FullName "Release\$tfm\$($dir.Name).dll"
-        if (Test-Path $dll) {
-            Copy-Item $dll $libraryDir
-            $count++
-            break
-        }
-    }
-}
+# Every library of the shared framework, as the runtime pack has them (each its Linux build where it has one), but
+# CoreLib, which is in package\. Analyzers and the build's tools aren't in the pack.
+$dlls = @(Get-ChildItem $framework -Filter *.dll | Where-Object Name -ne 'System.Private.CoreLib.dll')
+if ($dlls.Count -lt 150) { throw "the runtime pack has $($dlls.Count) libraries, not the framework's: $framework" }
+$dlls | Copy-Item -Destination $libraryDir
+$count = $dlls.Count
 
 $commit = (git -C $runtime rev-parse --short HEAD 2>$null)
 [ordered]@{

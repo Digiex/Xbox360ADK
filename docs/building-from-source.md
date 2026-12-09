@@ -4,7 +4,6 @@ A release ([Getting started](getting-started.md)) has the runtime built already,
 the JIT needs. Build the runtime from source to:
 - compile apps ahead of time ([Ahead of time](aot.md)): each AOT app is linked with the runtime in WSL;
 - change the runtime, Skia, vulkan4xenon or the kit's native platform (`native\`);
-- add framework libraries a release doesn't have;
 - build `adkmedia.dll` ([Media playback](media.md));
 - make a release.
 
@@ -103,12 +102,12 @@ cd C:\src\Xbox360ADK
 .\tools\New-RuntimeProfile.ps1 -Aot
 ```
 
-`New-RuntimeProfile.ps1` makes `runtime\xenon`. The first time, it builds CoreLib and the framework libraries
-`tools\runtime-libraries.txt` lists for the console, with the runtime's own SDK (`dotnet.cmd` fetches it into the
-checkout). That takes a few minutes for each one. It then links the host, `default.xex`, in WSL.
+`New-RuntimeProfile.ps1` makes `runtime\xenon`. It builds CoreLib and the whole framework, every library and facade
+of a stock .NET 10 install, for the console, with the runtime's own SDK (`dotnet.cmd` fetches it into the checkout).
+The first time takes a few minutes; after that only what changed is built. It then links the host, `default.xex`, in
+WSL. An app's package takes only the libraries the app uses.
 - **`-Aot`:** also links the AOT compiler (`aot\compiler.xex`) from the step 6 AOT build. Leave it out if you won't
   compile apps ahead of time.
-- **`-Libraries System.Text.Json`:** adds a library the list doesn't have.
 - **When to run it again:** after rebuilding the runtime, Skia, vulkan4xenon or xsdk, or after changing `native\`.
 
 `runtime\xenon\profile.json` records what the profile was made from: the runtime's commit, xsdk's, Skia's,
