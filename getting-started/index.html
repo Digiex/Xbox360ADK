@@ -202,6 +202,12 @@ one.</p>
 and <code>names.txt</code> tells the host its real name. Other files with longer names can't be renamed for you, so the build
 names them in a warning. A warning also names any library the profile doesn't have.</p>
 <p>To build without the script, <code>dotnet build samples\ui\HelloApp\HelloApp.csproj -c Release</code> makes the same package.</p>
+<p><code>dotnet publish</code> makes it too, in the publish folder (<code>bin\Release\net10.0\publish</code>, or the folder <code>-o</code> names), from
+the files publish lays out; copy that folder to the console as it is:</p>
+<pre><code class="language-powershell">dotnet publish samples\ui\HelloApp\HelloApp.csproj -c Release -o out\HelloApp
+</code></pre>
+<p>The runtime comes from the runtime profile, not from a .NET runtime pack, so publish takes no runtime identifier (<code>-r</code>)
+and isn't self-contained. <code>-p:Adk360Aot=true</code> compiles the published package ahead of time (<a href="../aot/">aot.md</a>).</p>
 <h2 id="3-run-it">3. Run it<a class="headerlink" href="#3-run-it" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>RGH console:</strong> copy the package folder to the console, such as to <code>Hdd1:\Apps\HelloApp</code>, and start its

@@ -153,7 +153,8 @@ ahead of time (AOT), the methods come already compiled, as images linked into th
 </ul>
 <h2 id="making-a-profile-ready-for-aot">Making a profile ready for AOT<a class="headerlink" href="#making-a-profile-ready-for-aot" title="Permanent link">&para;</a></h2>
 <p>A release's runtime profile isn't ready for AOT, and <code>-Aot</code> stops with a message saying so. An AOT app's
-<code>default.xex</code> is linked with the runtime in WSL, so AOT needs the runtime built from source
+<code>default.xex</code> is linked with the runtime in WSL (or, with <code>-Dll</code>, taken from the profile), so AOT needs the runtime
+built from source
 (<a href="../building-from-source/">Building from source</a>).</p>
 <p>AOT needs the runtime built with Mono's AOT compiler, as well as the plain runtime:</p>
 <pre><code class="language-sh">AOT=1 XSDK=~/xsdk bash src/mono/xsdk/build.sh
@@ -163,11 +164,18 @@ ahead of time (AOT), the methods come already compiled, as images linked into th
 <pre><code class="language-powershell">.\tools\New-RuntimeProfile.ps1 -Aot
 </code></pre>
 <p>This adds <code>aot\compiler.xex</code>, a host that compiles assemblies instead of running them, and <code>aot\images</code>, where the
-compiled images are kept.</p>
+compiled images are kept. It also adds <code>aot\host.xex</code>, an app's host over the AOT runtime with no images in it: an app
+whose images are <code>.ni.dll</code> files (<code>-Dll</code>, below) runs it as it is, so that build needs no WSL. Only the profile is
+made in WSL.</p>
 <h2 id="building-an-app-ahead-of-time">Building an app ahead of time<a class="headerlink" href="#building-an-app-ahead-of-time" title="Permanent link">&para;</a></h2>
 <pre><code class="language-powershell">.\tools\Build-XboxApp.ps1 -Project samples\ui\HelloApp\HelloApp.csproj -Aot
 </code></pre>
 <p>This builds the package as usual, then runs <code>tools\Aot-XboxApp.ps1</code> on it.</p>
+<p><code>dotnet publish</code> does the same with <code>Adk360Aot</code>, in the publish folder:</p>
+<pre><code class="language-powershell">dotnet publish samples\ui\HelloApp\HelloApp.csproj -c Release -p:Adk360Aot=true
+</code></pre>
+<p>It takes the same files beside the project (<code>aot-assemblies.txt</code>, <code>app.aotprofile</code>, below), and properties for the
+script's other options: <code>Adk360AotCompileOn</code> (<code>Xenia</code> or <code>Devkit</code>), <code>Adk360AotJitPool</code> and <code>Adk360AotDll</code> (<code>true</code>).</p>
 <p><strong>Which assemblies get images.</strong> By default:</p>
 <ul>
 <li>the app's own assembly;</li>
@@ -306,8 +314,12 @@ and writes the XEX title DLL with ordinal 1 the image's info symbol. Aot-XboxApp
 from <code>-DllBase</code> (0x89000000 by default) and the app's own last, so a rebuilt app moves no other, ending below
 0x8C000000, and lists the files in <code>ni.txt</code>. A host linked with no images reads <code>game:\ni.txt</code> before the runtime starts, loads each DLL and registers its image as it registers linked ones; a DLL that doesn't load is reported and
 its assembly left to the JIT. The images need nothing of the host: each has no undefined symbols, and the JIT's calls
-into them are indirect (no branch-reach limit). The host needs the runtime built with AOT=1 (dotnet-runtime-xenon
-branch <code>aot-dll</code>, <code>tests/host.c</code>), which a release's host isn't.</p>
+into them are indirect (no branch-reach limit). The host needs the runtime built with AOT=1, which a release's host
+isn't: it is the profile's <code>aot\host.xex</code>, linked when the profile was made, with a 2 MB <code>.jit</code> pool and every Skia and
+HarfBuzz entry point. So a <code>-Dll</code> build compiles its images in xenia (or on the devkit) and writes the DLLs in C#, with
+no WSL; HelloApp built so (<code>dotnet publish -p:Adk360Aot=true -p:Adk360AotDll=true</code>) ran on the devkit on 2026-12-09.
+<code>-Relink</code> links the host in WSL instead, keeping only the entry points the package can call (about 2.2 MB less for
+Silverdash); so does <code>-JitPool</code>, and a profile made before <code>aot\host.xex</code>.</p>
 <p><code>tools\Test-NiDll.ps1</code> checks nidll against GNU as, ld (<code>aotdll.ld</code>) and elf2xex.py (<code>native\aot\reference_nidll.sh</code>):
 all 39 of Silverdash's cached images, from the profile and in full, are the same byte for byte; CoreLib's full image
 (17 MB) takes nidll 14 s.</p>
