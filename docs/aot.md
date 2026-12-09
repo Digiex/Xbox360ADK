@@ -100,7 +100,7 @@ profile's host links in:
 2. Run it on the console and use the app the way its users would, every screen of it, within that time.
 3. Copy `app.aotprofile` back and put it beside the app's project.
 4. Then record once more, the same way, on the AOT build itself, and merge the two profiles:
-   `python toolsotprofile.py merge app.aotprofile jit.aotprofile aot.aotprofile`.
+   `python tools\aotprofile.py merge app.aotprofile jit.aotprofile aot.aotprofile`.
 
    The second recording matters because the JIT inlines small methods into their callers, such as
    `Visual.get_VisualParent`, so the first profile never lists them. An AOT image doesn't inline a method from another
@@ -149,28 +149,44 @@ frame, the AOT build's 67 ms.
 **Record the profile again** when the app changes much. A method the profile doesn't name still works, through the
 JIT, but a screen added since the profile was recorded starts as slowly as it would without AOT.
 
-## Images in a DLL (prototype)
+## Images in .ni.dll files (prototype)
 
-`-Dll` (Build-XboxApp.ps1 or Aot-XboxApp.ps1) puts the images in the package's `aot.dll` instead of linking them
-into `default.xex`. `native\aot\build_aotdll.sh` links them into a title DLL at `-DllBase` (0x89000000 by default,
-asserted to end below 0x8C000000), whose ordinal 1 lists the images. A host linked with no images loads
-`game:\aot.dll` before the runtime starts and registers them, as it registers linked ones. It is how Silverlight's
-runtime on the console used native images: a prebuilt `.ni.dll` beside each assembly, loaded at a fixed address with
-no fixups. The images need nothing of the host: each assembles to an object with no undefined symbols, and the JIT's
-calls into them are indirect (no branch-reach limit). The host needs the runtime built with AOT=1 (dotnet-runtime-xenon
+`-Dll` (Build-XboxApp.ps1 or Aot-XboxApp.ps1) writes each image as a title DLL beside the host, `<assembly>.ni.dll`
+(`ni<n>.ni.dll` if the name would pass 42 characters), instead of linking the images into `default.xex`. It is how
+Silverlight's runtime on the console used native images: a prebuilt `.ni.dll` beside each assembly, loaded at a fixed
+address with no fixups.
+
+`Adk360.Build nidll <base> <limit> <folder> <file>=<image.s>...` writes them, in C# on the PC with no assembler,
+linker or Python. It reads the AOT compiler's PowerPC assembly text (only the forms it writes: data directives,
+sections, labels, and the few instructions of its PLT and GOT), lays each image out from the base one after another
+on 64 KB pages (read-only data, code with a `DllMain` that returns 1, data, bss, as `native\aot\aotdll.ld` does),
+and writes the XEX title DLL with ordinal 1 the image's info symbol. Aot-XboxApp places the framework's images first
+from `-DllBase` (0x89000000 by default) and the app's own last, so a rebuilt app moves no other, ending below
+0x8C000000, and lists the files in `ni.txt`. A host linked with no images reads `game:\ni.txt` before the runtime starts, loads each DLL and registers its image as it registers linked ones; a DLL that doesn't load is reported and
+its assembly left to the JIT. The images need nothing of the host: each has no undefined symbols, and the JIT's calls
+into them are indirect (no branch-reach limit). The host needs the runtime built with AOT=1 (dotnet-runtime-xenon
 branch `aot-dll`, `tests/host.c`), which a release's host isn't.
 
-Silverdash's package on the devkit, 2026-12-09, one session, the same assemblies throughout, hub drawn (launchtime):
+`tools\Test-NiDll.ps1` checks nidll against GNU as, ld (`aotdll.ld`) and elf2xex.py (`native\aot\reference_nidll.sh`):
+all 39 of Silverdash's cached images, from the profile and in full, are the same byte for byte; CoreLib's full image
+(17 MB) takes nidll 14 s.
 
-| | `default.xex` | `aot.dll` | hub drawn | JIT pool used |
+Silverdash's package on the devkit, 2026-12-09, the same assemblies throughout, hub drawn (launchtime). The first
+four rows are one session, the last two another:
+
+| | `default.xex` | images | hub drawn | JIT pool used |
 |---|---|---|---|---|
-| images linked in (today's build) | 28.8 MB | - | 4.26–4.34 s | 1280 KB |
-| all 20 images in `aot.dll` | 17.5 MB | 11.3 MB, loaded in 0.32 s | 4.33–4.46 s | 1280 KB |
+| images linked in | 28.8 MB | - | 4.26–4.34 s | 1280 KB |
+| all 20 images in one `aot.dll` (an earlier prototype) | 17.5 MB | 11.3 MB, loaded in 0.32 s | 4.33–4.46 s | 1280 KB |
 | 19 framework images in `aot.dll`, the app's own to the JIT | 17.5 MB | 9.8 MB, loaded in 0.28 s | 5.02–5.18 s | 1856 KB |
 | the same 19 compiled in full (every method, no profile), at 0x84000000 | 17.5 MB | 63 MB, loaded in 1.67 s | 7.47–7.51 s | over 2048 KB |
+| images linked in | 28.8 MB | - | 4.27–4.48 s | 1280 KB |
+| 20 `.ni.dll` files (nidll) | 17.5 MB | 20 files, loaded in 0.42 s | 4.36–4.62 s | 1280 KB |
 
-So a DLL costs about 0.1 s against linking, and uses the images as fully (the same JIT pool use). With only the
-framework's images prebuilt, an app needs no toolchain to build and starts in about 5.1 s instead of the JIT's 18 s.
+So DLLs cost about 0.15 s against linking and use the images as fully. On a retail console (RGH, DashLaunch,
+launched from Silverdash's `app.launch`), the 20 `.ni.dll` files loaded in 0.41 s at the same bases and the hub came
+4.2 s after the launch; the app exited cleanly (status 0), and then the console hung on the way back to the
+dashboard (not investigated; no other run was tried there).
 
 What it would take beyond the prototype:
 
@@ -180,10 +196,9 @@ What it would take beyond the prototype:
   than with the profile's images, and the app's code still overflowed the 2 MB JIT pool ("has no room"): a full
   image has the generic instances its own code calls, not those the app's profile adds. Two of three runs hung the
   devkit after the hub (not investigated; the full pool is the suspect). Images from a profile of the kind of app
-  the ADK makes (its samples, merged with toolsotprofile.py) are the candidate for a release.
+  the ADK makes (its samples, merged with tools\aotprofile.py) are the candidate for a release.
 - An image fits only the assembly build it was compiled from (its module version id): shipped images serve only the
   release's own CoreLib, libraries, Avalonia and SkiaSharp. A mismatched image is left out and the JIT takes over.
-- The host has to be linked against the AOT runtime, and Skia's entry points can't be trimmed per app (2.2 MB).
-- An app's own image still needs the assembler, linker and elf2xex in WSL.
-- Untested on a retail console, whose loader takes a title DLL only at a free base (docs/media.md); 0x89000000 to
-  0x8C000000 was free on the devkit.
+- The host has to be linked against the AOT runtime, and Skia's entry points can't be trimmed per app (2.2 MB). It
+  is then the only step of an app's build that needs WSL; a release could ship it prebuilt.
+- The AOT compiler itself still runs in WSL (the cross-compiling Mono); only what follows it is on the PC.
