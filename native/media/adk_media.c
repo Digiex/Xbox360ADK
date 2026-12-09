@@ -79,16 +79,24 @@ enum {
 	AUDIO_WAIT_MS = 50,
 	// Frames handed out: one the app has, one ready, one being converted.
 	VIDEO_BUFFERS = 3,
-	// A frame this late on the clock is dropped, its conversion skipped; a frame this early is waited for in steps.
+	// A frame this late on the clock is dropped, its conversion skipped, when a newer one is decoded already (and
+	// counts as late for the skip level either way); a frame this early is waited for in steps.
 	LATE_US = 40000,
 	WAIT_STEP_US = 5000,
 	// The conversion to BGRA in slices on this many threads: at 1080p it took longer than the decode on one.
 	SCALE_THREADS = 3,
 	// Falling behind, counted as two for each frame late and less one for each on time (so it grows while more than a
-	// third come late): this much skips the loop filter, and this much more the non-reference frames too,
-	// which halves the frame rate, so only until the FIFO is half full again (present). The loop filter comes back
-	// once the decoder has kept the FIFO at least half full for a while: CAUGHT_UP_US at first, twice that each time
-	// it had to be skipped again within FAILED_UNDO_US, up to CAUGHT_UP_MAX_US.
+	// third come late): this much skips the loop filter, and this much more the non-reference frames too, which
+	// halves the frame rate, so only to catch up (present): until the frames come on time again, for as long as each
+	// CATCH_UP_US brings them CATCH_UP_GAIN_US nearer. Where only the reference frames are left to decode, frame
+	// threading has little to run at once (HEVC's references each wait for the one before), and the decoder may not
+	// catch up that way at all: after a catch-up that didn't, the next waits CATCH_UP_WAIT_US, twice that after each
+	// other one, up to CATCH_UP_WAIT_MAX_US. Frames more than RESYNC_US late, as a decoder slower than the video's rate
+	// leaves them in the end, make the video thread jump to a key frame among the packets queued (resync), at most
+	// RESYNC_AHEAD_US past the clock and RESYNC_GAIN_US or more past the next packet: the picture holds a moment and
+	// then runs nearer the sound; with none queued yet, it asks again RESYNC_AGAIN_US later. The loop filter comes
+	// back once the decoder has kept the FIFO at least half full for a while: CAUGHT_UP_US at first, twice that each
+	// time it had to be skipped again within FAILED_UNDO_US, up to CAUGHT_UP_MAX_US.
 	BEHIND_SKIP_FILTER = 6,
 	BEHIND_SKIP_FRAMES = 24,
 	// Frames decoded ahead of their time (video_main): what covers a run of frames slower to decode than their rate,
@@ -107,6 +115,14 @@ enum {
 #define CAUGHT_UP_US 3000000
 #define CAUGHT_UP_MAX_US 30000000
 #define FAILED_UNDO_US 10000000
+#define CATCH_UP_US 2000000
+#define CATCH_UP_GAIN_US 200000
+#define RESYNC_US 750000
+#define RESYNC_AGAIN_US 1000000
+#define RESYNC_GAIN_US 500000
+#define RESYNC_AHEAD_US 500000
+#define CATCH_UP_WAIT_US 10000000
+#define CATCH_UP_WAIT_MAX_US 60000000
 
 typedef struct Packet {
 	AVPacket *packet; // NULL marks the end of the stream
@@ -183,6 +199,10 @@ typedef struct {
 	int64_t bytes_read;
 	int skip_level;
 	int64_t shown_us;
+	// The present thread asks the video thread to jump to a key frame queued nearer the clock (resync); resyncs counts
+	// the jumps.
+	bool resync_wanted;
+	int resyncs;
 	bool audio_open;
 } Player;
 
@@ -512,41 +532,69 @@ typedef struct {
 	int64_t ahead_since;  // since when the FIFO has been at least half full, AV_NOPTS_VALUE while it isn't
 	int64_t undone_at;    // when a step was last undone, AV_NOPTS_VALUE for never
 	int64_t caught_up_us; // how long the FIFO must stay half full to undo a step
+	int64_t catch_up_since, catch_up_after; // when the non-reference frames were skipped; not again before
+	int64_t catch_up_wait; // the wait after a catch-up that didn't
+	int64_t catch_up_lag;  // how late the frames were when the catch-up started, or its last CATCH_UP_US did
+	int64_t resync_after;  // not asking for a resync before
 	int serial;
 	bool first_after_seek;
 } Presenter;
 
 // Under lock, which it gives up while converting: a decoded frame at its time (the first after opening or a seek at
-// once): dropped when it's late or there's no buffer free, else converted and made the ready one. Late frames raise the
-// decoder's skip level; the decoder keeping ahead (the FIFO half full) for caught_up_us lowers it a step.
+// once): dropped when it's late and a newer one is decoded already, or there's no buffer free, else converted and made
+// the ready one (a late frame with none newer is still newer than the one showing). Late frames raise the decoder's
+// skip level; the decoder keeping ahead (the FIFO half full) for caught_up_us lowers it a step.
 static void present(Player *p, Presenter *v, AVFrame *frame, int64_t pts)
 {
-	bool late = pts != AV_NOPTS_VALUE && !v->first_after_seek && clock_now(p) - pts > LATE_US;
+	const int64_t lag = pts != AV_NOPTS_VALUE && !v->first_after_seek ? clock_now(p) - pts : 0;
+	bool late = lag > LATE_US;
 	if (!v->first_after_seek) {
 		const int64_t now = av_gettime_relative();
+		if (late && lag > RESYNC_US && now >= v->resync_after) {
+			// Too far behind to catch up: the video thread jumps to a key frame it has nearer the clock.
+			p->resync_wanted = true;
+			pthread_cond_broadcast(&p->changed);
+			v->resync_after = now + RESYNC_AGAIN_US;
+		}
+		if (v->skip_level == 2 && late && now - v->catch_up_since >= CATCH_UP_US) {
+			if (lag < v->catch_up_lag - CATCH_UP_GAIN_US) {
+				// Nearer: another CATCH_UP_US.
+				v->catch_up_since = now;
+				v->catch_up_lag = lag;
+			} else {
+				// No nearer: back to the loop filter alone, and wait before trying again.
+				set_skip_level(p, --v->skip_level);
+				v->catch_up_after = now + v->catch_up_wait;
+				v->catch_up_wait = FFMIN(2 * v->catch_up_wait, CATCH_UP_WAIT_MAX_US);
+				v->behind = 0;
+			}
+		}
 		if (late) {
 			v->ahead_since = AV_NOPTS_VALUE;
-			v->behind += 2;
+			v->behind = FFMIN(v->behind + 2, 2 * BEHIND_SKIP_FRAMES);
 			if (v->skip_level < 2 &&
-				v->behind >= (v->skip_level == 0 ? BEHIND_SKIP_FILTER : BEHIND_SKIP_FRAMES)) {
+				v->behind >= (v->skip_level == 0 ? BEHIND_SKIP_FILTER : BEHIND_SKIP_FRAMES) &&
+				(v->skip_level == 0 || now >= v->catch_up_after)) {
 				// The loop filter skipped again soon after it was let back: wait twice as long before the next try.
 				if (v->skip_level == 0 && v->undone_at != AV_NOPTS_VALUE && now - v->undone_at < FAILED_UNDO_US)
 					v->caught_up_us = FFMIN(2 * v->caught_up_us, CAUGHT_UP_MAX_US);
 				v->undone_at = AV_NOPTS_VALUE;
 				set_skip_level(p, ++v->skip_level);
 				v->behind = 0;
+				v->catch_up_since = now;
+				v->catch_up_lag = lag;
 			}
 		} else {
 			v->behind = FFMAX(v->behind - 1, 0);
 			const bool half_full = 2 * p->decoded.count >= p->decoded.limit;
-			if (!half_full)
-				v->ahead_since = AV_NOPTS_VALUE;
-			else if (v->skip_level == 2) {
-				// Skipping the non-reference frames halves the frame rate: only to catch up, until the FIFO is half
-				// full again.
+			if (v->skip_level == 2) {
+				// Caught up: back to the loop filter alone.
 				set_skip_level(p, --v->skip_level);
-				v->ahead_since = now;
-			} else if (v->ahead_since == AV_NOPTS_VALUE)
+				v->ahead_since = half_full ? now : AV_NOPTS_VALUE;
+				v->catch_up_wait = CATCH_UP_WAIT_US;
+			} else if (!half_full)
+				v->ahead_since = AV_NOPTS_VALUE;
+			else if (v->ahead_since == AV_NOPTS_VALUE)
 				v->ahead_since = now;
 			else if (v->skip_level > 0 && now - v->ahead_since >= v->caught_up_us) {
 				set_skip_level(p, --v->skip_level);
@@ -556,7 +604,7 @@ static void present(Player *p, Presenter *v, AVFrame *frame, int64_t pts)
 		}
 	}
 	int target = free_buffer(p);
-	if (late || target < 0) {
+	if ((late && p->decoded.count > 0) || target < 0) {
 		p->frames_dropped++;
 		if (!late)
 			p->dropped_no_buffer++;
@@ -600,6 +648,7 @@ static void *present_main(void *arg)
 	FrameFifo *f = &p->decoded;
 	Presenter v = { .out = av_frame_alloc(), .taken = av_frame_alloc(), .sws = sws_alloc_context(),
 		.ahead_since = AV_NOPTS_VALUE, .undone_at = AV_NOPTS_VALUE, .caught_up_us = CAUGHT_UP_US,
+		.catch_up_wait = CATCH_UP_WAIT_US,
 		.serial = -1, .first_after_seek = true };
 	if (v.sws) {
 		av_opt_set_int(v.sws, "threads", SCALE_THREADS, 0);
@@ -651,6 +700,53 @@ static void *present_main(void *arg)
 	return NULL;
 }
 
+// Under lock, on the video thread: the jump a resync asks for. The last key frame among the video packets queued of
+// the player's serial, at most RESYNC_AHEAD_US past the clock, if it's RESYNC_GAIN_US or more past the first: the
+// packets before it are dropped, and the frames decoded ahead with them. True when it jumped; the decoder is flushed
+// next, so that it starts afresh at the key frame.
+static bool resync(Player *p, AVRational time_base)
+{
+	const int64_t clock = clock_now(p), start = start_us(p);
+	int64_t first = AV_NOPTS_VALUE, at = AV_NOPTS_VALUE;
+	Packet *key = NULL;
+	for (Packet *n = p->video_queue.first; n && n->packet; n = n->next) {
+		if (n->serial != p->serial)
+			continue;
+		const int64_t ts = n->packet->pts != AV_NOPTS_VALUE ? n->packet->pts : n->packet->dts;
+		const int64_t us = ts == AV_NOPTS_VALUE ? AV_NOPTS_VALUE : to_us(ts, time_base) - start;
+		if (us == AV_NOPTS_VALUE)
+			continue;
+		if (first == AV_NOPTS_VALUE)
+			first = us;
+		if (us > clock + RESYNC_AHEAD_US)
+			break;
+		if (n->packet->flags & AV_PKT_FLAG_KEY) {
+			key = n;
+			at = us;
+		}
+	}
+	if (!key || first == AV_NOPTS_VALUE || at - first < RESYNC_GAIN_US) {
+		xsdk_log_write("adk_media: video %lld ms behind at %lld ms, no key frame queued to jump to",
+			(long long)((clock - p->shown_us) / 1000), (long long)(clock / 1000));
+		return false;
+	}
+	PacketQueue *q = &p->video_queue;
+	while (q->first != key) {
+		Packet *n = q->first;
+		q->first = n->next;
+		q->count--;
+		q->bytes -= n->packet ? n->packet->size + (int64_t)sizeof(*n) : 0;
+		av_packet_free(&n->packet);
+		av_free(n);
+	}
+	fifo_clear(&p->decoded);
+	p->resyncs++;
+	pthread_cond_broadcast(&p->changed);
+	xsdk_log_write("adk_media: video %lld ms behind at %lld ms, jumped %lld ms ahead to a key frame",
+		(long long)((clock - p->shown_us) / 1000), (long long)(clock / 1000), (long long)((at - first) / 1000));
+	return true;
+}
+
 // The video thread: decodes ahead of the clock into the FIFO of DECODE_AHEAD frames, waiting only while it's full, so
 // that the decoder (its frame threads) keeps working while a frame waits for its time, and a run of frames slower to
 // decode than their rate draws on what's queued instead of coming late. The present thread hands them out.
@@ -665,13 +761,15 @@ static void *video_main(void *arg)
 	while (frame && !p->quit) {
 		AVPacket *packet;
 		int packet_serial;
+		const bool jumped = p->resync_wanted && resync(p, time_base);
+		p->resync_wanted = false;
 		if (!queue_get(p, &p->video_queue, &packet, &packet_serial))
 			break;
 		const int wanted = p->skip_level;
 		pthread_mutex_unlock(&p->lock);
 		if (wanted != skip_level)
 			apply_skip_level(p, skip_level = wanted);
-		if (packet_serial != serial) {
+		if (packet_serial != serial || jumped) {
 			if (serial >= 0)
 				avcodec_flush_buffers(p->video);
 			serial = packet_serial;
@@ -1525,18 +1623,20 @@ int adk_media_details(int id, char *buffer, int bytes)
 	int64_t clock = clock_now(p), shown = p->shown_us;
 	int output = p->output;
 	int ahead = p->decoded.count, ahead_limit = p->decoded.limit, no_buffer = p->dropped_no_buffer;
+	int resyncs = p->resyncs;
 	pthread_mutex_unlock(&p->lock);
 	snprintf(buffer, (size_t)bytes,
 		"video=%s\naudio=%s\ncontainer=%s\nbitrate=%" PRId64 "\nvideo_bitrate=%" PRId64 "\naudio_bitrate=%" PRId64 "\n"
 		"read_bytes=%" PRId64 "\nvideo_queue_bytes=%" PRId64 "\naudio_queue_bytes=%" PRId64 "\nclock_ms=%" PRId64 "\n"
 		"shown_ms=%" PRId64 "\ndecoder_threads=%d\nthreading=%s\nscale_threads=%d\nskip=%d\noutput=%s\n"
-		"frames_ahead=%d\nframes_ahead_limit=%d\ndropped_no_buffer=%d\n",
+		"frames_ahead=%d\nframes_ahead_limit=%d\ndropped_no_buffer=%d\nresyncs=%d\n",
 		video, audio, p->format->iformat->long_name ? p->format->iformat->long_name : p->format->iformat->name,
 		p->format->bit_rate, video_rate, audio_rate, read, video_queue, audio_queue, clock / 1000, shown / 1000,
 		p->video ? p->video->thread_count : 0,
 		!p->video ? "-" : p->video->active_thread_type == FF_THREAD_FRAME ? "frame" :
 			p->video->active_thread_type == FF_THREAD_SLICE ? "slice" : "none",
-		SCALE_THREADS, p->skip_level, output == OUTPUT_PLANES ? "planes" : "bgra", ahead, ahead_limit, no_buffer);
+		SCALE_THREADS, p->skip_level, output == OUTPUT_PLANES ? "planes" : "bgra", ahead, ahead_limit, no_buffer,
+		resyncs);
 	return 0;
 }
 
