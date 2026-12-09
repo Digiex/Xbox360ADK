@@ -167,16 +167,20 @@ Silverdash's package on the devkit, 2026-12-09, one session, the same assemblies
 | images linked in (today's build) | 28.8 MB | - | 4.26–4.34 s | 1280 KB |
 | all 20 images in `aot.dll` | 17.5 MB | 11.3 MB, loaded in 0.32 s | 4.33–4.46 s | 1280 KB |
 | 19 framework images in `aot.dll`, the app's own to the JIT | 17.5 MB | 9.8 MB, loaded in 0.28 s | 5.02–5.18 s | 1856 KB |
+| the same 19 compiled in full (every method, no profile), at 0x84000000 | 17.5 MB | 63 MB, loaded in 1.67 s | 7.47–7.51 s | over 2048 KB |
 
 So a DLL costs about 0.1 s against linking, and uses the images as fully (the same JIT pool use). With only the
 framework's images prebuilt, an app needs no toolchain to build and starts in about 5.1 s instead of the JIT's 18 s.
 
 What it would take beyond the prototype:
 
-- Framework images shared by every app have to be compiled without an app's profile. Silverdash's framework images
-  above are profile-only (its methods only); full images of CoreLib and Avalonia are several times larger (every
-  method: a 99 MB XEX), and each MB of image takes 0.03–0.04 s to load. A release could ship full images, or
-  images from a profile of the ADK's samples.
+- Framework images shared by every app have to be compiled without the app's profile, and compiled in full they
+  don't pay: Silverdash's 19 framework assemblies make 391 MB of assembly text and a 63 MB DLL (48.5 MB of code),
+  too large for 0x89000000 (it went at 0x84000000, below adkmedia.dll), loaded in 1.67 s. The hub came 2.4 s later
+  than with the profile's images, and the app's code still overflowed the 2 MB JIT pool ("has no room"): a full
+  image has the generic instances its own code calls, not those the app's profile adds. Two of three runs hung the
+  devkit after the hub (not investigated; the full pool is the suspect). Images from a profile of the kind of app
+  the ADK makes (its samples, merged with toolsotprofile.py) are the candidate for a release.
 - An image fits only the assembly build it was compiled from (its module version id): shipped images serve only the
   release's own CoreLib, libraries, Avalonia and SkiaSharp. A mismatched image is left out and the JIT takes over.
 - The host has to be linked against the AOT runtime, and Skia's entry points can't be trimmed per app (2.2 MB).
