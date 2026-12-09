@@ -39,6 +39,7 @@ time](aot.md)), on xenia by default, with no WSL.
 are saved per user:
 
 ```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned   # once: Windows runs no scripts by default
 $tools = "$env:USERPROFILE\.nuget\packages\adk360.sdk\0.2.0\tools"
 & $tools\Configure.ps1 -Xenia C:\xenia\xenia_edge.exe
 & $tools\Configure.ps1 -Devkit 192.168.1.50 -Xextool C:\tools\xextool.exe
@@ -128,6 +129,9 @@ that a package packed again at the same version isn't taken from the cache:
 Publishing is `dotnet nuget push dist\nuget\*.<version>.nupkg -s https://api.nuget.org/v3/index.json -k <key>`. A
 version published to nuget.org can be unlisted but never replaced.
 
+Building, publishing and AOT run no script that needs the policy (the build starts its own with `-ExecutionPolicy
+Bypass`); the tools you run yourself do ([Getting started](getting-started.md) says why `RemoteSigned`).
+
 ## Tested (2026-12-09)
 
 HelloApp's code, as a new project outside the kit with `<Project Sdk="Adk360.Sdk/0.2.0-trial.1">`, an empty NuGet
@@ -137,5 +141,9 @@ cache and packages from `dist\nuget`:
 - `dotnet publish -p:Adk360Aot=true` compiled ten images on xenia in 162 s, into `%LOCALAPPDATA%\Adk360\aot-images`,
   and wrote no file in the NuGet cache. On the devkit it loaded the ten `.ni.dll` files from 0x89000000 and drew its
   UI; in xenia it dismissed its splash at 2.6 s.
+- In a clean Windows Sandbox with only the .NET 10.0.405 SDK: `dotnet new install Adk360.Templates` and `dotnet new
+  xbox360app` from a local feed, then `dotnet build`, `-p:Adk360Media=true` and `dotnet publish` (no AOT: no
+  xenia there) all worked; `Configure.ps1` from the package stopped under the default policy (Restricted) and ran
+  after `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, saving to `%LOCALAPPDATA%`.
 - `-p:Adk360Media=true` put `adkmedia.dll`, `COPYING.LGPLv2.1` and `FFMPEG-NOTICE.txt` in the package, and
   `-p:Adk360AotDll=false` stopped with its message.
