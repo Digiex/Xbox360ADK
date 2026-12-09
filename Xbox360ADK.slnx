@@ -1,0 +1,48 @@
+<Solution>
+  <Folder Name="/library/">
+    <Project Path="library/Adk360.Controls/Adk360.Controls.csproj" />
+    <Project Path="library/Adk360.NativeImages/Adk360.NativeImages.csproj" />
+    <Project Path="library/Adk360.Platform/Adk360.Platform.csproj" />
+  </Folder>
+  <Folder Name="/msbuild/">
+    <Project Path="msbuild/Adk360.Build/Adk360.Build.csproj" />
+  </Folder>
+  <Folder Name="/samples/" />
+  <Folder Name="/samples/input/">
+    <Project Path="samples/input/InputApp/InputApp.csproj" />
+  </Folder>
+  <Folder Name="/samples/media/">
+    <Project Path="samples/media/VideoApp/VideoApp.csproj" />
+  </Folder>
+  <Folder Name="/samples/network/">
+    <Project Path="samples/network/NetworkApp/NetworkApp.csproj" />
+  </Folder>
+  <Folder Name="/samples/storage/">
+    <Project Path="samples/storage/StorageApp/StorageApp.csproj" />
+  </Folder>
+  <Folder Name="/samples/system/">
+    <Project Path="samples/system/GuideApp/GuideApp.csproj" />
+  </Folder>
+  <Folder Name="/samples/ui/">
+    <Project Path="samples/ui/AnimationApp/AnimationApp.csproj" />
+    <Project Path="samples/ui/HelloApp/HelloApp.csproj" />
+    <Project Path="samples/ui/HubApp/HubApp.csproj" />
+    <Project Path="samples/ui/ImagesApp/ImagesApp.csproj" />
+    <Project Path="samples/ui/ListApp/ListApp.csproj" />
+    <Project Path="samples/ui/TextApp/TextApp.csproj" />
+  </Folder>
+  <Folder Name="/samples/xaml/">
+    <Project Path="samples/xaml/BindingXaml/BindingXaml.csproj" />
+    <Project Path="samples/xaml/HelloXaml/HelloXaml.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AvaloniaBench/AvaloniaBench.csproj" />
+    <Project Path="tests/ControlsCheck/ControlsCheck.csproj" />
+    <Project Path="tests/LongNames/LongNames.csproj" />
+    <Project Path="tests/PluginCheck/PluginCheck.csproj" />
+  </Folder>
+  <Folder Name="/tests/PluginCheck/" />
+  <Folder Name="/tests/PluginCheck/Plugin/">
+    <Project Path="tests/PluginCheck/Plugin/PluginCheck.Plugin.csproj" />
+  </Folder>
+</Solution>
