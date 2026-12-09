@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Adk360.Templates: dotnet new xbox360app, an app on Adk360.Sdk. Its files are HelloApp's (samples\ui\HelloApp),
-       with a project file that names the SDK at this package's version, made when packing. -->
+       with HelloApp.csproj here, which names the SDK at this package's version when packed. -->
   <Import Project="..\Content.props" />
   <PropertyGroup>
     <PackageId>Adk360.Templates</PackageId>
@@ -13,8 +13,9 @@
     <None Include="$(_Adk360HelloApp)*.cs;$(_Adk360HelloApp)SplashScreenImage.png" Pack="true" PackagePath="content\xbox360app\" />
   </ItemGroup>
   <Target Name="Adk360TemplateProject" BeforeTargets="_GetPackageFiles">
+    <!-- HelloApp.csproj here, with the SDK at this package's version (read whole: WriteLinesToFile would trim each line). -->
     <WriteLinesToFile File="$(IntermediateOutputPath)HelloApp.csproj" Overwrite="true" WriteOnlyWhenDifferent="true"
-                      Lines="&lt;Project Sdk=&quot;Adk360.Sdk/$(PackageVersion)&quot;&gt;;  &lt;PropertyGroup&gt;;    &lt;OutputType&gt;Exe&lt;/OutputType&gt;;    &lt;TargetFramework&gt;net10.0&lt;/TargetFramework&gt;;  &lt;/PropertyGroup&gt;;&lt;/Project&gt;" />
+                      Lines="$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)HelloApp.csproj').Replace('$version$', '$(PackageVersion)'))" />
     <ItemGroup>
       <None Include="$(IntermediateOutputPath)HelloApp.csproj" Pack="true" PackagePath="content\xbox360app\" />
     </ItemGroup>
