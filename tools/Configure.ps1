@@ -1,9 +1,13 @@
 <#
 .SYNOPSIS
-Saves the ADK's settings in config.json at its root (not in git), for the other tools: where the runtime and xsdk
-are, and the emulator, devkit and tools they run.
+Saves the ADK's settings in config.json, for the other tools: where the runtime and xsdk are, and the emulator,
+devkit and tools they run.
 
 .DESCRIPTION
+config.json is at the kit's root (not in git) in a clone or a release; for the kit as NuGet packages (Adk360.Sdk, whose
+folder in the NuGet cache isn't to be written), and with -User, it's %LOCALAPPDATA%\Adk360\config.json, which
+tools\Config.ps1 reads after the kit's own.
+
 Each parameter given is saved; the others keep what config.json had. Then it says which settings are set, which are
 missing and what each is for. Python is found on PATH when not given.
 
@@ -31,10 +35,19 @@ param(
     # A devkit's (or an XBDM console's) address.
     [string]$Devkit,
     # python.exe (3.8 or later).
-    [string]$Python
+    [string]$Python,
+    # Save in %LOCALAPPDATA%\Adk360\config.json, not at the kit's root.
+    [switch]$User
 )
 $ErrorActionPreference = 'Stop'
-$file = Join-Path (Split-Path -Parent $PSScriptRoot) 'config.json'
+$kit = Split-Path -Parent $PSScriptRoot
+# A NuGet package's folder has .nupkg.metadata: the kit as Adk360.Sdk.
+if ($User -or (Test-Path -LiteralPath (Join-Path $kit '.nupkg.metadata'))) {
+    $file = Join-Path $env:LOCALAPPDATA 'Adk360\config.json'
+    New-Item -ItemType Directory -Force (Split-Path -Parent $file) | Out-Null
+} else {
+    $file = Join-Path $kit 'config.json'
+}
 $config = [ordered]@{}
 if (Test-Path -LiteralPath $file) {
     (Get-Content -LiteralPath $file -Raw | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $config[$_.Name] = $_.Value }
@@ -50,6 +63,7 @@ if (-not $config['Python']) {
 if (-not $config['Xsdk']) { $config['Xsdk'] = '~/xsdk' }
 $config | ConvertTo-Json | Set-Content -LiteralPath $file -Encoding utf8
 
+"settings in $file"
 $what = [ordered]@{
     Runtime   = 'dotnet-runtime-xenon checkout (New-RuntimeProfile.ps1)'
     Xsdk      = 'xsdk in WSL (New-RuntimeProfile.ps1 links the host with it)'

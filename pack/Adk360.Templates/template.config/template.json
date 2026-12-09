@@ -1,0 +1,12 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Digiex",
+  "classifications": [ "Xbox 360", "Avalonia", "App" ],
+  "identity": "Adk360.App",
+  "name": "Xbox 360 app (Xbox 360 Homebrew App Development Kit)",
+  "description": "An Avalonia app for the Xbox 360: HelloApp's heading, tiles and controller, on Adk360.Sdk.",
+  "shortName": "xbox360app",
+  "sourceName": "HelloApp",
+  "preferNameDirectory": true,
+  "tags": { "language": "C#", "type": "project" }
+}

@@ -10,9 +10,10 @@ still goes through the JIT.
 
 For each assembly (-Assemblies; by default the app's own, the ADK's libraries, Avalonia's and Skia's that the UI runs
 on, and CoreLib, System.Linq and System.Collections):
-1. Its image is looked up in the runtime profile's aot\images, by the assembly's module version id. An image fits only
-   the build of the assembly it was compiled from, so a rebuilt app compiles again, while CoreLib's and Avalonia's
-   images are compiled once for the profile.
+1. Its image is looked up in the image cache (-ImageCache; %LOCALAPPDATA%\Adk360\aot-images\<the profile's
+   compiler's hash>, since an image fits only the runtime that compiled it), by the assembly's module version id. An
+   image fits only the build of the assembly it was compiled from, so a rebuilt app compiles again, while CoreLib's
+   and Avalonia's images are compiled once for the profile.
 2. A missing image is compiled by the runtime itself, the way Mono's AOT compiler works on its own target: the
    profile's aot\compiler.xex runs over the package, in xenia-edge (-CompileOn Xenia, the default) or on a devkit
    (-CompileOn Devkit), with "--aot=static,asmonly,<Options>" and writes PowerPC assembly text. The options
@@ -72,21 +73,45 @@ param(
     # With the images in .ni.dll files: link the host in WSL, dropping the native entry points the package can't call,
     # instead of taking the profile's aot\host.xex.
     [switch]$Relink,
+    # Where compiled images are kept (default: %LOCALAPPDATA%\Adk360\aot-images\<the compiler's hash>).
+    [string]$ImageCache,
     [string]$RuntimeProfile = (Join-Path (Split-Path -Parent $PSScriptRoot) 'runtime\xenon')
 )
 $ErrorActionPreference = 'Stop'
 $Dll = -not $NoDll
 $config = Join-Path $PSScriptRoot 'Config.ps1'
 . (Join-Path $PSScriptRoot 'Wsl.ps1')
+# A file's hash, in hex. (Not Get-FileHash: Windows PowerShell started by MSBuild under pwsh 7 inherits pwsh's module
+# path and can't load it.)
+function Get-Hash([string]$Path, [string]$Algorithm) {
+    $hasher = [Security.Cryptography.HashAlgorithm]::Create($Algorithm)
+    $stream = [IO.File]::OpenRead($Path)
+    try { -join ($hasher.ComputeHash($stream) | ForEach-Object { $_.ToString('X2') }) } finally { $stream.Dispose() }
+}
 $Package = (Resolve-Path $Package).Path
 $profileJson = Get-Content (Join-Path $RuntimeProfile 'profile.json') -Raw | ConvertFrom-Json
 $compiler = Join-Path $RuntimeProfile 'aot\compiler.xex'
 if (-not $profileJson.Aot -or -not (Test-Path $compiler)) {
-    throw ("the runtime profile $RuntimeProfile isn't ready for AOT: make it with tools\New-RuntimeProfile.ps1 -Aot. " +
-        "A release's profile never is: AOT needs the runtime built with AOT=1 (docs/building-from-source.md)")
+    throw ("the runtime profile $RuntimeProfile isn't ready for AOT: make it with tools\New-RuntimeProfile.ps1 -Aot " +
+        "(docs/aot.md). A release made before 0.2.0 has no AOT in its profile.")
 }
-$cache = Join-Path $RuntimeProfile 'aot\images'
-$tool = Join-Path (Split-Path -Parent $PSScriptRoot) 'msbuild\Adk360.Build\bin\Release\net10.0\Adk360.Build.dll'
+# The kit as NuGet packages (Adk360.Sdk) has no runtime source or WSL setup to link a host with.
+if ((Test-Path (Join-Path (Split-Path -Parent $PSScriptRoot) '.nupkg.metadata')) -and ($NoDll -or $Relink -or $JitPool)) {
+    throw ('-NoDll, -Relink and -JitPool (Adk360AotDll=false, Adk360AotJitPool) link the host in WSL against the ' +
+        'runtime built from source, which the kit as NuGet packages has no way to: build without them, or with the ' +
+        'kit cloned and the runtime built (docs/building-from-source.md)')
+}
+# The images compiled, kept per user and per compiler, not in the profile (a NuGet package's isn't to be written): an
+# image fits only the runtime that compiled it, so a profile made again, or another version's, starts afresh.
+if (-not $ImageCache) {
+    $compilerId = (Get-Hash $compiler SHA256).Substring(0, 16).ToLowerInvariant()
+    $ImageCache = Join-Path $env:LOCALAPPDATA "Adk360\aot-images\$compilerId"
+}
+New-Item -ItemType Directory -Force $ImageCache | Out-Null
+$cache = $ImageCache
+# Adk360.Build: built already in tools\build in Adk360.Sdk; built by the app's build in a clone.
+$tool = Join-Path $PSScriptRoot 'build\Adk360.Build.dll'
+if (-not (Test-Path $tool)) { $tool = Join-Path (Split-Path -Parent $PSScriptRoot) 'msbuild\Adk360.Build\bin\Release\net10.0\Adk360.Build.dll' }
 
 # The app's package as the host sees it: app.txt names the app; names.txt maps renamed files.
 $appLines = @(Get-Content (Join-Path $Package 'app.txt'))
@@ -122,7 +147,7 @@ $variant = ''
 $how = "$Options|$($Env -join ';')"
 if ($Profile) {
     $Profile = (Resolve-Path $Profile).Path
-    $how += "|$((Get-FileHash $Profile -Algorithm SHA1).Hash)|$([bool]$ProfileOnly)"
+    $how += "|$((Get-Hash $Profile SHA1))|$([bool]$ProfileOnly)"
 }
 if ($how -ne "hybrid|MONO_XSDK_AOT_INSTANCES=calls;MONO_XSDK_AOT_INSTANCE_DEPTH=3") {
     $sha = [Security.Cryptography.SHA1]::Create()

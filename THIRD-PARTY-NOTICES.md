@@ -2,7 +2,8 @@
 
 An app's package (`bin\<Configuration>\xbox`) holds software that isn't this kit's, each under its own license. Their
 license texts go with an app that's handed out. A release has those of the runtime profile's builds in
-`runtime\licenses`; Avalonia's and SkiaSharp's come with their NuGet packages.
+`runtime\licenses`, and so does the `Adk360.Runtime.Xenon` NuGet package, in `licenses\` (with `Adk360.Media`'s
+for `adkmedia.dll`); Avalonia's and SkiaSharp's come with their NuGet packages.
 
 | Software | Where it is in a package | License |
 |---|---|---|

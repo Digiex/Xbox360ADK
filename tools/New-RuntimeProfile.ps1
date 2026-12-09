@@ -25,8 +25,9 @@ few minutes each the first time). -Libraries builds more of them.
 -Aot readies the profile for apps compiled ahead of time (tools\Aot-XboxApp.ps1): it links aot\compiler.xex, the
 host over the runtime built with Mono's AOT compiler (build.sh's AOT=1, -AotOut), which compiles assemblies to
 images on the console's own terms, and aot\host.xex, the host over that runtime with no images, which an app whose
-images are .ni.dll files runs as it is (Aot-XboxApp.ps1 by default, with no WSL). The images go in aot\images, kept until
-the profile is made again: an image fits only the runtime that compiled it and the build of the assembly it came from.
+images are .ni.dll files runs as it is (Aot-XboxApp.ps1 by default, with no WSL). The images are kept in
+%LOCALAPPDATA%\Adk360\aot-images, by the compiler's hash: an image fits only the runtime that compiled it and the
+build of the assembly it came from.
 
 -JitAvoid84 moves the host's JIT pool past 0x84000000, where Xenia can't run JIT code (link_check.sh's JIT_AVOID_84),
 for a host large enough that the pool holds that address. Media playback isn't in the host: it's adkmedia.dll, which
@@ -122,7 +123,6 @@ $openssl = (Invoke-Wsl $distro 'awk ''/OPENSSL_VERSION_STR/ { print $NF }'' ~/bu
 Copy-Item $corelib $package
 if ($Aot) {
     $aotDir = New-Item -ItemType Directory -Force (Join-Path $profileDir 'aot')
-    New-Item -ItemType Directory -Force (Join-Path $aotDir 'images') | Out-Null
     # The compiler needs none of an app's native code: the plain host over the AOT runtime.
     "linking the AOT compiler host in WSL ($distro)"
     Invoke-Wsl $distro ("set -e; cd '$runtimeWsl'; OUT=$AotOut TITLE=host.c XSDK=$xsdk bash src/mono/xsdk/link_check.sh | tail -1; " +

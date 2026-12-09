@@ -1,0 +1,4 @@
+<Project>
+  <!-- The libraries are NuGet packages too (dotnet pack; tools\New-Release.ps1): their metadata. -->
+  <Import Project="..\pack\Adk360.Pack.props" />
+</Project>

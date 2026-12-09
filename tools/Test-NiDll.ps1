@@ -3,7 +3,8 @@
 Checks that Adk360.Build's nidll writes, for each AOT image, the same title DLL as GNU as, ld and xsdk's elf2xex.py.
 
 .DESCRIPTION
-For each image (by default every one in the runtime profile's aot\images), native\aot\reference_nidll.sh makes the DLL
+For each image (by default every one Aot-XboxApp.ps1 compiled with the runtime profile's compiler, in
+%LOCALAPPDATA%\Adk360\aot-images\<its hash>), native\aot\reference_nidll.sh makes the DLL
 in WSL with the toolchain, and nidll makes it with none; the two files must be the same, byte for byte. Prints each
 image's result, the first differing offset of one that differs, and fails if any does. Needs WSL with xsdk and its
 toolchain (docs/building-from-source.md); nidll itself needs neither.
@@ -21,9 +22,16 @@ $ErrorActionPreference = 'Stop'
 $config = Join-Path $PSScriptRoot 'Config.ps1'
 $xsdk = & $config Xsdk
 $distro = & $config WslDistro -Optional
-$tool = Join-Path (Split-Path -Parent $PSScriptRoot) 'msbuild\Adk360.Build\bin\Release\net10.0\Adk360.Build.dll'
+# Adk360.Build: built already in tools\build in Adk360.Sdk; built by the app's build in a clone.
+$tool = Join-Path $PSScriptRoot 'build\Adk360.Build.dll'
+if (-not (Test-Path $tool)) { $tool = Join-Path (Split-Path -Parent $PSScriptRoot) 'msbuild\Adk360.Build\bin\Release\net10.0\Adk360.Build.dll' }
 $reference = ConvertTo-WslPath (Resolve-Path (Join-Path $PSScriptRoot '..\native\aot\reference_nidll.sh')).Path
-if (-not $Images) { $Images = @(Get-ChildItem (Join-Path $RuntimeProfile 'aot\images') -Filter *.s | ForEach-Object FullName) }
+if (-not $Images) {
+    $sha = [Security.Cryptography.SHA256]::Create()
+    $compiler = [IO.File]::ReadAllBytes((Join-Path $RuntimeProfile 'aot\compiler.xex'))
+    $compilerId = (-join ($sha.ComputeHash($compiler) | ForEach-Object { $_.ToString('x2') })).Substring(0, 16)
+    $Images = @(Get-ChildItem (Join-Path $env:LOCALAPPDATA "Adk360\aot-images\$compilerId") -Filter *.s | ForEach-Object FullName)
+}
 $work = Join-Path ([IO.Path]::GetTempPath()) "adk360-nidll-$([Guid]::NewGuid().ToString('n'))"
 New-Item -ItemType Directory $work | Out-Null
 $failed = 0

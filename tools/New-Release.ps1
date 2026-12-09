@@ -6,13 +6,15 @@ PC with only the .NET 10 SDK (docs/getting-started.md).
 .DESCRIPTION
 Writes two zips to -Out (dist\ by default), each with a .sha256 file beside it:
   Xbox360ADK-<Version>.zip          the kit at its committed HEAD (git archive), with runtime\xenon and runtime\media;
-  Xbox360ADK-runtime-<Version>.zip  runtime\ alone, for a git clone of the same commit.
+  Xbox360ADK-runtime-<Version>.zip  runtime\ alone, for a git clone of the same commit;
+and the kit as NuGet packages in -Out\nuget (docs/nuget.md): Adk360.Sdk, Adk360.Platform, Adk360.Controls,
+Adk360.NativeImages, Adk360.Runtime.Xenon, Adk360.Media and Adk360.Templates, all of -Version (-NoNuGet: none).
 
 runtime\xenon is the profile -Profile names (runtime\<Profile>, from tools\New-RuntimeProfile.ps1): its package\ and
-libraries\ only. An AOT profile's aot\ isn't taken: its compiler host is linked again with each app in WSL, which a
-release can't do, and its images are of the apps built on this PC. Its profile.json is written again without this
-PC's paths: the version, and each source's commit as published (dotnet-runtime-xenon, xsdk, skia-xenon,
-vulkan4xenon), with OpenSSL's version. runtime\media is adkmedia.dll with FFmpeg's licence and notice
+libraries\, and from an AOT profile (-Aot) aot\compiler.xex and aot\host.xex, the hosts that compile an app's images
+and run them from .ni.dll files with no WSL (the images themselves are kept per user, not in the profile). The
+packages need an AOT profile. Its profile.json is written again without this PC's paths: the version, and each
+source's commit as published (dotnet-runtime-xenon, xsdk, skia-xenon, vulkan4xenon), with OpenSSL's version. runtime\media is adkmedia.dll with FFmpeg's licence and notice
 (tools\Build-MediaDll.ps1).
 
 Stops when the kit has changes not committed, or the profile isn't made from the runtime checkout's HEAD as it is. A
@@ -23,8 +25,8 @@ Uses Runtime, Xsdk and WslDistro from tools\Configure.ps1; skia-xenon and vulkan
 ~/build/skia-xenon and ~/build/vulkan4xenon in WSL, where the runtime's build takes them from.
 
 .EXAMPLE
-.\tools\New-RuntimeProfile.ps1 -Name release
-.\tools\New-Release.ps1 -Version 0.1.0
+.\tools\New-RuntimeProfile.ps1 -Name release -Aot
+.\tools\New-Release.ps1 -Version 0.2.0
 #>
 param(
     [Parameter(Mandatory)][string]$Version,
@@ -32,7 +34,9 @@ param(
     [string]$Profile = 'release',
     [string]$Out,
     # Make the release though a source's commit isn't published (for a trial, not to hand out).
-    [switch]$AllowUnpublished
+    [switch]$AllowUnpublished,
+    # No NuGet packages, only the zips.
+    [switch]$NoNuGet
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -58,6 +62,11 @@ if (git -C $runtime status --porcelain --untracked-files=no) {
 foreach ($file in 'package\default.xex', 'package\System.Private.CoreLib.dll') {
     if (-not (Test-Path (Join-Path $profileDir $file))) { throw "runtime\$Profile has no $file" }
 }
+$aotHosts = @('aot\compiler.xex', 'aot\host.xex') | ForEach-Object { Join-Path $profileDir $_ }
+$aot = [bool]$made.Aot -and -not ($aotHosts | Where-Object { -not (Test-Path $_) })
+if (-not $aot -and -not $NoNuGet) {
+    throw "runtime\$Profile has no AOT hosts, which the NuGet packages need: make it with tools\New-RuntimeProfile.ps1 -Aot, or -NoNuGet"
+}
 $media = Join-Path $root 'runtime\media'
 foreach ($file in 'adkmedia.dll', 'COPYING.LGPLv2.1', 'FFMPEG-NOTICE.txt') {
     if (-not (Test-Path (Join-Path $media $file))) { throw "runtime\media has no ${file}: build it with tools\Build-MediaDll.ps1" }
@@ -78,11 +87,11 @@ function Get-Published([string]$Repo, [string]$Commit) {
     }
     $found = Invoke-Git rev-parse --verify -q "$Commit^{commit}"
     if (-not $found) { return '' }
-    $branch = Invoke-Git branch -r --contains $found --format='%(refname:short)' | Where-Object { $_ -notmatch 'HEAD' } |
+    $branch = Invoke-Git branch -r --contains $found --format='%(refname:lstrip=2)' | Where-Object { $_ -notmatch '/HEAD$' } |
         Select-Object -First 1
     if (-not $branch) {
         $tree = Invoke-Git rev-parse "$found^{tree}"
-        foreach ($line in Invoke-Git for-each-ref refs/remotes --format='%(objectname) %(refname:short)') {
+        foreach ($line in Invoke-Git for-each-ref refs/remotes --format='%(objectname) %(refname:lstrip=2)' | Where-Object { $_ -notmatch '/HEAD$' }) {
             $tip, $name = $line -split ' ', 2
             if ((Invoke-Git rev-parse "$tip^{tree}") -eq $tree) { $found = $tip; $branch = $name; break }
         }
@@ -118,6 +127,10 @@ Remove-Item $archive
 
 $target = New-Item -ItemType Directory -Force (Join-Path $stage 'runtime\xenon')
 Copy-Item -Recurse (Join-Path $profileDir 'package'), (Join-Path $profileDir 'libraries') $target
+if ($aot) {
+    $aotTarget = New-Item -ItemType Directory -Force (Join-Path $target 'aot')
+    Copy-Item $aotHosts $aotTarget
+}
 Copy-Item -Recurse $media (Join-Path $stage 'runtime\media')
 
 # The license texts of what the host and the libraries are built from (THIRD-PARTY-NOTICES.md), which go with an app
@@ -164,7 +177,7 @@ $libraries = @(Get-ChildItem (Join-Path $target 'libraries') -Filter *.dll).Coun
     Skia = $sources.Skia
     Vulkan4xenon = $sources.Vulkan4xenon
     OpenSSL = $made.OpenSSL
-    Aot = $false
+    Aot = $aot
     Libraries = $libraries
 } | ConvertTo-Json | Set-Content (Join-Path $target 'profile.json') -Encoding utf8
 
@@ -181,7 +194,33 @@ foreach ($zip in $kitZip, $runtimeZip) {
     "$((Get-FileHash $zip -Algorithm SHA256).Hash.ToLower())  $(Split-Path -Leaf $zip)" |
         Set-Content "$zip.sha256" -Encoding ascii -NoNewline
 }
+
+# The NuGet packages: the libraries from their projects, the SDK, runtime and media packages from pack\, over the
+# staged runtime\ (its profile and license texts) as Adk360.Runtime.Xenon and Adk360.Media take them.
+$packages = @()
+if (-not $NoNuGet) {
+    $nuget = New-Item -ItemType Directory -Force (Join-Path $Out 'nuget')
+    Get-ChildItem $nuget -Filter "*.$Version.nupkg" | Remove-Item
+    $nugetStage = Join-Path $Out "nuget-stage-$Version"
+    if (Test-Path $nugetStage) { Remove-Item -Recurse -Force $nugetStage }
+    New-Item -ItemType Directory $nugetStage | Out-Null
+    Copy-Item -Recurse $target (Join-Path $nugetStage 'profile')
+    Copy-Item -Recurse $licenses (Join-Path $nugetStage 'licenses')
+    Copy-Item -Recurse (Join-Path $stage 'runtime\media') (Join-Path $nugetStage 'media')
+    $projects = 'library\Adk360.Platform\Adk360.Platform.csproj', 'library\Adk360.Controls\Adk360.Controls.csproj',
+        'library\Adk360.NativeImages\Adk360.NativeImages.csproj', 'pack\Adk360.Sdk\Adk360.Sdk.csproj',
+        'pack\Adk360.Runtime.Xenon\Adk360.Runtime.Xenon.csproj', 'pack\Adk360.Media\Adk360.Media.csproj',
+        'pack\Adk360.Templates\Adk360.Templates.csproj'
+    foreach ($project in $projects) {
+        dotnet pack (Join-Path $root $project) -c Release -nologo -v:q "-p:Version=$Version" "-p:Adk360Stage=$nugetStage" -o $nuget
+        if ($LASTEXITCODE) { throw "packing $project failed" }
+    }
+    Remove-Item -Recurse -Force $nugetStage
+    $packages = @(Get-ChildItem $nuget -Filter "*.$Version.nupkg")
+}
+
 Remove-Item -Recurse -Force $stage
 'release {0}: {1} ({2:N1} MB) and {3} ({4:N1} MB) in {5}' -f $Version, (Split-Path -Leaf $kitZip),
     ((Get-Item $kitZip).Length / 1MB), (Split-Path -Leaf $runtimeZip), ((Get-Item $runtimeZip).Length / 1MB), $Out
 'sources: ' + (($sources.GetEnumerator() | ForEach-Object { "$($_.Key) $($_.Value)" }) -join '; ')
+foreach ($package in $packages) { '{0} ({1:N1} MB)' -f $package.Name, ($package.Length / 1MB) }

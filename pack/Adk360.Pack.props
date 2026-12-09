@@ -1,0 +1,25 @@
+<Project>
+  <!-- What every one of the kit's NuGet packages says of itself (docs/nuget.md). The version comes from
+       tools\New-Release.ps1 (-p:Version). -->
+  <PropertyGroup>
+    <Authors>Digiex</Authors>
+    <Company>Digiex</Company>
+    <Copyright>Copyright 2026 Digiex</Copyright>
+    <PackageProjectUrl>https://github.com/Digiex/Xbox360ADK</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Digiex/Xbox360ADK</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>xbox360;xbox;homebrew;avalonia;adk360</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- The kit's license (PolyForm Noncommercial with its Required Notice and Additional Condition), which an SPDX
+         expression can't say: the file itself, as the package's license. -->
+    <PackageLicenseFile Condition="'$(PackageLicenseFile)' == ''">LICENSE.md</PackageLicenseFile>
+    <PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
+    <PackageOutputPath Condition="'$(PackageOutputPath)' == ''">$(MSBuildThisFileDirectory)..\dist\nuget</PackageOutputPath>
+    <IncludeSymbols>false</IncludeSymbols>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="README.md" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)..\LICENSE.md" Pack="true" PackagePath="LICENSE.md" Visible="false"
+          Condition="'$(Adk360OwnLicense)' != 'true'" />
+  </ItemGroup>
+</Project>

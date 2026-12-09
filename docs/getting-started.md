@@ -45,6 +45,9 @@ Next to the kit's tools, libraries and samples, a release has:
 - `runtime\licenses`: the license texts of what the runtime is built from, which go with an app you hand out
   ([Third-party software](third-party.md)).
 
+**As NuGet packages instead:** a project that starts `<Project Sdk="Adk360.Sdk/<version>">` gets the kit, the
+runtime and Avalonia from NuGet when it's built, with no download: [The kit as NuGet packages](nuget.md).
+
 **From a git clone instead:** extract `Xbox360ADK-runtime-<version>.zip`, from the release of the commit you cloned,
 into the clone's folder. It holds `runtime\` alone. Without a runtime profile, a build stops and says where to get
 one.

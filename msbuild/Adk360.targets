@@ -10,6 +10,13 @@
         <Import Project="..\..\..\msbuild\Adk360.targets" />
       </Project>
 
+    Or, with the kit as NuGet packages (docs/nuget.md), with no clone and no Import:
+
+      <Project Sdk="Adk360.Sdk/0.2.0">
+
+    Adk360.Sdk's Sdk.props sets Adk360FromPackage, and the libraries, the runtime profile (Adk360.Runtime.Xenon) and
+    media playback (Adk360.Media) come as packages, all of Adk360Version, instead of from the kit's folders.
+
     It gives the project Avalonia (the version the runtime profile is tested with), the ADK's libraries
     (library\Adk360.Platform and library\Adk360.Controls), and, for an app (OutputType Exe), its package after each
     build: bin\<Configuration>\xbox, the folder whose default.xex the console starts (tools\Test-XboxApp.ps1 runs it).
@@ -25,6 +32,7 @@
       Adk360Media           true: media playback (MediaPlayer), adkmedia.dll and FFmpeg's licence and notice beside
                             default.xex, from runtime\media (tools\Build-MediaDll.ps1 builds it; docs/media.md)
       Adk360MediaDir        where adkmedia.dll and the two files are (default: the ADK's runtime\media)
+      Adk360RuntimeVersion  with the kit as packages, Adk360.Runtime.Xenon's version (default: Adk360Version)
 
     dotnet publish makes the same package in the publish folder (bin\<Configuration>\net10.0\publish, or -o), from
     what publish put there. Properties for it (dotnet publish -p:Adk360Aot=true):
@@ -40,7 +48,14 @@
   -->
   <PropertyGroup>
     <Adk360Root>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)..'))</Adk360Root>
-    <Adk360RuntimeProfile Condition="'$(Adk360RuntimeProfile)' == ''">$(Adk360Root)runtime\xenon</Adk360RuntimeProfile>
+    <Adk360FromPackage Condition="'$(Adk360FromPackage)' == ''">false</Adk360FromPackage>
+    <Adk360RuntimeVersion Condition="'$(Adk360RuntimeVersion)' == ''">$(Adk360Version)</Adk360RuntimeVersion>
+    <!-- The kit as packages: the profile is Adk360.Runtime.Xenon's folder (restore's Pkg property, set before this
+         file is read; empty before the first restore, which the check below tells apart). -->
+    <Adk360RuntimeProfile Condition="'$(Adk360RuntimeProfile)' == '' and '$(Adk360FromPackage)' == 'true' and '$(PkgAdk360_Runtime_Xenon)' != ''">$(PkgAdk360_Runtime_Xenon)\profile</Adk360RuntimeProfile>
+    <Adk360RuntimeProfile Condition="'$(Adk360RuntimeProfile)' == '' and '$(Adk360FromPackage)' != 'true'">$(Adk360Root)runtime\xenon</Adk360RuntimeProfile>
+    <!-- Avalonia exactly: Adk360.Platform is built against its internals (below), and the runtime profile is tested
+         with this version. -->
     <Adk360AvaloniaVersion>12.2.1</Adk360AvaloniaVersion>
     <Nullable Condition="'$(Nullable)' == ''">disable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -51,38 +66,52 @@
     <UseAppHost>false</UseAppHost>
     <GenerateDocumentationFile Condition="'$(GenerateDocumentationFile)' == ''">false</GenerateDocumentationFile>
     <Adk360Package Condition="'$(Adk360Package)' == '' and '$(OutputType)' == 'Exe'">true</Adk360Package>
-    <Adk360BuildTool>$(Adk360Root)msbuild\Adk360.Build\bin\Release\net10.0\Adk360.Build.dll</Adk360BuildTool>
+    <!-- The build's helper: built here from msbuild\Adk360.Build in a clone; built already in Adk360.Sdk. -->
+    <Adk360BuildTool Condition="'$(Adk360FromPackage)' == 'true'">$(Adk360Root)tools\build\Adk360.Build.dll</Adk360BuildTool>
+    <Adk360BuildTool Condition="'$(Adk360FromPackage)' != 'true'">$(Adk360Root)msbuild\Adk360.Build\bin\Release\net10.0\Adk360.Build.dll</Adk360BuildTool>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Avalonia" Version="$(Adk360AvaloniaVersion)" />
-    <PackageReference Include="Avalonia.Skia" Version="$(Adk360AvaloniaVersion)" />
-    <PackageReference Include="Avalonia.Headless" Version="$(Adk360AvaloniaVersion)" />
-    <PackageReference Include="Avalonia.Themes.Simple" Version="$(Adk360AvaloniaVersion)" />
+    <PackageReference Include="Avalonia" Version="[$(Adk360AvaloniaVersion)]" />
+    <PackageReference Include="Avalonia.Skia" Version="[$(Adk360AvaloniaVersion)]" />
+    <PackageReference Include="Avalonia.Headless" Version="[$(Adk360AvaloniaVersion)]" />
+    <PackageReference Include="Avalonia.Themes.Simple" Version="[$(Adk360AvaloniaVersion)]" />
   </ItemGroup>
   <!-- Inter, the default font, in the app (XboxApp.Run finds it there); an app with fonts of its own sets
        Adk360InterFont to false and gives them to AppFonts. -->
   <ItemGroup Condition="'$(Adk360InterFont)' != 'false' and '$(MSBuildProjectName)' != 'Adk360.Platform' and '$(MSBuildProjectName)' != 'Adk360.Controls'">
-    <PackageReference Include="Avalonia.Fonts.Inter" Version="$(Adk360AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="[$(Adk360AvaloniaVersion)]" />
   </ItemGroup>
   <!-- Avalonia.Headless brings Inter along: left out of an app without it. The app's assembly says so, for XboxApp.Run:
        an Avalonia.Fonts.Inter.dll left in the app's folder on the console by an older build isn't used. -->
   <ItemGroup Condition="'$(Adk360InterFont)' == 'false'">
-    <PackageReference Include="Avalonia.Fonts.Inter" Version="$(Adk360AvaloniaVersion)" ExcludeAssets="all" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="[$(Adk360AvaloniaVersion)]" ExcludeAssets="all" />
     <AssemblyMetadata Include="Adk360.InterFont" Value="false" />
   </ItemGroup>
 
-  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Adk360.Platform' and '$(MSBuildProjectName)' != 'Adk360.Controls'">
+  <!-- The kit as packages: the libraries, the runtime profile and media playback, at the kit's own version exactly (the
+       libraries call into the host, and MediaPlayer into adkmedia.dll, as this version built them). The profile and
+       adkmedia.dll are files the build copies, not references: nothing of them flows to the app's own package. -->
+  <ItemGroup Condition="'$(Adk360FromPackage)' == 'true'">
+    <PackageReference Include="Adk360.Platform" Version="[$(Adk360Version)]" />
+    <PackageReference Include="Adk360.Controls" Version="[$(Adk360Version)]" />
+    <PackageReference Include="Adk360.Runtime.Xenon" Version="[$(Adk360RuntimeVersion)]" Condition="'$(Adk360Package)' == 'true'"
+                      ExcludeAssets="all" PrivateAssets="all" GeneratePathProperty="true" />
+    <PackageReference Include="Adk360.Media" Version="[$(Adk360Version)]" Condition="'$(Adk360Media)' == 'true'"
+                      ExcludeAssets="all" PrivateAssets="all" GeneratePathProperty="true" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Adk360FromPackage)' != 'true' and '$(MSBuildProjectName)' != 'Adk360.Platform' and '$(MSBuildProjectName)' != 'Adk360.Controls'">
     <ProjectReference Include="$(Adk360Root)library\Adk360.Platform\Adk360.Platform.csproj" />
     <ProjectReference Include="$(Adk360Root)library\Adk360.Controls\Adk360.Controls.csproj" />
   </ItemGroup>
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Adk360.Controls'">
+  <ItemGroup Condition="'$(Adk360FromPackage)' != 'true' and '$(MSBuildProjectName)' == 'Adk360.Controls'">
     <ProjectReference Include="$(Adk360Root)library\Adk360.Platform\Adk360.Platform.csproj" />
   </ItemGroup>
 
   <!-- Media playback: the DLL MediaPlayer loads, and what FFmpeg's licence asks to go with it, in the app's folder. -->
   <PropertyGroup Condition="'$(Adk360Media)' == 'true'">
-    <Adk360MediaDir Condition="'$(Adk360MediaDir)' == ''">$(Adk360Root)runtime\media</Adk360MediaDir>
+    <Adk360MediaDir Condition="'$(Adk360MediaDir)' == '' and '$(Adk360FromPackage)' == 'true' and '$(PkgAdk360_Media)' != ''">$(PkgAdk360_Media)\media</Adk360MediaDir>
+    <Adk360MediaDir Condition="'$(Adk360MediaDir)' == '' and '$(Adk360FromPackage)' != 'true'">$(Adk360Root)runtime\media</Adk360MediaDir>
   </PropertyGroup>
   <ItemGroup Condition="'$(Adk360Media)' == 'true'">
     <None Include="$(Adk360MediaDir)\adkmedia.dll;$(Adk360MediaDir)\COPYING.LGPLv2.1;$(Adk360MediaDir)\FFMPEG-NOTICE.txt"
@@ -94,7 +123,7 @@
   </Target>
 
   <!-- The helper the targets below run. -->
-  <Target Name="Adk360BuildTool">
+  <Target Name="Adk360BuildTool" Condition="'$(Adk360FromPackage)' != 'true'">
     <MSBuild Projects="$(Adk360Root)msbuild\Adk360.Build\Adk360.Build.csproj" Targets="Restore;Build"
              Properties="Configuration=Release" />
   </Target>
@@ -126,7 +155,9 @@
   <!-- Every app is packaged from the runtime profile: a release has it; a clone of the kit takes it from a release's
        runtime zip, or makes it from source. -->
   <Target Name="Adk360CheckRuntime" BeforeTargets="Build" Condition="'$(Adk360Package)' == 'true'">
-    <Error Condition="!Exists('$(Adk360RuntimeProfile)\package\default.xex')"
+    <Error Condition="'$(Adk360FromPackage)' == 'true' and !Exists('$(Adk360RuntimeProfile)\package\default.xex')"
+           Text="no runtime profile from Adk360.Runtime.Xenon $(Adk360RuntimeVersion) ($(Adk360RuntimeProfile)): restore the project (dotnet restore) and build again" />
+    <Error Condition="'$(Adk360FromPackage)' != 'true' and !Exists('$(Adk360RuntimeProfile)\package\default.xex')"
            Text="no runtime profile in $(Adk360RuntimeProfile): extract a release's Xbox360ADK-runtime zip into the kit's folder, or make one from source with tools\New-RuntimeProfile.ps1 (docs/getting-started.md)" />
   </Target>
 
@@ -153,6 +184,14 @@
     </PropertyGroup>
     <Exec Command="dotnet &quot;$(Adk360BuildTool)&quot; package &quot;$(Adk360RuntimeProfile)&quot; &quot;$(OutDir.TrimEnd('\'))&quot; &quot;$(_Adk360PackageDir)&quot; $(AssemblyName) $(_Adk360Splash) $(_Adk360Args)" />
   </Target>
+
+  <!-- dotnet run: the app's package in xenia (tools\Test-XboxApp.ps1, Xenia from tools\Configure.ps1), its log
+       printed when it ends or xenia is closed. -->
+  <PropertyGroup Condition="'$(Adk360Package)' == 'true'">
+    <RunCommand>powershell</RunCommand>
+    <RunArguments>-NoProfile -ExecutionPolicy Bypass -File &quot;$(Adk360Root)tools\Test-XboxApp.ps1&quot; -Package &quot;$(MSBuildProjectDirectory)\bin\$(Configuration)\xbox&quot; -Seconds 86400</RunArguments>
+    <RunWorkingDirectory>$(MSBuildProjectDirectory)</RunWorkingDirectory>
+  </PropertyGroup>
 
   <!-- dotnet publish: the runtime is the profile's, so no runtime identifier. (One the SDK doesn't know, linux-ppc,
        fails in the SDK first, with NETSDK1083; so does a self-contained publish, with NETSDK1067, as UseAppHost is
@@ -195,6 +234,8 @@
       <_Adk360AotArgs Condition="Exists('$(_Adk360AotList)')">$(_Adk360AotArgs) -Assemblies %40(Get-Content '$(_Adk360AotList)' | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })</_Adk360AotArgs>
       <_Adk360AotArgs Condition="Exists('$(_Adk360AotProfile)')">$(_Adk360AotArgs) -Profile '$(_Adk360AotProfile)' -ProfileOnly</_Adk360AotArgs>
     </PropertyGroup>
-    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -Command &quot;&amp; '$(Adk360Root)tools\Aot-XboxApp.ps1' $(_Adk360AotArgs)&quot;" />
+    <!-- PSModulePath cleared: under pwsh 7 it names pwsh's modules, which Windows PowerShell can't load. -->
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -Command &quot;&amp; '$(Adk360Root)tools\Aot-XboxApp.ps1' $(_Adk360AotArgs)&quot;"
+          EnvironmentVariables="PSModulePath=" />
   </Target>
 </Project>

@@ -48,6 +48,7 @@ hooks:
 nav:
   - Home: index.md
   - Getting started: getting-started.md
+  - NuGet packages: nuget.md
   - Guides:
       - Building from source: building-from-source.md
       - Ahead of time: aot.md

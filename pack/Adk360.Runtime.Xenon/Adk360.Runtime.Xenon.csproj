@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Adk360.Runtime.Xenon: a runtime profile as a package, its folder profile\ (package\, libraries\, aot\compiler.xex
+       and aot\host.xex, profile.json), with the license texts of what the host and the libraries are built from in
+       licenses\. tools\New-Release.ps1 stages it (-p:Adk360Stage) and packs it. -->
+  <PropertyGroup>
+    <!-- Its own LICENSE.md, which names each part's license, not the kit's alone. -->
+    <Adk360OwnLicense>true</Adk360OwnLicense>
+  </PropertyGroup>
+  <Import Project="..\Content.props" />
+  <PropertyGroup>
+    <PackageId>Adk360.Runtime.Xenon</PackageId>
+    <Description>The Xbox 360 Homebrew App Development Kit's runtime profile: .NET 10 for the Xbox 360 (dotnet-runtime-xenon), its host default.xex with Skia, xsdk and vulkan4xenon linked in, CoreLib and the framework libraries, and the host that compiles AOT images. Adk360.Sdk brings it in; nothing references it directly.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="LICENSE.md" Pack="true" PackagePath="LICENSE.md" />
+    <None Include="$(Adk360Stage)\profile\**\*" Pack="true" PackagePath="profile\" />
+    <None Include="$(Adk360Stage)\licenses\*" Pack="true" PackagePath="licenses\" />
+    <None Include="..\..\LICENSE.md" Pack="true" PackagePath="licenses\Xbox360ADK.md" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="THIRD-PARTY-NOTICES.md" />
+  </ItemGroup>
+  <Target Name="Adk360CheckStage" BeforeTargets="_GetPackageFiles">
+    <Error Condition="'$(Adk360Stage)' == '' or !Exists('$(Adk360Stage)\profile\package\default.xex')"
+           Text="no staged profile in '$(Adk360Stage)': tools\New-Release.ps1 makes and packs it" />
+  </Target>
+</Project>

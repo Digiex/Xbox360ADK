@@ -16,10 +16,11 @@ ahead of time (AOT), the methods come already compiled, as images linked into th
 
 ## Making a profile ready for AOT
 
-A release's runtime profile isn't ready for AOT, and `-Aot` stops with a message saying so. An AOT app's
-host is the runtime built with Mono's AOT compiler (taken from the profile, or with `-NoDll` linked with the images in
-WSL), so AOT needs the runtime built from source
-([Building from source](building-from-source.md)).
+A release's runtime profile from 0.2.0 on, and `Adk360.Runtime.Xenon` ([NuGet packages](nuget.md)), are ready for AOT:
+they have `aot\compiler.xex` and `aot\host.xex`, and the default build, images in `.ni.dll` files, needs nothing
+else. Making a profile ready yourself, and `-NoDll`, `-Relink` or `-JitPool`, which link the host in WSL, need the
+runtime built from source ([Building from source](building-from-source.md)). An older release's profile isn't ready,
+and `-Aot` stops with a message saying so.
 
 AOT needs the runtime built with Mono's AOT compiler, as well as the plain runtime:
 
@@ -35,8 +36,7 @@ Then make the profile with `-Aot`:
 .\tools\New-RuntimeProfile.ps1 -Aot
 ```
 
-This adds `aot\compiler.xex`, a host that compiles assemblies instead of running them, and `aot\images`, where the
-compiled images are kept. It also adds `aot\host.xex`, an app's host over the AOT runtime with no images in it: an app
+This adds `aot\compiler.xex`, a host that compiles assemblies instead of running them. It also adds `aot\host.xex`, an app's host over the AOT runtime with no images in it: an app
 whose images are `.ni.dll` files (the default, below) runs it as it is, so that build needs no WSL. Only the profile is
 made in WSL.
 
@@ -88,8 +88,10 @@ to 38.4 MB: HarfBuzz from 2.2 MB to 0.9, Skia from 8.2 MB to 8.0, because the co
 An app that reaches an entry point in a way the walk can't see (reflection over SkiaSharp's own P/Invoke methods)
 gets `EntryPointNotFoundException`. `-KeepNative` links every entry point, as the profile's own host does.
 
-**The image cache.** Images are kept in the profile's `aot\images`, named by each assembly's module version id. An
-image fits only the exact build of the assembly it was compiled from, and only the runtime that compiled it. So:
+**The image cache.** Images are kept in `%LOCALAPPDATA%\Adk360\aot-images\<the compiler's hash>` (`-ImageCache` for
+another folder), named by each assembly's module version id; the profile itself, which may be a NuGet package's, isn't
+written. An image fits only the exact build of the assembly it was compiled from, and only the runtime that compiled
+it, which the compiler's hash stands for. So:
 - CoreLib's and Avalonia's images are compiled once for each profile. For HelloApp's ten images that took about two
   minutes in xenia; CoreLib's, the largest at 132 MB of assembly text, took 32 s.
 - After a change to the app, only the app's own image is compiled again.
@@ -181,8 +183,8 @@ and writes the XEX title DLL with ordinal 1 the image's info symbol. Aot-XboxApp
 from `-DllBase` (0x89000000 by default) and the app's own last, so a rebuilt app moves no other, ending below
 0x8C000000, and lists the files in `ni.txt`. A host linked with no images reads `game:\ni.txt` before the runtime starts, loads each DLL and registers its image as it registers linked ones; a DLL that doesn't load is reported and
 its assembly left to the JIT. The images need nothing of the host: each has no undefined symbols, and the JIT's calls
-into them are indirect (no branch-reach limit). The host needs the runtime built with AOT=1, which a release's host
-isn't: it is the profile's `aot\host.xex`, linked when the profile was made, with a 2 MB `.jit` pool and every Skia and
+into them are indirect (no branch-reach limit). The host needs the runtime built with AOT=1, which a profile's
+`package\default.xex` isn't: it is the profile's `aot\host.xex`, linked when the profile was made, with a 2 MB `.jit` pool and every Skia and
 HarfBuzz entry point. So the build compiles its images in xenia (or on the devkit) and writes the DLLs in C#, with
 no WSL; HelloApp built so (`dotnet publish -p:Adk360Aot=true`) ran on the devkit on 2026-12-09.
 `-Relink` links the host in WSL instead, keeping only the entry points the package can call (about 2.2 MB less for

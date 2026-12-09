@@ -1,0 +1,5 @@
+<Project>
+  <!-- The ADK's build comes before the .NET SDK's targets, as in a clone, where a project imports it last in its body. -->
+  <Import Project="..\msbuild\Adk360.targets" />
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>

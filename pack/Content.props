@@ -1,0 +1,16 @@
+<Project>
+  <!-- A package of files only (the SDK, the runtime profile, media playback): built as an empty library that isn't
+       packed itself, with no dependencies. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <NoDefaultExcludes>true</NoDefaultExcludes>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <DevelopmentDependency>false</DevelopmentDependency>
+    <!-- NU5100: DLLs outside lib\ are the console's, not the PC's; NU5128: no lib\ on purpose. -->
+    <NoWarn>$(NoWarn);NU5100;NU5128;NU5110;NU5111;CS2008</NoWarn>
+  </PropertyGroup>
+  <Import Project="Adk360.Pack.props" />
+</Project>

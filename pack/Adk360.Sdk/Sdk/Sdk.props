@@ -1,0 +1,10 @@
+<Project>
+  <!-- Adk360.Sdk: an app or library project that starts <Project Sdk="Adk360.Sdk/<version>"> is a .NET SDK project
+       with the ADK's build (msbuild\Adk360.targets), its libraries, runtime profile and media playback coming as
+       NuGet packages of this version (docs/nuget.md). -->
+  <PropertyGroup>
+    <Adk360FromPackage>true</Adk360FromPackage>
+  </PropertyGroup>
+  <Import Project="Adk360.Version.props" />
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+</Project>

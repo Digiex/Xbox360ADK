@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Adk360.Sdk: the kit's build as an MSBuild project SDK (<Project Sdk="Adk360.Sdk/<version>">): Sdk\Sdk.props and
+       Sdk.targets over msbuild\Adk360.targets, the tools Adk360.targets and the user run (tools\, at the same places as
+       in the kit, with Adk360.Build built in tools\build), and the license texts. -->
+  <Import Project="..\Content.props" />
+  <PropertyGroup>
+    <PackageId>Adk360.Sdk</PackageId>
+    <PackageType>MSBuildSdk</PackageType>
+    <Description>The Xbox 360 Homebrew App Development Kit's build: an Avalonia app for the Xbox 360, packaged with .NET 10 for the console (default.xex), from a project that starts &lt;Project Sdk="Adk360.Sdk/version"&gt;.</Description>
+    <_Adk360Kit>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)..\..'))</_Adk360Kit>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="Sdk\Sdk.props;Sdk\Sdk.targets" Pack="true" PackagePath="Sdk\" />
+    <None Include="$(_Adk360Kit)msbuild\Adk360.targets" Pack="true" PackagePath="msbuild\" />
+    <!-- The tools, but not those that make a runtime profile, adkmedia.dll, a release or the docs from source, which
+         need a clone. -->
+    <None Include="$(_Adk360Kit)tools\*.ps1;$(_Adk360Kit)tools\*.py;$(_Adk360Kit)tools\*.txt" Pack="true" PackagePath="tools\"
+          Exclude="$(_Adk360Kit)tools\New-Release.ps1;$(_Adk360Kit)tools\New-RuntimeProfile.ps1;$(_Adk360Kit)tools\Build-MediaDll.ps1;$(_Adk360Kit)tools\Test-NiDll.ps1;$(_Adk360Kit)tools\mkdocs_hooks.py" />
+    <None Include="$(_Adk360Kit)THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="THIRD-PARTY-NOTICES.md" />
+  </ItemGroup>
+
+  <!-- What's made when packing: the version the SDK brings its packages at, and Adk360.Build, built for the PC
+       (win-x64, on the .NET 10 runtime the SDK has), with SkiaSharp's license texts for the SkiaSharp in it. -->
+  <Target Name="Adk360SdkFiles" BeforeTargets="_GetPackageFiles">
+    <PropertyGroup>
+      <!-- Here, not in the project's body, where IntermediateOutputPath isn't set yet. -->
+      <_Adk360ToolOut>$(MSBuildProjectDirectory)\$(IntermediateOutputPath)tool\</_Adk360ToolOut>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(IntermediateOutputPath)Adk360.Version.props" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="&lt;Project&gt;;  &lt;PropertyGroup&gt;;    &lt;Adk360Version Condition=&quot;'%24(Adk360Version)' == ''&quot;&gt;$(PackageVersion)&lt;/Adk360Version&gt;;  &lt;/PropertyGroup&gt;;&lt;/Project&gt;" />
+    <RemoveDir Directories="$(_Adk360ToolOut)" />
+    <Exec Command="dotnet publish &quot;$(_Adk360Kit)msbuild\Adk360.Build\Adk360.Build.csproj&quot; -c Release -r win-x64 --self-contained false -p:UseAppHost=false -p:DebugType=none -o &quot;$(_Adk360ToolOut.TrimEnd('\'))&quot; -nologo -v:q" />
+    <ItemGroup>
+      <_Adk360Tool Include="$(_Adk360ToolOut)**\*" Exclude="$(_Adk360ToolOut)**\*.pdb" />
+      <None Include="$(IntermediateOutputPath)Adk360.Version.props" Pack="true" PackagePath="Sdk\" />
+      <None Include="@(_Adk360Tool)" Pack="true" PackagePath="tools\build\" />
+      <None Include="$(NuGetPackageRoot)skiasharp\3.119.4\LICENSE.txt" Pack="true" PackagePath="licenses\SkiaSharp.txt" />
+      <None Include="$(NuGetPackageRoot)skiasharp.nativeassets.win32\3.119.4\THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath="licenses\SkiaSharp-third-party.txt" />
+    </ItemGroup>
+  </Target>
+</Project>
