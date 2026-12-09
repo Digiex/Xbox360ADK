@@ -34,7 +34,9 @@ param(
 $ErrorActionPreference = 'Stop'
 $extra = @()
 if ($Arguments) { $extra += "-p:Adk360Arguments=$($Arguments -join '%3B')" }
-dotnet build $Project -c $Configuration -nologo -v:minimal @extra
+# Windows PowerShell stops a script at a native command's first line on stderr when its output is redirected and
+# $ErrorActionPreference is Stop: dotnet's exit code says whether the build failed.
+& { $ErrorActionPreference = 'Continue'; dotnet build $Project -c $Configuration -nologo -v:minimal @extra }
 if ($LASTEXITCODE) { throw "building $Project failed" }
 $package = Join-Path (Split-Path -Parent (Resolve-Path $Project)) "bin\$Configuration\xbox"
 if ($Aot) {
