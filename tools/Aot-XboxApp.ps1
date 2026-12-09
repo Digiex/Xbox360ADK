@@ -66,7 +66,8 @@ $Package = (Resolve-Path $Package).Path
 $profileJson = Get-Content (Join-Path $RuntimeProfile 'profile.json') -Raw | ConvertFrom-Json
 $compiler = Join-Path $RuntimeProfile 'aot\compiler.xex'
 if (-not $profileJson.Aot -or -not (Test-Path $compiler)) {
-    throw "the runtime profile $RuntimeProfile isn't ready for AOT: make it with tools\New-RuntimeProfile.ps1 -Aot"
+    throw ("the runtime profile $RuntimeProfile isn't ready for AOT: make it with tools\New-RuntimeProfile.ps1 -Aot. " +
+        "A release's profile never is: AOT links each app with the runtime in WSL (docs/building-from-source.md)")
 }
 $cache = Join-Path $RuntimeProfile 'aot\images'
 $tool = Join-Path (Split-Path -Parent $PSScriptRoot) 'msbuild\Adk360.Build\bin\Release\net10.0\Adk360.Build.dll'

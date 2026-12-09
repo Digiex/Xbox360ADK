@@ -15,8 +15,8 @@
     build: bin\<Configuration>\xbox, the folder whose default.xex the console starts (tools\Test-XboxApp.ps1 runs it).
 
     Properties a project can set before the import:
-      Adk360RuntimeProfile  the runtime profile to package with (default: the ADK's runtime\xenon, which
-                            tools\New-RuntimeProfile.ps1 makes)
+      Adk360RuntimeProfile  the runtime profile to package with (default: the ADK's runtime\xenon, which a
+                            release has and tools\New-RuntimeProfile.ps1 makes)
       Adk360Arguments       Main's arguments, ;-separated, written to app.txt
       Adk360Package         false: no package
       Adk360InterFont       false: no Inter, the default font (the app brings its own: AppFonts.cs)
@@ -109,6 +109,13 @@
       <ReferencePathWithRefAssemblies Include="@(_Adk360AvaloniaLib)" Condition="'%(Filename)' != 'Avalonia.Skia'" />
       <ReferencePathWithRefAssemblies Include="$(_Adk360SkiaPublic)" Condition="'@(_Adk360Skia)' != ''" />
     </ItemGroup>
+  </Target>
+
+  <!-- Every app is packaged from the runtime profile: a release has it; a clone of the kit takes it from a release's
+       runtime zip, or makes it from source. -->
+  <Target Name="Adk360CheckRuntime" BeforeTargets="Build" Condition="'$(Adk360Package)' == 'true'">
+    <Error Condition="!Exists('$(Adk360RuntimeProfile)\package\default.xex')"
+           Text="no runtime profile in $(Adk360RuntimeProfile): extract a release's Xbox360ADK-runtime zip into the kit's folder, or make one from source with tools\New-RuntimeProfile.ps1 (docs/getting-started.md)" />
   </Target>
 
   <!-- An app's package: bin\<Configuration>\xbox. -->

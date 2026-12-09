@@ -105,6 +105,11 @@ if ($HostXex) {
     if (-not (Test-Path (Join-Path $package 'default.xex'))) { throw 'linking the host failed' }
 }
 $xsdkCommit = Invoke-Wsl $distro "git -C $xsdk log -1 --format='%h %s'"
+# What else the host links, for profile.json: the skia-xenon commit Skia was built from, vulkan4xenon's commit and
+# OpenSSL's version (link_check.sh's defaults for V4X_DIR and OPENSSL).
+$skiaCommit = Invoke-Wsl $distro "head -c 7 $SkiaOut/skia-xenon.commit 2>/dev/null; true"
+$v4xCommit = Invoke-Wsl $distro "git -C ~/build/vulkan4xenon log -1 --format='%h %s' 2>/dev/null; true"
+$openssl = (Invoke-Wsl $distro 'awk ''/OPENSSL_VERSION_STR/ { print $NF }'' ~/build/openssl-xsdk/include/openssl/opensslv.h 2>/dev/null; true')
 Copy-Item $corelib $package
 if ($Aot) {
     $aotDir = New-Item -ItemType Directory -Force (Join-Path $profileDir 'aot')
@@ -141,6 +146,9 @@ $commit = (git -C $runtime rev-parse --short HEAD 2>$null)
     JitAvoid84 = [bool]$JitAvoid84
     Xsdk = $xsdkCommit
     SkiaOut = $SkiaOut
+    Skia = "$skiaCommit".Trim()
+    Vulkan4xenon = "$v4xCommit".Trim()
+    OpenSSL = "$openssl".Trim().Trim('"')
     Aot = [bool]$Aot
     AotOut = $(if ($Aot) { $AotOut } else { $null })
     Libraries = $count
