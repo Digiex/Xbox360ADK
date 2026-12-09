@@ -222,7 +222,8 @@ Assembly plugin = Assembly.Load("Plugin");
   (dotnet-runtime-xenon `tests/host.c`) runs the job in place of the app: it deletes the file first, so a crash
   doesn't run it again; the compiler's output goes to `aot\job.log` and `aot\job.err` (`NativeImages.LastCompileLog`),
   not `default.log`; and however the run ends, the compiler's own `exit(1)` included, xsdk's `xsdk_launch_at_exit`
-  starts the title again as the app.
+  starts the title again as the app. Meanwhile the screen shows "Compiling. Please wait." under the app's splash image
+  (or on black), for at least 2 s.
 - **`Load`** turns `aot\<name>.s` into `aot\<name>.ni.dll` on the app's next start, placed above the app's images
   (`ni.txt` now gives each one's range) and the other plugins' (`aot\images.txt`), below 0x8C000000, then loads and
   registers it (the host's `xsdk_host_ni_load`; Mono takes an image registered while it runs). It says no, and the
