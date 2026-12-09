@@ -45,6 +45,22 @@ Each runs for the given seconds:
 
 `spin`, `slide` and `fade` move by Avalonia animations; the other scenes are driven from code.
 
+`scroll-transform`, a variant, scrolls `scroll`'s list by a `TranslateTransform` on a clipping `Canvas`, as the kit's
+`TileGrid` does, instead of by a `ScrollViewer`'s offset.
+
+## Where the time goes in scroll and dots
+
+A devkit profile (2026-12-09) found both scenes spending their time in Avalonia's managed code, not in Skia:
+- **scroll:** a `ScrollViewer`'s offset arranges the whole `StackPanel` again each frame, all 300 rows: 63% of the UI
+  thread was that arrange pass. `scroll-transform` arranges nothing while it scrolls. On the devkit, averaged over two
+  runs: jobs 10.4 ms to 2.1 ms a frame and render 8.9 ms to 6.8 ms, so 36 fps became 53. The kit's `TileGrid` already
+  scrolls this way and makes only the tiles in view, so prefer it, or a transform, for long lists over a
+  `StackPanel` in a `ScrollViewer`.
+- **dots:** about half the UI thread is Avalonia's property system handling the 240 transform values set each frame.
+  Setting one `MatrixTransform.Matrix` a dot instead of a `TranslateTransform`'s X and Y changed nothing measurable
+  (jobs 18.9 ms against 18.8 ms), so the cost is in each change's notification and invalidation, not in the count of
+  properties.
+
 **The counter:** in the top right, drawn by Avalonia in every frame. It shows the frame rate over the last second,
 the last frame's time and the means of each part:
 - jobs: input, layout and animation;

@@ -1275,29 +1275,53 @@ public static class AvaloniaBench
         });
 
         // Text moving: a long list scrolling at 240 pixels a second, set from code.
+        static StackPanel Rows()
+        {
+            var rows = new StackPanel { Spacing = 2 };
+            for (int i = 0; i < 300; i++)
+                rows.Children.Add(new DockPanel
+                {
+                    Height = 36,
+                    Background = i % 2 == 0 ? Brushes.WhiteSmoke : Brushes.White,
+                    Children =
+                    {
+                        new Border { Width = 24, Height = 24, Margin = new Thickness(8, 0), CornerRadius = new CornerRadius(4), Background = new SolidColorBrush(Hue(i * 7)) },
+                        new TextBlock { Text = $"Row {i + 1}: The quick brown fox jumps over the lazy dog", VerticalAlignment = VerticalAlignment.Center, FontSize = 16 },
+                    },
+                });
+            return rows;
+        }
         ScrollViewer scroller = null;
         scenes.Add(new Scene
         {
             Name = "scroll",
             What = "a 300-row list scrolling 240 px/s",
+            Build = () => scroller = new ScrollViewer { Content = Rows(), Margin = new Thickness(40, 20, 420, 20) },
+            Update = t => scroller.Offset = new Vector(0, t * 240 % Math.Max(1, scroller.Extent.Height - scroller.Viewport.Height)),
+        });
+
+        // The same list moved by a TranslateTransform on a clipping Canvas, as TileGrid scrolls: a ScrollViewer's offset
+        // arranges every row again each frame, and a render transform arranges none. The Canvas arranges the rows at
+        // their whole height, where a Border would cut them to its own.
+        TranslateTransform rowsMove = null;
+        Canvas rowsView = null;
+        scenes.Add(new Scene
+        {
+            Name = "scroll-transform",
+            What = "a 300-row list scrolling 240 px/s by a transform",
+            Variant = true,
             Build = () =>
             {
-                var rows = new StackPanel { Spacing = 2 };
-                for (int i = 0; i < 300; i++)
-                    rows.Children.Add(new DockPanel
-                    {
-                        Height = 36,
-                        Background = i % 2 == 0 ? Brushes.WhiteSmoke : Brushes.White,
-                        Children =
-                        {
-                            new Border { Width = 24, Height = 24, Margin = new Thickness(8, 0), CornerRadius = new CornerRadius(4), Background = new SolidColorBrush(Hue(i * 7)) },
-                            new TextBlock { Text = $"Row {i + 1}: The quick brown fox jumps over the lazy dog", VerticalAlignment = VerticalAlignment.Center, FontSize = 16 },
-                        },
-                    });
-                scroller = new ScrollViewer { Content = rows, Margin = new Thickness(40, 20, 420, 20) };
-                return scroller;
+                StackPanel rows = Rows();
+                rows.Width = Width - 460;
+                rows.RenderTransform = rowsMove = new TranslateTransform();
+                return rowsView = new Canvas { ClipToBounds = true, Children = { rows }, Margin = new Thickness(40, 20, 420, 20) };
             },
-            Update = t => scroller.Offset = new Vector(0, t * 240 % Math.Max(1, scroller.Extent.Height - scroller.Viewport.Height)),
+            Update = t =>
+            {
+                double range = rowsView.Children[0].Bounds.Height - rowsView.Bounds.Height;
+                rowsMove.Y = -Math.Round(t * 240 % Math.Max(1, range));
+            },
         });
 
         // Every pixel changing: the whole window's gradient turning through the hues, set from code.
@@ -1352,6 +1376,7 @@ public static class AvaloniaBench
                 }
             },
         });
+
 
         // Silverdash's library shelf scrolling under its own image decoding (Shelf, Covers).
         // Its variants, run only when named "tiles-small,tiles-noart", leave out or change a part (Shelf's options).
