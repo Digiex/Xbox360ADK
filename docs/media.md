@@ -126,15 +126,21 @@ the render and the demuxer, sharing theirs with a decoding thread, little more. 
 as fast on 1-5 as on 3-5 (FFmpeg-xenon's `xsdk/HEVC.md`), and 1080p H.264 (High profile, about 15 Mbit/s) at 25 frames
 a second on 1-5 and 29 on all six.
 
-**Keeping up.** When frames come late (3 in a row) the decoder skips the loop filter (deblocking, and SAO in HEVC),
-and when they go on coming late (24 more) the frames nothing refers to as well. The present thread sets the level
-and the video thread gives it to the decoder before its next packet; the log says each change. A step is undone once
-the decoder has kept the queue at least half full for 3 s, and that wait doubles, up to 30 s, each time a step undone
-is needed again within 10 s, so a video the console can't quite decode settles on a level instead of swinging between
-them. On the devkit, a 1080p H.264 episode (E-AC-3 5.1, about 15 Mbit/s) over DLNA in Silverdash showed 11-24 frames
-a second with 0-10 dropped before (2026-12-08); with the queue, six decoding threads and this rule, 23-24 a second
-with none or a few dropped once its first 50 s had passed, where it skipped the loop filter a while
-(2026-12-09).
+**Keeping up.** Every frame more than 40 ms late counts two and every frame on time takes one away, so the count
+grows while more than a third come late. At 6 the decoder skips the loop filter (deblocking, and SAO in HEVC); at 24
+more it skips the frames nothing refers to as well, which halves the frame rate, so only to catch up: once the queue
+is half full again it goes back to skipping the loop filter alone. The loop filter comes back once the decoder has
+kept the queue at least half full for 3 s; that wait doubles, up to 30 s, each time it has to be skipped again within
+10 s, so a video the console can't quite decode settles instead of swinging. The present thread sets the level and the
+video thread gives it to the decoder before its next packet; the log says each change, with the frames queued ahead.
+`MediaPlayer.Details()` has the level (`skip`), the frames ahead (`frames_ahead`) and the drops for want of a free
+buffer (`dropped_no_buffer`; none so far: every drop has been a late frame).
+
+On the devkit, a 1080p H.264 episode (High, about 15 Mbit/s, E-AC-3 5.1) over DLNA in Silverdash showed 11-24 frames
+a second with 0-10 dropped (2026-12-08). With the queue, six decoding threads and these rules (2026-12-09): its
+heaviest stretch, the first 80 s, 20.7 frames a second shown and 1.9 dropped; 50 s from 25 minutes in, after a seek,
+22.2 and 0.7; after a pause, 24.0 and none. The decoder keeps up with the loop filter skipped (24-29 a second) but
+not always with it (18-24 in the heavy scenes), so that's where decoding has to get faster.
 
 **Frames on the screen.** When the app draws on the GPU (`XboxApp.Gpu`), `VideoView` sets the player's output to
 planes and copies each new frame, once an app frame (`XboxApp.Frame`), into three one-channel Skia images (Y, and U

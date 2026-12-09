@@ -84,10 +84,12 @@ enum {
 	WAIT_STEP_US = 5000,
 	// The conversion to BGRA in slices on this many threads: at 1080p it took longer than the decode on one.
 	SCALE_THREADS = 3,
-	// Falling behind: this many frames late in a row skips the loop filter, and more the non-reference frames. A step
-	// is undone once the decoder has kept the FIFO at least half full for a while (present): CAUGHT_UP_US at first,
-	// twice that after each step undone too soon (raised again within FAILED_UNDO_US), up to CAUGHT_UP_MAX_US.
-	BEHIND_SKIP_FILTER = 3,
+	// Falling behind, counted as two for each frame late and less one for each on time (so it grows while more than a
+	// third come late): this much skips the loop filter, and this much more the non-reference frames too,
+	// which halves the frame rate, so only until the FIFO is half full again (present). The loop filter comes back
+	// once the decoder has kept the FIFO at least half full for a while: CAUGHT_UP_US at first, twice that each time
+	// it had to be skipped again within FAILED_UNDO_US, up to CAUGHT_UP_MAX_US.
+	BEHIND_SKIP_FILTER = 6,
 	BEHIND_SKIP_FRAMES = 24,
 	// Frames decoded ahead of their time (video_main): what covers a run of frames slower to decode than their rate,
 	// as a high bit rate scene is. As many as fit in DECODE_AHEAD_BYTES, from 4 to DECODE_AHEAD: at 1080p 16, two
@@ -174,6 +176,7 @@ typedef struct {
 
 	// Counts, for adk_media_stats.
 	int frames_decoded, frames_shown, frames_dropped;
+	int dropped_no_buffer; // of frames_dropped, those on time with no buffer free
 	int audio_frames_queued;
 	// For adk_media_details: bytes of packets read, the decoder's skip level (set_skip_level) and the time of the
 	// frame shown last.
@@ -363,8 +366,9 @@ static int free_buffer(Player *p)
 static void set_skip_level(Player *p, int level)
 {
 	static const char *const names[] = { "nothing", "the loop filter", "the loop filter and non-reference frames" };
-	xsdk_log_write("adk_media: video %s, skipping %s at %lld ms", level > p->skip_level ? "behind" : "caught up",
-		names[level], (long long)(clock_now(p) / 1000));
+	xsdk_log_write("adk_media: video %s, skipping %s at %lld ms (%d of %d frames ahead, %lld KB of video queued)",
+		level > p->skip_level ? "behind" : "caught up", names[level], (long long)(clock_now(p) / 1000),
+		p->decoded.count, p->decoded.limit, (long long)(p->video_queue.bytes / 1024));
 	p->skip_level = level;
 }
 
@@ -504,7 +508,7 @@ static void fifo_clear(FrameFifo *f)
 typedef struct {
 	struct SwsContext *sws;
 	AVFrame *out, *taken; // taken: the frame being handed out, moved out of the FIFO
-	int skip_level, behind;
+	int skip_level, behind; // behind: see BEHIND_SKIP_FILTER
 	int64_t ahead_since;  // since when the FIFO has been at least half full, AV_NOPTS_VALUE while it isn't
 	int64_t undone_at;    // when a step was last undone, AV_NOPTS_VALUE for never
 	int64_t caught_up_us; // how long the FIFO must stay half full to undo a step
@@ -522,21 +526,27 @@ static void present(Player *p, Presenter *v, AVFrame *frame, int64_t pts)
 		const int64_t now = av_gettime_relative();
 		if (late) {
 			v->ahead_since = AV_NOPTS_VALUE;
-			v->behind++;
+			v->behind += 2;
 			if (v->skip_level < 2 &&
 				v->behind >= (v->skip_level == 0 ? BEHIND_SKIP_FILTER : BEHIND_SKIP_FRAMES)) {
-				// Raised again soon after a step was undone: wait twice as long before the next.
-				if (v->undone_at != AV_NOPTS_VALUE && now - v->undone_at < FAILED_UNDO_US)
+				// The loop filter skipped again soon after it was let back: wait twice as long before the next try.
+				if (v->skip_level == 0 && v->undone_at != AV_NOPTS_VALUE && now - v->undone_at < FAILED_UNDO_US)
 					v->caught_up_us = FFMIN(2 * v->caught_up_us, CAUGHT_UP_MAX_US);
 				v->undone_at = AV_NOPTS_VALUE;
 				set_skip_level(p, ++v->skip_level);
 				v->behind = 0;
 			}
 		} else {
-			v->behind = 0;
-			if (2 * p->decoded.count < p->decoded.limit)
+			v->behind = FFMAX(v->behind - 1, 0);
+			const bool half_full = 2 * p->decoded.count >= p->decoded.limit;
+			if (!half_full)
 				v->ahead_since = AV_NOPTS_VALUE;
-			else if (v->ahead_since == AV_NOPTS_VALUE)
+			else if (v->skip_level == 2) {
+				// Skipping the non-reference frames halves the frame rate: only to catch up, until the FIFO is half
+				// full again.
+				set_skip_level(p, --v->skip_level);
+				v->ahead_since = now;
+			} else if (v->ahead_since == AV_NOPTS_VALUE)
 				v->ahead_since = now;
 			else if (v->skip_level > 0 && now - v->ahead_since >= v->caught_up_us) {
 				set_skip_level(p, --v->skip_level);
@@ -548,6 +558,8 @@ static void present(Player *p, Presenter *v, AVFrame *frame, int64_t pts)
 	int target = free_buffer(p);
 	if (late || target < 0) {
 		p->frames_dropped++;
+		if (!late)
+			p->dropped_no_buffer++;
 		av_frame_unref(frame);
 		return;
 	}
@@ -1512,17 +1524,19 @@ int adk_media_details(int id, char *buffer, int bytes)
 	int64_t read = p->bytes_read, video_queue = p->video_queue.bytes, audio_queue = p->audio_queue.bytes;
 	int64_t clock = clock_now(p), shown = p->shown_us;
 	int output = p->output;
+	int ahead = p->decoded.count, ahead_limit = p->decoded.limit, no_buffer = p->dropped_no_buffer;
 	pthread_mutex_unlock(&p->lock);
 	snprintf(buffer, (size_t)bytes,
 		"video=%s\naudio=%s\ncontainer=%s\nbitrate=%" PRId64 "\nvideo_bitrate=%" PRId64 "\naudio_bitrate=%" PRId64 "\n"
 		"read_bytes=%" PRId64 "\nvideo_queue_bytes=%" PRId64 "\naudio_queue_bytes=%" PRId64 "\nclock_ms=%" PRId64 "\n"
-		"shown_ms=%" PRId64 "\ndecoder_threads=%d\nthreading=%s\nscale_threads=%d\nskip=%d\noutput=%s\n",
+		"shown_ms=%" PRId64 "\ndecoder_threads=%d\nthreading=%s\nscale_threads=%d\nskip=%d\noutput=%s\n"
+		"frames_ahead=%d\nframes_ahead_limit=%d\ndropped_no_buffer=%d\n",
 		video, audio, p->format->iformat->long_name ? p->format->iformat->long_name : p->format->iformat->name,
 		p->format->bit_rate, video_rate, audio_rate, read, video_queue, audio_queue, clock / 1000, shown / 1000,
 		p->video ? p->video->thread_count : 0,
 		!p->video ? "-" : p->video->active_thread_type == FF_THREAD_FRAME ? "frame" :
 			p->video->active_thread_type == FF_THREAD_SLICE ? "slice" : "none",
-		SCALE_THREADS, p->skip_level, output == OUTPUT_PLANES ? "planes" : "bgra");
+		SCALE_THREADS, p->skip_level, output == OUTPUT_PLANES ? "planes" : "bgra", ahead, ahead_limit, no_buffer);
 	return 0;
 }
 
