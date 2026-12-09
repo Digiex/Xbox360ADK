@@ -16,6 +16,7 @@ for `adkmedia.dll`); Avalonia's and SkiaSharp's come with their NuGet packages.
 | [xsdk](https://github.com/xenosworks/xsdk) (its C library, kernel interface and shader compiler) | `default.xex` | MIT |
 | [vulkan4xenon](https://github.com/xenosworks/vulkan4xenon) | `default.xex` | MIT |
 | [OpenSSL](https://www.openssl.org) (.NET's hashing and TLS) | `default.xex` | Apache License 2.0 |
+| [zlib-ng](https://github.com/zlib-ng/zlib-ng) and [Brotli](https://github.com/google/brotli) (.NET's Deflate, GZip, Zip and Brotli) | `default.xex` | zlib License; MIT |
 | [newlib](https://sourceware.org/newlib/) (the C library under xsdk's) | `default.xex` | BSD-style permissive licenses (its `COPYING.NEWLIB`) |
 | [GCC](https://gcc.gnu.org)'s runtime libraries (libgcc, libstdc++) | `default.xex` | GPL 3 with the GCC Runtime Library Exception |
 | [FFmpeg](https://ffmpeg.org), as built by [FFmpeg-xenon](https://github.com/Digiex/FFmpeg-xenon) | `adkmedia.dll`, in an app with `Adk360Media` (with `COPYING.LGPLv2.1` and `FFMPEG-NOTICE.txt` beside it) | LGPL 2.1 or later; linked into a DLL the app loads at run time, which a user can replace: see [Media playback](docs/media.md#licence) for what that asks |

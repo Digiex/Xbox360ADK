@@ -153,6 +153,8 @@ $licenseFiles = [ordered]@{
     'libjpeg-turbo.md'                  = "$skiaExternals\libjpeg-turbo\LICENSE.md"
     'libwebp.txt'                       = "$skiaExternals\libwebp\COPYING"
     'wuffs.txt'                         = "$skiaExternals\wuffs\LICENSE"
+    'zlib-ng.md'                        = Join-Path $runtime 'src\native\external\zlib-ng\LICENSE.md'
+    'brotli.txt'                        = Join-Path $runtime 'src\native\external\brotli\LICENSE'
     'openssl.txt'                       = (Get-Item "$wslHome\build\openssl-$($made.OpenSSL)\LICENSE.txt",
         "$wslHome\build\openssl-src\openssl-$($made.OpenSSL)\LICENSE.txt" -ErrorAction SilentlyContinue |
         Select-Object -First 1).FullName

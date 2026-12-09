@@ -150,7 +150,8 @@ version published to nuget.org can be unlisted but never replaced.
 0.2.0, from its packages in a local feed and an empty package cache (2026-12-10): a template app that uses libraries
 the earlier profiles didn't have (System.Text.Json, System.Data, LINQ to XML, `XmlSerializer`, Dataflow, PLINQ, code
 pages, `dynamic`) ran each of them in xenia and on the devkit with the JIT, its package holding 69 of the profile's 171
-libraries; Deflate (`ZipArchive`) has no native zlib in the host and throws `ZLibException`. Published with
+libraries; Deflate (`ZipArchive`) had no native zlib in 0.2.0's host and threw `ZLibException` (the host has zlib-ng
+and Brotli since runtime 4406d7a5a4e). Published with
 `Adk360Aot`, it compiled its ten images in xenia in under 3 minutes and ran them on the devkit; `dynamic` needed
 `Microsoft.CSharp` and `System.Linq.Expressions` in `aot-assemblies.txt` ([Ahead of time](aot.md)).
 

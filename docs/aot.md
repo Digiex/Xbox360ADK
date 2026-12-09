@@ -71,7 +71,9 @@ To choose others, list them in `aot-assemblies.txt` beside the project, one name
 -Assemblies` yourself. Assemblies without an image still run through the JIT, in the host's 2 MB `.jit` pool, which
 fills quickly: code that generates a lot of it at run time needs its assemblies compiled. `dynamic`, for one, aborted
 with the pool full (`has no room for 65536 more`, then an assertion in `mini.c`) until `Microsoft.CSharp` and
-`System.Linq.Expressions` were added to the list (devkit, 2026-12-10: 1984 KB of the pool used). `aot.txt` in the
+`System.Linq.Expressions` were added to the list (devkit, 2026-12-10: 1984 KB of the pool used), and Deflate, GZip and
+Brotli hung the console the same way until `System.IO.Compression` and `System.IO.Compression.Brotli` were. The
+images' address range, 0x89000000 to 0x8C000000, held those two or the two for `dynamic`, not all four. `aot.txt` in the
 package lists the ones that have images.
 
 **Compiling the images.** Mono's AOT compiler is part of the runtime, so it compiles on the console's own terms:

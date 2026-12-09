@@ -11,6 +11,7 @@ it (THIRD-PARTY-NOTICES.md says which file is from what).
 | [Skia](https://skia.org) ([skia-xenon](https://github.com/Digiex/skia-xenon)), with FreeType, HarfBuzz, libpng, zlib, libjpeg-turbo, libwebp and Wuffs | linked into `package\default.xex` and `aot\host.xex` | BSD 3-Clause; FreeType License; MIT; libpng; zlib; BSD-style (libjpeg-turbo); BSD 3-Clause (libwebp); Apache 2.0 (Wuffs) | `skia.txt`, `freetype.txt`, `freetype-ftl.txt`, `harfbuzz.txt`, `libpng.txt`, `zlib.txt`, `libjpeg-turbo.md`, `libwebp.txt`, `wuffs.txt` |
 | [xsdk](https://github.com/xenosworks/xsdk) and [vulkan4xenon](https://github.com/xenosworks/vulkan4xenon) | linked into every `.xex` | MIT | `xsdk.txt`, `vulkan4xenon.txt` |
 | [OpenSSL](https://www.openssl.org) | linked into every `.xex` | Apache License 2.0 | `openssl.txt` |
+| [zlib-ng](https://github.com/zlib-ng/zlib-ng) and [Brotli](https://github.com/google/brotli), for .NET's compression | linked into every `.xex` | zlib License; MIT | `zlib-ng.md`, `brotli.txt` |
 | [newlib](https://sourceware.org/newlib/) | linked into every `.xex` | BSD-style permissive licenses | `newlib.txt` |
 | GCC's runtime libraries (libgcc, libstdc++) | linked into every `.xex` | GPL 3 with the GCC Runtime Library Exception | `gcc-gpl3.txt`, `gcc-runtime-library-exception.txt` |
 
