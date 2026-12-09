@@ -1,0 +1,5 @@
+{
+  "explorer.fileNesting.enabled": true,
+  // Optional: keep nested children collapsed until you expand them
+  "explorer.fileNesting.expand": false
+}
