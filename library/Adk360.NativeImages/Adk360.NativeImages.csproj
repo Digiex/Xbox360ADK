@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Native images of assemblies an app gets after it was built (plugins), compiled on the console itself
+       (docs/aot.md, "Compiling on the console"). An app that wants it adds a ProjectReference to this project; it needs
+       nothing else of the ADK. NiDll.cs is also built into Adk360.Build, the PC's nidll. -->
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Adk360</RootNamespace>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+</Project>

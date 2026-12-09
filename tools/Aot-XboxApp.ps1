@@ -227,7 +227,8 @@ if ($Dll) {
     $placed = & dotnet $tool nidll $DllBase 8C000000 $Package @items
     if ($LASTEXITCODE) { throw "Adk360.Build nidll failed" }
     $placed | ForEach-Object { "  $_" }
-    @($placed | ForEach-Object { $_.Split(' ')[0] }) | Set-Content (Join-Path $Package 'ni.txt') -Encoding ascii
+    # "<file> <base> <end>": the host reads the file, Adk360.NativeImages the range, to place a plugin's image above.
+    @($placed) | Set-Content (Join-Path $Package 'ni.txt') -Encoding ascii
 }
 $images.Keys | Set-Content (Join-Path $Package 'aot.txt') -Encoding ascii
 "$app compiled ahead of time: $($images.Keys -join ', ') (aot.txt)"

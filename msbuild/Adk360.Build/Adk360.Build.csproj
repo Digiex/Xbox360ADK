@@ -8,6 +8,11 @@
     <ImplicitUsings>disable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <!-- nidll: the same source the console's Adk360.NativeImages runs. -->
+    <Compile Include="..\..\library\Adk360.NativeImages\NiDll.cs" Link="NiDll.cs" />
+    <Compile Include="..\..\library\Adk360.NativeImages\Sha1.cs" Link="Sha1.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- Decodes an app's splash screen image (PNG or JPEG) on the PC. -->
     <PackageReference Include="SkiaSharp" Version="3.119.4" />
   </ItemGroup>

@@ -4,7 +4,7 @@
 // wrapped as a module on the PC). Each image is laid out at a base of its own, as native/aot/aotdll.ld lays it out for
 // GNU ld (read-only data from the base's second page, code and writable data each from their own 64 KB page), and
 // written as xsdk's tools/elf2xex.py --title-dll writes a title's DLL, byte for byte the same file
-// (tools/Test-NiDll.sh compares them): its entry returns TRUE, and its ordinal 1 is the image's
+// (tools/Test-NiDll.ps1 compares them): its entry returns TRUE, and its ordinal 1 is the image's
 // mono_aot_module_<name>_info, which the host registers (dotnet-runtime-xenon src/mono/xsdk/tests/host.c).
 //
 // The assembler takes only what the AOT compiler writes for PowerPC on xsdk: the data directives, sections and
@@ -15,9 +15,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Security.Cryptography;
 using System.Text;
 
+// Also on the console, where Adk360.NativeImages writes a plugin's image (NativeImages.cs).
 static class NiDll
 {
     const uint PageBytes = 0x10000;
@@ -745,12 +745,10 @@ static class NiDll
             blockData.ToArray().CopyTo(header, dataOffset);
 
             // The header digest covers everything the signature doesn't.
-            using (var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA1))
-            {
-                digest.AppendData(header, securityOffset + 0x17C, header.Length - (securityOffset + 0x17C));
-                digest.AppendData(header, 0, securityOffset + 8);
-                digest.GetHashAndReset().CopyTo(header, securityOffset + 0x164);
-            }
+            var digest = new Sha1();
+            digest.AppendData(header, securityOffset + 0x17C, header.Length - (securityOffset + 0x17C));
+            digest.AppendData(header, 0, securityOffset + 8);
+            digest.GetHashAndReset().CopyTo(header, securityOffset + 0x164);
             var file = new byte[header.Length + fileData.Length];
             header.CopyTo(file, 0);
             fileData.CopyTo(file, header.Length);
@@ -852,13 +850,13 @@ static class NiDll
         static byte[] PageDescriptors(byte[] bytes, int[] types, out byte[] first)
         {
             var next = new byte[20];
+            var digest = new Sha1();
             var descriptors = new byte[types.Length * DescriptorBytes];
             for (int page = types.Length - 1; page >= 0; page--)
             {
                 int at = page * DescriptorBytes;
                 Put32(descriptors, at, (uint)(1 << 4 | types[page]));
                 next.CopyTo(descriptors, at + 4);
-                using var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA1);
                 digest.AppendData(bytes, page * (int)PageBytes, (int)PageBytes);
                 digest.AppendData(descriptors, at, DescriptorBytes);
                 next = digest.GetHashAndReset();

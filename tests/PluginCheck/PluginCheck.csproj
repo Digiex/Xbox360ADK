@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A plugin's native image compiled on the console (library/Adk360.NativeImages): the app loads PluginCheck.Plugin
+       by name, compiling its image on the console on the first run. Build it with -Aot -Dll (docs/aot.md, "Compiling on
+       the console"); the plugin is copied into the package here, as a download would put it there. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <Import Project="..\..\msbuild\Adk360.targets" />
+  <ItemGroup>
+    <ProjectReference Include="..\..\library\Adk360.NativeImages\Adk360.NativeImages.csproj" />
+    <!-- Built and copied, not referenced: the app finds it only at run time. -->
+    <ProjectReference Include="Plugin\PluginCheck.Plugin.csproj" ReferenceOutputAssembly="false" OutputItemType="PluginOutput" />
+  </ItemGroup>
+  <Target Name="CopyPlugin" AfterTargets="Build" BeforeTargets="Adk360Package">
+    <Copy SourceFiles="@(PluginOutput)" DestinationFolder="$(OutDir)" />
+  </Target>
+  <ItemGroup>
+    <Compile Remove="Plugin\**" />
+  </ItemGroup>
+</Project>
