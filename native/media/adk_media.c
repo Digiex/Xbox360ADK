@@ -31,11 +31,14 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <altivec.h>
+
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
 #include <libavutil/channel_layout.h>
 #include <libavutil/imgutils.h>
 #include <libavutil/opt.h>
+#include <libavutil/pixdesc.h>
 #include <libavutil/time.h>
 #include <libavutil/xsdk.h>
 #include <libswresample/swresample.h>
@@ -55,14 +58,17 @@ enum {
 	STATE_ENDED = 3,
 	STATE_FAILED = 4,
 	// Where the threads run. The app's UI thread is on hardware thread 0 and its render on 2 (XboxApp.cs): the
-	// demuxer and the audio, which need little, go on 1, the video thread on 3, and FFmpeg's decoding threads on 1 to
-	// 5, one each, every hardware thread but the UI's. While a video plays the UI does little, and the render and the
-	// demuxer, sharing theirs with a decoding thread, little more; HEVC at 720p needs all five to come near 30 fps.
+	// demuxer and the audio, which need little, go on 1, the video thread on 3, and FFmpeg's decoding threads on all
+	// six, one each. While a video plays the UI does little, and the render and the demuxer, sharing theirs with a
+	// decoding thread, little more: H.264 High at 1080p and 15 Mbit/s decodes at 25 frames a second on five (1 to 5),
+	// 29 on six.
 	DEMUX_HARDWARE_THREAD = 1,
 	AUDIO_HARDWARE_THREAD = 1,
 	VIDEO_HARDWARE_THREAD = 3,
-	DECODER_HARDWARE_THREADS = 0x3E,
-	DECODER_THREADS = 5,
+	// The present thread (present_main): mostly waiting for a frame's time; it converts 10-bit frames.
+	PRESENT_HARDWARE_THREAD = 1,
+	DECODER_HARDWARE_THREADS = 0x3F,
+	DECODER_THREADS = 6,
 	THREAD_STACK_BYTES = 256 * 1024,
 	// The packet queues: the demuxer waits once the video has this much queued, or the audio, alone, this much.
 	VIDEO_QUEUE_BYTES = 8 * 1024 * 1024,
@@ -78,11 +84,16 @@ enum {
 	WAIT_STEP_US = 5000,
 	// The conversion to BGRA in slices on this many threads: at 1080p it took longer than the decode on one.
 	SCALE_THREADS = 3,
-	// Falling behind: this many frames late in a row skips the loop filter, and more the non-reference frames;
-	// this many on time in a row undoes one step.
+	// Falling behind: this many frames late in a row skips the loop filter, and more the non-reference frames. A step
+	// is undone once the decoder has kept the FIFO at least half full for a while (present): CAUGHT_UP_US at first,
+	// twice that after each step undone too soon (raised again within FAILED_UNDO_US), up to CAUGHT_UP_MAX_US.
 	BEHIND_SKIP_FILTER = 3,
-	BEHIND_SKIP_FRAMES = 12,
-	CAUGHT_UP = 120,
+	BEHIND_SKIP_FRAMES = 24,
+	// Frames decoded ahead of their time (video_main): what covers a run of frames slower to decode than their rate,
+	// as a high bit rate scene is. As many as fit in DECODE_AHEAD_BYTES, from 4 to DECODE_AHEAD: at 1080p 16, two
+	// thirds of a second, at 8 bits (3 MB a frame), 7 at 10 (6 MB).
+	DECODE_AHEAD = 16,
+	DECODE_AHEAD_BYTES = 48 * 1024 * 1024,
 	// adk_media_set_output's choices: what the video thread makes of each frame.
 	OUTPUT_BGRA = 0,
 	OUTPUT_PLANES = 1,
@@ -91,6 +102,9 @@ enum {
 	HOLDS_BGRA = 1,
 	HOLDS_PLANES = 2,
 };
+#define CAUGHT_UP_US 3000000
+#define CAUGHT_UP_MAX_US 30000000
+#define FAILED_UNDO_US 10000000
 
 typedef struct Packet {
 	AVPacket *packet; // NULL marks the end of the stream
@@ -104,13 +118,24 @@ typedef struct {
 	int64_t bytes;
 } PacketQueue;
 
+// The frames the video thread decoded ahead of their time, oldest first, for the present thread (under lock).
+typedef struct {
+	AVFrame *frames[DECODE_AHEAD];
+	int64_t pts[DECODE_AHEAD];
+	int serial[DECODE_AHEAD];
+	int first, count;
+	int limit;        // the frames it holds at most, from DECODE_AHEAD_BYTES and the video's size
+	int ended_serial; // the serial whose last frame the decoder gave, -1 for none
+} FrameFifo;
+
 typedef struct {
 	int id;
 	AVFormatContext *format;
 	int video_index, audio_index;
 	AVCodecContext *video, *audio;
-	pthread_t demux_thread, video_thread, audio_thread;
-	bool demux_started, video_started, audio_started;
+	pthread_t demux_thread, video_thread, present_thread, audio_thread;
+	bool demux_started, video_started, present_started, audio_started;
+	FrameFifo decoded;
 
 	// Everything below is under lock; changed is broadcast on every change.
 	pthread_mutex_t lock;
@@ -137,6 +162,9 @@ typedef struct {
 	// buffer holds (HOLDS_BGRA, HOLDS_PLANES), and output which the video thread makes (OUTPUT_BGRA, OUTPUT_PLANES).
 	uint8_t *buffers[VIDEO_BUFFERS];
 	AVFrame *planes[VIDEO_BUFFERS];
+	// The buffers 10-bit frames are converted into (planes_from_10), conv_size bytes each.
+	AVBufferPool *conv_pool;
+	int conv_size;
 	int kinds[VIDEO_BUFFERS];
 	int output;
 	int width, height, pitch;
@@ -330,13 +358,21 @@ static int free_buffer(Player *p)
 
 // How much of its work the video decoder skips to keep up: nothing, the loop filter (deblocking, and SAO in HEVC),
 // or that and the frames nothing refers to. A console core decodes 1080p HEVC at a fraction of its frame rate.
+// Under lock: the present thread sets it, the video thread gives it to the decoder (apply_skip_level) before its next
+// packet.
 static void set_skip_level(Player *p, int level)
 {
 	static const char *const names[] = { "nothing", "the loop filter", "the loop filter and non-reference frames" };
+	xsdk_log_write("adk_media: video %s, skipping %s at %lld ms", level > p->skip_level ? "behind" : "caught up",
+		names[level], (long long)(clock_now(p) / 1000));
+	p->skip_level = level;
+}
+
+// On the video thread: the decoder skips what set_skip_level asked for.
+static void apply_skip_level(Player *p, int level)
+{
 	p->video->skip_loop_filter = level >= 1 ? AVDISCARD_ALL : AVDISCARD_DEFAULT;
 	p->video->skip_frame = level >= 2 ? AVDISCARD_NONREF : AVDISCARD_DEFAULT;
-	p->skip_level = level;
-	av_log(NULL, AV_LOG_INFO, "adk_media: video behind, skipping %s\n", names[level]);
 }
 
 // A frame into buffers[target] as BGRA at the video's size. The scaler, used without being set up, sets itself up for
@@ -362,8 +398,72 @@ static bool to_bgra(Player *p, struct SwsContext *sws, AVFrame *out, int target,
 	return r >= 0;
 }
 
+// 10-bit 4:2:0 (HEVC Main 10, VP9 profile 2), the console's big-endian 16-bit samples, to 8-bit planes: (x + 2) >> 2,
+// clamped, 16 samples a vector where the rows are 16-byte aligned (FFmpeg's frames and the pool's are), else a sample
+// at a time. libswscale took most of a frame's time at 1080p for this on the video thread.
+static void planes_10_to_8(AVFrame *out, const AVFrame *in)
+{
+	const vector unsigned short two = vec_splat_u16(2);
+	for (int plane = 0; plane < 3; plane++) {
+		const int w = plane ? AV_CEIL_RSHIFT(in->width, 1) : in->width;
+		const int h = plane ? AV_CEIL_RSHIFT(in->height, 1) : in->height;
+		for (int y = 0; y < h; y++) {
+			const uint16_t *s = (const uint16_t *)(in->data[plane] + (ptrdiff_t)y * in->linesize[plane]);
+			uint8_t *d = out->data[plane] + (ptrdiff_t)y * out->linesize[plane];
+			int x = 0;
+			if (!(((uintptr_t)s | (uintptr_t)d) & 15)) {
+				for (; x + 16 <= w; x += 16) {
+					vector unsigned short a = vec_ld(0, s + x), b = vec_ld(16, s + x);
+					a = vec_sr(vec_add(a, two), two);
+					b = vec_sr(vec_add(b, two), two);
+					vec_st(vec_packsu(a, b), 0, d + x);
+				}
+			}
+			for (; x < w; x++) {
+				const int v = (s[x] + 2) >> 2;
+				d[x] = v > 255 ? 255 : v;
+			}
+		}
+	}
+}
+
+// A 10-bit frame into slot as 8-bit 4:2:0, in a buffer of the player's pool (rows 32-byte aligned), so converting a
+// frame doesn't allocate and free its 3 MB at 1080p.
+static bool planes_from_10(Player *p, AVFrame *slot, const AVFrame *frame)
+{
+	const int cw = AV_CEIL_RSHIFT(frame->width, 1), ch = AV_CEIL_RSHIFT(frame->height, 1);
+	const int luma = FFALIGN(frame->width, 32), chroma = FFALIGN(cw, 32);
+	const int size = luma * frame->height + 2 * chroma * ch;
+	if (!p->conv_pool || p->conv_size != size) {
+		av_buffer_pool_uninit(&p->conv_pool);
+		p->conv_pool = av_buffer_pool_init(size, av_buffer_alloc);
+		p->conv_size = size;
+		if (!p->conv_pool)
+			return false;
+	}
+	AVBufferRef *buffer = av_buffer_pool_get(p->conv_pool);
+	if (!buffer)
+		return false;
+	slot->buf[0] = buffer;
+	slot->format = AV_PIX_FMT_YUV420P;
+	slot->width = frame->width;
+	slot->height = frame->height;
+	slot->data[0] = buffer->data;
+	slot->data[1] = buffer->data + luma * frame->height;
+	slot->data[2] = slot->data[1] + chroma * ch;
+	slot->linesize[0] = luma;
+	slot->linesize[1] = slot->linesize[2] = chroma;
+	if (av_frame_copy_props(slot, frame) < 0) {
+		av_frame_unref(slot);
+		return false;
+	}
+	planes_10_to_8(slot, frame);
+	return true;
+}
+
 // A frame into planes[target] as 8-bit 4:2:0: the frame itself, its reference moved, when it's in that format (as
-// H.264, HEVC, VP8, VP9, MPEG-1, -2 and -4 at 8 bits and most files are), else libswscale's conversion at its size.
+// H.264, HEVC, VP8, VP9, MPEG-1, -2 and -4 at 8 bits and most files are), 10-bit 4:2:0 converted on the vector unit
+// (planes_from_10), else libswscale's conversion at its size.
 static bool to_planes(Player *p, struct SwsContext *sws, int target, AVFrame *frame)
 {
 	AVFrame *slot = p->planes[target];
@@ -374,6 +474,8 @@ static bool to_planes(Player *p, struct SwsContext *sws, int target, AVFrame *fr
 		av_frame_move_ref(slot, frame);
 		return true;
 	}
+	if (frame->format == AV_PIX_FMT_YUV420P10)
+		return planes_from_10(p, slot, frame);
 	if (!sws)
 		return false;
 	slot->format = AV_PIX_FMT_YUV420P;
@@ -391,32 +493,176 @@ static bool to_planes(Player *p, struct SwsContext *sws, int target, AVFrame *fr
 	return r >= 0;
 }
 
+static void fifo_clear(FrameFifo *f)
+{
+	for (int i = 0; i < f->count; i++)
+		av_frame_unref(f->frames[(f->first + i) % DECODE_AHEAD]);
+	f->first = f->count = 0;
+}
+
+// What the present thread keeps between frames.
+typedef struct {
+	struct SwsContext *sws;
+	AVFrame *out, *taken; // taken: the frame being handed out, moved out of the FIFO
+	int skip_level, behind;
+	int64_t ahead_since;  // since when the FIFO has been at least half full, AV_NOPTS_VALUE while it isn't
+	int64_t undone_at;    // when a step was last undone, AV_NOPTS_VALUE for never
+	int64_t caught_up_us; // how long the FIFO must stay half full to undo a step
+	int serial;
+	bool first_after_seek;
+} Presenter;
+
+// Under lock, which it gives up while converting: a decoded frame at its time (the first after opening or a seek at
+// once): dropped when it's late or there's no buffer free, else converted and made the ready one. Late frames raise the
+// decoder's skip level; the decoder keeping ahead (the FIFO half full) for caught_up_us lowers it a step.
+static void present(Player *p, Presenter *v, AVFrame *frame, int64_t pts)
+{
+	bool late = pts != AV_NOPTS_VALUE && !v->first_after_seek && clock_now(p) - pts > LATE_US;
+	if (!v->first_after_seek) {
+		const int64_t now = av_gettime_relative();
+		if (late) {
+			v->ahead_since = AV_NOPTS_VALUE;
+			v->behind++;
+			if (v->skip_level < 2 &&
+				v->behind >= (v->skip_level == 0 ? BEHIND_SKIP_FILTER : BEHIND_SKIP_FRAMES)) {
+				// Raised again soon after a step was undone: wait twice as long before the next.
+				if (v->undone_at != AV_NOPTS_VALUE && now - v->undone_at < FAILED_UNDO_US)
+					v->caught_up_us = FFMIN(2 * v->caught_up_us, CAUGHT_UP_MAX_US);
+				v->undone_at = AV_NOPTS_VALUE;
+				set_skip_level(p, ++v->skip_level);
+				v->behind = 0;
+			}
+		} else {
+			v->behind = 0;
+			if (2 * p->decoded.count < p->decoded.limit)
+				v->ahead_since = AV_NOPTS_VALUE;
+			else if (v->ahead_since == AV_NOPTS_VALUE)
+				v->ahead_since = now;
+			else if (v->skip_level > 0 && now - v->ahead_since >= v->caught_up_us) {
+				set_skip_level(p, --v->skip_level);
+				v->ahead_since = AV_NOPTS_VALUE;
+				v->undone_at = now;
+			}
+		}
+	}
+	int target = free_buffer(p);
+	if (late || target < 0) {
+		p->frames_dropped++;
+		av_frame_unref(frame);
+		return;
+	}
+	int output = p->output;
+	pthread_mutex_unlock(&p->lock);
+	int holds = output == OUTPUT_PLANES ? HOLDS_PLANES : HOLDS_BGRA;
+	bool converted;
+	if (output == OUTPUT_PLANES) {
+		converted = to_planes(p, v->sws, target, frame);
+	} else {
+		converted = to_bgra(p, v->sws, v->out, target, frame);
+		av_frame_unref(p->planes[target]);
+		if (converted && v->first_after_seek && (frame->format == AV_PIX_FMT_YUV420P ||
+			frame->format == AV_PIX_FMT_YUVJ420P) && av_frame_ref(p->planes[target], frame) >= 0)
+			holds |= HOLDS_PLANES;
+	}
+	av_frame_unref(frame);
+	pthread_mutex_lock(&p->lock);
+	if (converted && v->serial == p->serial) {
+		p->kinds[target] = holds;
+		p->ready = target;
+		p->ready_number[target] = ++p->frame_number;
+		p->frames_shown++;
+		p->shown_us = pts;
+		// The first frame after opening or a seek is shown at once: it sets where the clock starts when there's no
+		// audio to.
+		if (v->first_after_seek && p->audio_index < 0 && pts != AV_NOPTS_VALUE)
+			set_clock(p, pts);
+	}
+	v->first_after_seek = false;
+}
+
+// The present thread: takes the decoded frames from the FIFO at their time and hands them out (present). Apart from
+// the decoding, so that a frame goes out on time while the decoder waits for one of its frame threads.
+static void *present_main(void *arg)
+{
+	Player *p = arg;
+	FrameFifo *f = &p->decoded;
+	Presenter v = { .out = av_frame_alloc(), .taken = av_frame_alloc(), .sws = sws_alloc_context(),
+		.ahead_since = AV_NOPTS_VALUE, .undone_at = AV_NOPTS_VALUE, .caught_up_us = CAUGHT_UP_US,
+		.serial = -1, .first_after_seek = true };
+	if (v.sws) {
+		av_opt_set_int(v.sws, "threads", SCALE_THREADS, 0);
+		av_opt_set_int(v.sws, "sws_flags", SWS_BILINEAR, 0);
+	}
+	pthread_mutex_lock(&p->lock);
+	while (v.out && v.taken && !p->quit) {
+		if (!f->count) {
+			// The decoder's last frame of the serial played: the video has ended.
+			if (f->ended_serial >= 0 && f->ended_serial == p->serial && !p->video_ended) {
+				p->video_ended = true;
+				pthread_cond_broadcast(&p->changed);
+			}
+			pthread_cond_wait(&p->changed, &p->lock);
+			continue;
+		}
+		const int head = f->first;
+		if (f->serial[head] != p->serial) {
+			av_frame_unref(f->frames[head]);
+			f->first = (head + 1) % DECODE_AHEAD;
+			f->count--;
+			pthread_cond_broadcast(&p->changed);
+			continue;
+		}
+		if (f->serial[head] != v.serial) {
+			v.serial = f->serial[head];
+			v.first_after_seek = true;
+		}
+		const int64_t pts = f->pts[head];
+		const int64_t ahead = pts == AV_NOPTS_VALUE || v.first_after_seek ? 0 : pts - clock_now(p);
+		if (ahead > 0) {
+			pthread_mutex_unlock(&p->lock);
+			av_usleep((unsigned)FFMIN(ahead, WAIT_STEP_US));
+			pthread_mutex_lock(&p->lock);
+			continue;
+		}
+		AVFrame *frame = f->frames[head];
+		f->first = (head + 1) % DECODE_AHEAD;
+		f->count--;
+		pthread_cond_broadcast(&p->changed);
+		// The FIFO's frame is moved out so that it can take another while this one converts.
+		av_frame_move_ref(v.taken, frame);
+		present(p, &v, v.taken, pts);
+	}
+	pthread_mutex_unlock(&p->lock);
+	sws_free_context(&v.sws);
+	av_frame_free(&v.out);
+	av_frame_free(&v.taken);
+	return NULL;
+}
+
+// The video thread: decodes ahead of the clock into the FIFO of DECODE_AHEAD frames, waiting only while it's full, so
+// that the decoder (its frame threads) keeps working while a frame waits for its time, and a run of frames slower to
+// decode than their rate draws on what's queued instead of coming late. The present thread hands them out.
 static void *video_main(void *arg)
 {
 	Player *p = arg;
+	FrameFifo *f = &p->decoded;
 	AVFrame *frame = av_frame_alloc();
-	AVFrame *out = av_frame_alloc();
-	struct SwsContext *sws = sws_alloc_context();
-	if (sws) {
-		av_opt_set_int(sws, "threads", SCALE_THREADS, 0);
-		av_opt_set_int(sws, "sws_flags", SWS_BILINEAR, 0);
-	}
-	int skip_level = 0, behind = 0, on_time = 0;
-	int serial = -1;
-	bool first_after_seek = true;
 	AVRational time_base = p->format->streams[p->video_index]->time_base;
+	int serial = -1, skip_level = 0;
 	pthread_mutex_lock(&p->lock);
-	while (!p->quit) {
+	while (frame && !p->quit) {
 		AVPacket *packet;
 		int packet_serial;
 		if (!queue_get(p, &p->video_queue, &packet, &packet_serial))
 			break;
+		const int wanted = p->skip_level;
 		pthread_mutex_unlock(&p->lock);
+		if (wanted != skip_level)
+			apply_skip_level(p, skip_level = wanted);
 		if (packet_serial != serial) {
 			if (serial >= 0)
 				avcodec_flush_buffers(p->video);
 			serial = packet_serial;
-			first_after_seek = true;
 		}
 		int r = avcodec_send_packet(p->video, packet);
 		av_packet_free(&packet);
@@ -426,8 +672,7 @@ static void *video_main(void *arg)
 			r = avcodec_receive_frame(p->video, frame);
 			if (r == AVERROR_EOF) {
 				pthread_mutex_lock(&p->lock);
-				if (serial == p->serial)
-					p->video_ended = true;
+				f->ended_serial = serial;
 				pthread_cond_broadcast(&p->changed);
 				pthread_mutex_unlock(&p->lock);
 				avcodec_flush_buffers(p->video);
@@ -439,77 +684,26 @@ static void *video_main(void *arg)
 			pts = pts == AV_NOPTS_VALUE ? AV_NOPTS_VALUE : pts - start_us(p);
 			pthread_mutex_lock(&p->lock);
 			p->frames_decoded++;
+			while (f->count >= f->limit && serial == p->serial && !p->quit)
+				pthread_cond_wait(&p->changed, &p->lock);
 			bool stale = serial != p->serial || p->quit;
 			bool before = pts != AV_NOPTS_VALUE && pts + start_us(p) < p->skip_before_us - 1000;
-			// Wait for the frame's time, or until it's moot.
-			while (!stale && !before && pts != AV_NOPTS_VALUE && !first_after_seek) {
-				int64_t ahead = pts - clock_now(p);
-				if (ahead <= 0)
-					break;
-				pthread_mutex_unlock(&p->lock);
-				av_usleep((unsigned)FFMIN(ahead, WAIT_STEP_US));
-				pthread_mutex_lock(&p->lock);
-				stale = serial != p->serial || p->quit;
-			}
-			bool late = pts != AV_NOPTS_VALUE && !first_after_seek && clock_now(p) - pts > LATE_US;
-			if (!stale && !before && !first_after_seek) {
-				if (late) {
-					on_time = 0;
-					behind++;
-					if (skip_level < 2 && behind >= (skip_level == 0 ? BEHIND_SKIP_FILTER : BEHIND_SKIP_FRAMES)) {
-						set_skip_level(p, ++skip_level);
-						behind = 0;
-					}
-				} else {
-					behind = 0;
-					if (skip_level > 0 && ++on_time >= CAUGHT_UP) {
-						set_skip_level(p, --skip_level);
-						on_time = 0;
-					}
-				}
-			}
-			int target = free_buffer(p);
-			if (stale || before || late || target < 0) {
-				if (!stale && !before)
-					p->frames_dropped++;
+			if (stale || before || f->count >= f->limit) {
 				pthread_mutex_unlock(&p->lock);
 				av_frame_unref(frame);
 				continue;
 			}
-			int output = p->output;
+			const int at = (f->first + f->count) % DECODE_AHEAD;
+			av_frame_move_ref(f->frames[at], frame);
+			f->pts[at] = pts;
+			f->serial[at] = serial;
+			f->count++;
+			pthread_cond_broadcast(&p->changed);
 			pthread_mutex_unlock(&p->lock);
-			int holds = output == OUTPUT_PLANES ? HOLDS_PLANES : HOLDS_BGRA;
-			bool converted;
-			if (output == OUTPUT_PLANES) {
-				converted = to_planes(p, sws, target, frame);
-			} else {
-				converted = to_bgra(p, sws, out, target, frame);
-				av_frame_unref(p->planes[target]);
-				if (converted && first_after_seek && (frame->format == AV_PIX_FMT_YUV420P ||
-					frame->format == AV_PIX_FMT_YUVJ420P) && av_frame_ref(p->planes[target], frame) >= 0)
-					holds |= HOLDS_PLANES;
-			}
-			av_frame_unref(frame);
-			pthread_mutex_lock(&p->lock);
-			if (converted && serial == p->serial) {
-				p->kinds[target] = holds;
-				p->ready = target;
-				p->ready_number[target] = ++p->frame_number;
-				p->frames_shown++;
-				p->shown_us = pts;
-				// The first frame after opening or a seek is shown at once: it sets where the clock starts when
-				// there's no audio to.
-				if (first_after_seek && p->audio_index < 0 && pts != AV_NOPTS_VALUE)
-					set_clock(p, pts);
-			}
-			pthread_mutex_unlock(&p->lock);
-			first_after_seek = false;
 		}
 		pthread_mutex_lock(&p->lock);
 	}
 	pthread_mutex_unlock(&p->lock);
-	sws_free_context(&sws);
-	av_frame_free(&out);
 	av_frame_free(&frame);
 	return NULL;
 }
@@ -816,6 +1010,11 @@ static void player_free(Player *p)
 		pthread_join(p->demux_thread, NULL);
 	if (p->video_started)
 		pthread_join(p->video_thread, NULL);
+	if (p->present_started)
+		pthread_join(p->present_thread, NULL);
+	fifo_clear(&p->decoded);
+	for (int i = 0; i < DECODE_AHEAD; i++)
+		av_frame_free(&p->decoded.frames[i]);
 	if (p->audio_started)
 		pthread_join(p->audio_thread, NULL);
 	queue_clear(&p->video_queue);
@@ -827,6 +1026,7 @@ static void player_free(Player *p)
 		av_free(p->buffers[i]);
 		av_frame_free(&p->planes[i]);
 	}
+	av_buffer_pool_uninit(&p->conv_pool);
 	pthread_cond_destroy(&p->changed);
 	pthread_mutex_destroy(&p->lock);
 	av_free(p);
@@ -1027,8 +1227,23 @@ int adk_media_open(const char *url)
 		p->demux_started = r >= 0;
 	}
 	if (r >= 0 && p->video_index >= 0) {
+		for (int i = 0; i < DECODE_AHEAD && r >= 0; i++)
+			r = (p->decoded.frames[i] = av_frame_alloc()) ? 0 : AVERROR(ENOMEM);
+		p->decoded.ended_serial = -1;
+		// As many frames ahead as DECODE_AHEAD_BYTES holds, 4:2:0 at the stream's depth.
+		const AVCodecParameters *par = p->format->streams[p->video_index]->codecpar;
+		const AVPixFmtDescriptor *desc = av_pix_fmt_desc_get(par->format);
+		const int64_t frame_bytes = FFMAX((int64_t)par->width * par->height * 3 / 2, 1) *
+			(desc && desc->comp[0].depth > 8 ? 2 : 1);
+		p->decoded.limit = (int)av_clip64(DECODE_AHEAD_BYTES / frame_bytes, 4, DECODE_AHEAD);
+	}
+	if (r >= 0 && p->video_index >= 0) {
 		r = start_thread(&p->video_thread, video_main, p, VIDEO_HARDWARE_THREAD);
 		p->video_started = r >= 0;
+	}
+	if (r >= 0 && p->video_index >= 0) {
+		r = start_thread(&p->present_thread, present_main, p, PRESENT_HARDWARE_THREAD);
+		p->present_started = r >= 0;
 	}
 	if (r >= 0 && p->audio_index >= 0) {
 		r = start_thread(&p->audio_thread, audio_main, p, AUDIO_HARDWARE_THREAD);

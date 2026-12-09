@@ -15,9 +15,13 @@ sealed partial class MainView : UserControl
     static readonly string ClipPath = Path.Combine(AppContext.BaseDirectory, "Assets", "clip.mp4");
 
     MediaPlayer player;
+    // With "play <file>": the file, and when its status was logged last.
+    readonly string playPath;
+    double loggedAt;
 
-    public MainView(double seconds)
+    public MainView(double seconds, string play = null)
     {
+        playPath = play == null ? null : Path.Combine(AppContext.BaseDirectory, play);
         InitializeLayout();
         XboxApp.Frame += ShowStatus;
         AddHandler(GamePad.ButtonDownEvent, (object _, GamePadButtonEventArgs e) =>
@@ -57,13 +61,18 @@ sealed partial class MainView : UserControl
     {
         try
         {
-            Show(await MediaPlayer.OpenAsync(ClipPath));
+            Show(await MediaPlayer.OpenAsync(playPath ?? ClipPath));
             if (play)
                 player.Play();
         }
         catch (MediaException e)
         {
             title.Text = "Can't play the clip: " + e.Message;
+            if (playPath != null)
+            {
+                Console.WriteLine("VideoApp: " + title.Text);
+                XboxApp.Exit(1);
+            }
         }
     }
 
@@ -71,7 +80,7 @@ sealed partial class MainView : UserControl
     {
         player = opened;
         video.Player = opened;
-        title.Text = $"clip.mp4: {opened.Width}x{opened.Height}, {opened.FrameRate:0.##} fps, {opened.AudioChannels} channels at {opened.AudioRate} Hz ({opened.Codecs})";
+        title.Text = $"{Path.GetFileName(playPath ?? ClipPath)}: {opened.Width}x{opened.Height}, {opened.FrameRate:0.##} fps, {opened.AudioChannels} channels at {opened.AudioRate} Hz ({opened.Codecs})";
     }
 
     void ShowStatus()
@@ -89,6 +98,19 @@ sealed partial class MainView : UserControl
         }
         status.Text = $"{player.State}  {player.Position:m\\:ss\\.f} of {player.Duration:m\\:ss\\.f}    " +
             $"frames {s.FramesShown} shown, {s.FramesDropped} late    audio {s.AudioFramesPlayed} played, {s.AudioFramesSilent} silent";
+        if (playPath != null && (XboxApp.Now - loggedAt > 2000 || player.State == MediaState.Ended))
+        {
+            if (loggedAt == 0)
+                Console.WriteLine("VideoApp: " + title.Text);
+            loggedAt = XboxApp.Now;
+            var d = player.Details();
+            string Get(string key) => d.TryGetValue(key, out string value) ? value : "?";
+            Console.WriteLine($"VideoApp: {status.Text}; {s.FramesDecoded} decoded, skipping level {Get("skip")}, " +
+                $"{Get("video_queue_bytes")} bytes of video queued, {Get("clock_ms")} ms on the clock and {Get("shown_ms")} shown; " +
+                $"{XboxApp.Frames} frames drawn, {XboxApp.Presented} presented");
+            if (player.State == MediaState.Ended)
+                XboxApp.Exit(0);
+        }
     }
 
     // The red square in the clip's top left corner, from the newest frame as the player hands it out (BGRA, or planes

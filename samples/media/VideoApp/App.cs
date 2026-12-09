@@ -24,6 +24,9 @@ public static class Program
 {
     public static int Main(string[] args)
     {
+        // "play <file>": plays a file from the package's folder, logs how it plays every 2 seconds and ends with it.
+        if (args.Length > 1 && args[0] == "play")
+            return XboxApp.Run<App>(() => new MainView(0, args[1]));
         double seconds = args.Length > 0 ? double.Parse(args[0], CultureInfo.InvariantCulture) : 0;
         return XboxApp.Run<App>(() => new MainView(seconds));
     }
