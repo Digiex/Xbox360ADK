@@ -17,7 +17,8 @@ ahead of time (AOT), the methods come already compiled, as images linked into th
 ## Making a profile ready for AOT
 
 A release's runtime profile isn't ready for AOT, and `-Aot` stops with a message saying so. An AOT app's
-`default.xex` is linked with the runtime in WSL, so AOT needs the runtime built from source
+`default.xex` is linked with the runtime in WSL (or, with `-Dll`, taken from the profile), so AOT needs the runtime
+built from source
 ([Building from source](building-from-source.md)).
 
 AOT needs the runtime built with Mono's AOT compiler, as well as the plain runtime:
@@ -35,7 +36,9 @@ Then make the profile with `-Aot`:
 ```
 
 This adds `aot\compiler.xex`, a host that compiles assemblies instead of running them, and `aot\images`, where the
-compiled images are kept.
+compiled images are kept. It also adds `aot\host.xex`, an app's host over the AOT runtime with no images in it: an app
+whose images are `.ni.dll` files (`-Dll`, below) runs it as it is, so that build needs no WSL. Only the profile is
+made in WSL.
 
 ## Building an app ahead of time
 
@@ -173,8 +176,12 @@ and writes the XEX title DLL with ordinal 1 the image's info symbol. Aot-XboxApp
 from `-DllBase` (0x89000000 by default) and the app's own last, so a rebuilt app moves no other, ending below
 0x8C000000, and lists the files in `ni.txt`. A host linked with no images reads `game:\ni.txt` before the runtime starts, loads each DLL and registers its image as it registers linked ones; a DLL that doesn't load is reported and
 its assembly left to the JIT. The images need nothing of the host: each has no undefined symbols, and the JIT's calls
-into them are indirect (no branch-reach limit). The host needs the runtime built with AOT=1 (dotnet-runtime-xenon
-branch `aot-dll`, `tests/host.c`), which a release's host isn't.
+into them are indirect (no branch-reach limit). The host needs the runtime built with AOT=1, which a release's host
+isn't: it is the profile's `aot\host.xex`, linked when the profile was made, with a 2 MB `.jit` pool and every Skia and
+HarfBuzz entry point. So a `-Dll` build compiles its images in xenia (or on the devkit) and writes the DLLs in C#, with
+no WSL; HelloApp built so (`dotnet publish -p:Adk360Aot=true -p:Adk360AotDll=true`) ran on the devkit on 2026-12-09.
+`-Relink` links the host in WSL instead, keeping only the entry points the package can call (about 2.2 MB less for
+Silverdash); so does `-JitPool`, and a profile made before `aot\host.xex`.
 
 `tools\Test-NiDll.ps1` checks nidll against GNU as, ld (`aotdll.ld`) and elf2xex.py (`native\aot\reference_nidll.sh`):
 all 39 of Silverdash's cached images, from the profile and in full, are the same byte for byte; CoreLib's full image
