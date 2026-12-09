@@ -45,6 +45,15 @@ compiled images are kept.
 
 This builds the package as usual, then runs `tools\Aot-XboxApp.ps1` on it.
 
+`dotnet publish` does the same with `Adk360Aot`, in the publish folder:
+
+```powershell
+dotnet publish samples\ui\HelloApp\HelloApp.csproj -c Release -p:Adk360Aot=true
+```
+
+It takes the same files beside the project (`aot-assemblies.txt`, `app.aotprofile`, below), and properties for the
+script's other options: `Adk360AotCompileOn` (`Xenia` or `Devkit`), `Adk360AotJitPool` and `Adk360AotDll` (`true`).
+
 **Which assemblies get images.** By default:
 - the app's own assembly;
 - `Adk360.Platform` and `Adk360.Controls`;

@@ -25,6 +25,17 @@
       Adk360Media           true: media playback (MediaPlayer), adkmedia.dll and FFmpeg's licence and notice beside
                             default.xex, from runtime\media (tools\Build-MediaDll.ps1 builds it; docs/media.md)
       Adk360MediaDir        where adkmedia.dll and the two files are (default: the ADK's runtime\media)
+
+    dotnet publish makes the same package in the publish folder (bin\<Configuration>\net10.0\publish, or -o), from
+    what publish put there. Properties for it (dotnet publish -p:Adk360Aot=true):
+      Adk360Aot             true: compile the published package ahead of time (tools\Aot-XboxApp.ps1, as
+                            tools\Build-XboxApp.ps1 -Aot does): aot-assemblies.txt beside the project chooses the
+                            assemblies, app.aotprofile beside it has only the methods it lists compiled (docs/aot.md)
+      Adk360AotCompileOn    Xenia (the default) or Devkit: where missing images are compiled
+      Adk360AotJitPool      the host's .jit pool's size, e.g. 0x400000 (default: Aot-XboxApp.ps1's 2 MB)
+      Adk360AotDll          true: the images in .ni.dll files beside the host (a prototype)
+    The runtime comes from the runtime profile, not from a runtime pack: publish takes no runtime identifier (-r) and
+    isn't self-contained.
   -->
   <PropertyGroup>
     <Adk360Root>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)..'))</Adk360Root>
@@ -118,11 +129,8 @@
            Text="no runtime profile in $(Adk360RuntimeProfile): extract a release's Xbox360ADK-runtime zip into the kit's folder, or make one from source with tools\New-RuntimeProfile.ps1 (docs/getting-started.md)" />
   </Target>
 
-  <!-- An app's package: bin\<Configuration>\xbox. -->
-  <Target Name="Adk360Package" AfterTargets="Build" Condition="'$(Adk360Package)' == 'true'" DependsOnTargets="Adk360BuildTool">
-    <PropertyGroup>
-      <_Adk360PackageDir>$(MSBuildProjectDirectory)\bin\$(Configuration)\xbox</_Adk360PackageDir>
-    </PropertyGroup>
+  <!-- What the package command takes besides its folders: the splash screen and Main's arguments. -->
+  <Target Name="Adk360PackageOptions">
     <ItemGroup>
       <_Adk360Argument Include="$([MSBuild]::Unescape($(Adk360Arguments)))" />
     </ItemGroup>
@@ -134,6 +142,58 @@
       <Adk360SplashScreen Condition="'$(Adk360SplashScreen)' == '' and Exists('$(MSBuildProjectDirectory)\SplashScreenImage.jpg')">$(MSBuildProjectDirectory)\SplashScreenImage.jpg</Adk360SplashScreen>
       <_Adk360Splash Condition="'$(Adk360SplashScreen)' != ''">--splash &quot;$(Adk360SplashScreen)&quot;</_Adk360Splash>
     </PropertyGroup>
+  </Target>
+
+  <!-- An app's package: bin\<Configuration>\xbox. -->
+  <Target Name="Adk360Package" AfterTargets="Build" Condition="'$(Adk360Package)' == 'true'"
+          DependsOnTargets="Adk360BuildTool;Adk360PackageOptions">
+    <PropertyGroup>
+      <_Adk360PackageDir>$(MSBuildProjectDirectory)\bin\$(Configuration)\xbox</_Adk360PackageDir>
+    </PropertyGroup>
     <Exec Command="dotnet &quot;$(Adk360BuildTool)&quot; package &quot;$(Adk360RuntimeProfile)&quot; &quot;$(OutDir.TrimEnd('\'))&quot; &quot;$(_Adk360PackageDir)&quot; $(AssemblyName) $(_Adk360Splash) $(_Adk360Args)" />
+  </Target>
+
+  <!-- dotnet publish: the runtime is the profile's, so no runtime identifier. (One the SDK doesn't know, linux-ppc,
+       fails in the SDK first, with NETSDK1083; so does a self-contained publish, with NETSDK1067, as UseAppHost is
+       false.) -->
+  <Target Name="Adk360CheckPublish" BeforeTargets="Publish;PrepareForPublish" Condition="'$(Adk360Package)' == 'true'">
+    <Error Condition="'$(RuntimeIdentifier)' != ''"
+           Text="dotnet publish of an Xbox 360 app takes no runtime identifier (-r $(RuntimeIdentifier)): the console's runtime comes from the ADK's runtime profile ($(Adk360RuntimeProfile))" />
+  </Target>
+
+  <!-- dotnet publish: the publish folder becomes the package, made from the files this publish put there (its list,
+       ResolvedFileToPublish, not the folder, which keeps a previous package's files), then compiled ahead of time with
+       Adk360Aot. -->
+  <Target Name="Adk360PublishPackage" AfterTargets="Publish" Condition="'$(Adk360Package)' == 'true'"
+          DependsOnTargets="Adk360BuildTool;Adk360PackageOptions">
+    <PropertyGroup>
+      <_Adk360PublishDir>$([System.IO.Path]::GetFullPath('$(PublishDir)').TrimEnd('\'))</_Adk360PublishDir>
+      <_Adk360PublishStage>$([System.IO.Path]::GetFullPath('$(IntermediateOutputPath)adk360\publish'))</_Adk360PublishStage>
+    </PropertyGroup>
+    <RemoveDir Directories="$(_Adk360PublishStage)" />
+    <Copy SourceFiles="@(ResolvedFileToPublish)" DestinationFiles="@(ResolvedFileToPublish->'$(_Adk360PublishStage)\%(RelativePath)')" />
+    <Exec Command="dotnet &quot;$(Adk360BuildTool)&quot; package &quot;$(Adk360RuntimeProfile)&quot; &quot;$(_Adk360PublishStage)&quot; &quot;$(_Adk360PublishDir)&quot; $(AssemblyName) $(_Adk360Splash) $(_Adk360Args)" />
+    <RemoveDir Directories="$(_Adk360PublishStage)" />
+    <CallTarget Targets="Adk360PublishAot" Condition="'$(Adk360Aot)' == 'true'" />
+  </Target>
+
+  <!-- Adk360Aot: tools\Aot-XboxApp.ps1 over the published package, with aot-assemblies.txt and app.aotprofile beside
+       the project, as tools\Build-XboxApp.ps1 -Aot runs it. -->
+  <Target Name="Adk360PublishAot">
+    <PropertyGroup>
+      <_Adk360PublishDir>$([System.IO.Path]::GetFullPath('$(PublishDir)').TrimEnd('\'))</_Adk360PublishDir>
+      <_Adk360AotList>$(MSBuildProjectDirectory)\aot-assemblies.txt</_Adk360AotList>
+      <_Adk360AotProfile>$(MSBuildProjectDirectory)\app.aotprofile</_Adk360AotProfile>
+    </PropertyGroup>
+    <PropertyGroup>
+      <_Adk360AotArgs>-Package '$(_Adk360PublishDir)' -RuntimeProfile '$(Adk360RuntimeProfile.TrimEnd('\'))'</_Adk360AotArgs>
+      <_Adk360AotArgs Condition="'$(Adk360AotCompileOn)' != ''">$(_Adk360AotArgs) -CompileOn $(Adk360AotCompileOn)</_Adk360AotArgs>
+      <_Adk360AotArgs Condition="'$(Adk360AotJitPool)' != ''">$(_Adk360AotArgs) -JitPool $(Adk360AotJitPool)</_Adk360AotArgs>
+      <_Adk360AotArgs Condition="'$(Adk360AotDll)' == 'true'">$(_Adk360AotArgs) -Dll</_Adk360AotArgs>
+      <!-- One name a line; # starts a comment. (%40 is @, which MSBuild would take for an item list.) -->
+      <_Adk360AotArgs Condition="Exists('$(_Adk360AotList)')">$(_Adk360AotArgs) -Assemblies %40(Get-Content '$(_Adk360AotList)' | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })</_Adk360AotArgs>
+      <_Adk360AotArgs Condition="Exists('$(_Adk360AotProfile)')">$(_Adk360AotArgs) -Profile '$(_Adk360AotProfile)' -ProfileOnly</_Adk360AotArgs>
+    </PropertyGroup>
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -Command &quot;&amp; '$(Adk360Root)tools\Aot-XboxApp.ps1' $(_Adk360AotArgs)&quot;" />
   </Target>
 </Project>

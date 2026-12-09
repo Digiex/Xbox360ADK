@@ -147,12 +147,17 @@ static class Program
         if (Directory.Exists(package))
             Directory.Delete(package, true);
         CopyTree(profilePackage, package, _ => true);
-        // The app's output, without what's only for the PC that built it.
+        // The app's output, without what's only for the PC that built it, nor other builds of the app inside it: its
+        // publish folder (bin\<Configuration>\<framework>\publish, a package itself), or a build for a runtime
+        // identifier (linux-x64\), each a folder with the app's assembly in it.
+        var otherBuilds = new HashSet<string>(Directory.GetDirectories(appOutput)
+            .Where(folder => File.Exists(Path.Combine(folder, appName + ".dll")))
+            .Select(Path.GetFileName), StringComparer.OrdinalIgnoreCase);
         CopyTree(appOutput, package, relative =>
         {
             string first = relative.Split(Path.DirectorySeparatorChar)[0];
             string extension = Path.GetExtension(relative);
-            return first != "runtimes" && first != "ref" && extension != ".pdb" && !relative.EndsWith(".deps.json") &&
+            return first != "runtimes" && first != "ref" && !otherBuilds.Contains(first) && extension != ".pdb" && !relative.EndsWith(".deps.json") &&
                 !relative.EndsWith(".runtimeconfig.json") && extension != ".exe";
         });
         if (!File.Exists(Path.Combine(package, appName + ".dll")))

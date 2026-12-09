@@ -68,6 +68,16 @@ names them in a warning. A warning also names any library the profile doesn't ha
 
 To build without the script, `dotnet build samples\ui\HelloApp\HelloApp.csproj -c Release` makes the same package.
 
+`dotnet publish` makes it too, in the publish folder (`bin\Release\net10.0\publish`, or the folder `-o` names), from
+the files publish lays out; copy that folder to the console as it is:
+
+```powershell
+dotnet publish samples\ui\HelloApp\HelloApp.csproj -c Release -o out\HelloApp
+```
+
+The runtime comes from the runtime profile, not from a .NET runtime pack, so publish takes no runtime identifier (`-r`)
+and isn't self-contained. `-p:Adk360Aot=true` compiles the published package ahead of time ([aot.md](aot.md)).
+
 ## 3. Run it
 
 - **RGH console:** copy the package folder to the console, such as to `Hdd1:\Apps\HelloApp`, and start its
