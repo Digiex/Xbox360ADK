@@ -145,9 +145,12 @@ none so far: every drop has been a late frame).
 On the devkit, a 1080p H.264 episode (High, about 15 Mbit/s, E-AC-3 5.1) over DLNA in Silverdash showed 11-24 frames
 a second with 0-10 dropped (2026-12-08). With the queue, six decoding threads and these rules (2026-12-09): its
 heaviest stretch, the first 80 s, 22.8 frames a second shown and 0.6 dropped; 50 s from 25 minutes in, after a seek,
-22.9 and 0.2; after a pause, 24.0 and none. A 1080p HEVC Main 10 cut (about 4.5 Mbit/s, E-AC-3) in VideoApp: about
-16 frames a second shown, the decoder at about 19 with the loop filter skipped where it needs 24, and the picture
-kept within 2.5 s of the sound by two jumps in 36 s (before: 24 frames shown in 36 s, the rest late).
+22.9 and 0.2; after a pause, 24.0 and none. Shown counts late frames shown for want of a newer one (before, these
+were dropped); in samples every 2 s the picture was at most 0.8 s behind the clock at the opening, 0.5 s after the
+seek. In VideoApp: an 8-bit HEVC cut (1080p, 25 fps, AAC) showed 814 of 818 frames decoded, 4 late; a Main 10 cut
+(1920x800, AC-3) 717 of 758; a heavier Main 10 cut (1920x802, about 4.5 Mbit/s, E-AC-3) about 16 frames a second,
+the decoder at about 19 with the loop filter skipped where it needs 24, the picture kept within 2.5 s of the sound by
+two jumps in 36 s (before: 24 frames shown in 36 s, the rest late).
 
 **Frames on the screen.** When the app draws on the GPU (`XboxApp.Gpu`), `VideoView` sets the player's output to
 planes and copies each new frame, once an app frame (`XboxApp.Frame`), into three one-channel Skia images (Y, and U
