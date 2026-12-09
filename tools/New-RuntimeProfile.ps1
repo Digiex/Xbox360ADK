@@ -16,8 +16,11 @@ hashing and TLS over the OpenSSL the runtime's build.sh built, and the kit's
 native\ as NATIVE with NATIVE_REGISTER=adk_native_register), as its BUILDING.md describes, against the runtime
 build.sh last built, the Skia that skia-xenon's xsdk/build_skia.sh built for the GPU (SKIA_GPU=vulkan, -SkiaOut) and
 xsdk as last built (its make), which must have
-xost's fixes for Skia's shaders (xenosworks/xsdk#8). -HostXex takes a XEX linked already instead. -Libraries builds
-more of the framework's libraries for the console first (the runtime's build, a few minutes each the first time).
+xost's fixes for Skia's shaders (xenosworks/xsdk#8). -HostXex takes a XEX linked already instead.
+
+CoreLib and the framework libraries come from the runtime's artifacts\bin. What isn't built there yet is built first
+with the runtime's own SDK: CoreLib, and the libraries tools\runtime-libraries.txt lists (the ones a release ships, a
+few minutes each the first time). -Libraries builds more of them.
 
 -Aot readies the profile for apps compiled ahead of time (tools\Aot-XboxApp.ps1): it links aot\compiler.xex, the
 host over the runtime built with Mono's AOT compiler (build.sh's AOT=1, -AotOut), which compiles assemblies to
@@ -63,25 +66,30 @@ $runtime = & $config Runtime
 $bin = Join-Path $runtime 'artifacts\bin'
 $profileDir = Join-Path (Split-Path -Parent $PSScriptRoot) "runtime\$Name"
 $corelib = Join-Path $bin 'mono\linux.ppc.Release\IL\System.Private.CoreLib.dll'
+
+# The console's builds (linux-ppc, Mono) of a project of the runtime's, with the runtime's own SDK (dotnet.cmd, which
+# fetches it into the checkout's .dotnet\ the first time).
+function Build-ForConsole([string]$What, [string]$Project) {
+    if (-not (Test-Path $Project)) { throw "no project for $What in $runtime" }
+    "building $What for the console"
+    & (Join-Path $runtime 'dotnet.cmd') build $Project -c Release -p:TargetOS=linux -p:TargetArchitecture=ppc -p:RuntimeFlavor=Mono |
+        Select-String ' error ' | Select-Object -First 5 | Out-Host
+    if ($LASTEXITCODE) { throw "building $What failed" }
+}
 if (-not (Test-Path $corelib)) {
-    throw "no CoreLib for the console in $runtime (artifacts\bin\mono\linux.ppc.Release): build the runtime first (src\mono\xsdk\BUILDING.md)"
+    Build-ForConsole 'CoreLib' (Join-Path $runtime 'src\mono\System.Private.CoreLib\System.Private.CoreLib.csproj')
 }
 
-# The network libraries the runtime's own build leaves out (HttpWebRequest, WebClient, WebSockets, Ping, mail, the
-# HTTP listener) are part of every profile: built here when they haven't been yet.
-$network = 'System.Net.WebHeaderCollection', 'System.Net.WebProxy', 'System.Net.Requests', 'System.Net.WebClient',
-    'System.Net.WebSockets', 'System.Net.WebSockets.Client', 'System.Net.Ping', 'System.Net.Mail', 'System.Net.HttpListener'
-foreach ($library in $network) {
+# Every profile has the framework libraries a release ships (tools\runtime-libraries.txt): those not built yet are
+# built here, a few minutes each the first time.
+foreach ($library in Get-Content (Join-Path $PSScriptRoot 'runtime-libraries.txt')) {
+    $library = $library.Trim()
+    if (-not $library -or $library.StartsWith('#')) { continue }
     if ($Libraries -notcontains $library -and -not (Test-Path (Join-Path $bin $library))) { $Libraries += $library }
 }
 
 foreach ($library in $Libraries) {
-    $project = Join-Path $runtime "src\libraries\$library\src\$library.csproj"
-    if (-not (Test-Path $project)) { throw "no project for $library in $runtime" }
-    "building $library for the console"
-    & (Join-Path $runtime 'dotnet.cmd') build $project -c Release -p:TargetOS=linux -p:TargetArchitecture=ppc -p:RuntimeFlavor=Mono |
-        Select-String ' error ' | Select-Object -First 5 | Out-Host
-    if ($LASTEXITCODE) { throw "building $library failed" }
+    Build-ForConsole $library (Join-Path $runtime "src\libraries\$library\src\$library.csproj")
 }
 
 if (Test-Path $profileDir) { Remove-Item -Recurse -Force $profileDir }
