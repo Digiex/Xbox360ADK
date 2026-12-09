@@ -13,6 +13,10 @@
 //       Prints the native library's entry points (libSkiaSharp's) the assemblies can call, a line each: the P/Invoke
 //       table a title links keeps only those (NativeCalls.cs says how they're found).
 //
+//   nidll <base> <limit> <out folder> <file>=<image.s>...
+//       Writes Mono AOT images (the AOT compiler's assembly text) as title DLLs the host loads, one an image, laid out
+//       one after another from base (hex) and ending by limit (NiDll.cs says how); prints each file, base and end.
+//
 //   package <runtime profile> <app output> <package> <app name> [--splash <image>] [argument...]
 //       Lays out an app's package: the runtime profile's package folder (the host default.xex and CoreLib), the app's
 //       output (its assemblies, the libraries it uses and its files, without the PC's native libraries under
@@ -48,6 +52,8 @@ static class Program
                     foreach (string name in NativeCalls.Find(args[1], args.Skip(2)))
                         Console.WriteLine(name);
                     return 0;
+                case "nidll" when args.Length >= 5:
+                    return NiDll.Run(args.Skip(1).ToArray());
                 case "package" when args.Length >= 5:
                 {
                     string[] rest = args.Skip(5).ToArray();

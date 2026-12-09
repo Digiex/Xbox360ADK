@@ -35,9 +35,10 @@ otherwise leave to the JIT), and with -ProfileOnly compiles only the methods it 
 the XEX loads sooner, while what the run didn't use goes through the JIT. An image compiled with other options or
 another profile is cached apart.
 
--Dll (a prototype) links the images into the package's aot.dll instead, a title DLL at -DllBase that the host loads
-beside it (native\aot\build_aotdll.sh), as Silverlight's runtime loads a .ni.dll beside each assembly; the host is
-linked with no images, its .jit pool as with them.
+-Dll (a prototype) writes each image as a title DLL beside the host instead, <assembly>.ni.dll, as Silverlight's runtime
+had a .ni.dll beside each assembly: Adk360.Build nidll lays them out from -DllBase (the framework's first, the app's
+last) with no assembler or linker, ni.txt lists them for the host to load, and the host is linked with no images, its
+.jit pool as with them.
 
 Needs a profile made with tools\New-RuntimeProfile.ps1 -Aot, and Xenia (or Devkit, Xextool and Python) from
 tools\Configure.ps1. tools\Build-XboxApp.ps1 -Aot builds and then runs this.
@@ -61,7 +62,7 @@ param(
     [switch]$KeepNative,
     # The size of the host's .jit pool (above), e.g. 0x400000.
     [string]$JitPool,
-    # The images in aot.dll, at DllBase (hex), not linked into default.xex.
+    # The images in .ni.dll files from DllBase (hex), not linked into default.xex.
     [switch]$Dll,
     [string]$DllBase = '89000000',
     [string]$RuntimeProfile = (Join-Path (Split-Path -Parent $PSScriptRoot) 'runtime\xenon')
@@ -193,7 +194,7 @@ if ($Dll) {
     # The host without images, its pool as an AOT host's (link_check.sh gives 2 MB only when AOT_ASM is set).
     $hostAsm = ''
     if (-not $JitPool) { $JitPool = '0x200000' }
-    "linking the host into $Package\default.xex, $($images.Count) images into aot.dll"
+    "linking the host into $Package\default.xex, $($images.Count) images into .ni.dll files"
 } else {
     "linking $($images.Count) images into $Package\default.xex"
 }
@@ -210,12 +211,23 @@ Invoke-Wsl $distro ("set -e; cd '$runtimeWsl'; rm -f $elf; " +
     "tail -40 $($profileJson.AotOut)/link_check.log; exit 1; fi; " +
     "python3 $xsdk/tools/elf2xex.py $elf '$(ConvertTo-WslPath $Package)/default.xex' > /dev/null")
 if (-not $KeepNative) { Remove-Item -Recurse -Force $keepDir }
-$aotDll = Join-Path $Package 'aot.dll'
-if (Test-Path $aotDll) { Remove-Item $aotDll }
+# A previous build's image DLLs go, whichever way this one is built.
+Get-ChildItem $Package -Filter *.ni.dll | Remove-Item
+foreach ($file in 'aot.dll', 'ni.txt') { if (Test-Path (Join-Path $Package $file)) { Remove-Item (Join-Path $Package $file) } }
 if ($Dll) {
-    $builder = ConvertTo-WslPath (Resolve-Path (Join-Path $PSScriptRoot '..\native\aot\build_aotdll.sh')).Path
-    # Ends below 0x8C000000: the devkit maps pages there in an ADK app (native\media\Makefile).
-    Invoke-Wsl $distro ("set -e; XSDK=$xsdk bash '$builder' '$(ConvertTo-WslPath $Package)/aot.dll' $DllBase 8C000000 $asm")
+    # A DLL an image, as Silverlight's .ni.dll: the framework's first from DllBase, the app's own last, so a rebuilt
+    # app moves no other. They end below 0x8C000000, where the devkit maps pages in an ADK app (native\media\Makefile).
+    $order = @($images.Keys | Where-Object { $_ -ne $app }) + @($images.Keys | Where-Object { $_ -eq $app })
+    $items = foreach ($name in $order) {
+        # A file name the console takes: at most 42 characters.
+        $file = "$name.ni.dll"
+        if ($file.Length -gt 42) { $file = "ni$([Array]::IndexOf($order, $name)).ni.dll" }
+        "$file=$($images[$name])"
+    }
+    $placed = & dotnet $tool nidll $DllBase 8C000000 $Package @items
+    if ($LASTEXITCODE) { throw "Adk360.Build nidll failed" }
+    $placed | ForEach-Object { "  $_" }
+    @($placed | ForEach-Object { $_.Split(' ')[0] }) | Set-Content (Join-Path $Package 'ni.txt') -Encoding ascii
 }
 $images.Keys | Set-Content (Join-Path $Package 'aot.txt') -Encoding ascii
 "$app compiled ahead of time: $($images.Keys -join ', ') (aot.txt)"

@@ -1,6 +1,7 @@
 /* Lays a DLL of Mono AOT images out for elf2xex --title-dll, as xsdk's src/xsdk_dll.ld does: read-only, code and
    writable data each on their own 64 KB page, from xsdk_dll_base (--defsym). The images are whole: no constructors,
-   no TLS, no unwind tables of the toolchain's (Mono keeps its own in .rodata), no debug sections. */
+   no TLS, no unwind tables of the toolchain's (Mono keeps its own in .rodata), no debug sections. Adk360.Build's nidll
+   lays an image out the same way with no linker; reference_nidll.sh links with this to check it. */
 OUTPUT_FORMAT("elf32-powerpc")
 OUTPUT_ARCH(powerpc:common)
 ENTRY(DllMain)

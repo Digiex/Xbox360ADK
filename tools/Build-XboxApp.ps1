@@ -30,7 +30,7 @@ param(
     [ValidateSet('Xenia', 'Devkit')][string]$CompileOn = 'Xenia',
     # With -Aot: the size of the host's .jit pool, 2 MB by default (tools/Aot-XboxApp.ps1).
     [string]$JitPool,
-    # With -Aot: the images in the package's aot.dll, not linked into default.xex (a prototype, tools/Aot-XboxApp.ps1).
+    # With -Aot: the images in .ni.dll files beside the host, not linked into default.xex (a prototype, tools/Aot-XboxApp.ps1).
     [switch]$Dll
 )
 $ErrorActionPreference = 'Stop'
