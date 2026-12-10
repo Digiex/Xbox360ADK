@@ -51,6 +51,8 @@ $config = Join-Path $PSScriptRoot 'Config.ps1'
 
 if (git -C $root status --porcelain --untracked-files=no) { throw 'the kit has changes not committed: commit them first' }
 $kitCommit = git -C $root rev-parse --short HEAD
+$kitCommitFull = git -C $root rev-parse HEAD
+$kitBranch = git -C $root branch --show-current
 
 $profileDir = Join-Path $root "runtime\$Profile"
 $made = Get-Content (Join-Path $profileDir 'profile.json') -Raw | ConvertFrom-Json
@@ -219,7 +221,7 @@ if (-not $NoNuGet) {
         'pack\Adk360.Runtime.Xenon\Adk360.Runtime.Xenon.csproj', 'pack\Adk360.Media\Adk360.Media.csproj',
         'pack\Adk360.Templates\Adk360.Templates.csproj', 'pack\Adk360.Tool\Adk360.Tool.csproj'
     foreach ($project in $projects) {
-        dotnet pack (Join-Path $root $project) -c Release -nologo -v:q "-p:Version=$Version" "-p:Adk360Stage=$nugetStage" -o $nuget
+        dotnet pack (Join-Path $root $project) -c Release -nologo -v:q "-p:Version=$Version" "-p:Adk360Stage=$nugetStage" "-p:RepositoryCommit=$kitCommitFull" "-p:RepositoryBranch=$kitBranch" -o $nuget
         if ($LASTEXITCODE) { throw "packing $project failed" }
     }
     Remove-Item -Recurse -Force $nugetStage
@@ -234,7 +236,6 @@ function Format-Source([string]$Name, [string]$Published) {
     $repo = $url -replace '^https://github\.com/', ''
     "| $Name | [$repo]($url) | ``$branch`` | [``$commit``]($url/commit/$commit) |"
 }
-$kitBranch = git -C $root branch --show-current
 $notice = Get-Content -Raw (Join-Path $media 'FFMPEG-NOTICE.txt')
 $ffmpeg = if ($notice -match "FFmpeg's source as built: (https://\S+) at commit ([0-9a-f]+)") {
     "$($Matches[2].Substring(0, 11)) ($($Matches[1]), xenon)" } else { 'not found in FFMPEG-NOTICE.txt' }
