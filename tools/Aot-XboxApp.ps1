@@ -103,18 +103,18 @@ if ((Test-Path (Join-Path (Split-Path -Parent $PSScriptRoot) '.nupkg.metadata'))
         'kit cloned and the runtime built (docs/building-from-source.md)')
 }
 . (Join-Path $PSScriptRoot 'Tool.ps1')
-$options = @('--runtime-profile', $RuntimeProfile, '--compile-on', $CompileOn, '--compile-seconds', $CompileSeconds,
+$toolArgs = @('--runtime-profile', $RuntimeProfile, '--compile-on', $CompileOn, '--compile-seconds', $CompileSeconds,
     "--options=$Options", '--dll-base', $DllBase)
-foreach ($name in $Assemblies) { $options += '--assembly', $name }
-if ($PSBoundParameters.ContainsKey('Env')) { foreach ($e in $Env) { $options += '--env', $e } }
-if ($Profile) { $options += '--profile', (Resolve-Path $Profile).Path; if ($ProfileOnly) { $options += '--profile-only' } }
-if ($ImageCache) { $options += '--image-cache', $ImageCache }
+foreach ($name in $Assemblies) { $toolArgs += '--assembly', $name }
+if ($PSBoundParameters.ContainsKey('Env')) { foreach ($e in $Env) { $toolArgs += '--env', $e } }
+if ($Profile) { $toolArgs += '--profile', (Resolve-Path $Profile).Path; if ($ProfileOnly) { $toolArgs += '--profile-only' } }
+if ($ImageCache) { $toolArgs += '--image-cache', $ImageCache }
 # (--options=: Windows PowerShell drops an empty argument.)
 # The images in .ni.dll files beside the profile's aot\host.xex: all of it is adk360 aot (msbuild\Adk360.Build\Aot.cs).
 $hostXex = Join-Path $RuntimeProfile 'aot\host.xex'
 if ($Dll -and -not $Relink -and -not $relinkForPool -and (Test-Path $hostXex)) {
-    if ($JitPool) { $options += '--jit-pool', $JitPool }
-    Invoke-Adk360 aot $Package @options
+    if ($JitPool) { $toolArgs += '--jit-pool', $JitPool }
+    Invoke-Adk360 aot $Package @toolArgs
     return
 }
 if ($Dll -and -not $Relink -and -not $relinkForPool) {
@@ -122,7 +122,7 @@ if ($Dll -and -not $Relink -and -not $relinkForPool) {
 }
 # Otherwise the tool compiles the images and lists them, and the host is linked here, in WSL.
 $list = Join-Path ([IO.Path]::GetTempPath()) "adk360-images-$([Guid]::NewGuid().ToString('n')).txt"
-Invoke-Adk360 aot $Package @options --compile-only $list
+Invoke-Adk360 aot $Package @toolArgs --compile-only $list
 $images = [ordered]@{}
 foreach ($line in Get-Content $list) { $name, $image = $line -split ' ', 2; $images[$name] = $image }
 Remove-Item $list

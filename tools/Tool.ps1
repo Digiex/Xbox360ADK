@@ -18,6 +18,8 @@ function Get-Adk360Tool {
 # Runs the tool with these arguments, its output passed on; stops when it fails.
 function Invoke-Adk360 {
     $tool = Get-Adk360Tool
-    & { $ErrorActionPreference = 'Continue'; dotnet $tool @args }
+    # The arguments by name: inside the script block, $args would be the block's own (none).
+    $arguments = $args
+    & { $ErrorActionPreference = 'Continue'; dotnet $tool @arguments }
     if ($LASTEXITCODE) { throw "adk360 $($args[0]) failed" }
 }
