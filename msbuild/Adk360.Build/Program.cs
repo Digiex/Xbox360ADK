@@ -116,7 +116,7 @@ static class Program
                 default:
                     Console.Error.WriteLine("usage: adk360 configure | run <package> | devkit <package> | aot <package> --runtime-profile <profile> " +
                         "| package <profile> <app output> <package> <app name> [--splash <png>] [argument...] | splash <png> <out> " +
-                        "| nidll ... | nativecalls ... | publicize ... | mvid <assembly>... (Program.cs says what each does)");
+                        "| place <package> | rebase <dll> <relocs> <base> <out> | nidll ... | nativecalls ... | publicize ... | mvid <assembly>... (Program.cs says what each does)");
                     return 2;
             }
         }

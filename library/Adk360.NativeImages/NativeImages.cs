@@ -150,9 +150,10 @@ namespace Adk360
                 foreach (var dll in NiDll.NativeDllRanges(Game))
                     ranges.Add((dll.Base, dll.End));
             }
-            catch (IOException)
+            catch (Exception)
             {
-                // A folder that can't be listed leaves the images' ranges, as before the native DLLs were counted.
+                // A folder that can't be listed, or a DLL that can't be read, leaves the images' ranges, as before the
+                // native DLLs were counted.
             }
             return ranges;
         }

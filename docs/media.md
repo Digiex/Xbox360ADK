@@ -87,8 +87,8 @@ other. In xenia-edge loading the DLL and starting its runtime took 74 ms.
 - **Its log** goes to the app's (`default.log`): xsdk's log in the DLL would open the app's log file afresh, so its
   lines, and FFmpeg's errors, go through a function of the host's (`adk_native_log_sink`, `native\xenon_display.c`)
   that `MediaPlayer` hands to `adk_media_init`.
-- **Its base** is 0x88000000, and the image (9.4 MB of file, 12.1 MB loaded, with FFmpeg's tables) ends at
-  0x88C20000. The console's loader doesn't relocate a XEX: it maps one at its base or answers
+- **Its base** is 0x88000000, and the image (10.1 MB of file, 12.75 MB loaded, with FFmpeg's tables) ends at
+  0x88CC0000. The console's loader doesn't relocate a XEX: it maps one at its base or answers
   `STATUS_CONFLICTING_ADDRESSES` (0xC0000018), so the base has to be free in every app. At 0x8F000000, where xsdk's
   small `dll_target` loads, the devkit refused it: while an ADK app runs, 64 KB pages are mapped at 0x8C000000,
   0x8E000000 to 0x8E060000 and 0x8F040000 (XBDM's `walkmem`; none of them the app's own, and a Silverlight app's

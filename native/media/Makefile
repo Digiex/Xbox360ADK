@@ -11,7 +11,7 @@ OUT ?= build
 CC := $(TOOLCHAIN)gcc
 BUILD := build
 # Free in an ADK app on the devkit, where pages are mapped at 0x8C000000, 0x8E000000 and 0x8F040000 (XBDM's walkmem,
-# docs/media.md), clear of a host image of up to 96 MB from 0x82000000; the image, about 10 MB, ends at 0x88A40000.
+# docs/media.md), clear of a host image of up to 96 MB from 0x82000000; the image, about 13 MB, ends at 0x88CC0000.
 # adk360 moves it elsewhere when an app's own DLLs or its host need the range, with adkmedia.relocs (relocs.py).
 BASE := 88000000
 
