@@ -257,18 +257,18 @@ html body {
 .adk-home .md-typeset > p, .adk-home .md-typeset > ul, .adk-home .md-typeset > table { max-width: 52rem; }
 
 @media screen and (max-width: 76.234em) {
-  .adk-hero__inner { grid-template-columns: 1fr; }
+  .adk-hero__inner { grid-template-columns: minmax(0, 1fr); }
   .adk-hero__shot { order: -1; }
-  .adk-first { grid-template-columns: 1fr; }
+  .adk-first { grid-template-columns: minmax(0, 1fr); }
 }
 @media screen and (max-width: 59.984em) {
   .adk-steps, .adk-gallery, .adk-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .adk-steps { grid-template-columns: 1fr; }
+  .adk-steps { grid-template-columns: minmax(0, 1fr); }
 }
 @media screen and (max-width: 44.984em) {
-  .adk-gallery, .adk-features { grid-template-columns: 1fr; }
+  .adk-gallery, .adk-features { grid-template-columns: minmax(0, 1fr); }
   .adk-hero__text { padding: 1.2rem 1.1rem 1.2rem 1.4rem; }
-  .adk-status { grid-template-columns: 1fr; }
+  .adk-status { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .adk-button, .adk-shot, .adk-shot img, .adk-feature { transition: none; } }
 .md-typeset table:not([class]) td:first-child code { white-space: nowrap; }
