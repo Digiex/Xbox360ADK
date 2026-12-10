@@ -10,6 +10,8 @@
     <RepositoryType>git</RepositoryType>
     <PackageTags>xbox360;xbox;homebrew;avalonia;adk360</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- Digiex's mark, as the site's touch icon (docs/assets), at nuget.org's 128x128. -->
+    <PackageIcon>icon.png</PackageIcon>
     <!-- The kit's license (PolyForm Noncommercial with its Required Notice and Additional Condition), which an SPDX
          expression can't say: the file itself, as the package's license. -->
     <PackageLicenseFile Condition="'$(PackageLicenseFile)' == ''">LICENSE.md</PackageLicenseFile>
@@ -19,6 +21,7 @@
   </PropertyGroup>
   <ItemGroup>
     <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="README.md" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)icon.png" Pack="true" PackagePath="icon.png" Visible="false" />
     <None Include="$(MSBuildThisFileDirectory)..\LICENSE.md" Pack="true" PackagePath="LICENSE.md" Visible="false"
           Condition="'$(Adk360OwnLicense)' != 'true'" />
   </ItemGroup>
