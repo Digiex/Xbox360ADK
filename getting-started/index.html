@@ -1,152 +1,1286 @@
-<!DOCTYPE html>
-<html class="writer-html5" lang="en" >
-<head>
-    <meta charset="utf-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="description" content="The Xbox 360 Homebrew App Development Kit. C# apps for the Xbox 360 on .NET 10, with Avalonia UI drawn on the console's GPU." /><link rel="canonical" href="https://digiex.github.io/Xbox360ADK/getting-started/" />
-    <link rel="icon" type="image/png" href="../assets/favicon.png" />
-    <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#43a6df" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1e7cb3" />
-    <title>Getting started - Xbox 360 ADK</title>
-    <link rel="stylesheet" href="../css/theme.css" />
-    <link rel="stylesheet" href="../css/theme_extra.css" />
-        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
-        <link href="../extra.css" rel="stylesheet" />
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
     
-      <script>
-        // Current page data
-        var mkdocs_page_name = "Getting started";
-        var mkdocs_page_input_path = "getting-started.md";
-        var mkdocs_page_url = "/Xbox360ADK/getting-started/";
-      </script>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="The Xbox 360 Homebrew App Development Kit. C# apps for the Xbox 360 on .NET 10, with Avalonia UI drawn on the console's GPU.">
+      
+      
+      
+        <link rel="canonical" href="https://digiex.github.io/Xbox360ADK/getting-started/">
+      
+      
+        <link rel="prev" href="..">
+      
+      
+        <link rel="next" href="../nuget/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
-    <!--[if lt IE 9]>
-      <script src="../js/html5shiv.min.js"></script>
-    <![endif]-->
-      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/powershell.min.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/csharp.min.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/xml.min.js"></script>
-      <script>hljs.highlightAll();</script>
+    
+      
+        <title>Getting started - Xbox 360 ADK</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/adk.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#43a6df">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1e7cb3">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Xbox 360 ADK">
+  <meta property="og:title" content="Getting started - Xbox 360 ADK">
+  <meta property="og:description" content="The Xbox 360 Homebrew App Development Kit. C# apps for the Xbox 360 on .NET 10, with Avalonia UI drawn on the console's GPU.">
+  <meta property="og:url" content="https://digiex.github.io/Xbox360ADK/getting-started/">
+  <meta property="og:image" content="https://digiex.github.io/Xbox360ADK/images/hub.png">
   <script>
     // The theme picked with the toggle (light or dark), else the browser's.
     try { var t = localStorage.getItem("digiex-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
   </script>
-</head>
-
-<body class="wy-body-for-nav" role="document">
-
-  <div class="wy-grid-for-nav">
-    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
-    <div class="wy-side-scroll">
-      <div class="wy-side-nav-search">
-        <a class="digiex-logo" href="https://digiex.github.io/" aria-label="Digiex on GitHub: all the projects">
-          <img src="../assets/digiex-logo.png" alt="Digiex" width="117" height="44" />
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#getting-started" class="md-skip">
+          Skip to content
         </a>
-        <a class="site-title" href="..">Xbox 360 ADK</a>
-        <span class="site-tagline">Homebrew App Development Kit</span>
-  <div role="search">
-  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
-      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
-  </form>
-</div>
-        <button class="theme-toggle" type="button" id="theme-toggle" hidden>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg>
-          <span id="theme-label">Theme</span>
-        </button>
-      </div>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
 
-      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
-              <ul>
-                <li class="toctree-l1"><a class="reference internal" href="..">Home</a>
-                </li>
-              </ul>
-              <ul class="current">
-                <li class="toctree-l1 current"><a class="reference internal current" href="#">Getting started</a>
-    <ul class="current">
-    <li class="toctree-l2"><a class="reference internal" href="#whats-needed">What's needed</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#1-get-the-kit">1. Get the kit</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#2-build-helloapp">2. Build HelloApp</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#3-run-it">3. Run it</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#the-splash-screen">The splash screen</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#your-own-app">Your own app</a>
-        <ul>
-    <li class="toctree-l3"><a class="reference internal" href="#fonts">Fonts</a>
-    </li>
-        </ul>
-    </li>
-    </ul>
-                </li>
-              </ul>
-              <ul>
-                <li class="toctree-l1"><a class="reference internal" href="../nuget/">NuGet packages</a>
-                </li>
-              </ul>
-              <p class="caption"><span class="caption-text">Guides</span></p>
-              <ul>
-                  <li class="toctree-l1"><a class="reference internal" href="../building-from-source/">Building from source</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../aot/">Ahead of time</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../media/">Media playback</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../native-libraries/">Native libraries</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../samples/">Samples</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../xaml/">XAML or code</a>
-                  </li>
-              </ul>
-              <p class="caption"><span class="caption-text">Reference</span></p>
-              <ul>
-                  <li class="toctree-l1"><a class="reference internal" href="../controls/">Controls</a>
-                  </li>
-              </ul>
-              <p class="caption"><span class="caption-text">Performance</span></p>
-              <ul>
-                  <li class="toctree-l1"><a class="reference internal" href="../bench/">AvaloniaBench</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../console-runs/">Console runs: Silverdash's controls</a>
-                  </li>
-              </ul>
-              <p class="caption"><span class="caption-text">Licences</span></p>
-              <ul>
-                  <li class="toctree-l1"><a class="reference internal" href="../license/">Licence</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../third-party/">Third-party software</a>
-                  </li>
-              </ul>
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="https://digiex.github.io/" class="adk-digiex" aria-label="Digiex on GitHub: all the projects" title="Digiex on GitHub"></a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <a class="adk-site" href="..">
+        <span class="adk-site__name">Xbox 360 ADK</span>
+        <span class="adk-site__tag">Homebrew App Development Kit</span>
+      </a>
+    </div>
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
       </div>
     </div>
-    </nav>
-
-    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
-      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
-          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
-          <a href="..">Xbox 360 ADK</a>
-        
-      </nav>
-      <div class="wy-nav-content">
-        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
-  <ul class="wy-breadcrumbs">
-    <li><a href=".." class="icon icon-home" aria-label="Docs"></a></li>
-      <li class="breadcrumb-item active">Getting started</li>
-    <li class="wy-breadcrumbs-aside">
-          <a href="https://github.com/Digiex/Xbox360ADK/edit/main/docs/getting-started.md">Edit on Digiex/Xbox360ADK</a>
-    </li>
-  </ul>
-  <hr/>
+  </div>
 </div>
-          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
-            <div class="section" itemprop="articleBody">
+      
+    
+    <button class="md-header__button md-icon adk-theme" type="button" id="theme-toggle" hidden>
+      <svg class="adk-theme__auto" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2v16a8 8 0 0 1 0-16Z"/></svg>
+      <svg class="adk-theme__light" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0-5 1.2 3h-2.4L12 2Zm0 20-1.2-3h2.4L12 22ZM2 12l3-1.2v2.4L2 12Zm20 0-3 1.2v-2.4l3 1.2ZM4.9 4.9l3 1.3-1.7 1.7-1.3-3Zm14.2 14.2-3-1.3 1.7-1.7 1.3 3Zm0-14.2-1.3 3-1.7-1.7 3-1.3ZM4.9 19.1l1.3-3 1.7 1.7-3 1.3Z"/></svg>
+      <svg class="adk-theme__dark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 14.5A9 9 0 0 1 9.5 3a8 8 0 1 0 11.5 11.5Z"/></svg>
+    </button>
+    
+      <div class="md-header__source">
+        <a href="https://github.com/Digiex/Xbox360ADK" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Digiex/Xbox360ADK
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    <li class="md-tabs__item md-tabs__item--active">
+      <a href="./" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Getting started
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../nuget/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  NuGet packages
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../building-from-source/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../controls/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../bench/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Performance
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../license/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Licences
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
               
-                <h1 id="getting-started">Getting started<a class="headerlink" href="#getting-started" title="Permanent link">&para;</a></h1>
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Xbox 360 ADK" class="md-nav__button md-logo" aria-label="Xbox 360 ADK" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Xbox 360 ADK
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Digiex/Xbox360ADK" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Digiex/Xbox360ADK
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#whats-needed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What's needed
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-get-the-kit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Get the kit
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-build-helloapp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Build HelloApp
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-run-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Run it
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-splash-screen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The splash screen
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#your-own-app" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Your own app
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Your own app">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fonts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fonts
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../nuget/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NuGet packages
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../building-from-source/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building from source
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../aot/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ahead of time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../media/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Media playback
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../native-libraries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Native libraries
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../samples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Samples
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../xaml/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    XAML or code
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../controls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Performance
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AvaloniaBench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../console-runs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Console runs: Silverdash's controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Licences
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Licences
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../license/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Licence
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../third-party/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Third-party software
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#whats-needed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What's needed
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-get-the-kit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Get the kit
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-build-helloapp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Build HelloApp
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-run-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Run it
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-splash-screen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The splash screen
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#your-own-app" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Your own app
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Your own app">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fonts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fonts
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/Digiex/Xbox360ADK/edit/main/docs/getting-started.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="getting-started">Getting started<a class="headerlink" href="#getting-started" title="Permanent link">&para;</a></h1>
 <p>From nothing to HelloApp on a console.</p>
 <h2 id="whats-needed">What's needed<a class="headerlink" href="#whats-needed" title="Permanent link">&para;</a></h2>
 <ul>
@@ -162,12 +1296,12 @@ ahead of time or to change the runtime (<a href="../building-from-source/">Build
 <h2 id="1-get-the-kit">1. Get the kit<a class="headerlink" href="#1-get-the-kit" title="Permanent link">&para;</a></h2>
 <p>Download <code>Xbox360ADK-&lt;version&gt;.zip</code> from the <a href="https://github.com/Digiex/Xbox360ADK/releases">releases</a>, and then
 extract it in PowerShell:</p>
-<pre><code class="language-powershell">cd $HOME\Downloads
-Unblock-File Xbox360ADK-0.2.0.zip
-Expand-Archive Xbox360ADK-0.2.0.zip C:\
-Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-cd C:\Xbox360ADK-0.2.0
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="nb">cd </span><span class="nv">$HOME</span><span class="p">\</span><span class="n">Downloads</span>
+<span class="nb">Unblock-File</span> <span class="n">Xbox360ADK</span><span class="p">-</span><span class="n">0</span><span class="p">.</span><span class="n">2</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">zip</span>
+<span class="nb">Expand-Archive</span> <span class="n">Xbox360ADK</span><span class="p">-</span><span class="n">0</span><span class="p">.</span><span class="n">2</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">zip</span> <span class="n">C</span><span class="p">:\</span>
+<span class="nb">Set-ExecutionPolicy</span> <span class="n">-Scope</span> <span class="n">CurrentUser</span> <span class="n">RemoteSigned</span>
+<span class="nb">cd </span><span class="n">C</span><span class="p">:\</span><span class="n">Xbox360ADK</span><span class="p">-</span><span class="n">0</span><span class="p">.</span><span class="n">2</span><span class="p">.</span><span class="n">0</span>
+</code></pre></div>
 <ul>
 <li><strong><code>Set-ExecutionPolicy</code>:</strong> by default Windows runs no PowerShell scripts at all: the kit's scripts stop with
     "running scripts is disabled on this system". <code>RemoteSigned</code> runs local scripts, and unsigned ones only when
@@ -195,8 +1329,8 @@ runtime and Avalonia from NuGet when it's built, with no download: <a href="../n
 into the clone's folder. It holds <code>runtime\</code> alone. Without a runtime profile, a build stops and says where to get
 one.</p>
 <h2 id="2-build-helloapp">2. Build HelloApp<a class="headerlink" href="#2-build-helloapp" title="Permanent link">&para;</a></h2>
-<pre><code class="language-powershell">.\tools\Build-XboxApp.ps1 -Project samples\ui\HelloApp\HelloApp.csproj
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="n">dotnet</span> <span class="n">build</span> <span class="n">samples</span><span class="p">\</span><span class="n">ui</span><span class="p">\</span><span class="n">HelloApp</span><span class="p">\</span><span class="n">HelloApp</span><span class="p">.</span><span class="n">csproj</span> <span class="n">-c</span> <span class="n">Release</span>
+</code></pre></div>
 <p>The package is <code>samples\ui\HelloApp\bin\Release\xbox</code>. It contains:</p>
 <ul>
 <li>the host <code>default.xex</code>;</li>
@@ -208,11 +1342,10 @@ one.</p>
 <code>System.Runtime.Serialization.Formatters.dll</code> or an app's own, is renamed to fit (<code>System.Runtime.Serialization.Formatt~1.dll</code>),
 and <code>names.txt</code> tells the host its real name. Other files with longer names can't be renamed for you, so the build
 names them in a warning. A warning also names any library the profile doesn't have.</p>
-<p>To build without the script, <code>dotnet build samples\ui\HelloApp\HelloApp.csproj -c Release</code> makes the same package.</p>
 <p><code>dotnet publish</code> makes it too, in the publish folder (<code>bin\Release\net10.0\publish</code>, or the folder <code>-o</code> names), from
 the files publish lays out; copy that folder to the console as it is:</p>
-<pre><code class="language-powershell">dotnet publish samples\ui\HelloApp\HelloApp.csproj -c Release -o out\HelloApp
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="n">dotnet</span> <span class="n">publish</span> <span class="n">samples</span><span class="p">\</span><span class="n">ui</span><span class="p">\</span><span class="n">HelloApp</span><span class="p">\</span><span class="n">HelloApp</span><span class="p">.</span><span class="n">csproj</span> <span class="n">-c</span> <span class="n">Release</span> <span class="n">-o</span> <span class="n">out</span><span class="p">\</span><span class="n">HelloApp</span>
+</code></pre></div>
 <p>The runtime comes from the runtime profile, not from a .NET runtime pack, so publish takes no runtime identifier (<code>-r</code>)
 and isn't self-contained. <code>-p:Adk360Aot=true</code> compiles the published package ahead of time (<a href="../aot/">aot.md</a>).</p>
 <h2 id="3-run-it">3. Run it<a class="headerlink" href="#3-run-it" title="Permanent link">&para;</a></h2>
@@ -221,25 +1354,32 @@ and isn't self-contained. <code>-p:Adk360Aot=true</code> compiles the published 
     <code>default.xex</code> from your dashboard. The <code>default.xex</code> runs as it is. An FTP client works where the console's
     dashboard runs an FTP server.</li>
 </ul>
-<p>The scripts for xenia-edge and a devkit need to know where things are first. Each setting is kept in <code>config.json</code> at
+<p>Running in xenia-edge or on a devkit needs to know where things are first. Each setting is kept in <code>config.json</code> at
 the kit's root, and <code>Configure.ps1</code> lists what's set and what's still missing:</p>
-<pre><code class="language-powershell">.\tools\Configure.ps1 -Xenia C:\xenia\xenia_edge.exe
-.\tools\Configure.ps1 -Devkit 192.168.1.50
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="p">.\</span><span class="n">tools</span><span class="p">\</span><span class="n">Configure</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Xenia</span> <span class="n">C</span><span class="p">:\</span><span class="n">xenia</span><span class="p">\</span><span class="n">xenia_edge</span><span class="p">.</span><span class="n">exe</span>
+<span class="p">.\</span><span class="n">tools</span><span class="p">\</span><span class="n">Configure</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Devkit</span> <span class="n">192</span><span class="p">.</span><span class="n">168</span><span class="p">.</span><span class="n">1</span><span class="p">.</span><span class="n">50</span>
+</code></pre></div>
 <ul>
-<li><strong>Devkit:</strong> <code>.\tools\Run-OnDevkit.ps1 -Package samples\ui\HelloApp\bin\Release\xbox -Name HelloApp</code>. It does the
-    following, over XBDM:<ol>
-<li>sends the package to <code>HDD:\Apps\HelloApp</code>, as it is: the <code>default.xex</code>, the <code>.ni.dll</code> images and title DLLs such
- as <code>adkmedia.dll</code> the build writes are unencrypted and unsigned, and a devkit's kernel (RGLoader's) loads them
- with no conversion, as an RGH console does;</li>
-<li>starts it;</li>
-<li>copies the app's log (<code>default.log</code>) and the console's debug output back when the app ends.</li>
-</ol>
-</li>
-<li><strong>xenia-edge:</strong> <code>.\tools\Test-XboxApp.ps1 -Package samples\ui\HelloApp\bin\Release\xbox</code>, or <code>dotnet run</code> in the
-    app's folder. Xenia is an emulator: an app can behave differently there, and its timings aren't the console's.</li>
+<li><strong>xenia-edge:</strong> <code>dotnet run</code> builds the package and runs it in xenia-edge, printing the app's log as it's written:</li>
 </ul>
-<p>The scripts are thin: each runs the kit's tool, <code>msbuild\Adk360.Build</code>, which is .NET and runs on Linux and macOS
+<div class="highlight"><pre><span></span><code><span class="n">dotnet</span> <span class="n">run</span> <span class="p">-</span><span class="n">-project</span> <span class="n">samples</span><span class="p">\</span><span class="n">ui</span><span class="p">\</span><span class="n">HelloApp</span><span class="p">\</span><span class="n">HelloApp</span><span class="p">.</span><span class="n">csproj</span> <span class="n">-c</span> <span class="n">Release</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>Xenia is an emulator: an app can behave differently there, and its timings aren't the console's.
+`-p:Adk360RunHeadless=true` runs it without xenia's window.
+</code></pre></div>
+<ul>
+<li><strong>Devkit:</strong> the same with <code>-p:Adk360RunOn=Devkit</code>:</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="n">dotnet</span> <span class="n">run</span> <span class="p">-</span><span class="n">-project</span> <span class="n">samples</span><span class="p">\</span><span class="n">ui</span><span class="p">\</span><span class="n">HelloApp</span><span class="p">\</span><span class="n">HelloApp</span><span class="p">.</span><span class="n">csproj</span> <span class="n">-c</span> <span class="n">Release</span> <span class="n">-p</span><span class="p">:</span><span class="n">Adk360RunOn</span><span class="p">=</span><span class="n">Devkit</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>It does the following, over XBDM:
+1. sends the package to `HDD:\Apps\HelloApp`, as it is: the `default.xex`, the `.ni.dll` images and title DLLs such
+ as `adkmedia.dll` the build writes are unencrypted and unsigned, and a devkit's kernel (RGLoader's) loads them
+ with no conversion, as an RGH console does;
+2. starts it;
+3. copies the app's log (`default.log`) and the console's debug output back when the app ends.
+</code></pre></div>
+<p><code>dotnet run</code> and the scripts run the kit's tool, <code>msbuild\Adk360.Build</code>, which is .NET and runs on Linux and macOS
 too, as <code>dotnet msbuild/Adk360.Build/bin/Release/net10.0/Adk360.Build.dll configure | run | devkit | aot</code> (or
 <code>adk360 ...</code> from the <code>Adk360.Tool</code> package, <a href="../nuget/">NuGet packages</a>).</p>
 <p>To leave an app, hold BACK and START together for a second, or have the app call <code>XboxApp.Exit()</code>. The host then
@@ -253,14 +1393,16 @@ Avalonia started.</p>
 <li><strong>Another file:</strong> to use a different image, set <code>Adk360SplashScreen</code> in the project to its path.</li>
 <li><strong>How it's packaged:</strong> the build converts the image to <code>splash.raw</code> in the package, so it can be replaced per app
     without rebuilding the host.</li>
-<li><strong>Without one:</strong> the app shows the vulkan4xenon logo once its GPU opens.</li>
+<li><strong>Without one:</strong> the app gets the kit's own, "Powered by" Digiex and the Xbox 360 Homebrew ADK
+    (<code>msbuild\DefaultSplashScreen.png</code>). <code>Adk360SplashScreen</code> set to <code>none</code> leaves the splash out, and the app shows
+    the vulkan4xenon logo once its GPU opens.</li>
 </ul>
 <p><strong>Keeping it up until the app is ready.</strong> By default the splash goes as soon as the app draws its first frame. An app
 with more to load can hold it, as Silverdash does:</p>
-<pre><code class="language-csharp">SplashScreen.Hold();                 // in Main, before XboxApp.Run
-...
-SplashScreen.Dismiss();              // once the first screen has what it shows
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="n">SplashScreen</span><span class="p">.</span><span class="n">Hold</span><span class="p">();</span><span class="w">                 </span><span class="c1">// in Main, before XboxApp.Run</span>
+<span class="p">...</span>
+<span class="n">SplashScreen</span><span class="p">.</span><span class="n">Dismiss</span><span class="p">();</span><span class="w">              </span><span class="c1">// once the first screen has what it shows</span>
+</code></pre></div>
 <ul>
 <li><strong>Holding until a task ends:</strong> <code>SplashScreen.Hold(LoadAsync())</code> dismisses the splash when the task ends.</li>
 <li><strong>A time limit:</strong> <code>Hold(maxSeconds: 60)</code> dismisses it after that long, in case the app never does.</li>
@@ -282,25 +1424,25 @@ frames begin, it fades out over <code>SplashScreen.FadeOutMs</code>, 400 ms by d
 <p>HelloApp holds its splash until its view has been laid out.</p>
 <h2 id="your-own-app">Your own app<a class="headerlink" href="#your-own-app" title="Permanent link">&para;</a></h2>
 <p>An app is a .NET 10 console project that imports the kit's build:</p>
-<pre><code class="language-xml">&lt;Project Sdk=&quot;Microsoft.NET.Sdk&quot;&gt;
-  &lt;PropertyGroup&gt;
-    &lt;OutputType&gt;Exe&lt;/OutputType&gt;
-    &lt;TargetFramework&gt;net10.0&lt;/TargetFramework&gt;
-  &lt;/PropertyGroup&gt;
-  &lt;Import Project=&quot;&lt;the kit&gt;\msbuild\Adk360.targets&quot; /&gt;
-&lt;/Project&gt;
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="nt">&lt;Project</span><span class="w"> </span><span class="na">Sdk=</span><span class="s">"Microsoft.NET.Sdk"</span><span class="nt">&gt;</span>
+<span class="w">  </span><span class="nt">&lt;PropertyGroup&gt;</span>
+<span class="w">    </span><span class="nt">&lt;OutputType&gt;</span>Exe<span class="nt">&lt;/OutputType&gt;</span>
+<span class="w">    </span><span class="nt">&lt;TargetFramework&gt;</span>net10.0<span class="nt">&lt;/TargetFramework&gt;</span>
+<span class="w">  </span><span class="nt">&lt;/PropertyGroup&gt;</span>
+<span class="w">  </span><span class="nt">&lt;Import</span><span class="w"> </span><span class="na">Project=</span><span class="s">"&lt;the kit&gt;\msbuild\Adk360.targets"</span><span class="w"> </span><span class="nt">/&gt;</span>
+<span class="nt">&lt;/Project&gt;</span>
+</code></pre></div>
 <p>Its <code>Main</code> hands an Avalonia application and its view to <code>XboxApp.Run</code>:</p>
-<pre><code class="language-csharp">public class App : Application
-{
-    public override void Initialize() =&gt; Styles.Add(new SimpleTheme());
-}
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">App</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Application</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="k">override</span><span class="w"> </span><span class="k">void</span><span class="w"> </span><span class="nf">Initialize</span><span class="p">()</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">Styles</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">SimpleTheme</span><span class="p">());</span>
+<span class="p">}</span>
 
-public static class Program
-{
-    public static int Main(string[] args) =&gt; XboxApp.Run&lt;App&gt;(() =&gt; new MainView());
-}
-</code></pre>
+<span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Program</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">Main</span><span class="p">(</span><span class="kt">string</span><span class="p">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">XboxApp</span><span class="p">.</span><span class="n">Run</span><span class="o">&lt;</span><span class="n">App</span><span class="o">&gt;</span><span class="p">(()</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">MainView</span><span class="p">());</span>
+<span class="p">}</span>
+</code></pre></div>
 <p><code>SimpleTheme</code> gives every Avalonia control its template. An app that builds its screens from panels, borders,
 text, images and the kit's controls (<a href="../controls/">controls.md</a>) can add <code>Adk360.Controls.XboxTheme</code> in its place:
 it templates only the window, <code>ContentControl</code> and <code>UserControl</code>, and the start is shorter: adding it takes 0.11 s on the console where SimpleTheme takes 0.49 s, and Silverdash360 reached its first frame 0.2–0.3 s sooner.
@@ -311,7 +1453,7 @@ bubble up, so take them with <code>AddHandler</code>. <a href="../controls/">con
 <p><code>samples\ui\HubApp</code> puts the kit's controls together the way a dashboard does: a <code>Hub</code> of three sections (a
 <code>TileGrid</code> of tiles, a list of <code>RowTemplate</code> rows, the <code>OnScreenKeyboard</code>), an <code>AppFrame</code> with a page for a tile (A
 opens it, B comes back), an <code>OverlayDialog</code> asking about a row, and a <code>ButtonLegend</code> that follows the focus. Given a
-number of seconds (<code>Build-XboxApp.ps1 -Arguments 40</code>), it runs a short script through all of that, raising the
+number of seconds (<code>-p:Adk360Arguments=40</code> on <code>dotnet build</code> or <code>dotnet run</code>), it runs a short script through all of that, raising the
 controller's events itself, and logs PASS or FAIL for each step; on the devkit (2026-12-07) all twelve passed, the footer's legend following the focus through the three sections among them.</p>
 <p>The other samples (<a href="../samples/">Samples</a>) each show one thing: the controller, a long list, text, pictures,
 animation, XAM's dialogs, files and the network. Views can be laid out in XAML too: <a href="../xaml/">XAML or code</a>.</p>
@@ -321,79 +1463,130 @@ fonts of its own sets <code>&lt;Adk360InterFont&gt;false&lt;/Adk360InterFont&gt;
 an older build left <code>Avalonia.Fonts.Inter.dll</code> in the app's folder on the console. It copies its .ttf or .otf
 files into its output, in a <code>Fonts\</code> folder say, and hands them to Avalonia with <code>Adk360.Platform.AppFonts</code> from
 <code>Run</code>'s configure:</p>
-<pre><code class="language-csharp">XboxApp.Run&lt;App&gt;(() =&gt; new MainView(), builder =&gt; AppFonts.Use(builder, &quot;MyApp&quot;, &quot;Fonts&quot;, &quot;Noto Sans&quot;,
-    new[] { &quot;Noto Sans JP&quot; }, new Dictionary&lt;string, string&gt; { [&quot;Noto Sans JP&quot;] = &quot;NotoSansJP.ttf&quot; }));
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="n">XboxApp</span><span class="p">.</span><span class="n">Run</span><span class="o">&lt;</span><span class="n">App</span><span class="o">&gt;</span><span class="p">(()</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">MainView</span><span class="p">(),</span><span class="w"> </span><span class="n">builder</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">AppFonts</span><span class="p">.</span><span class="n">Use</span><span class="p">(</span><span class="n">builder</span><span class="p">,</span><span class="w"> </span><span class="s">"MyApp"</span><span class="p">,</span><span class="w"> </span><span class="s">"Fonts"</span><span class="p">,</span><span class="w"> </span><span class="s">"Noto Sans"</span><span class="p">,</span>
+<span class="w">    </span><span class="k">new</span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"Noto Sans JP"</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Dictionary</span><span class="o">&lt;</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="kt">string</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">[</span><span class="s">"Noto Sans JP"</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"NotoSansJP.ttf"</span><span class="w"> </span><span class="p">}));</span>
+</code></pre></div>
 <p>The first family is every text's default. The fallbacks, in order, are where a character the default lacks is
 looked for. Put the console language's own CJK font first, as Chinese, Japanese and Korean fonts draw the
 characters they share differently. A family in the last argument is read the first time a text needs it, not at the
 start. Every other font in the folder is read at the start, and a megabyte of font costs about 0.15 s on the console.
 Cut big fonts down to the characters the app shows (Silverdash360's <code>tools/avalonia_fonts.py</code> is one way). Keep each
 font's license beside it in the package.</p>
-<p>Apps run on .NET 10's Mono with its JIT. Compiled ahead of time instead (<code>Build-XboxApp.ps1 -Aot</code>), they start
+<p>Apps run on .NET 10's Mono with its JIT. Compiled ahead of time instead (<code>dotnet publish -c Release -p:Adk360Aot=true</code>), they start
 faster: <a href="../aot/">aot.md</a>.</p>
-              
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
             </div>
-          </div><footer>
-    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
-        <a href=".." class="btn btn-neutral float-left" title="Home"><span class="icon icon-circle-arrow-left"></span> Previous</a>
-        <a href="../nuget/" class="btn btn-neutral float-right" title="NuGet packages">Next <span class="icon icon-circle-arrow-right"></span></a>
-    </div>
-
-  <hr/>
-
-  <div role="contentinfo">
-    <!-- Copyright etc -->
-      <p>The Xbox 360 Homebrew App Development Kit is licensed under the PolyForm Noncommercial License 1.0.0 with an additional condition. Not affiliated with or endorsed by Microsoft. Xbox and Xbox 360 are trademarks of Microsoft Corporation.</p>
-  </div>
-
-  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
-</footer>
           
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
         </div>
-      </div>
-
-    </section>
-
-  </div>
-
-  <div class="rst-versions" role="note" aria-label="Versions">
-  <span class="rst-current-version" data-toggle="rst-current-version">
-    
-        <span>
-          <a href="https://github.com/Digiex/Xbox360ADK" class="fa fa-code-fork" style="color: #fcfcfc"> Digiex/Xbox360ADK</a>
-        </span>
-    
-    
-      <span><a href=".." style="color: #fcfcfc">&laquo; Previous</a></span>
-    
-    
-      <span><a href="../nuget/" style="color: #fcfcfc">Next &raquo;</a></span>
-    
-  </span>
-</div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
   
-    <script src="../js/jquery-3.6.0.min.js"></script>
-    <script>var base_url = "..";</script>
-    <script src="../js/theme_extra.js"></script>
-    <script src="../js/theme.js"></script>
-      <script src="../search/main.js"></script>
-    <script>
-        jQuery(function () {
-            SphinxRtdTheme.Navigation.enable(true);
-        });
-    </script>
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href=".." class="md-footer__link md-footer__link--prev" aria-label="Previous: Home">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Home
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../nuget/" class="md-footer__link md-footer__link--next" aria-label="Next: NuGet packages">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                NuGet packages
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      The Xbox 360 Homebrew App Development Kit is licensed under the PolyForm Noncommercial License 1.0.0 with an additional condition. Not affiliated with or endorsed by Microsoft. Xbox and Xbox 360 are trademarks of Microsoft Corporation.
+    </div>
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.top", "navigation.footer", "navigation.indexes", "search.suggest", "search.highlight", "content.code.copy", "content.tabs.link", "content.action.edit", "toc.follow"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+  
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
   <script>
-    // Theme toggle: automatic (the browser's), light, dark, in turn. The
-    // choice is remembered; automatic forgets it.
+    // Theme toggle: automatic (the browser's), light, dark, in turn. The choice is remembered; automatic forgets it.
     (function () {
       var root = document.documentElement, button = document.getElementById("theme-toggle"),
-          label = document.getElementById("theme-label"), names = { "": "Automatic", light: "Light", dark: "Dark" },
-          next = { "": "light", light: "dark", dark: "" };
+          names = { "": "Automatic", light: "Light", dark: "Dark" }, next = { "": "light", light: "dark", dark: "" };
       if (!button) return;
       function show() {
         var now = root.dataset.theme || "";
-        label.textContent = names[now] + " theme";
+        button.dataset.mode = now || "auto";
+        button.title = names[now] + " theme";
         button.setAttribute("aria-label", "Theme: " + names[now].toLowerCase() + ". Change to " + names[next[now]].toLowerCase());
       }
       button.addEventListener("click", function () {
@@ -406,6 +1599,5 @@ faster: <a href="../aot/">aot.md</a>.</p>
       show();
     })();
   </script>
-
-</body>
+  </body>
 </html>

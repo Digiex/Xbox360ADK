@@ -1,155 +1,1323 @@
-<!DOCTYPE html>
-<html class="writer-html5" lang="en" >
-<head>
-    <meta charset="utf-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="description" content="The Xbox 360 Homebrew App Development Kit. C# apps for the Xbox 360 on .NET 10, with Avalonia UI drawn on the console's GPU." /><link rel="canonical" href="https://digiex.github.io/Xbox360ADK/building-from-source/" />
-    <link rel="icon" type="image/png" href="../assets/favicon.png" />
-    <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#43a6df" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1e7cb3" />
-    <title>Building from source - Xbox 360 ADK</title>
-    <link rel="stylesheet" href="../css/theme.css" />
-    <link rel="stylesheet" href="../css/theme_extra.css" />
-        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
-        <link href="../extra.css" rel="stylesheet" />
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
     
-      <script>
-        // Current page data
-        var mkdocs_page_name = "Building from source";
-        var mkdocs_page_input_path = "building-from-source.md";
-        var mkdocs_page_url = "/Xbox360ADK/building-from-source/";
-      </script>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="The Xbox 360 Homebrew App Development Kit. C# apps for the Xbox 360 on .NET 10, with Avalonia UI drawn on the console's GPU.">
+      
+      
+      
+        <link rel="canonical" href="https://digiex.github.io/Xbox360ADK/building-from-source/">
+      
+      
+        <link rel="prev" href="../nuget/">
+      
+      
+        <link rel="next" href="../aot/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
-    <!--[if lt IE 9]>
-      <script src="../js/html5shiv.min.js"></script>
-    <![endif]-->
-      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/powershell.min.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/csharp.min.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/xml.min.js"></script>
-      <script>hljs.highlightAll();</script>
+    
+      
+        <title>Building from source - Xbox 360 ADK</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/adk.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#43a6df">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1e7cb3">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Xbox 360 ADK">
+  <meta property="og:title" content="Building from source - Xbox 360 ADK">
+  <meta property="og:description" content="The Xbox 360 Homebrew App Development Kit. C# apps for the Xbox 360 on .NET 10, with Avalonia UI drawn on the console's GPU.">
+  <meta property="og:url" content="https://digiex.github.io/Xbox360ADK/building-from-source/">
+  <meta property="og:image" content="https://digiex.github.io/Xbox360ADK/images/hub.png">
   <script>
     // The theme picked with the toggle (light or dark), else the browser's.
     try { var t = localStorage.getItem("digiex-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
   </script>
-</head>
-
-<body class="wy-body-for-nav" role="document">
-
-  <div class="wy-grid-for-nav">
-    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
-    <div class="wy-side-scroll">
-      <div class="wy-side-nav-search">
-        <a class="digiex-logo" href="https://digiex.github.io/" aria-label="Digiex on GitHub: all the projects">
-          <img src="../assets/digiex-logo.png" alt="Digiex" width="117" height="44" />
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#building-from-source" class="md-skip">
+          Skip to content
         </a>
-        <a class="site-title" href="..">Xbox 360 ADK</a>
-        <span class="site-tagline">Homebrew App Development Kit</span>
-  <div role="search">
-  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
-      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
-  </form>
-</div>
-        <button class="theme-toggle" type="button" id="theme-toggle" hidden>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg>
-          <span id="theme-label">Theme</span>
-        </button>
-      </div>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
 
-      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
-              <ul>
-                <li class="toctree-l1"><a class="reference internal" href="..">Home</a>
-                </li>
-              </ul>
-              <ul>
-                <li class="toctree-l1"><a class="reference internal" href="../getting-started/">Getting started</a>
-                </li>
-              </ul>
-              <ul>
-                <li class="toctree-l1"><a class="reference internal" href="../nuget/">NuGet packages</a>
-                </li>
-              </ul>
-              <p class="caption"><span class="caption-text">Guides</span></p>
-              <ul class="current">
-                  <li class="toctree-l1 current"><a class="reference internal current" href="#">Building from source</a>
-    <ul class="current">
-    <li class="toctree-l2"><a class="reference internal" href="#1-windows">1. Windows</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#2-packages-in-wsl">2. Packages in WSL</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#3-xsdk-and-its-gcc">3. xsdk and its GCC</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#4-vulkan4xenon">4. vulkan4xenon</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#5-skia">5. Skia</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#6-the-runtime">6. The runtime</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#7-the-kit-and-its-runtime-profile">7. The kit and its runtime profile</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#8-media-playback">8. Media playback</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#making-a-release">Making a release</a>
-    </li>
-    </ul>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../aot/">Ahead of time</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../media/">Media playback</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../native-libraries/">Native libraries</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../samples/">Samples</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../xaml/">XAML or code</a>
-                  </li>
-              </ul>
-              <p class="caption"><span class="caption-text">Reference</span></p>
-              <ul>
-                  <li class="toctree-l1"><a class="reference internal" href="../controls/">Controls</a>
-                  </li>
-              </ul>
-              <p class="caption"><span class="caption-text">Performance</span></p>
-              <ul>
-                  <li class="toctree-l1"><a class="reference internal" href="../bench/">AvaloniaBench</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../console-runs/">Console runs: Silverdash's controls</a>
-                  </li>
-              </ul>
-              <p class="caption"><span class="caption-text">Licences</span></p>
-              <ul>
-                  <li class="toctree-l1"><a class="reference internal" href="../license/">Licence</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../third-party/">Third-party software</a>
-                  </li>
-              </ul>
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="https://digiex.github.io/" class="adk-digiex" aria-label="Digiex on GitHub: all the projects" title="Digiex on GitHub"></a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <a class="adk-site" href="..">
+        <span class="adk-site__name">Xbox 360 ADK</span>
+        <span class="adk-site__tag">Homebrew App Development Kit</span>
+      </a>
+    </div>
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
       </div>
     </div>
-    </nav>
-
-    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
-      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
-          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
-          <a href="..">Xbox 360 ADK</a>
-        
-      </nav>
-      <div class="wy-nav-content">
-        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
-  <ul class="wy-breadcrumbs">
-    <li><a href=".." class="icon icon-home" aria-label="Docs"></a></li>
-          <li class="breadcrumb-item">Guides</li>
-      <li class="breadcrumb-item active">Building from source</li>
-    <li class="wy-breadcrumbs-aside">
-          <a href="https://github.com/Digiex/Xbox360ADK/edit/main/docs/building-from-source.md">Edit on Digiex/Xbox360ADK</a>
-    </li>
-  </ul>
-  <hr/>
+  </div>
 </div>
-          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
-            <div class="section" itemprop="articleBody">
+      
+    
+    <button class="md-header__button md-icon adk-theme" type="button" id="theme-toggle" hidden>
+      <svg class="adk-theme__auto" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2v16a8 8 0 0 1 0-16Z"/></svg>
+      <svg class="adk-theme__light" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0-5 1.2 3h-2.4L12 2Zm0 20-1.2-3h2.4L12 22ZM2 12l3-1.2v2.4L2 12Zm20 0-3 1.2v-2.4l3 1.2ZM4.9 4.9l3 1.3-1.7 1.7-1.3-3Zm14.2 14.2-3-1.3 1.7-1.7 1.3 3Zm0-14.2-1.3 3-1.7-1.7 3-1.3ZM4.9 19.1l1.3-3 1.7 1.7-3 1.3Z"/></svg>
+      <svg class="adk-theme__dark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 14.5A9 9 0 0 1 9.5 3a8 8 0 1 0 11.5 11.5Z"/></svg>
+    </button>
+    
+      <div class="md-header__source">
+        <a href="https://github.com/Digiex/Xbox360ADK" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Digiex/Xbox360ADK
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../getting-started/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Getting started
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../nuget/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  NuGet packages
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="./" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../controls/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../bench/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Performance
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../license/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Licences
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
               
-                <h1 id="building-from-source">Building from source<a class="headerlink" href="#building-from-source" title="Permanent link">&para;</a></h1>
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Xbox 360 ADK" class="md-nav__button md-logo" aria-label="Xbox 360 ADK" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Xbox 360 ADK
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Digiex/Xbox360ADK" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Digiex/Xbox360ADK
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../nuget/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NuGet packages
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building from source
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building from source
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-windows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Windows
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-packages-in-wsl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Packages in WSL
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-xsdk-and-its-gcc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. xsdk and its GCC
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-vulkan4xenon" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. vulkan4xenon
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-skia" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Skia
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-the-runtime" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. The runtime
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-the-kit-and-its-runtime-profile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. The kit and its runtime profile
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-media-playback" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Media playback
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#making-a-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Making a release
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../aot/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ahead of time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../media/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Media playback
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../native-libraries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Native libraries
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../samples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Samples
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../xaml/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    XAML or code
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../controls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Performance
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AvaloniaBench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../console-runs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Console runs: Silverdash's controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Licences
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Licences
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../license/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Licence
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../third-party/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Third-party software
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-windows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Windows
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-packages-in-wsl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Packages in WSL
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-xsdk-and-its-gcc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. xsdk and its GCC
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-vulkan4xenon" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. vulkan4xenon
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-skia" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Skia
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-the-runtime" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. The runtime
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-the-kit-and-its-runtime-profile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. The kit and its runtime profile
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-media-playback" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Media playback
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#making-a-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Making a release
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/Digiex/Xbox360ADK/edit/main/docs/building-from-source.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="building-from-source">Building from source<a class="headerlink" href="#building-from-source" title="Permanent link">&para;</a></h1>
 <p>A release (<a href="../getting-started/">Getting started</a>) has the runtime built already, which is all an app compiled with
 the JIT needs. Build the runtime from source to:</p>
 <ul>
@@ -172,55 +1340,55 @@ are the ones the kit's tools look in by default.</p>
 <p>Let PowerShell run the kit's scripts: <code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code>.</p>
 <h2 id="2-packages-in-wsl">2. Packages in WSL<a class="headerlink" href="#2-packages-in-wsl" title="Permanent link">&para;</a></h2>
 <p>In Ubuntu:</p>
-<pre><code class="language-sh">sudo apt update
-sudo apt install build-essential bison flex texinfo libgmp-dev libmpfr-dev libmpc-dev curl xz-utils patch python3 \
-  cmake ninja-build git
-</code></pre>
+<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>apt<span class="w"> </span>update
+sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>build-essential<span class="w"> </span>bison<span class="w"> </span>flex<span class="w"> </span>texinfo<span class="w"> </span>libgmp-dev<span class="w"> </span>libmpfr-dev<span class="w"> </span>libmpc-dev<span class="w"> </span>curl<span class="w"> </span>xz-utils<span class="w"> </span>patch<span class="w"> </span>python3<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>cmake<span class="w"> </span>ninja-build<span class="w"> </span>git
+</code></pre></div>
 <h2 id="3-xsdk-and-its-gcc">3. xsdk and its GCC<a class="headerlink" href="#3-xsdk-and-its-gcc" title="Permanent link">&para;</a></h2>
 <p>Use the <code>adk</code> branch of <a href="https://github.com/jessenic/xsdk/tree/adk">jessenic/xsdk</a>. It is
 <a href="https://github.com/xenosworks/xsdk">xenosworks/xsdk</a>'s <code>main</code> with the pull requests the kit needs merged in, until
 they land there. These include xost's fixes for Skia's shaders, title DLLs, the app's own splash image and XAM's
 notifications over it, sockets on a devkit, libm in registers, 1080p output and texture uploads.</p>
-<pre><code class="language-sh">git clone -b adk https://github.com/jessenic/xsdk.git ~/xsdk
-~/xsdk/tools/toolchain/build.sh          # GCC 15, binutils and newlib for the console, into ~/xsdk-gcc
-make -C ~/xsdk                           # libxsdk.a, elf2xex and xost
-</code></pre>
+<div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>-b<span class="w"> </span>adk<span class="w"> </span>https://github.com/jessenic/xsdk.git<span class="w"> </span>~/xsdk
+~/xsdk/tools/toolchain/build.sh<span class="w">          </span><span class="c1"># GCC 15, binutils and newlib for the console, into ~/xsdk-gcc</span>
+make<span class="w"> </span>-C<span class="w"> </span>~/xsdk<span class="w">                           </span><span class="c1"># libxsdk.a, elf2xex and xost</span>
+</code></pre></div>
 <p>The toolchain build downloads its sources and checks their hashes. It takes the longest of all these steps.</p>
 <h2 id="4-vulkan4xenon">4. vulkan4xenon<a class="headerlink" href="#4-vulkan4xenon" title="Permanent link">&para;</a></h2>
 <p>Use the <code>adk</code> branch of <a href="https://github.com/jessenic/vulkan4xenon/tree/adk">jessenic/vulkan4xenon</a>, for the same
 reason as xsdk's.</p>
-<pre><code class="language-sh">git clone -b adk https://github.com/jessenic/vulkan4xenon.git ~/build/vulkan4xenon
-make -C ~/build/vulkan4xenon XSDK=$HOME/xsdk
-</code></pre>
+<div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>-b<span class="w"> </span>adk<span class="w"> </span>https://github.com/jessenic/vulkan4xenon.git<span class="w"> </span>~/build/vulkan4xenon
+make<span class="w"> </span>-C<span class="w"> </span>~/build/vulkan4xenon<span class="w"> </span><span class="nv">XSDK</span><span class="o">=</span><span class="nv">$HOME</span>/xsdk
+</code></pre></div>
 <h2 id="5-skia">5. Skia<a class="headerlink" href="#5-skia" title="Permanent link">&para;</a></h2>
 <p>Use <a href="https://github.com/Digiex/skia-xenon">Digiex/skia-xenon</a>, branch <code>xenon</code>. Its externals (FreeType, HarfBuzz,
 libpng and the others) come from <code>git-sync-deps</code>. The kit needs the GPU build:</p>
-<pre><code class="language-sh">git clone -b xenon https://github.com/Digiex/skia-xenon.git ~/build/skia-xenon
-cd ~/build/skia-xenon &amp;&amp; python3 tools/git-sync-deps
-SKIA_GPU=vulkan XSDK=$HOME/xsdk ~/build/skia-xenon/xsdk/build_skia.sh ~/build/skia-xsdk-vk
-</code></pre>
+<div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>-b<span class="w"> </span>xenon<span class="w"> </span>https://github.com/Digiex/skia-xenon.git<span class="w"> </span>~/build/skia-xenon
+<span class="nb">cd</span><span class="w"> </span>~/build/skia-xenon<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>python3<span class="w"> </span>tools/git-sync-deps
+<span class="nv">SKIA_GPU</span><span class="o">=</span>vulkan<span class="w"> </span><span class="nv">XSDK</span><span class="o">=</span><span class="nv">$HOME</span>/xsdk<span class="w"> </span>~/build/skia-xenon/xsdk/build_skia.sh<span class="w"> </span>~/build/skia-xsdk-vk
+</code></pre></div>
 <p>A Skia built without <code>SKIA_GPU=vulkan</code> links, but apps then stop at <code>GRContext.CreateVulkan failed</code>.</p>
 <h2 id="6-the-runtime">6. The runtime<a class="headerlink" href="#6-the-runtime" title="Permanent link">&para;</a></h2>
 <p>Clone <a href="https://github.com/Digiex/dotnet-runtime-xenon">Digiex/dotnet-runtime-xenon</a> (branch <code>xenon</code>) on Windows,
 with Windows git:</p>
-<pre><code class="language-powershell">git clone -b xenon https://github.com/Digiex/dotnet-runtime-xenon.git C:\src\dotnet-runtime-xenon
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="n">git</span> <span class="n">clone</span> <span class="n">-b</span> <span class="n">xenon</span> <span class="n">https</span><span class="p">://</span><span class="n">github</span><span class="p">.</span><span class="n">com</span><span class="p">/</span><span class="n">Digiex</span><span class="p">/</span><span class="n">dotnet-runtime-xenon</span><span class="p">.</span><span class="n">git</span> <span class="n">C</span><span class="p">:\</span><span class="n">src</span><span class="p">\</span><span class="n">dotnet-runtime-xenon</span>
+</code></pre></div>
 <p>Then, in WSL, build OpenSSL for .NET's hashing and TLS, and then the runtime. Release 0.2.0 has OpenSSL 3.5.10
 (<a href="https://www.openssl.org/source/">openssl.org</a> has its other releases).</p>
-<pre><code class="language-sh">curl -L https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz | tar -xz -C ~/build
-cd /mnt/c/src/dotnet-runtime-xenon
-bash src/mono/xsdk/build_openssl.sh ~/build/openssl-3.5.10     # ~/build/openssl-xsdk
-XSDK=~/xsdk bash src/mono/xsdk/build.sh                          # ~/build/dotnet-xenon-mono
-AOT=1 XSDK=~/xsdk bash src/mono/xsdk/build.sh                    # ~/build/dotnet-xenon-mono-aot, for AOT apps
-</code></pre>
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-L<span class="w"> </span>https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz<span class="w"> </span><span class="p">|</span><span class="w"> </span>tar<span class="w"> </span>-xz<span class="w"> </span>-C<span class="w"> </span>~/build
+<span class="nb">cd</span><span class="w"> </span>/mnt/c/src/dotnet-runtime-xenon
+bash<span class="w"> </span>src/mono/xsdk/build_openssl.sh<span class="w"> </span>~/build/openssl-3.5.10<span class="w">     </span><span class="c1"># ~/build/openssl-xsdk</span>
+<span class="nv">XSDK</span><span class="o">=</span>~/xsdk<span class="w"> </span>bash<span class="w"> </span>src/mono/xsdk/build.sh<span class="w">                          </span><span class="c1"># ~/build/dotnet-xenon-mono</span>
+<span class="nv">AOT</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="nv">XSDK</span><span class="o">=</span>~/xsdk<span class="w"> </span>bash<span class="w"> </span>src/mono/xsdk/build.sh<span class="w">                    </span><span class="c1"># ~/build/dotnet-xenon-mono-aot, for AOT apps</span>
+</code></pre></div>
 <p>The runtime's own <code>src/mono/xsdk/BUILDING.md</code> describes these scripts and their options.</p>
 <h2 id="7-the-kit-and-its-runtime-profile">7. The kit and its runtime profile<a class="headerlink" href="#7-the-kit-and-its-runtime-profile" title="Permanent link">&para;</a></h2>
 <p>Clone the kit and tell its tools where the runtime and xsdk are:</p>
-<pre><code class="language-powershell">git clone https://github.com/Digiex/Xbox360ADK.git C:\src\Xbox360ADK
-cd C:\src\Xbox360ADK
-.\tools\Configure.ps1 -Runtime C:\src\dotnet-runtime-xenon -Xsdk ~/xsdk -WslDistro Ubuntu-24.04
-.\tools\New-RuntimeProfile.ps1 -Aot
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="n">git</span> <span class="n">clone</span> <span class="n">https</span><span class="p">://</span><span class="n">github</span><span class="p">.</span><span class="n">com</span><span class="p">/</span><span class="n">Digiex</span><span class="p">/</span><span class="n">Xbox360ADK</span><span class="p">.</span><span class="n">git</span> <span class="n">C</span><span class="p">:\</span><span class="n">src</span><span class="p">\</span><span class="n">Xbox360ADK</span>
+<span class="nb">cd </span><span class="n">C</span><span class="p">:\</span><span class="n">src</span><span class="p">\</span><span class="n">Xbox360ADK</span>
+<span class="p">.\</span><span class="n">tools</span><span class="p">\</span><span class="n">Configure</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Runtime</span> <span class="n">C</span><span class="p">:\</span><span class="n">src</span><span class="p">\</span><span class="n">dotnet-runtime-xenon</span> <span class="n">-Xsdk</span> <span class="p">~/</span><span class="n">xsdk</span> <span class="n">-WslDistro</span> <span class="n">Ubuntu</span><span class="p">-</span><span class="n">24</span><span class="p">.</span><span class="n">04</span>
+<span class="p">.\</span><span class="n">tools</span><span class="p">\</span><span class="nb">New-RuntimeProfile</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Aot</span>
+</code></pre></div>
 <p><code>New-RuntimeProfile.ps1</code> makes <code>runtime\xenon</code>. It builds CoreLib and the whole framework, every library and facade
 of a stock .NET 10 install, for the console, with the runtime's own SDK (<code>dotnet.cmd</code> fetches it into the checkout).
 The first time takes a few minutes; after that only what changed is built. It then links the host, <code>default.xex</code>, in
@@ -235,17 +1403,17 @@ vulkan4xenon's and OpenSSL's version.</p>
 <p>Build HelloApp as <a href="../getting-started/">Getting started</a> does, with <code>-Aot</code> added to compile it ahead of time.</p>
 <h2 id="8-media-playback">8. Media playback<a class="headerlink" href="#8-media-playback" title="Permanent link">&para;</a></h2>
 <p><code>adkmedia.dll</code> is FFmpeg built for the console and the kit's player, linked as a DLL:</p>
-<pre><code class="language-sh">git clone -b xenon https://github.com/Digiex/FFmpeg-xenon.git ~/build/ffmpeg-xenon
-XSDK=~/xsdk ~/build/ffmpeg-xenon/xsdk/build_ffmpeg.sh       # ~/build/ffmpeg-xsdk
-</code></pre>
-<pre><code class="language-powershell">.\tools\Build-MediaDll.ps1                                  # runtime\media
-</code></pre>
+<div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>-b<span class="w"> </span>xenon<span class="w"> </span>https://github.com/Digiex/FFmpeg-xenon.git<span class="w"> </span>~/build/ffmpeg-xenon
+<span class="nv">XSDK</span><span class="o">=</span>~/xsdk<span class="w"> </span>~/build/ffmpeg-xenon/xsdk/build_ffmpeg.sh<span class="w">       </span><span class="c1"># ~/build/ffmpeg-xsdk</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="p">.\</span><span class="n">tools</span><span class="p">\</span><span class="n">Build-MediaDll</span><span class="p">.</span><span class="n">ps1</span>                                  <span class="c"># runtime\media</span>
+</code></pre></div>
 <p><a href="../media/">Media playback</a> has more, including what FFmpeg's licence asks of an app that ships it.</p>
 <h2 id="making-a-release">Making a release<a class="headerlink" href="#making-a-release" title="Permanent link">&para;</a></h2>
 <p>A release is the kit at a commit, plus a runtime profile and <code>adkmedia.dll</code>:</p>
-<pre><code class="language-powershell">.\tools\New-RuntimeProfile.ps1 -Name release
-.\tools\New-Release.ps1 -Version 0.2.0
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="p">.\</span><span class="n">tools</span><span class="p">\</span><span class="nb">New-RuntimeProfile</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Name</span> <span class="n">release</span>
+<span class="p">.\</span><span class="n">tools</span><span class="p">\</span><span class="nb">New-Release</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Version</span> <span class="n">0</span><span class="p">.</span><span class="n">2</span><span class="p">.</span><span class="n">0</span>
+</code></pre></div>
 <p><code>dist\</code> then holds two zips and their SHA-256 files:</p>
 <ul>
 <li><code>Xbox360ADK-&lt;version&gt;.zip</code>: the kit, with <code>runtime\xenon</code>, <code>runtime\media</code> and <code>runtime\licenses</code> (the license
@@ -259,68 +1427,119 @@ XSDK=~/xsdk ~/build/ffmpeg-xenon/xsdk/build_ffmpeg.sh       # ~/build/ffmpeg-xsd
 <li>a source the profile was built from isn't pushed to a remote branch. It writes each source's published commit into
     the release's <code>profile.json</code>.</li>
 </ul>
-              
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
             </div>
-          </div><footer>
-    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
-        <a href="../nuget/" class="btn btn-neutral float-left" title="NuGet packages"><span class="icon icon-circle-arrow-left"></span> Previous</a>
-        <a href="../aot/" class="btn btn-neutral float-right" title="Ahead of time">Next <span class="icon icon-circle-arrow-right"></span></a>
-    </div>
-
-  <hr/>
-
-  <div role="contentinfo">
-    <!-- Copyright etc -->
-      <p>The Xbox 360 Homebrew App Development Kit is licensed under the PolyForm Noncommercial License 1.0.0 with an additional condition. Not affiliated with or endorsed by Microsoft. Xbox and Xbox 360 are trademarks of Microsoft Corporation.</p>
-  </div>
-
-  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
-</footer>
           
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
         </div>
-      </div>
-
-    </section>
-
-  </div>
-
-  <div class="rst-versions" role="note" aria-label="Versions">
-  <span class="rst-current-version" data-toggle="rst-current-version">
-    
-        <span>
-          <a href="https://github.com/Digiex/Xbox360ADK" class="fa fa-code-fork" style="color: #fcfcfc"> Digiex/Xbox360ADK</a>
-        </span>
-    
-    
-      <span><a href="../nuget/" style="color: #fcfcfc">&laquo; Previous</a></span>
-    
-    
-      <span><a href="../aot/" style="color: #fcfcfc">Next &raquo;</a></span>
-    
-  </span>
-</div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
   
-    <script src="../js/jquery-3.6.0.min.js"></script>
-    <script>var base_url = "..";</script>
-    <script src="../js/theme_extra.js"></script>
-    <script src="../js/theme.js"></script>
-      <script src="../search/main.js"></script>
-    <script>
-        jQuery(function () {
-            SphinxRtdTheme.Navigation.enable(true);
-        });
-    </script>
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../nuget/" class="md-footer__link md-footer__link--prev" aria-label="Previous: NuGet packages">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                NuGet packages
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../aot/" class="md-footer__link md-footer__link--next" aria-label="Next: Ahead of time">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Ahead of time
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      The Xbox 360 Homebrew App Development Kit is licensed under the PolyForm Noncommercial License 1.0.0 with an additional condition. Not affiliated with or endorsed by Microsoft. Xbox and Xbox 360 are trademarks of Microsoft Corporation.
+    </div>
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.top", "navigation.footer", "navigation.indexes", "search.suggest", "search.highlight", "content.code.copy", "content.tabs.link", "content.action.edit", "toc.follow"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+  
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
   <script>
-    // Theme toggle: automatic (the browser's), light, dark, in turn. The
-    // choice is remembered; automatic forgets it.
+    // Theme toggle: automatic (the browser's), light, dark, in turn. The choice is remembered; automatic forgets it.
     (function () {
       var root = document.documentElement, button = document.getElementById("theme-toggle"),
-          label = document.getElementById("theme-label"), names = { "": "Automatic", light: "Light", dark: "Dark" },
-          next = { "": "light", light: "dark", dark: "" };
+          names = { "": "Automatic", light: "Light", dark: "Dark" }, next = { "": "light", light: "dark", dark: "" };
       if (!button) return;
       function show() {
         var now = root.dataset.theme || "";
-        label.textContent = names[now] + " theme";
+        button.dataset.mode = now || "auto";
+        button.title = names[now] + " theme";
         button.setAttribute("aria-label", "Theme: " + names[now].toLowerCase() + ". Change to " + names[next[now]].toLowerCase());
       }
       button.addEventListener("click", function () {
@@ -333,6 +1552,5 @@ XSDK=~/xsdk ~/build/ffmpeg-xenon/xsdk/build_ffmpeg.sh       # ~/build/ffmpeg-xsd
       show();
     })();
   </script>
-
-</body>
+  </body>
 </html>
