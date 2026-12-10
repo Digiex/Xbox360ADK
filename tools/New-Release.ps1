@@ -9,7 +9,9 @@ Writes two zips to -Out (dist\ by default), each with a .sha256 file beside it:
   Xbox360ADK-runtime-<Version>.zip  runtime\ alone, for a git clone of the same commit;
 and the kit as NuGet packages in -Out\nuget (docs/nuget.md): Adk360.Sdk, Adk360.Platform, Adk360.Controls,
 Adk360.NativeImages, Adk360.Runtime.Xenon, Adk360.Media, Adk360.Templates and Adk360.Tool, all of -Version
-(-NoNuGet: none).
+(-NoNuGet: none),
+and Xbox360ADK-<Version>-sources.md, the release notes' "Sources" section: every source's repository, branch
+and commit, linked (the runtime, xsdk, Skia, vulkan4xenon, FFmpeg, OpenSSL and Avalonia).
 
 runtime\xenon is the profile -Profile names (runtime\<Profile>, from tools\New-RuntimeProfile.ps1): its package\ and
 libraries\, and from an AOT profile (-Aot) aot\compiler.xex and aot\host.xex, the hosts that compile an app's images
@@ -27,7 +29,7 @@ Uses Runtime, Xsdk and WslDistro from tools\Configure.ps1; skia-xenon and vulkan
 
 .EXAMPLE
 .\tools\New-RuntimeProfile.ps1 -Name release -Aot
-.\tools\New-Release.ps1 -Version 0.2.0
+.\tools\New-Release.ps1 -Version 1.0.0
 #>
 param(
     [Parameter(Mandatory)][string]$Version,
@@ -224,8 +226,40 @@ if (-not $NoNuGet) {
     $packages = @(Get-ChildItem $nuget -Filter "*.$Version.nupkg")
 }
 
+# What the release is built from, as the release notes' "Sources" section: each repository, branch and commit,
+# linked. The kit and the runtime's sources from above; FFmpeg from adkmedia.dll's notice; Avalonia from the targets.
+function Format-Source([string]$Name, [string]$Published) {
+    if ($Published -notmatch '^(\S+) \((\S+), (.+)\)$') { return "| $Name | $Published | | |" }
+    $commit, $url, $branch = $Matches[1], $Matches[2], $Matches[3]
+    $repo = $url -replace '^https://github\.com/', ''
+    "| $Name | [$repo]($url) | ``$branch`` | [``$commit``]($url/commit/$commit) |"
+}
+$kitBranch = git -C $root branch --show-current
+$notice = Get-Content -Raw (Join-Path $media 'FFMPEG-NOTICE.txt')
+$ffmpeg = if ($notice -match "FFmpeg's source as built: (https://\S+) at commit ([0-9a-f]+)") {
+    "$($Matches[2].Substring(0, 11)) ($($Matches[1]), xenon)" } else { 'not found in FFMPEG-NOTICE.txt' }
+$avalonia = ([xml](Get-Content (Join-Path $root 'msbuild\Adk360.targets'))).Project.PropertyGroup.Adk360AvaloniaVersion |
+    Where-Object { $_ } | Select-Object -First 1
+$notes = @(
+    '## Sources', '',
+    '| | Repository | Branch | Commit |', '|---|---|---|---|',
+    (Format-Source 'Kit' "$kitCommit (https://github.com/Digiex/Xbox360ADK, $kitBranch)"),
+    (Format-Source '.NET runtime (dotnet-runtime-xenon)' $sources.Runtime),
+    (Format-Source 'xsdk' $sources.Xsdk),
+    (Format-Source 'Skia (skia-xenon)' $sources.Skia),
+    (Format-Source 'vulkan4xenon' $sources.Vulkan4xenon),
+    (Format-Source 'FFmpeg (adkmedia.dll)' $ffmpeg),
+    "| OpenSSL | [openssl/openssl](https://github.com/openssl/openssl) | | [``openssl-$($made.OpenSSL)``](https://github.com/openssl/openssl/releases/tag/openssl-$($made.OpenSSL)) |",
+    "| Avalonia | [AvaloniaUI/Avalonia](https://github.com/AvaloniaUI/Avalonia) | | [``$avalonia``](https://www.nuget.org/packages/Avalonia/$avalonia) (NuGet) |",
+    '', "The runtime profile was made $($made.Made)$(if ($aot) { ", AOT compiler $($made.AotCompiler)" }), with $libraries libraries; " +
+        '`runtime/xenon/profile.json` in the zips says the same.'
+)
+$notesFile = Join-Path $Out "Xbox360ADK-$Version-sources.md"
+$notes | Set-Content $notesFile -Encoding utf8
+
 Remove-Item -Recurse -Force $stage
 'release {0}: {1} ({2:N1} MB) and {3} ({4:N1} MB) in {5}' -f $Version, (Split-Path -Leaf $kitZip),
     ((Get-Item $kitZip).Length / 1MB), (Split-Path -Leaf $runtimeZip), ((Get-Item $runtimeZip).Length / 1MB), $Out
 'sources: ' + (($sources.GetEnumerator() | ForEach-Object { "$($_.Key) $($_.Value)" }) -join '; ')
 foreach ($package in $packages) { '{0} ({1:N1} MB)' -f $package.Name, ($package.Length / 1MB) }
+"release notes' sources: $notesFile"

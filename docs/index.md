@@ -24,12 +24,12 @@ runtime built already: no WSL, no toolchain.
 
 ### Get the kit
 
-Download `Xbox360ADK-0.2.0.zip` from the [releases](https://github.com/Digiex/Xbox360ADK/releases/latest) and
+Download `Xbox360ADK-1.0.0.zip` from the [releases](https://github.com/Digiex/Xbox360ADK/releases/latest) and
 extract it:
 
 ```sh
-tar -xf Xbox360ADK-0.2.0.zip   # Linux: unzip
-cd Xbox360ADK-0.2.0
+tar -xf Xbox360ADK-1.0.0.zip   # Linux: unzip
+cd Xbox360ADK-1.0.0
 ```
 </div>
 <div class="adk-step" markdown>

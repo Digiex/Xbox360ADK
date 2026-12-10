@@ -22,9 +22,9 @@ in a terminal:
 === "Windows"
 
     ```powershell
-    curl.exe -LO https://github.com/Digiex/Xbox360ADK/releases/download/v0.2.0/Xbox360ADK-0.2.0.zip
-    tar -xf Xbox360ADK-0.2.0.zip
-    cd Xbox360ADK-0.2.0
+    curl.exe -LO https://github.com/Digiex/Xbox360ADK/releases/download/v1.0.0/Xbox360ADK-1.0.0.zip
+    tar -xf Xbox360ADK-1.0.0.zip
+    cd Xbox360ADK-1.0.0
     ```
 
     `curl.exe` and `tar` come with Windows 10 and 11, in PowerShell and in the command prompt.
@@ -32,12 +32,12 @@ in a terminal:
 === "Linux and macOS"
 
     ```sh
-    curl -LO https://github.com/Digiex/Xbox360ADK/releases/download/v0.2.0/Xbox360ADK-0.2.0.zip
-    unzip -q Xbox360ADK-0.2.0.zip
-    cd Xbox360ADK-0.2.0
+    curl -LO https://github.com/Digiex/Xbox360ADK/releases/download/v1.0.0/Xbox360ADK-1.0.0.zip
+    unzip -q Xbox360ADK-1.0.0.zip
+    cd Xbox360ADK-1.0.0
     ```
 
-    Without `unzip` (as on a fresh Ubuntu): `sudo apt install unzip`, or `python3 -m zipfile -e Xbox360ADK-0.2.0.zip .`.
+    Without `unzip` (as on a fresh Ubuntu): `sudo apt install unzip`, or `python3 -m zipfile -e Xbox360ADK-1.0.0.zip .`.
 
 The commands below run in that folder, the same on every system: `dotnet` takes `/` in paths on Windows too.
 
