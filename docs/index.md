@@ -1,82 +1,157 @@
-<div class="adk-intro"><div class="adk-intro-body">
-<h1>C# apps for the <strong>Xbox 360</strong>, on .NET 10.</h1>
-<p>The Xbox 360 Homebrew App Development Kit builds apps on .NET 10's Mono, with Avalonia UI drawn by Skia on the
-console's GPU and driven by the controller. Its UI libraries give an app the console's look and feel: tile grids, a hub
-of sections, pages with B for back. What comes out is a folder with a <code>default.xex</code> that an RGH console or a
-devkit starts.</p>
-<div class="adk-actions">
-<a class="adk-button primary" href="getting-started/">Get started</a>
-<a class="adk-button" href="controls/">The controls</a>
-<a class="adk-button" href="https://github.com/Digiex/Xbox360ADK">Source on GitHub</a>
-</div>
-</div></div>
+---
+template: home.html
+title: C# apps for the Xbox 360
+hide:
+  - navigation
+  - toc
+---
 
-<div class="adk-status">
+<div class="adk-status" markdown>
 <strong>Early</strong>
-<p>The runtime runs .NET 10 apps on the console (JIT and AOT, devkit and RGH console). The UI libraries are ports of
-Silverdash360's controls, run on a devkit with stand-in content. <a href="controls/">Controls</a> says what's ported,
-what's run on a console, and what's planned.</p>
+The runtime runs .NET 10 apps on the console (JIT and AOT, devkit and RGH console). The UI libraries are ports of
+Silverdash360's controls, run on a devkit with stand-in content. [Controls](controls.md) says what's ported, what's run
+on a console, and what's planned.
 </div>
 
-<div class="adk-tiles">
-<a class="adk-tile" href="getting-started/">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5"/><path d="M4 4v16"/></svg>
-<span class="label">Getting started<span class="sub">From nothing to HelloApp on a console</span></span>
-</a>
-<a class="adk-tile" href="controls/">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5"/><rect x="13.5" y="3" width="7.5" height="7.5"/><rect x="3" y="13.5" width="7.5" height="7.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5"/></svg>
-<span class="label">Controls<span class="sub">TileGrid, Hub, AppFrame and the rest</span></span>
-</a>
-<a class="adk-tile grey" href="samples/">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14"/><path d="M2.5 9h19M6 7h.01M8.5 7h.01"/></svg>
-<span class="label">Samples<span class="sub">Twelve small apps, two in XAML</span></span>
-</a>
-<a class="adk-tile grey" href="aot/">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>
-<span class="label">Ahead of time<span class="sub">Faster starts with AOT</span></span>
-</a>
-<a class="adk-tile grey" href="console-runs/">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 20h18M6 16v-5m4 5V7m4 9v-7m4 7V4"/></svg>
-<span class="label">Performance<span class="sub">What the console showed</span></span>
-</a>
-<a class="adk-tile grey" href="license/">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 2.5h9l4 4v15H6z"/><path d="M15 2.5v4h4M9 11h7m-7 3.5h7m-7 3.5h4"/></svg>
-<span class="label">Licences<span class="sub">The kit's, and what an app ships</span></span>
-</a>
-</div>
+## Get started in three steps
 
-## What it is
+On a Windows 10 or 11 PC with the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). A release has the
+runtime built already: no WSL, no toolchain.
 
-Where [Silverlight360](https://github.com/Digiex/Silverlight360) builds apps for the console's own Silverlight
-platform, this kit brings its own runtime: .NET 10's Mono, built for the console through
-[xsdk](https://github.com/xenosworks/xsdk), with a JIT and AOT. Apps use today's C# and .NET libraries.
+<div class="adk-steps" markdown>
+<div class="adk-step" markdown>
+<span class="adk-step__n">1</span>
 
-- **Faster than Silverlight.** On a devkit the runtime is ahead of the Silverlight platform's (with XboxNGen's native
-  images) in all six of XboxNGen's benchmark loops, five of them 2 to 7 times (dotnet-runtime-xenon's
-  `src/mono/xsdk/CONSOLE.md`).
-- **Avalonia on the console.** One full-screen window, drawn by Skia on the GPU, with the controller's buttons, sticks
-  and triggers coming as routed events on the focused control.
-- **The console's look.** [Controls](controls.md) ported from [Silverdash360](https://github.com/Digiex/Silverdash360),
-  written to look and move like the dashboard.
-- **Ahead of time, if you like.** Add `-Aot` to the build and the app starts faster ([Ahead of time](aot.md)).
+### Get the kit
 
-## An app
+Download `Xbox360ADK-0.2.0.zip` from the [releases](https://github.com/Digiex/Xbox360ADK/releases/latest) and
+extract it:
 
-An app is an ordinary .NET 10 project that imports `msbuild\Adk360.targets`, with a `Main` like:
-
-```csharp
-public static int Main(string[] args) => XboxApp.Run<App>(() => new MainView());
+```powershell
+Unblock-File Xbox360ADK-0.2.0.zip
+Expand-Archive Xbox360ADK-0.2.0.zip C:\
+cd C:\Xbox360ADK-0.2.0
 ```
+</div>
+<div class="adk-step" markdown>
+<span class="adk-step__n">2</span>
 
-On Windows with the .NET 10 SDK, extract a [release](https://github.com/Digiex/Xbox360ADK/releases), which has the
-runtime built already, and build HelloApp:
+### Build HelloApp
 
 ```powershell
 .\tools\Build-XboxApp.ps1 -Project samples\ui\HelloApp\HelloApp.csproj
 ```
 
-Then copy `samples\ui\HelloApp\bin\Release\xbox` to the console and start its `default.xex`, or run
-`.\tools\Run-OnDevkit.ps1` for a devkit. [Getting started](getting-started.md) has each step.
+The package is `samples\ui\HelloApp\bin\Release\xbox`: a `default.xex`, the app and the libraries it uses.
+</div>
+<div class="adk-step" markdown>
+<span class="adk-step__n">3</span>
+
+### Run it
+
+Copy the folder to an RGH console and start its `default.xex`, or send it to a devkit:
+
+```powershell
+.\tools\Run-OnDevkit.ps1 -Package samples\ui\HelloApp\bin\Release\xbox -Name HelloApp
+```
+
+Or try it in xenia-edge with `.\tools\Test-XboxApp.ps1`.
+</div>
+</div>
+
+[Getting started](getting-started.md) has each step, scripts' settings included. The kit also comes as
+[NuGet packages](nuget.md): a project that names the kit's SDK gets everything at build time.
+
+## A first app
+
+An app is an ordinary .NET 10 project: Avalonia's controls and the kit's, laid out in XAML or in code, with
+`XboxApp.Run` as its main loop. The controller moves the focus and raises routed events. This is HelloApp, from the
+samples, as it is in the kit:
+
+<div class="adk-first" markdown>
+<div class="adk-first__code" markdown>
+
+=== "XAML"
+
+    ```xml title="samples/xaml/HelloXaml/MainView.axaml"
+    --8<-- "samples/xaml/HelloXaml/MainView.axaml"
+    ```
+
+=== "C#"
+
+    ```csharp title="samples/ui/HelloApp/MainView.Layout.cs"
+    --8<-- "samples/ui/HelloApp/MainView.Layout.cs"
+    ```
+
+=== "Main"
+
+    ```csharp title="samples/ui/HelloApp/App.cs"
+    --8<-- "samples/ui/HelloApp/App.cs"
+    ```
+
+=== "Project"
+
+    ```xml title="samples/ui/HelloApp/HelloApp.csproj"
+    --8<-- "samples/ui/HelloApp/HelloApp.csproj"
+    ```
+
+</div>
+<figure class="adk-first__shot" markdown>
+![HelloApp: a heading, a row of coloured tiles and a status line](images/hello.png){ width="960" height="540" loading="lazy" }
+<figcaption>What it draws (in xenia-edge)</figcaption>
+</figure>
+</div>
+
+## Samples
+
+Thirteen small apps, each about one thing: build one as HelloApp above. The screenshots are the samples in
+xenia-edge (`tools\Take-Screenshots.ps1` takes them again). [Samples](samples.md) says what each shows and checks.
+
+<div class="adk-gallery">
+<a class="adk-shot" href="samples/#hubapp"><img src="images/hub.png" alt="HubApp: a hub of sections with tiles" width="960" height="540" loading="lazy"><span class="adk-shot__name">HubApp</span><span class="adk-shot__desc">A dashboard: a hub of sections, pages, a dialog, the keyboard</span></a>
+<a class="adk-shot" href="samples/#listapp"><img src="images/list.png" alt="ListApp: a thousand rows in a TileGrid" width="960" height="540" loading="lazy"><span class="adk-shot__name">ListApp</span><span class="adk-shot__desc">A thousand rows in a TileGrid, scrolled</span></a>
+<a class="adk-shot" href="samples/#videoapp"><img src="images/video.png" alt="VideoApp: a clip playing in a VideoView" width="960" height="540" loading="lazy"><span class="adk-shot__name">VideoApp</span><span class="adk-shot__desc">A video with its sound: MediaPlayer and VideoView</span></a>
+<a class="adk-shot" href="samples/#textapp"><img src="images/text.png" alt="TextApp: text in sizes and weights" width="960" height="540" loading="lazy"><span class="adk-shot__name">TextApp</span><span class="adk-shot__desc">Sizes and weights, wrapping, text cut short, Marquee</span></a>
+<a class="adk-shot" href="samples/#imagesapp"><img src="images/images.png" alt="ImagesApp: a picture, gradients and placeholders" width="960" height="540" loading="lazy"><span class="adk-shot__name">ImagesApp</span><span class="adk-shot__desc">A PNG decoded on a thread, gradients, placeholders</span></a>
+<a class="adk-shot" href="samples/#inputapp"><img src="images/input.png" alt="InputApp: the controller's buttons, sticks and triggers" width="960" height="540" loading="lazy"><span class="adk-shot__name">InputApp</span><span class="adk-shot__desc">The controller's buttons, sticks and triggers as routed events</span></a>
+</div>
+
+## What's in the kit
+
+<div class="adk-features">
+<a class="adk-feature" href="aot/">
+<span class="adk-feature__title">.NET 10, JIT or ahead of time</span>
+<span class="adk-feature__text">.NET 10's Mono built for the console, with today's C# and .NET libraries. Compile ahead of time for faster starts.</span>
+</a>
+<a class="adk-feature" href="controls/">
+<span class="adk-feature__title">The console's look</span>
+<span class="adk-feature__text">TileGrid, Hub, AppFrame and the rest, ported from Silverdash360 to look and move like the dashboard.</span>
+</a>
+<a class="adk-feature" href="xaml/">
+<span class="adk-feature__title">Avalonia, XAML or code</span>
+<span class="adk-feature__text">One full-screen window drawn by Skia on the GPU. Views in XAML with compiled bindings, or in C#.</span>
+</a>
+<a class="adk-feature" href="media/">
+<span class="adk-feature__title">Video and sound</span>
+<span class="adk-feature__text">MediaPlayer and VideoView over FFmpeg, in a DLL of its own that only apps that play media carry.</span>
+</a>
+<a class="adk-feature" href="native-libraries/">
+<span class="adk-feature__title">Native libraries</span>
+<span class="adk-feature__text">Call C code in a DLL beside the app. The build moves a DLL when its address range is taken.</span>
+</a>
+<a class="adk-feature" href="nuget/">
+<span class="adk-feature__title">NuGet packages and a tool</span>
+<span class="adk-feature__text">The SDK, runtime, templates and the adk360 tool, to run in xenia-edge or send to a devkit.</span>
+</a>
+</div>
+
+## How it differs from Silverlight360
+
+Where [Silverlight360](https://github.com/Digiex/Silverlight360) builds apps for the console's own Silverlight
+platform, this kit brings its own runtime: .NET 10's Mono, built for the console through
+[xsdk](https://github.com/xenosworks/xsdk), with a JIT and AOT. On a devkit the runtime is ahead of the Silverlight
+platform's (with XboxNGen's native images) in all six of XboxNGen's benchmark loops, five of them 2 to 7 times
+(dotnet-runtime-xenon's [`src/mono/xsdk/CONSOLE.md`](https://github.com/Digiex/dotnet-runtime-xenon/blob/xenon/src/mono/xsdk/CONSOLE.md)).
 
 ## What's in it
 

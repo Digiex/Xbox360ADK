@@ -1,0 +1,274 @@
+/* Material for MkDocs in Digiex's look, as digiex.github.io and digiex.net have it: Metro, flat colour, square corners,
+   Segoe UI, Digiex's blues and greys. Dark by default, light when the browser asks for it, and either one when picked
+   with the header's toggle (overrides/main.html), remembered under the same name as on digiex.github.io.
+
+   Digiex's tokens first; Material's own colours are set from them on body, which Material's own (on :root) give way to. */
+
+:root {
+  --page: #14181a;
+  --panel: #202528;
+  --panel-2: #2d3439;
+  --panel-3: #3a4247;
+  --line: #2f373c;
+  --text: #e3e6e8;
+  --muted: #9aa5ad;
+  --blue: #1e7cb3;
+  --blue-hi: #2b8fca;
+  --link: #43a6df;
+  --strong: #fff;
+  --code-bg: #171b1d;
+  --code-text: #e3e6e8;
+  --code-inline: #f2a7c3;
+  --hl-keyword: #6cb6ef;
+  --hl-string: #a8d58a;
+  --hl-comment: #7f8c94;
+  --hl-number: #e8b46d;
+  --hl-type: #5fd3c0;
+  --hl-title: #e0c27a;
+  --hl-meta: #c39be6;
+  --scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --page: #f7f7f7; --panel: #fff; --panel-2: #ececec; --panel-3: #dedede; --line: #e3e3e3;
+    --text: #141414; --muted: #6e6e6e; --link: #1c73a6; --strong: #141414;
+    --blue: #43a6df; --blue-hi: #3497d0;
+    --code-bg: #f4f5f6; --code-text: #1f2328; --code-inline: #b0275c;
+    --hl-keyword: #0b5fa0; --hl-string: #2f7a1f; --hl-comment: #6e7781; --hl-number: #a2570b;
+    --hl-type: #0f7f74; --hl-title: #7d4a00; --hl-meta: #7a3fb0;
+    --scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --page: #f7f7f7; --panel: #fff; --panel-2: #ececec; --panel-3: #dedede; --line: #e3e3e3;
+  --text: #141414; --muted: #6e6e6e; --link: #1c73a6; --strong: #141414;
+  --blue: #43a6df; --blue-hi: #3497d0;
+  --code-bg: #f4f5f6; --code-text: #1f2328; --code-inline: #b0275c;
+  --hl-keyword: #0b5fa0; --hl-string: #2f7a1f; --hl-comment: #6e7781; --hl-number: #a2570b;
+  --hl-type: #0f7f74; --hl-title: #7d4a00; --hl-meta: #7a3fb0;
+  --scheme: light;
+}
+
+html body {
+  color-scheme: var(--scheme);
+  --md-text-font: "Segoe UI";
+  --md-code-font: "Cascadia Mono";
+  --md-text-font-family: "Segoe UI", "Open Sans", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --md-code-font-family: "Cascadia Mono", Consolas, "SFMono-Regular", Menlo, monospace;
+
+  --md-default-fg-color: var(--text);
+  --md-default-fg-color--light: var(--muted);
+  --md-default-fg-color--lighter: color-mix(in srgb, var(--muted) 55%, transparent);
+  --md-default-fg-color--lightest: var(--line);
+  --md-default-bg-color: var(--page);
+  --md-default-bg-color--light: color-mix(in srgb, var(--page) 70%, transparent);
+  --md-default-bg-color--lighter: color-mix(in srgb, var(--page) 30%, transparent);
+  --md-default-bg-color--lightest: color-mix(in srgb, var(--page) 12%, transparent);
+
+  --md-primary-fg-color: var(--blue);
+  --md-primary-fg-color--light: var(--blue-hi);
+  --md-primary-fg-color--dark: var(--blue);
+  --md-primary-bg-color: #fff;
+  --md-primary-bg-color--light: rgba(255, 255, 255, .75);
+  --md-accent-fg-color: var(--link);
+  --md-accent-fg-color--transparent: color-mix(in srgb, var(--link) 12%, transparent);
+  --md-accent-bg-color: #fff;
+  --md-accent-bg-color--light: rgba(255, 255, 255, .75);
+
+  --md-typeset-color: var(--text);
+  --md-typeset-a-color: var(--link);
+  --md-typeset-mark-color: color-mix(in srgb, var(--link) 30%, transparent);
+  --md-typeset-table-color: var(--line);
+  --md-typeset-table-color--light: color-mix(in srgb, var(--panel-2) 50%, transparent);
+  --md-typeset-kbd-color: var(--panel-2);
+  --md-typeset-kbd-accent-color: var(--panel-3);
+  --md-typeset-kbd-border-color: var(--line);
+
+  --md-code-fg-color: var(--code-text);
+  --md-code-bg-color: var(--code-bg);
+  --md-code-hl-color: var(--link);
+  --md-code-hl-color--light: color-mix(in srgb, var(--link) 14%, transparent);
+  --md-code-hl-number-color: var(--hl-number);
+  --md-code-hl-special-color: var(--hl-meta);
+  --md-code-hl-function-color: var(--hl-title);
+  --md-code-hl-constant-color: var(--hl-number);
+  --md-code-hl-keyword-color: var(--hl-keyword);
+  --md-code-hl-string-color: var(--hl-string);
+  --md-code-hl-name-color: var(--code-text);
+  --md-code-hl-operator-color: var(--muted);
+  --md-code-hl-punctuation-color: var(--muted);
+  --md-code-hl-comment-color: var(--hl-comment);
+  --md-code-hl-generic-color: var(--muted);
+  --md-code-hl-variable-color: var(--hl-type);
+
+  --md-admonition-fg-color: var(--text);
+  --md-admonition-bg-color: var(--panel);
+  --md-footer-fg-color: var(--strong);
+  --md-footer-fg-color--light: var(--muted);
+  --md-footer-fg-color--lighter: var(--muted);
+  --md-footer-bg-color: var(--panel);
+  --md-footer-bg-color--dark: var(--page);
+  --md-shadow-z1: none;
+  --md-shadow-z2: none;
+  --md-shadow-z3: none;
+}
+
+/* Metro: no rounding, no shadows. */
+[class^="md-"], [class*=" md-"], .md-typeset *, .md-typeset *::before, .md-typeset *::after,
+.adk-button, .adk-shot, .adk-feature, .adk-step { border-radius: 0 !important; box-shadow: none !important; }
+
+/* Header: Digiex's blue bar, its logo on the left (a link to all of Digiex's projects), then the kit's name. */
+.md-header { background: var(--blue); color: #fff; }
+.md-header__inner { padding: 0 .2rem; }
+.adk-digiex {
+  display: block; flex: none; width: 5.3rem; height: 2rem; margin: .4rem .6rem .4rem .4rem;
+  background: url("../assets/digiex-logo.png") left center / contain no-repeat;
+}
+.md-header__title { margin-left: .2rem; }
+.adk-site { display: flex; align-items: baseline; gap: .6rem; color: #fff; white-space: nowrap; overflow: hidden; }
+.adk-site:hover { color: #fff; }
+.adk-site__name { font-size: .95rem; font-weight: 600; letter-spacing: -.005em; }
+.adk-site__tag { font-size: .68rem; color: rgba(255, 255, 255, .8); overflow: hidden; text-overflow: ellipsis; }
+.md-search__form { background: rgba(0, 0, 0, .18); }
+.md-search__form:hover { background: rgba(0, 0, 0, .26); }
+.adk-theme { color: #fff; background: none; border: 0; cursor: pointer; padding: .4rem; margin: .2rem; }
+.adk-theme svg { width: 1.2rem; height: 1.2rem; display: none; }
+.adk-theme[data-mode="auto"] .adk-theme__auto, .adk-theme[data-mode="light"] .adk-theme__light,
+.adk-theme[data-mode="dark"] .adk-theme__dark { display: block; }
+.adk-theme:hover { background: rgba(255, 255, 255, .12); }
+@media screen and (max-width: 59.984em) { .adk-digiex { display: none; } }
+@media screen and (max-width: 44.984em) { .adk-site__tag { display: none; } }
+
+/* Tabs: a grey bar under the header, as digiex.net's under its tiles. */
+.md-tabs { background: var(--panel); color: var(--strong); }
+.md-tabs__link { font-size: .7rem; opacity: .8; margin-top: .55rem; }
+.md-tabs__item--active .md-tabs__link, .md-tabs__link:hover { opacity: 1; color: var(--strong); }
+.md-tabs__item--active { box-shadow: inset 0 -3px 0 var(--blue) !important; }
+
+/* Pages: the text on a panel, the navigation beside it on the page. */
+.md-main { background: var(--page); }
+.md-content { background: var(--panel); margin: 1.2rem 0; }
+.md-content__inner { padding-top: .6rem; }
+.md-typeset { font-size: .78rem; line-height: 1.65; }
+.md-typeset h1 { font-weight: 300; color: var(--strong); letter-spacing: -.01em; margin-bottom: 1rem; }
+.md-typeset h2 { font-weight: 300; color: var(--strong); font-size: 1.45em; letter-spacing: -.005em; }
+.md-typeset h3 { font-weight: 600; color: var(--strong); }
+.md-typeset h2::before { content: ""; display: block; width: 2.2rem; height: 3px; background: var(--blue); margin-bottom: .55rem; }
+.md-typeset a { text-decoration: none; }
+.md-typeset a:hover { text-decoration: underline; }
+.md-typeset code { background: var(--panel-2); color: var(--code-inline); padding: .05em .35em; }
+.md-typeset pre > code, .md-typeset .highlight code { color: var(--code-text); background: var(--code-bg); }
+.md-typeset .highlight .filename, .md-typeset .highlight span.filename {
+  background: var(--panel-3); color: var(--strong); font-weight: 600; font-size: .7rem; border: 0;
+}
+.md-typeset table:not([class]) { border: 1px solid var(--line); font-size: .75rem; }
+.md-typeset table:not([class]) th { background: var(--panel-2); color: var(--strong); }
+.md-typeset .admonition, .md-typeset details { border-width: 0 0 0 4px; background: var(--panel-2); }
+.md-nav__link--active, .md-nav__item .md-nav__link--active { color: var(--link); font-weight: 600; }
+.md-nav__title { color: var(--strong); }
+.md-footer { background: var(--panel); }
+.md-footer-meta { background: var(--page); }
+
+/* Buttons, as digiex.github.io's. */
+.adk-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+.adk-button, .md-typeset .adk-button {
+  display: inline-flex; align-items: center; padding: .45rem .9rem; font-weight: 600; font-size: .72rem;
+  color: var(--strong); background: var(--panel-2); transition: background .12s;
+}
+.adk-button:hover, .md-typeset .adk-button:hover { text-decoration: none; background: var(--panel-3); color: var(--strong); }
+.adk-button--primary, .md-typeset .adk-button--primary { background: var(--blue); color: #fff; }
+.adk-button--primary:hover, .md-typeset .adk-button--primary:hover { background: var(--blue-hi); color: #fff; }
+
+/* The home page. Its hero: the intro panel, with Digiex's blue edge, and a screenshot. */
+.adk-hero { background: var(--page); padding: 1.2rem 0 0; }
+.adk-hero__inner {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 1.2rem; align-items: center;
+  padding: 0 .8rem;
+}
+.adk-hero__text {
+  background: var(--panel); padding: 1.6rem 1.7rem 1.5rem; position: relative;
+  display: flex; flex-direction: column; justify-content: center;
+}
+.adk-hero__text::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--blue); }
+.adk-hero__eyebrow { margin: 0 0 .4rem; font-size: .66rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--link); }
+.adk-hero h1 { margin: 0 0 .7rem; font-size: clamp(1.5rem, 3.1vw, 2.35rem); font-weight: 300; line-height: 1.12; letter-spacing: -.015em; color: var(--text); }
+.adk-hero h1 strong { font-weight: 600; color: var(--strong); }
+.adk-hero__lead { margin: 0 0 1.1rem; color: var(--muted); font-size: .86rem; line-height: 1.6; max-width: 34em; }
+.adk-hero__lead code { font-size: .9em; background: var(--panel-2); color: var(--code-inline); padding: .05em .35em; }
+.adk-hero__facts { list-style: none; margin: 1.2rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem; }
+.adk-hero__facts li { font-size: .64rem; font-weight: 600; color: var(--strong); background: var(--panel-2); padding: .2rem .55rem; }
+.adk-hero__shot { margin: 0; background: #000; display: flex; flex-direction: column; }
+.adk-hero__shot img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.adk-hero__shot figcaption { font-size: .62rem; color: #c8d0d5; background: var(--panel-2); padding: .35rem .7rem; }
+[data-theme="light"] .adk-hero__shot figcaption { color: var(--muted); }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .adk-hero__shot figcaption { color: var(--muted); } }
+
+/* The home page's own Markdown, on the page's background, in blocks. */
+.md-content.adk-home { background: none; margin-top: 0; }
+.adk-home .md-content__inner { margin: 0 .8rem; padding-top: 0; }
+.adk-home .md-typeset h2 { margin-top: 2rem; }
+
+.adk-status {
+  display: grid; grid-template-columns: auto 1fr; gap: .4rem 1rem; align-items: center;
+  background: var(--blue); color: #fff; padding: .8rem 1.1rem; margin: 1.2rem 0 0;
+}
+.adk-status > p { margin: 0; color: #fff; }
+.adk-status > strong { font-size: .62rem; text-transform: uppercase; letter-spacing: .08em; background: rgba(0, 0, 0, .22); padding: .15rem .5rem; }
+.md-typeset .adk-status a { color: #fff; text-decoration: underline; }
+
+.adk-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; margin: 1rem 0; }
+.adk-step { background: var(--panel); padding: 1rem 1.1rem .4rem; position: relative; border-top: 3px solid var(--blue); }
+.adk-step__n {
+  display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem;
+  background: var(--blue); color: #fff; font-weight: 600; font-size: .8rem;
+}
+.md-typeset .adk-step h3 { margin: .6rem 0 .4rem; font-size: .95rem; }
+.md-typeset .adk-step p { font-size: .74rem; }
+.md-typeset .adk-step .highlight { margin: .6em 0; }
+.md-typeset .adk-step pre > code { font-size: .66rem; white-space: pre-wrap; overflow-wrap: anywhere; padding-right: 2.2em; }
+
+.adk-first { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: .8rem; align-items: start; margin: 1rem 0; }
+.adk-first__code { background: var(--panel); padding: 0 .8rem .2rem; }
+.md-typeset .adk-first__code .tabbed-set { margin: 0; }
+.md-typeset .adk-first__code pre > code { max-height: 24rem; font-size: .68rem; }
+.adk-first__shot { margin: 0 !important; background: #000; }
+.adk-first__shot img { display: block; width: 100%; height: auto; }
+.md-typeset .adk-first__shot figcaption { margin: 0; max-width: none; font-size: .62rem; background: var(--panel-2); color: var(--muted); padding: .35rem .7rem; text-align: left; font-style: normal; }
+.md-typeset .tabbed-labels > label { font-size: .7rem; font-weight: 600; }
+.md-typeset .tabbed-labels::before { background: var(--blue); height: 3px; }
+
+.adk-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; margin: 1rem 0; }
+.md-typeset .adk-shot { display: flex; flex-direction: column; background: var(--panel); color: var(--text); transition: background .12s; }
+.md-typeset .adk-shot:hover { background: var(--panel-2); text-decoration: none; }
+.adk-shot img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: #000; transition: opacity .12s; }
+.adk-shot:hover img { opacity: .9; }
+.adk-shot__name { font-weight: 600; font-size: .86rem; color: var(--strong); padding: .6rem .8rem 0; }
+.adk-shot__desc { font-size: .7rem; color: var(--muted); padding: .15rem .8rem .75rem; }
+
+.adk-features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; margin: 1rem 0; }
+.md-typeset .adk-feature {
+  display: flex; flex-direction: column; gap: .3rem; background: var(--panel); padding: 1rem 1.1rem;
+  border-left: 4px solid var(--blue); color: var(--text); transition: background .12s;
+}
+.md-typeset .adk-feature:hover { background: var(--panel-2); text-decoration: none; }
+.adk-feature__title { font-weight: 600; font-size: .86rem; color: var(--strong); }
+.adk-feature__text { font-size: .72rem; color: var(--muted); line-height: 1.55; }
+
+.adk-home .md-typeset > p, .adk-home .md-typeset > ul, .adk-home .md-typeset > table { max-width: 52rem; }
+
+@media screen and (max-width: 76.234em) {
+  .adk-hero__inner { grid-template-columns: 1fr; }
+  .adk-hero__shot { order: -1; }
+  .adk-first { grid-template-columns: 1fr; }
+}
+@media screen and (max-width: 59.984em) {
+  .adk-steps, .adk-gallery, .adk-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .adk-steps { grid-template-columns: 1fr; }
+}
+@media screen and (max-width: 44.984em) {
+  .adk-gallery, .adk-features { grid-template-columns: 1fr; }
+  .adk-hero__text { padding: 1.2rem 1.1rem 1.2rem 1.4rem; }
+  .adk-status { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .adk-button, .adk-shot, .adk-shot img, .adk-feature { transition: none; } }
+.md-typeset table:not([class]) td:first-child code { white-space: nowrap; }
