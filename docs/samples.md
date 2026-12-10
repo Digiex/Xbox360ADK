@@ -207,8 +207,7 @@ credits it), over plain HTTP so no certificate authorities are needed.
   bindings, the hours and days as `ItemsControl`s with `DataTemplate`s.
 - **XAML's tools:** the icons are vector drawings in `Icons.axaml` (`DrawingImage`), found by name through a value
   converter; the sky behind is a style picked by `Classes.night` and `Classes.grey`; the forecast fades in with a
-  transition. `ItemsControl` has no template under `XboxTheme`, so `App.axaml` gives it one, an `ItemsPresenter`,
-  which is lighter than adding `SimpleTheme`.
+  transition. The hours and the days are `ItemsControl`s, whose template `XboxTheme` has.
 
 ```sh
 dotnet run --project samples/xaml/WeatherApp/WeatherApp.csproj -c Release

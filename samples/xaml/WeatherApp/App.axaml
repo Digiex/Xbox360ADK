@@ -1,6 +1,5 @@
-<!-- The application: the kit's theme, the weather icons (Icons.axaml) as resources every view can find, and a template
-     for ItemsControl, which the kit's theme hasn't got (docs\xaml.md): its items, laid out by its ItemsPanel, and
-     nothing else. That's lighter than adding SimpleTheme for it. -->
+<!-- The application: the kit's theme, which has ItemsControl's template for the hours and the days, and the weather
+     icons (Icons.axaml) as resources every view can find. -->
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:adk="clr-namespace:Adk360.Controls;assembly=Adk360.Controls"
@@ -10,13 +9,6 @@
       <ResourceDictionary.MergedDictionaries>
         <ResourceInclude Source="/Icons.axaml" />
       </ResourceDictionary.MergedDictionaries>
-      <ControlTheme x:Key="{x:Type ItemsControl}" TargetType="ItemsControl">
-        <Setter Property="Template">
-          <ControlTemplate>
-            <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
-          </ControlTemplate>
-        </Setter>
-      </ControlTheme>
     </ResourceDictionary>
   </Application.Resources>
   <Application.Styles>

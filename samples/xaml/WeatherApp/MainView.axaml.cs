@@ -175,7 +175,7 @@ public sealed partial class MainView : UserControl
         await Checks.Wait(300);
         Checks.Check("the view shows it", CityText.Text == Cities[0].Name && TemperatureText.Text == model.Forecast.Temperature
             && NowIcon.Source != null, $"{CityText.Text} {TemperatureText.Text}");
-        // Laid out too: an ItemsControl with no template counts its items but draws none.
+        // Laid out too: an ItemsControl with no template (XboxTheme gives it one) counts its items but draws none.
         Checks.Check("eight hours and seven days, drawn", HourList.ItemCount == 8 && DayList.ItemCount == 7
             && HourList.Bounds.Height > 50 && DayList.Bounds.Height > 300,
             $"{HourList.ItemCount} hours, {DayList.ItemCount} days, {HourList.Bounds.Height} and {DayList.Bounds.Height} high");

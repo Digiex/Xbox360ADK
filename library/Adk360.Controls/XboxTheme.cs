@@ -1,11 +1,13 @@
-// A theme for apps that draw their own controls from panels, borders, text and images: templates for the window and
-// for ContentControl and UserControl, and nothing else. Avalonia's SimpleTheme makes a theme for each of its ninety
-// controls when it's added, which on the console is half a second of the start; this makes three.
+// A theme for apps that draw their own controls from panels, borders, text and images: templates for the window, for
+// ContentControl and UserControl, and for ItemsControl, and nothing else. Avalonia's SimpleTheme makes a theme for
+// each of its ninety controls when it's added, which on the console is half a second of the start; this makes four.
 //
 //     public override void Initialize() => Styles.Add(new XboxTheme());
 //
-// A Button, a TextBox, a ScrollViewer or any other templated control of Avalonia's has no template under it and
-// draws nothing: an app that uses them adds SimpleTheme instead.
+// ItemsControl's template is only its items, laid out by its ItemsPanel: it has no look of its own, so any theme's
+// would be the same, and lists bound to data need it. A Button, a TextBox, a ScrollViewer, a ListBox or any other
+// templated control of Avalonia's, each with a look, has no template under it and draws nothing: an app that uses
+// them adds SimpleTheme instead.
 //
 // The window's template is SimpleTheme's (MIT, Avalonia 12.2.1): its background, and a VisualLayerManager over the
 // content, which adorners and overlays need.
@@ -23,25 +25,29 @@ namespace Adk360.Controls
 {
     /// <summary>
     /// A theme for apps that draw their own controls from panels, borders, text and images: templates for
-    /// <see cref="Window"/>, <see cref="ContentControl"/> and <see cref="UserControl"/>, and nothing else. It starts
+    /// <see cref="Window"/>, <see cref="ContentControl"/>, <see cref="UserControl"/> and <see cref="ItemsControl"/>,
+    /// and nothing else. It starts
     /// faster than Avalonia's <c>SimpleTheme</c>, which makes a theme for each of its ninety controls when it's added
     /// (on the console, half a second of the start).
     /// <code>
     /// public override void Initialize() =&gt; Styles.Add(new XboxTheme());
     /// </code>
-    /// A <c>Button</c>, a <c>TextBox</c>, a <c>ScrollViewer</c> or any other templated control of Avalonia's has no
-    /// template under it and draws nothing: an app that uses them adds <c>SimpleTheme</c> instead.
+    /// An <c>ItemsControl</c> shows its items, laid out by its <c>ItemsPanel</c>, and nothing else: lists bound to data
+    /// work under it. A <c>Button</c>, a <c>TextBox</c>, a <c>ScrollViewer</c>, a <c>ListBox</c> or any other templated
+    /// control of Avalonia's with a look of its own has no template under it and draws nothing: an app that uses them
+    /// adds <c>SimpleTheme</c> instead.
     /// </summary>
     public sealed class XboxTheme : Styles
     {
         /// <summary>
-        /// Makes the theme, with its three control themes in its resources.
+        /// Makes the theme, with its four control themes in its resources.
         /// </summary>
         public XboxTheme()
         {
             Resources[typeof(Window)] = WindowTheme();
             Resources[typeof(ContentControl)] = ContentTheme(typeof(ContentControl));
             Resources[typeof(UserControl)] = ContentTheme(typeof(UserControl));
+            Resources[typeof(ItemsControl)] = ItemsTheme();
         }
 
         static ControlTheme WindowTheme()
@@ -75,6 +81,22 @@ namespace Adk360.Controls
                     presenter.Bind(ContentPresenter.BorderBrushProperty, control.GetObservable(TemplatedControl.BorderBrushProperty));
                     presenter.Bind(ContentPresenter.BorderThicknessProperty, control.GetObservable(TemplatedControl.BorderThicknessProperty));
                     presenter.Bind(ContentPresenter.CornerRadiusProperty, control.GetObservable(TemplatedControl.CornerRadiusProperty));
+                    return presenter;
+                })));
+            return theme;
+        }
+
+        // The items and nothing else: the presenter lays them out with the control's ItemsPanel. Named as Avalonia's
+        // templates name it, so ItemsControl finds it.
+        static ControlTheme ItemsTheme()
+        {
+            var theme = new ControlTheme(typeof(ItemsControl));
+            theme.Setters.Add(new Setter(TemplatedControl.TemplateProperty,
+                new FuncControlTemplate<ItemsControl>((control, scope) =>
+                {
+                    var presenter = new ItemsPresenter { Name = "PART_ItemsPresenter" };
+                    scope.Register(presenter.Name, presenter);
+                    presenter.Bind(ItemsPresenter.ItemsPanelProperty, control.GetObservable(ItemsControl.ItemsPanelProperty));
                     return presenter;
                 })));
             return theme;
