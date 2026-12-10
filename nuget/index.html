@@ -1547,7 +1547,7 @@ release's zip, built from the same commit by <code>tools\New-Release.ps1</code>.
 <span class="n">dotnet</span> <span class="n">new</span> <span class="n">xbox360app</span> <span class="n">-o</span> <span class="n">MyApp</span>
 </code></pre></div>
 <p>makes <code>MyApp</code>, HelloApp's code on the SDK at the templates' version. Or by hand, the whole project file is:</p>
-<div class="highlight"><pre><span></span><code><span class="nt">&lt;Project</span><span class="w"> </span><span class="na">Sdk=</span><span class="s">"Adk360.Sdk/1.0.0"</span><span class="nt">&gt;</span>
+<div class="highlight"><pre><span></span><code><span class="nt">&lt;Project</span><span class="w"> </span><span class="na">Sdk=</span><span class="s">"Adk360.Sdk/1.0.1"</span><span class="nt">&gt;</span>
 <span class="w">  </span><span class="nt">&lt;PropertyGroup&gt;</span>
 <span class="w">    </span><span class="nt">&lt;OutputType&gt;</span>Exe<span class="nt">&lt;/OutputType&gt;</span>
 <span class="w">    </span><span class="nt">&lt;TargetFramework&gt;</span>net10.0<span class="nt">&lt;/TargetFramework&gt;</span>
@@ -1638,7 +1638,7 @@ runtime, which needs WSL or Linux (<a href="../building-from-source/">Building f
 </tr>
 </tbody>
 </table>
-<p>The SDK references the others at its own version exactly (<code>[1.0.0]</code>), and Avalonia at the version the runtime is
+<p>The SDK references the others at its own version exactly (<code>[1.0.1]</code>), and Avalonia at the version the runtime is
 tested with, 12.2.1, exactly too: <code>Adk360.Platform</code> is built against Avalonia's internals, and the libraries call
 into the host and <code>adkmedia.dll</code> as that version of the kit built them. <code>Adk360.Runtime.Xenon</code> and <code>Adk360.Media</code>
 aren't references: their files are copied into the app's package and nothing of them reaches the app's own
@@ -1674,7 +1674,7 @@ clone (<a href="../third-party/">Third-party software</a>). The license texts th
 <h2 id="making-the-packages">Making the packages<a class="headerlink" href="#making-the-packages" title="Permanent link">&para;</a></h2>
 <p><code>tools\New-Release.ps1</code> makes them with a release's zips, into <code>dist\nuget</code>, at the release's version:</p>
 <div class="highlight"><pre><span></span><code><span class="p">.\</span><span class="n">tools</span><span class="p">\</span><span class="nb">New-RuntimeProfile</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Name</span> <span class="n">release</span> <span class="n">-Aot</span>
-<span class="p">.\</span><span class="n">tools</span><span class="p">\</span><span class="nb">New-Release</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Version</span> <span class="n">1</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span>
+<span class="p">.\</span><span class="n">tools</span><span class="p">\</span><span class="nb">New-Release</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Version</span> <span class="n">1</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span>
 </code></pre></div>
 <p>The runtime package needs an AOT profile (<code>-Aot</code>), whose <code>aot\compiler.xex</code> and <code>aot\host.xex</code> it ships;
 <code>-NoNuGet</code> makes only the zips. The projects that pack them are in <code>pack\</code> (the SDK, the runtime, media, the templates and the tool), with the

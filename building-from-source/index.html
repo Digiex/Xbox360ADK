@@ -1624,9 +1624,12 @@ vulkan4xenon's and OpenSSL's version.</p>
 </code></pre></div>
 <p><a href="../media/">Media playback</a> has more, including what FFmpeg's licence asks of an app that ships it.</p>
 <h2 id="making-a-release">Making a release<a class="headerlink" href="#making-a-release" title="Permanent link">&para;</a></h2>
-<p>A release is the kit at a commit, plus a runtime profile and <code>adkmedia.dll</code>:</p>
+<p>A release is the kit at a commit, plus a runtime profile and <code>adkmedia.dll</code>. No file names the kit's version: the
+docs write a placeholder where it goes, which the website fills in with the latest release's tag
+(<code>tools/mkdocs_hooks.py</code>) and a package's readme with the package's version (<code>pack/Adk360.Pack.props</code>), so a
+release is the tag and <code>-Version</code> alone:</p>
 <div class="highlight"><pre><span></span><code><span class="p">.\</span><span class="n">tools</span><span class="p">\</span><span class="nb">New-RuntimeProfile</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Name</span> <span class="n">release</span>
-<span class="p">.\</span><span class="n">tools</span><span class="p">\</span><span class="nb">New-Release</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Version</span> <span class="n">1</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span>
+<span class="p">.\</span><span class="n">tools</span><span class="p">\</span><span class="nb">New-Release</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Version</span> <span class="n">1</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span>
 </code></pre></div>
 <p><code>dist\</code> then holds two zips and their SHA-256 files:</p>
 <ul>
