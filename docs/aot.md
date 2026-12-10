@@ -43,23 +43,19 @@ made in WSL.
 ## Building an app ahead of time
 
 ```powershell
-.\tools\Build-XboxApp.ps1 -Project samples\ui\HelloApp\HelloApp.csproj -Aot
-```
-
-This builds the package as usual, then runs `tools\Aot-XboxApp.ps1` on it.
-
-`dotnet publish` does the same with `Adk360Aot`, in the publish folder:
-
-```powershell
 dotnet publish samples\ui\HelloApp\HelloApp.csproj -c Release -p:Adk360Aot=true
 ```
+
+This publishes the package as usual, in the publish folder (`bin\Release\net10.0\publish`, or the folder `-o` names),
+then compiles it ahead of time there. `tools\Build-XboxApp.ps1 -Aot` does the same on the build's package
+(`bin\Release\xbox`), through `tools\Aot-XboxApp.ps1`, whose options are the properties below.
 
 While an assembly compiles, the console shows the app's splash image with "Compiling, please wait" on a
 dark box below the middle, its dots counting: the compiler's host draws it when `app.txt` starts `--aot=`.
 
-It takes the same files beside the project (`aot-assemblies.txt`, `app.aotprofile`, below), and properties for the
-script's other options: `Adk360AotCompileOn` (`Xenia` or `Devkit`), `Adk360AotJitPool` and `Adk360AotDll` (`false`
-links the images into `default.xex`, as `-NoDll` does).
+It takes files beside the project (`aot-assemblies.txt`, `app.aotprofile`, below) and properties:
+`Adk360AotCompileOn` (`Xenia` or `Devkit`), `Adk360AotJitPool` and `Adk360AotDll` (`false` links the images into
+`default.xex`).
 
 **Which assemblies get images.** By default:
 - the app's own assembly;
@@ -67,8 +63,7 @@ links the images into `default.xex`, as `-NoDll` does).
 - `Avalonia.Base`, `Avalonia.Controls`, `Avalonia.Skia` and `SkiaSharp`;
 - `System.Private.CoreLib`, `System.Linq` and `System.Collections`.
 
-To choose others, list them in `aot-assemblies.txt` beside the project, one name a line, or run `Aot-XboxApp.ps1
--Assemblies` yourself. Assemblies without an image still run through the JIT, in the host's `.jit` pool (below):
+To choose others, list them in `aot-assemblies.txt` beside the project, one name a line. Assemblies without an image still run through the JIT, in the host's `.jit` pool (below):
 code that generates a lot of it at run time, such as `dynamic` (`Microsoft.CSharp` and `System.Linq.Expressions`) or
 Deflate, GZip and Brotli (`System.IO.Compression`, `System.IO.Compression.Brotli`), does better with its assemblies
 compiled. A test app with all four of those added to the defaults (14 images, 0x83CB0000 to 0x86FB0000) passed on the
@@ -105,14 +100,14 @@ with the 2 MB pool (about 1,000 lambdas) and the 8 MB one (123,500).
 1. The profile's `compiler.xex` runs over a copy of the package, once for each assembly that has no image yet.
 2. It writes PowerPC assembly text, with the options the bench's images used: `hybrid`, `MONO_XSDK_AOT_INSTANCES=calls`
    and `MONO_XSDK_AOT_INSTANCE_DEPTH=3`.
-3. The compile runs in xenia-edge by default. `-CompileOn Devkit` runs it on a devkit instead.
+3. The compile runs in xenia-edge by default. `-p:Adk360AotCompileOn=Devkit` runs it on a devkit instead.
 
 **Where the images go.** Each image becomes a title DLL beside the host, `<assembly>.ni.dll`, and the host is the
 profile's `aot\host.xex`, which holds none ([Images in .ni.dll files](#images-in-nidll-files)). Nothing runs in WSL.
-`-NoDll` (`Build-XboxApp.ps1` or `Aot-XboxApp.ps1`; `-p:Adk360AotDll=false` with publish) assembles the images in WSL
-and links them with the host into the package's `default.xex` instead.
+`-p:Adk360AotDll=false` (`-NoDll` with the scripts) assembles the images in WSL and links them with the host into the
+package's `default.xex` instead.
 
-**Native code nothing calls** (when the host is linked: `-NoDll`, or `-Relink`). Skia and HarfBuzz are linked into the XEX statically, with a table of their entry points
+**Native code nothing calls** (when the host is linked: `-p:Adk360AotDll=false`, or `Aot-XboxApp.ps1 -Relink`). Skia and HarfBuzz are linked into the XEX statically, with a table of their entry points
 for the runtime's P/Invoke lookup, and every function in that table stays in the XEX. SkiaSharp declares a DllImport
 for nearly all of Skia's C API, but an app calls only some of it. So `Aot-XboxApp.ps1` makes the tables from what the
 package's assemblies can call: `Adk360.Build nativecalls` walks their IL from every method of the assemblies that
@@ -135,9 +130,9 @@ before `AotCompiler` existed goes by `compiler.xex`'s hash.) So:
 - After a change to the app, only the app's own image is compiled again.
 - Making the profile again keeps the cache, unless the runtime itself (Mono or CoreLib) changed.
 
-The AOT package runs like any other: copy it to the console, or use `tools\Run-OnDevkit.ps1`. The images make it much
-larger: HelloApp's, in full, are 40 MB of `.ni.dll` files, or a 57 MB `default.xex` with `-NoDll` (2026-12-09). On a devkit,
-HelloApp built with `-NoDll` logged "AOT images linked in", and its JIT pool held 1024 KB at the end, against 4032 KB
+The AOT package runs like any other: copy the publish folder to the console, or `adk360 devkit <folder>`. The images make it much
+larger: HelloApp's, in full, are 40 MB of `.ni.dll` files, or a 57 MB `default.xex` with `Adk360AotDll=false` (2026-12-09). On a devkit,
+HelloApp built with the images linked in logged "AOT images linked in", and its JIT pool held 1024 KB at the end, against 4032 KB
 without AOT; built with `.ni.dll` files, it loaded its 10 images in 123 ms in xenia.
 
 ## Compiled from a profile
@@ -168,7 +163,7 @@ profile's host links in:
    wrappers, and the hub came up 0.05 s sooner (5.18–5.19 s against 5.22–5.29 s, both in one devkit session).
    `aotprofile.py stats A B` tells how many methods B lists that A doesn't.
 
-`Build-XboxApp.ps1 -Aot` then passes it to `Aot-XboxApp.ps1 -Profile <file> -ProfileOnly`:
+An AOT build with `app.aotprofile` beside the project then compiles from it (`Aot-XboxApp.ps1 -Profile <file> -ProfileOnly`):
 - each image gets only the methods the profile lists, and the generic instances it lists
   (`MONO_XSDK_AOT_PROFILE_INSTANCES=listed`; without it, every instance the compiled code calls is compiled too,
   which made Silverdash's XEX 37.4 MB instead of 29.3 and its hub 0.27 s later);

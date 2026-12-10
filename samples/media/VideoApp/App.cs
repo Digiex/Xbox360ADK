@@ -3,8 +3,8 @@
 //
 // It needs adkmedia.dll, which tools\Build-MediaDll.ps1 builds and the project's Adk360Media puts beside default.xex.
 // The view is MainView.cs, its layout MainView.Layout.cs. An argument, a number of seconds, runs a
-// short check instead, logs PASS or FAIL for each step, and ends: tools\Build-XboxApp.ps1 -Arguments 30, then
-// tools\Test-XboxApp.ps1.
+// short check instead, logs PASS or FAIL for each step, and ends: dotnet run -c Release
+// -p:Adk360Arguments=30.
 using System;
 using System.Globalization;
 using System.Threading.Tasks;

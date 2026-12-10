@@ -39,7 +39,7 @@ cd C:\Xbox360ADK-0.2.0
 ### Build HelloApp
 
 ```powershell
-.\tools\Build-XboxApp.ps1 -Project samples\ui\HelloApp\HelloApp.csproj
+dotnet build samples\ui\HelloApp\HelloApp.csproj -c Release
 ```
 
 The package is `samples\ui\HelloApp\bin\Release\xbox`: a `default.xex`, the app and the libraries it uses.
@@ -49,17 +49,17 @@ The package is `samples\ui\HelloApp\bin\Release\xbox`: a `default.xex`, the app 
 
 ### Run it
 
-Copy the folder to an RGH console and start its `default.xex`, or send it to a devkit:
+Copy the folder to an RGH console and start its `default.xex`, or run it in xenia-edge:
 
 ```powershell
-.\tools\Run-OnDevkit.ps1 -Package samples\ui\HelloApp\bin\Release\xbox -Name HelloApp
+dotnet run --project samples\ui\HelloApp\HelloApp.csproj -c Release
 ```
 
-Or try it in xenia-edge with `.\tools\Test-XboxApp.ps1`.
+Add `-p:Adk360RunOn=Devkit` to send it to a devkit instead.
 </div>
 </div>
 
-[Getting started](getting-started.md) has each step, scripts' settings included. The kit also comes as
+[Getting started](getting-started.md) has each step, with the settings for xenia-edge and a devkit. The kit also comes as
 [NuGet packages](nuget.md): a project that names the kit's SDK gets everything at build time.
 
 ## A first app

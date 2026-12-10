@@ -54,7 +54,7 @@ one.
 ## 2. Build HelloApp
 
 ```powershell
-.\tools\Build-XboxApp.ps1 -Project samples\ui\HelloApp\HelloApp.csproj
+dotnet build samples\ui\HelloApp\HelloApp.csproj -c Release
 ```
 
 The package is `samples\ui\HelloApp\bin\Release\xbox`. It contains:
@@ -67,8 +67,6 @@ The console's drive holds file names of up to 42 characters. An assembly with a 
 `System.Runtime.Serialization.Formatters.dll` or an app's own, is renamed to fit (`System.Runtime.Serialization.Formatt~1.dll`),
 and `names.txt` tells the host its real name. Other files with longer names can't be renamed for you, so the build
 names them in a warning. A warning also names any library the profile doesn't have.
-
-To build without the script, `dotnet build samples\ui\HelloApp\HelloApp.csproj -c Release` makes the same package.
 
 `dotnet publish` makes it too, in the publish folder (`bin\Release\net10.0\publish`, or the folder `-o` names), from
 the files publish lays out; copy that folder to the console as it is:
@@ -86,7 +84,7 @@ and isn't self-contained. `-p:Adk360Aot=true` compiles the published package ahe
   `default.xex` from your dashboard. The `default.xex` runs as it is. An FTP client works where the console's
   dashboard runs an FTP server.
 
-The scripts for xenia-edge and a devkit need to know where things are first. Each setting is kept in `config.json` at
+Running in xenia-edge or on a devkit needs to know where things are first. Each setting is kept in `config.json` at
 the kit's root, and `Configure.ps1` lists what's set and what's still missing:
 
 ```powershell
@@ -94,17 +92,28 @@ the kit's root, and `Configure.ps1` lists what's set and what's still missing:
 .\tools\Configure.ps1 -Devkit 192.168.1.50
 ```
 
-- **Devkit:** `.\tools\Run-OnDevkit.ps1 -Package samples\ui\HelloApp\bin\Release\xbox -Name HelloApp`. It does the
-  following, over XBDM:
+- **xenia-edge:** `dotnet run` builds the package and runs it in xenia-edge, printing the app's log as it's written:
+
+  ```powershell
+  dotnet run --project samples\ui\HelloApp\HelloApp.csproj -c Release
+  ```
+
+  Xenia is an emulator: an app can behave differently there, and its timings aren't the console's.
+  `-p:Adk360RunHeadless=true` runs it without xenia's window.
+- **Devkit:** the same with `-p:Adk360RunOn=Devkit`:
+
+  ```powershell
+  dotnet run --project samples\ui\HelloApp\HelloApp.csproj -c Release -p:Adk360RunOn=Devkit
+  ```
+
+  It does the following, over XBDM:
   1. sends the package to `HDD:\Apps\HelloApp`, as it is: the `default.xex`, the `.ni.dll` images and title DLLs such
      as `adkmedia.dll` the build writes are unencrypted and unsigned, and a devkit's kernel (RGLoader's) loads them
      with no conversion, as an RGH console does;
   2. starts it;
   3. copies the app's log (`default.log`) and the console's debug output back when the app ends.
-- **xenia-edge:** `.\tools\Test-XboxApp.ps1 -Package samples\ui\HelloApp\bin\Release\xbox`, or `dotnet run` in the
-  app's folder. Xenia is an emulator: an app can behave differently there, and its timings aren't the console's.
 
-The scripts are thin: each runs the kit's tool, `msbuild\Adk360.Build`, which is .NET and runs on Linux and macOS
+`dotnet run` and the scripts run the kit's tool, `msbuild\Adk360.Build`, which is .NET and runs on Linux and macOS
 too, as `dotnet msbuild/Adk360.Build/bin/Release/net10.0/Adk360.Build.dll configure | run | devkit | aot` (or
 `adk360 ...` from the `Adk360.Tool` package, [NuGet packages](nuget.md)).
 
@@ -190,7 +199,7 @@ bubble up, so take them with `AddHandler`. [controls.md](controls.md) lists the 
 `samples\ui\HubApp` puts the kit's controls together the way a dashboard does: a `Hub` of three sections (a
 `TileGrid` of tiles, a list of `RowTemplate` rows, the `OnScreenKeyboard`), an `AppFrame` with a page for a tile (A
 opens it, B comes back), an `OverlayDialog` asking about a row, and a `ButtonLegend` that follows the focus. Given a
-number of seconds (`Build-XboxApp.ps1 -Arguments 40`), it runs a short script through all of that, raising the
+number of seconds (`-p:Adk360Arguments=40` on `dotnet build` or `dotnet run`), it runs a short script through all of that, raising the
 controller's events itself, and logs PASS or FAIL for each step; on the devkit (2026-12-07) all twelve passed, the footer's legend following the focus through the three sections among them.
 
 The other samples ([Samples](samples.md)) each show one thing: the controller, a long list, text, pictures,
@@ -216,5 +225,5 @@ start. Every other font in the folder is read at the start, and a megabyte of fo
 Cut big fonts down to the characters the app shows (Silverdash360's `tools/avalonia_fonts.py` is one way). Keep each
 font's license beside it in the package.
 
-Apps run on .NET 10's Mono with its JIT. Compiled ahead of time instead (`Build-XboxApp.ps1 -Aot`), they start
+Apps run on .NET 10's Mono with its JIT. Compiled ahead of time instead (`dotnet publish -c Release -p:Adk360Aot=true`), they start
 faster: [aot.md](aot.md).

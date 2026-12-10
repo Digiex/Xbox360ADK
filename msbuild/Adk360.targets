@@ -19,7 +19,7 @@
 
     It gives the project Avalonia (the version the runtime profile is tested with), the ADK's libraries
     (library\Adk360.Platform and library\Adk360.Controls), and, for an app (OutputType Exe), its package after each
-    build: bin\<Configuration>\xbox, the folder whose default.xex the console starts (tools\Test-XboxApp.ps1 runs it).
+    build: bin\<Configuration>\xbox, the folder whose default.xex the console starts (dotnet run runs it).
 
     Properties a project can set before the import:
       Adk360RuntimeProfile  the runtime profile to package with (default: the ADK's runtime\xenon, which a
@@ -33,6 +33,11 @@
                             default.xex, from runtime\media (tools\Build-MediaDll.ps1 builds it; docs/media.md)
       Adk360MediaDir        where adkmedia.dll and the two files are (default: the ADK's runtime\media)
       Adk360RuntimeVersion  with the kit as packages, Adk360.Runtime.Xenon's version (default: Adk360Version)
+
+    dotnet run builds the package and runs it. Properties for it (dotnet run -p:Adk360RunOn=Devkit):
+      Adk360RunOn           Xenia (the default) or Devkit: where it runs (the settings' Xenia or Devkit)
+      Adk360RunHeadless     true: in xenia without its window
+      Adk360RunSeconds      how long to wait for the app to end before stopping (xenia) or leaving it (devkit)
 
     dotnet publish makes the same package in the publish folder (bin\<Configuration>\net10.0\publish, or -o), from
     what publish put there. Properties for it (dotnet publish -p:Adk360Aot=true):
@@ -188,11 +193,17 @@
     <Exec Command="dotnet &quot;$(Adk360BuildTool)&quot; package &quot;$(Adk360RuntimeProfile)&quot; &quot;$([System.IO.Path]::TrimEndingDirectorySeparator('$(OutDir)'))&quot; &quot;$(_Adk360PackageDir)&quot; $(AssemblyName) $(_Adk360Splash) $(_Adk360Args)" />
   </Target>
 
-  <!-- dotnet run: the app's package in xenia (adk360 run, Xenia from adk360 configure), its log printed as it's
-       written, until the app ends or xenia is closed. -->
+  <!-- dotnet run: the app's package in xenia (adk360 run, Xenia from adk360 configure or tools\Configure.ps1), its log
+       printed as it's written, until the app ends or xenia is closed; with -p:Adk360RunHeadless=true, without xenia's
+       window. With -p:Adk360RunOn=Devkit, on the devkit instead (adk360 devkit, Devkit from the same settings): sent to
+       HDD:\Apps\<the app's name>, started, and its log brought back when it ends. -->
   <PropertyGroup Condition="'$(Adk360Package)' == 'true'">
+    <_Adk360RunCommand>run</_Adk360RunCommand>
+    <_Adk360RunCommand Condition="'$(Adk360RunOn)' == 'Devkit'">devkit</_Adk360RunCommand>
+    <_Adk360RunOptions Condition="'$(Adk360RunOn)' != 'Devkit' and '$(Adk360RunHeadless)' == 'true'"> --headless</_Adk360RunOptions>
+    <_Adk360RunOptions Condition="'$(Adk360RunSeconds)' != ''">$(_Adk360RunOptions) --seconds $(Adk360RunSeconds)</_Adk360RunOptions>
     <RunCommand>dotnet</RunCommand>
-    <RunArguments>&quot;$(Adk360BuildTool)&quot; run &quot;$(MSBuildProjectDirectory)/bin/$(Configuration)/xbox&quot;</RunArguments>
+    <RunArguments>&quot;$(Adk360BuildTool)&quot; $(_Adk360RunCommand) &quot;$(MSBuildProjectDirectory)/bin/$(Configuration)/xbox&quot;$(_Adk360RunOptions)</RunArguments>
     <RunWorkingDirectory>$(MSBuildProjectDirectory)</RunWorkingDirectory>
   </PropertyGroup>
 

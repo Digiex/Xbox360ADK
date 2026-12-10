@@ -5,9 +5,12 @@ small and about one thing. Build one, then run it on a console, a devkit or xeni
 [Getting started](getting-started.md) says:
 
 ```powershell
-.\tools\Build-XboxApp.ps1 -Project samples\input\InputApp\InputApp.csproj
-.\tools\Test-XboxApp.ps1 -Package samples\input\InputApp\bin\Release\xbox
+dotnet build samples\input\InputApp\InputApp.csproj -c Release
+dotnet run --project samples\input\InputApp\InputApp.csproj -c Release
 ```
+
+`dotnet build` makes the package (`bin\Release\xbox`), and `dotnet run` makes it and runs it in xenia-edge
+(`-p:Adk360RunOn=Devkit`: on a devkit).
 
 | Sample | Shows |
 |---|---|
@@ -31,7 +34,7 @@ which builds the tree; `MainView.cs`, the other half of the `partial class`, mak
 events. The XAML samples have `MainView.axaml` and `MainView.axaml.cs` in their place. [XAML or code](xaml.md)
 compares the two.
 
-**Checks.** Given a number of seconds (`Build-XboxApp.ps1 -Arguments 20`), every sample but HelloApp and HelloXaml
+**Checks.** Given a number of seconds (`-p:Adk360Arguments=20`), every sample but HelloApp and HelloXaml
 runs a short check of what it shows, raising the controller's events itself, logs PASS or FAIL for each step, and
 ends after that long; those two just end.
 
@@ -46,10 +49,10 @@ ends after that long; those two just end.
 - **The theme:** `XboxTheme`, the kit's own, as it draws everything from the kit's controls, panels and text.
 
 ```powershell
-.\tools\Build-XboxApp.ps1 -Project samples\ui\HelloApp\HelloApp.csproj
+dotnet build samples\ui\HelloApp\HelloApp.csproj -c Release
 ```
 
-Given a number of seconds (`-Arguments 30`), it ends by itself after that long, for a test run.
+Given a number of seconds (`-p:Adk360Arguments=30`), it ends by itself after that long, for a test run.
 
 The app is [`App.cs`](../samples/ui/HelloApp/App.cs) (the application and `Main`), with its view in
 [`MainView.cs`](../samples/ui/HelloApp/MainView.cs) and [`MainView.Layout.cs`](../samples/ui/HelloApp/MainView.Layout.cs).
@@ -68,10 +71,10 @@ together.
 - **The legend:** a `ButtonLegend` in the footer that follows the focus.
 
 ```powershell
-.\tools\Build-XboxApp.ps1 -Project samples\ui\HubApp\HubApp.csproj
+dotnet run --project samples\ui\HubApp\HubApp.csproj -c Release -p:Adk360Arguments=40
 ```
 
-Given a number of seconds (`-Arguments 40`), it runs a short script through all of that instead, raising the
+Given a number of seconds (`-p:Adk360Arguments=40`, as here), it runs a short script through all of that instead, raising the
 controller's events itself, and logs PASS or FAIL for each step.
 
 The app is [`App.cs`](../samples/ui/HubApp/App.cs) (`Main` and the script), with the pages in
@@ -125,7 +128,7 @@ itself. The check answers only the overlay: XAM's dialogs wait for a person.
 one `default.xex` is in, is `game:`, which .NET names `/game:/` (`AppContext.BaseDirectory`). The app keeps a count of
 its launches in `data\launches.txt`, A adds a line to `data\notes.txt`, and X deletes it. The folder can be written
 when the app runs from the hard drive or a USB stick; xenia-edge needs `--allow_game_relative_writes`, which
-`Test-XboxApp.ps1` passes.
+`dotnet run` passes.
 
 ## NetworkApp
 

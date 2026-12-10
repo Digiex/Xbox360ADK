@@ -7,11 +7,10 @@ though, to time each part of a frame.
 ## Building and running
 
 ```powershell
-.\tools\Build-XboxApp.ps1 -Project tests\AvaloniaBench\AvaloniaBench.csproj
-.\tools\Run-OnDevkit.ps1 -Package tests\AvaloniaBench\bin\Release\xbox -Name AvaloniaBench -Seconds 500
+dotnet run --project tests\AvaloniaBench\AvaloniaBench.csproj -c Release -p:Adk360RunOn=Devkit -p:Adk360RunSeconds=500
 ```
 
-**Arguments** (`-Arguments`, or `Adk360Arguments` in the project):
+**Arguments** (`-p:Adk360Arguments=...`, `;`-separated, or `Adk360Arguments` in the project):
 1. the out folder (default `/game:/out`);
 2. the seconds each scene runs (default 8);
 3. optionally, the scenes to run, comma-separated (`slide,scroll`), variants included (`tiles-cached`,

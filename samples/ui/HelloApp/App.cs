@@ -3,8 +3,8 @@
 //
 // The view is MainView.cs, its layout MainView.Layout.cs.
 //
-// An argument, a number of seconds, ends it after that long by itself, for a test run (tools\Build-XboxApp.ps1
-// -Arguments 30, then tools\Run-OnDevkit.ps1).
+// An argument, a number of seconds, ends it after that long by itself, for a test run (dotnet run -c Release
+// -p:Adk360Arguments=30 -p:Adk360RunOn=Devkit).
 using System;
 using System.Globalization;
 using Adk360.Controls;

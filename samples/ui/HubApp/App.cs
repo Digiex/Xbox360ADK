@@ -9,8 +9,8 @@
 // The pages are HomePage.cs and TilePage.cs, each with its layout beside it (HomePage.Layout.cs, TilePage.Layout.cs).
 //
 // An argument, a number of seconds, runs a short script through all of that instead (the controller's events raised
-// in code), writes what it saw to the log, and ends: tools\Build-XboxApp.ps1 -Arguments 40, then
-// tools\Run-OnDevkit.ps1.
+// in code), writes what it saw to the log, and ends: dotnet run -c Release
+// -p:Adk360Arguments=40 -p:Adk360RunOn=Devkit.
 using System;
 using System.Collections.Generic;
 using System.Globalization;

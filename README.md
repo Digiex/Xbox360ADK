@@ -33,11 +33,12 @@ content. [docs/controls.md](docs/controls.md) says what's ported, what's run on 
 extract a [release](https://github.com/Digiex/Xbox360ADK/releases), which has the runtime built already, and run:
 
 ```powershell
-.\tools\Build-XboxApp.ps1 -Project samples\ui\HelloApp\HelloApp.csproj
+dotnet build samples\ui\HelloApp\HelloApp.csproj -c Release
 ```
 
-Then copy `samples\ui\HelloApp\bin\Release\xbox` to the console and start its `default.xex`, or run
-`.\tools\Run-OnDevkit.ps1` for a devkit. A clone of the repository takes its runtime from a release's
+Then copy `samples\ui\HelloApp\bin\Release\xbox` to the console and start its `default.xex`, or run it with
+`dotnet run --project samples\ui\HelloApp\HelloApp.csproj -c Release` (in xenia-edge; `-p:Adk360RunOn=Devkit` for a
+devkit). A clone of the repository takes its runtime from a release's
 `Xbox360ADK-runtime-<version>.zip`. Compiling apps ahead of time ([docs/aot.md](docs/aot.md)) needs a release from 0.2.0
 on, or the runtime built from source ([docs/building-from-source.md](docs/building-from-source.md)).
 

@@ -73,7 +73,7 @@ HelloApp and HelloXaml show the same view, with the same splash screen. Both ran
 runs each, one after the other in the same session, timed by the kit's `startup:` marks from the host's `main`.
 HelloXaml adds marks around loading `App.axaml` and around `InitializeComponent`.
 
-Compiled ahead of time (`Build-XboxApp.ps1 -Aot`, the default assemblies, no profile):
+Compiled ahead of time (`-p:Adk360Aot=true`, the default assemblies, no profile):
 
 | step | HelloApp (code) | HelloXaml (XAML) |
 |---|---|---|

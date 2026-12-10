@@ -2,7 +2,7 @@
 // launches kept in a file, and a note added to a log file on A.
 //
 // The view is MainView.cs, its layout MainView.Layout.cs. An argument, a number of seconds, runs a short check
-// instead, logs PASS or FAIL for each step, and ends: tools\Build-XboxApp.ps1 -Arguments 20, then tools\Test-XboxApp.ps1.
+// instead, logs PASS or FAIL for each step, and ends: dotnet run -c Release -p:Adk360Arguments=20.
 using System;
 using System.Globalization;
 using System.Threading.Tasks;
