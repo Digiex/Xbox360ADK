@@ -4,12 +4,12 @@ Sample apps in [`samples`](../samples), each an ordinary .NET 10 project that im
 small and about one thing. Build one, then run it on a console, a devkit or xenia-edge as
 [Getting started](getting-started.md) says:
 
-```powershell
-dotnet build samples\input\InputApp\InputApp.csproj -c Release
-dotnet run --project samples\input\InputApp\InputApp.csproj -c Release
+```sh
+dotnet build samples/input/InputApp/InputApp.csproj -c Release
+dotnet run --project samples/input/InputApp/InputApp.csproj -c Release
 ```
 
-`dotnet build` makes the package (`bin\Release\xbox`), and `dotnet run` makes it and runs it in xenia-edge
+`dotnet build` makes the package (`bin/Release/xbox`), and `dotnet run` makes it and runs it in xenia-edge
 (`-p:Adk360RunOn=Devkit`: on a devkit).
 
 | Sample | Shows |
@@ -50,8 +50,8 @@ ends after that long; those two just end.
   ([The splash screen](getting-started.md#the-splash-screen)).
 - **The theme:** `XboxTheme`, the kit's own, as it draws everything from the kit's controls, panels and text.
 
-```powershell
-dotnet build samples\ui\HelloApp\HelloApp.csproj -c Release
+```sh
+dotnet build samples/ui/HelloApp/HelloApp.csproj -c Release
 ```
 
 Given a number of seconds (`-p:Adk360Arguments=30`), it ends by itself after that long, for a test run.
@@ -74,8 +74,8 @@ together.
 - **Pages by address:** an `AppFrame` with B for back.
 - **The legend:** a `ButtonLegend` in the footer that follows the focus.
 
-```powershell
-dotnet run --project samples\ui\HubApp\HubApp.csproj -c Release -p:Adk360Arguments=40
+```sh
+dotnet run --project samples/ui/HubApp/HubApp.csproj -c Release -p:Adk360Arguments=40
 ```
 
 Given a number of seconds (`-p:Adk360Arguments=40`, as here), it runs a short script through all of that instead, raising the

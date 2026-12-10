@@ -29,15 +29,16 @@ content. [docs/controls.md](docs/controls.md) says what's ported, what's run on 
 
 ## Getting started
 
-[docs/getting-started.md](docs/getting-started.md) has each step. In short, on Windows with the .NET 10 SDK,
-extract a [release](https://github.com/Digiex/Xbox360ADK/releases), which has the runtime built already, and run:
+[docs/getting-started.md](docs/getting-started.md) has each step. In short, on Windows, Linux or macOS with the
+.NET 10 SDK, extract a [release](https://github.com/Digiex/Xbox360ADK/releases), which has the runtime built already,
+and run:
 
-```powershell
-dotnet build samples\ui\HelloApp\HelloApp.csproj -c Release
+```sh
+dotnet build samples/ui/HelloApp/HelloApp.csproj -c Release
 ```
 
-Then copy `samples\ui\HelloApp\bin\Release\xbox` to the console and start its `default.xex`, or run it with
-`dotnet run --project samples\ui\HelloApp\HelloApp.csproj -c Release` (in xenia-edge; `-p:Adk360RunOn=Devkit` for a
+Then copy `samples/ui/HelloApp/bin/Release/xbox` to the console and start its `default.xex`, or run it with
+`dotnet run --project samples/ui/HelloApp/HelloApp.csproj -c Release` (in xenia-edge; `-p:Adk360RunOn=Devkit` for a
 devkit). A clone of the repository takes its runtime from a release's
 `Xbox360ADK-runtime-<version>.zip`. Compiling apps ahead of time ([docs/aot.md](docs/aot.md)) needs a release from 0.2.0
 on, or the runtime built from source ([docs/building-from-source.md](docs/building-from-source.md)).
@@ -53,9 +54,9 @@ public static int Main(string[] args) => XboxApp.Run<App>(() => new MainView());
 
 ## Requirements
 
-- **Windows 10 or 11 with the .NET 10 SDK**, for getting started: a release and its PowerShell tools. A release has
-  the runtime built: no WSL, no toolchain. The NuGet packages ([docs/nuget.md](docs/nuget.md)) build apps on Linux and
-  macOS too.
+- **Windows, Linux or macOS with the .NET 10 SDK**: a release, or the NuGet packages ([docs/nuget.md](docs/nuget.md)),
+  has the runtime built: no WSL, no toolchain. The kit's PowerShell tools (`tools\*.ps1`) are for Windows; getting
+  started needs none of them.
 - **An Xbox 360 that runs unsigned code** (RGH or JTAG), or a devkit, to run apps on. xenia-edge runs them on the PC
   too.
 - **Compiling ahead of time:** a release from 0.2.0 on, and xenia-edge or a devkit, where the images are compiled

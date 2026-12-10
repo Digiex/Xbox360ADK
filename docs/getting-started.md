@@ -4,9 +4,9 @@ From nothing to HelloApp on a console.
 
 ## What's needed
 
-- **A Windows 10 or 11 PC** (these steps need Windows; the [NuGet packages](nuget.md) build on Linux and macOS too) with the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0): run its
-  installer, or `winget install Microsoft.DotNet.SDK.10`. The kit's scripts run in the Windows PowerShell that comes
-  with Windows, and in PowerShell 7.
+- **A PC with Windows, Linux or macOS** and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0):
+  its installer, `winget install Microsoft.DotNet.SDK.10` on Windows, or the packages or install script for Linux
+  that page lists. Every step below is a `dotnet` command; nothing needs PowerShell.
 - **An internet connection** for the first build, which fetches Avalonia from NuGet.
 - **An Xbox 360 that runs unsigned code** (RGH or JTAG), or a devkit.
 - **Optional:** [xenia-edge](https://github.com/has207/xenia-edge), to try apps on the PC.
@@ -16,23 +16,35 @@ ahead of time or to change the runtime ([Building from source](building-from-sou
 
 ## 1. Get the kit
 
-Download `Xbox360ADK-<version>.zip` from the [releases](https://github.com/Digiex/Xbox360ADK/releases), and then
-extract it in PowerShell:
+Download `Xbox360ADK-<version>.zip` from the [releases](https://github.com/Digiex/Xbox360ADK/releases) and extract it,
+in a terminal:
 
-```powershell
-cd $HOME\Downloads
-Unblock-File Xbox360ADK-0.2.0.zip
-Expand-Archive Xbox360ADK-0.2.0.zip C:\
-Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-cd C:\Xbox360ADK-0.2.0
-```
+=== "Windows"
 
-- **`Set-ExecutionPolicy`:** by default Windows runs no PowerShell scripts at all: the kit's scripts stop with
-  "running scripts is disabled on this system". `RemoteSigned` runs local scripts, and unsigned ones only when
-  they don't carry the internet mark. Do this once per user.
-- **`Unblock-File`:** Windows marks what a browser downloads as coming from the internet. Explorer's "Extract All"
-  passes the mark on to every file it extracts, and PowerShell won't run marked scripts under `RemoteSigned`.
-  Unblocking the zip first keeps the files unmarked, however they're extracted.
+    ```powershell
+    curl.exe -LO https://github.com/Digiex/Xbox360ADK/releases/download/v0.2.0/Xbox360ADK-0.2.0.zip
+    tar -xf Xbox360ADK-0.2.0.zip
+    cd Xbox360ADK-0.2.0
+    ```
+
+    `curl.exe` and `tar` come with Windows 10 and 11, in PowerShell and in the command prompt.
+
+=== "Linux and macOS"
+
+    ```sh
+    curl -LO https://github.com/Digiex/Xbox360ADK/releases/download/v0.2.0/Xbox360ADK-0.2.0.zip
+    unzip -q Xbox360ADK-0.2.0.zip
+    cd Xbox360ADK-0.2.0
+    ```
+
+    Without `unzip` (as on a fresh Ubuntu): `sudo apt install unzip`, or `python3 -m zipfile -e Xbox360ADK-0.2.0.zip .`.
+
+The commands below run in that folder, the same on every system: `dotnet` takes `/` in paths on Windows too.
+
+The kit's PowerShell tools (`tools\*.ps1`) are for Windows, and none of these steps needs them. To run them, allow
+local scripts once (`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`), and extract the zip with `tar` as above
+or `Unblock-File` it first: Explorer's "Extract All" passes the download's internet mark on to every file, and
+PowerShell won't run marked scripts.
 
 Next to the kit's tools, libraries and samples, a release has:
 - `runtime\xenon`, the runtime profile every app is packaged from:
@@ -48,16 +60,16 @@ Next to the kit's tools, libraries and samples, a release has:
 runtime and Avalonia from NuGet when it's built, with no download: [The kit as NuGet packages](nuget.md).
 
 **From a git clone instead:** extract `Xbox360ADK-runtime-<version>.zip`, from the release of the commit you cloned,
-into the clone's folder. It holds `runtime\` alone. Without a runtime profile, a build stops and says where to get
+into the clone's folder. It holds `runtime/` alone. Without a runtime profile, a build stops and says where to get
 one.
 
 ## 2. Build HelloApp
 
-```powershell
-dotnet build samples\ui\HelloApp\HelloApp.csproj -c Release
+```sh
+dotnet build samples/ui/HelloApp/HelloApp.csproj -c Release
 ```
 
-The package is `samples\ui\HelloApp\bin\Release\xbox`. It contains:
+The package is `samples/ui/HelloApp/bin/Release/xbox`. It contains:
 - the host `default.xex`;
 - `app.txt`, which names the app's assembly for the host, followed by `Main`'s arguments;
 - `splash.raw`, the app's splash screen (see "The splash screen" below);
@@ -71,8 +83,8 @@ names them in a warning. A warning also names any library the profile doesn't ha
 `dotnet publish` makes it too, in the publish folder (`bin\Release\net10.0\publish`, or the folder `-o` names), from
 the files publish lays out; copy that folder to the console as it is:
 
-```powershell
-dotnet publish samples\ui\HelloApp\HelloApp.csproj -c Release -o out\HelloApp
+```sh
+dotnet publish samples/ui/HelloApp/HelloApp.csproj -c Release -o out/HelloApp
 ```
 
 The runtime comes from the runtime profile, not from a .NET runtime pack, so publish takes no runtime identifier (`-r`)
@@ -84,38 +96,44 @@ and isn't self-contained. `-p:Adk360Aot=true` compiles the published package ahe
   `default.xex` from your dashboard. The `default.xex` runs as it is. An FTP client works where the console's
   dashboard runs an FTP server.
 
-Running in xenia-edge or on a devkit needs to know where things are first. Each setting is kept in `config.json` at
-the kit's root, and `Configure.ps1` lists what's set and what's still missing:
+Running in xenia-edge or on a devkit needs to know where things are first. The kit's tool saves each setting in
+`config.json` at the kit's root, and lists what's set and what's still missing:
 
-```powershell
-.\tools\Configure.ps1 -Xenia C:\xenia\xenia_edge.exe
-.\tools\Configure.ps1 -Devkit 192.168.1.50
+```sh
+dotnet run --project msbuild/Adk360.Build -- configure --xenia C:/xenia/xenia_edge.exe --devkit 192.168.1.50
 ```
+
+`--xenia` is xenia-edge's executable (on Linux, its build's binary), and `--devkit` a devkit's address. Either can be
+left out, and set later the same way. On Windows, `.\tools\Configure.ps1 -Xenia ... -Devkit ...` does the same.
 
 - **xenia-edge:** `dotnet run` builds the package and runs it in xenia-edge, printing the app's log as it's written:
 
-  ```powershell
-  dotnet run --project samples\ui\HelloApp\HelloApp.csproj -c Release
-  ```
+    ```sh
+    dotnet run --project samples/ui/HelloApp/HelloApp.csproj -c Release
+    ```
 
-  Xenia is an emulator: an app can behave differently there, and its timings aren't the console's.
-  `-p:Adk360RunHeadless=true` runs it without xenia's window.
+    Xenia is an emulator: an app can behave differently there, and its timings aren't the console's.
+    `-p:Adk360RunHeadless=true` runs it without xenia's window.
 - **Devkit:** the same with `-p:Adk360RunOn=Devkit`:
 
-  ```powershell
-  dotnet run --project samples\ui\HelloApp\HelloApp.csproj -c Release -p:Adk360RunOn=Devkit
-  ```
+    ```sh
+    dotnet run --project samples/ui/HelloApp/HelloApp.csproj -c Release -p:Adk360RunOn=Devkit
+    ```
 
-  It does the following, over XBDM:
-  1. sends the package to `HDD:\Apps\HelloApp`, as it is: the `default.xex`, the `.ni.dll` images and title DLLs such
-     as `adkmedia.dll` the build writes are unencrypted and unsigned, and a devkit's kernel (RGLoader's) loads them
-     with no conversion, as an RGH console does;
-  2. starts it;
-  3. copies the app's log (`default.log`) and the console's debug output back when the app ends.
+    It does the following, over XBDM:
 
-`dotnet run` and the scripts run the kit's tool, `msbuild\Adk360.Build`, which is .NET and runs on Linux and macOS
-too, as `dotnet msbuild/Adk360.Build/bin/Release/net10.0/Adk360.Build.dll configure | run | devkit | aot` (or
-`adk360 ...` from the `Adk360.Tool` package, [NuGet packages](nuget.md)).
+    1. sends the package to `HDD:\Apps\HelloApp`, as it is: the `default.xex`, the `.ni.dll` images and title DLLs such
+       as `adkmedia.dll` the build writes are unencrypted and unsigned, and a devkit's kernel (RGLoader's) loads them
+       with no conversion, as an RGH console does;
+    2. starts it;
+    3. copies the app's log (`default.log`) and the console's debug output back when the app ends, into
+       `devkit-HelloApp` beside the project.
+
+`dotnet run` and the scripts run the kit's tool, `msbuild/Adk360.Build`, which is .NET with no native code:
+`dotnet run --project msbuild/Adk360.Build -- configure | run | devkit | aot` (or `adk360 ...` from the
+`Adk360.Tool` package, [NuGet packages](nuget.md)). These steps were run on Linux (Ubuntu 24.04 in WSL) on
+2026-12-10, from a release's layout: the package came out byte for byte as on Windows, and HelloApp ran on a devkit
+from there.
 
 To leave an app, hold BACK and START together for a second, or have the app call `XboxApp.Exit()`. The host then
 goes back to the dashboard.

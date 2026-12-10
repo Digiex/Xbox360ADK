@@ -15,7 +15,7 @@ on a console, and what's planned.
 
 ## Get started in three steps
 
-On a Windows 10 or 11 PC with the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). A release has the
+On Windows, Linux or macOS, with the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). A release has the
 runtime built already: no WSL, no toolchain.
 
 <div class="adk-steps" markdown>
@@ -27,10 +27,9 @@ runtime built already: no WSL, no toolchain.
 Download `Xbox360ADK-0.2.0.zip` from the [releases](https://github.com/Digiex/Xbox360ADK/releases/latest) and
 extract it:
 
-```powershell
-Unblock-File Xbox360ADK-0.2.0.zip
-Expand-Archive Xbox360ADK-0.2.0.zip C:\
-cd C:\Xbox360ADK-0.2.0
+```sh
+tar -xf Xbox360ADK-0.2.0.zip   # Linux: unzip
+cd Xbox360ADK-0.2.0
 ```
 </div>
 <div class="adk-step" markdown>
@@ -38,11 +37,11 @@ cd C:\Xbox360ADK-0.2.0
 
 ### Build HelloApp
 
-```powershell
-dotnet build samples\ui\HelloApp\HelloApp.csproj -c Release
+```sh
+dotnet build samples/ui/HelloApp/HelloApp.csproj -c Release
 ```
 
-The package is `samples\ui\HelloApp\bin\Release\xbox`: a `default.xex`, the app and the libraries it uses.
+The package is `samples/ui/HelloApp/bin/Release/xbox`: a `default.xex`, the app and the libraries it uses.
 </div>
 <div class="adk-step" markdown>
 <span class="adk-step__n">3</span>
@@ -51,8 +50,8 @@ The package is `samples\ui\HelloApp\bin\Release\xbox`: a `default.xex`, the app 
 
 Copy the folder to an RGH console and start its `default.xex`, or run it in xenia-edge:
 
-```powershell
-dotnet run --project samples\ui\HelloApp\HelloApp.csproj -c Release
+```sh
+dotnet run --project samples/ui/HelloApp/HelloApp.csproj -c Release
 ```
 
 Add `-p:Adk360RunOn=Devkit` to send it to a devkit instead.
@@ -168,9 +167,9 @@ platform's (with XboxNGen's native images) in all six of XboxNGen's benchmark lo
 
 ## Requirements
 
-- **Windows 10 or 11 with the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)**, for
-  [Getting started](getting-started.md): a release and its PowerShell tools. A release has the runtime built: no WSL,
-  no toolchain. The [NuGet packages](nuget.md) build apps on Linux and macOS too.
+- **Windows, Linux or macOS with the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)**: a release,
+  or the [NuGet packages](nuget.md), has the runtime built: no WSL, no toolchain. The kit's PowerShell tools
+  (`tools\*.ps1`) are for Windows; [Getting started](getting-started.md) needs none of them.
 - **An Xbox 360 that runs unsigned code** (RGH or JTAG), or a devkit, to run apps on.
   [xenia-edge](https://github.com/has207/xenia-edge) runs them on the PC too.
 - **Compiling ahead of time:** a release from 0.2.0 on, and xenia-edge or a devkit, where the images are compiled
