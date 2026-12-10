@@ -225,7 +225,7 @@ rocks to be dodged; five stars in a row raise the multiplier, up to ×5, and a s
 shield that takes one rock. Three rocks end the game, and the best score is kept beside `default.xex`. It gets faster
 over the first two minutes.
 
-![StarfallApp: the catcher with its shield, a star in it, rocks falling, the score](images/starfall.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
+![StarfallApp: a star just caught, its sparks and +10, more stars falling, the score at ×2](images/starfall.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
 
 - **Buttons:** the left stick (by how far it's pushed) or the D-pad steers, A starts, Start pauses, Back and Start
   together quit.
