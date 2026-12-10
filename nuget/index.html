@@ -573,6 +573,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#publishing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Publishing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tested-2026-12-09" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1267,6 +1278,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#publishing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Publishing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tested-2026-12-09" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1454,8 +1476,30 @@ that a package packed again at the same version isn't taken from the cache:</p>
 <span class="w">  </span><span class="nt">&lt;/packageSources&gt;</span>
 <span class="nt">&lt;/configuration&gt;</span>
 </code></pre></div>
-<p>Publishing is <code>dotnet nuget push dist\nuget\*.&lt;version&gt;.nupkg -s https://api.nuget.org/v3/index.json -k &lt;key&gt;</code>. A
-version published to nuget.org can be unlisted but never replaced.</p>
+<h2 id="publishing">Publishing<a class="headerlink" href="#publishing" title="Permanent link">&para;</a></h2>
+<p>The packages go to nuget.org from GitHub Actions, with <a href="https://learn.microsoft.com/nuget/nuget-org/trusted-publishing">Trusted
+Publishing</a>: <code>.github/workflows/nuget.yml</code> takes a
+release's eight <code>.nupkg</code> files, as <code>New-Release.ps1</code> made them, and pushes them with an API key nuget.org gives the
+workflow for an hour. No key is kept anywhere. A version published to nuget.org can be unlisted but never replaced.</p>
+<p>Set up once:</p>
+<ol>
+<li><strong>On nuget.org:</strong> your username &gt; Trusted Publishing &gt; add a policy, owned by the account (or organization) that
+      is to own the packages: repository owner <code>Digiex</code>, repository <code>Xbox360ADK</code>, workflow file <code>nuget.yml</code>,
+      environment <code>nuget</code>. Its scopes have to allow new packages, for the first publish of each ID.</li>
+<li><strong>In the repository's settings:</strong><ul>
+<li>Environments &gt; New environment <code>nuget</code>, with required reviewers, so a publish waits for approval;</li>
+<li>Secrets and variables &gt; Actions &gt; the secret <code>NUGET_USER</code>: the nuget.org username (the profile name, not the
+ email address).</li>
+</ul>
+</li>
+</ol>
+<p>Then, for each release, once its packages are attached:</p>
+<div class="highlight"><pre><span></span><code>gh<span class="w"> </span>workflow<span class="w"> </span>run<span class="w"> </span>nuget.yml<span class="w"> </span>-R<span class="w"> </span>Digiex/Xbox360ADK<span class="w"> </span>-f<span class="w"> </span><span class="nv">tag</span><span class="o">=</span>v0.2.1
+</code></pre></div>
+<p>(or Actions &gt; Publish to nuget.org &gt; Run workflow). The run stops unless it finds all eight packages at the tag's
+version, and <code>--skip-duplicate</code> makes a second run push only what the first didn't.</p>
+<p>By hand instead, with an API key from nuget.org: <code>dotnet nuget push dist\nuget\*.&lt;version&gt;.nupkg -s
+https://api.nuget.org/v3/index.json -k &lt;key&gt;</code>.</p>
 <h2 id="tested-2026-12-09">Tested (2026-12-09)<a class="headerlink" href="#tested-2026-12-09" title="Permanent link">&para;</a></h2>
 <p>0.2.0, from its packages in a local feed and an empty package cache (2026-12-10): a template app that uses libraries
 the earlier profiles didn't have (System.Text.Json, System.Data, LINQ to XML, <code>XmlSerializer</code>, Dataflow, PLINQ, code
