@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
-"""relocs.py <dll.elf> <out.relocs>: the relocations a title DLL's image needs to move to another base, from its ELF
-linked with --emit-relocs (-Wl,-q), for adk360 to rebase the DLL on the PC (msbuild/Adk360.Build/XexRebase.cs).
+"""xex-relocs.py <dll.elf> <out.relocs>: what adk360 needs to move a title DLL to another base, from the DLL's ELF.
+
+For any DLL linked for xsdk's elf2xex --title-dll at a base given as the symbol xsdk_dll_base (xsdk's src/xsdk_dll.ld,
+native/media/adkmedia.ld), with -Wl,-q (--emit-relocs) to keep the link's relocations in the ELF. Ship the file as
+<name>.relocs beside <name>.dll, and adk360 moves the DLL when an app's host or another DLL takes its range
+(msbuild/Adk360.Build/NativeDlls.cs and XexRebase.cs; docs/native-libraries.md).
 
 The DLL moves by a multiple of 64 KB, so only the words that hold an address in the image change by the move, or its
 high half: R_PPC_ADDR32 (the move), and R_PPC_ADDR16_HI and _HA (the move's high half; the low half, R_PPC_ADDR16_LO,
@@ -31,7 +35,7 @@ BASE_SYMBOL = "xsdk_dll_base"
 
 
 def fail(message):
-    sys.exit(f"relocs.py: {message}")
+    sys.exit(f"xex-relocs.py: {message}")
 
 
 def main():
@@ -61,7 +65,7 @@ def main():
         symbols.append((data[start:data.index(b"\0", start)].decode(), value, shndx))
     base = next((value for name, value, _ in symbols if name == BASE_SYMBOL), None)
     if base is None or base % PAGE:
-        fail(f"the ELF has no {BASE_SYMBOL} on 64 KB")
+        fail(f"the ELF has no {BASE_SYMBOL} on 64 KB (link with -Wl,--defsym={BASE_SYMBOL}=<base>)")
     loaded = [s for s in sections if s["flags"] & SHF_ALLOC and s["size"]]
     end = max(s["address"] + s["size"] for s in loaded)
     image_bytes = (end - base + PAGE - 1) // PAGE * PAGE
@@ -102,7 +106,7 @@ def main():
     body = struct.pack(">IIII", 1, base, image_bytes, len(relocations))
     body += struct.pack(f">{len(relocations)}I", *relocations)
     open(out_path, "wb").write(b"ADKRELOC" + zlib.compress(body, 9))
-    print(f"relocs.py: {len(relocations)} relocations of an image of {image_bytes:#x} bytes at {base:#010x}")
+    print(f"xex-relocs.py: {len(relocations)} relocations of an image of {image_bytes:#x} bytes at {base:#010x}")
 
 
 if __name__ == "__main__":

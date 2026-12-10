@@ -53,6 +53,7 @@ nav:
       - Building from source: building-from-source.md
       - Ahead of time: aot.md
       - Media playback: media.md
+      - Native libraries: native-libraries.md
       - Samples: samples.md
       - XAML or code: xaml.md
   - Reference:

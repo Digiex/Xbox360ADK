@@ -1,7 +1,7 @@
 // Moves a title DLL (a XEX as xsdk's elf2xex --title-dll writes it) to another base, with the relocations its link
-// kept (<dll>.relocs, written by native/media/relocs.py): the console's loader maps a XEX only at its own base.
+// kept (<dll>.relocs, written by tools/xex-relocs.py): the console's loader maps a XEX only at its own base.
 //
-// The move is of whole 64 KB pages, so in the image only the words relocs.py lists change: an address (+ the move) or
+// The move is of whole 64 KB pages, so in the image only the words xex-relocs.py lists change: an address (+ the move) or
 // an address's high half (+ the move's). Then what elf2xex wrote with the base in it: the PE headers' ImageBase, the
 // export table's base, the entry point, the image base and the export table's address in the XEX's headers, and the
 // import records' addresses in the import libraries, with the digests over all of them. A DLL linked at the new base
@@ -33,7 +33,7 @@ static class XexRebase
     {
         byte[] file = File.ReadAllBytes(path);
         if (file.Length < 8 || System.Text.Encoding.ASCII.GetString(file, 0, 8) != "ADKRELOC")
-            throw new InvalidDataException($"{path} isn't a relocations file (relocs.py)");
+            throw new InvalidDataException($"{path} isn't a relocations file (tools/xex-relocs.py)");
         using var inflate = new ZLibStream(new MemoryStream(file, 8, file.Length - 8), CompressionMode.Decompress);
         var body = new MemoryStream();
         inflate.CopyTo(body);
@@ -47,7 +47,7 @@ static class XexRebase
         return (Be(b, 4), Be(b, 8), relocations);
     }
 
-    // The file again, for a DLL moved to another base: relocs.py's layout.
+    // The file again, for a DLL moved to another base: xex-relocs.py's layout.
     public static void WriteRelocations(string path, (uint Base, uint ImageBytes, uint[] Relocations) relocs)
     {
         var body = new byte[16 + 4 * relocs.Relocations.Length];

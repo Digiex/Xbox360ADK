@@ -3,9 +3,9 @@
 // so their ranges can't overlap the host's image, each other, or the pages the system maps while an ADK app runs.
 //
 // Place, after the package is made and again once adk360 aot has put its host in: a DLL whose range is taken moves if
-// it can, which is when its relocations are beside it (<name>.relocs, native/media/relocs.py: adkmedia.dll from 0.2.1
-// on), to the highest free range below 0x8C000000, leaving the range after the host to the AOT images; one that can't
-// stops the build, saying what it overlaps. The .ni.dll images are laid out after this, around the DLLs (NiDll.cs).
+// it can, which is when its relocations are beside it (<name>.relocs, tools/xex-relocs.py: adkmedia.dll from 0.2.1
+// on, and any DLL that ships one; docs/native-libraries.md), to the highest free range below 0x8C000000, leaving the
+// range after the host to the AOT images; one that can't stops the build, saying what it overlaps. The .ni.dll images are laid out after this, around the DLLs (NiDll.cs).
 using System;
 using System.Collections.Generic;
 using System.IO;
