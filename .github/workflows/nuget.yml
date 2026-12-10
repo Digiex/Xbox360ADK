@@ -1,0 +1,61 @@
+# Publishes a GitHub release's NuGet packages to nuget.org with Trusted Publishing: no API key is stored anywhere.
+# nuget.org trusts this workflow (a policy for Digiex/Xbox360ADK, nuget.yml, environment nuget) and NuGet/login trades
+# the job's GitHub OIDC token for an API key that lasts an hour (docs/nuget.md, "Publishing").
+#
+# The packages aren't built here: tools\New-Release.ps1 makes them with the release's zips (it needs WSL and the
+# runtime), and they're attached to the release. This takes them from the release as they are, so what's published is
+# byte for byte what the release has.
+#
+# Run it by hand (Actions > Publish to nuget.org > Run workflow, or gh workflow run nuget.yml -f tag=v0.2.1). A
+# version on nuget.org can be unlisted but never replaced or deleted.
+name: Publish to nuget.org
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The release's tag, e.g. v0.2.1"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    # The environment nuget.org's policy names. Give it required reviewers in the repository's settings
+    # (Environments > nuget) to have each publish approved before it runs.
+    environment: nuget
+    permissions:
+      contents: read
+      id-token: write   # the OIDC token NuGet/login trades for the API key
+    steps:
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Get the release's packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          version="${TAG#v}"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "*.$version.nupkg" --dir nupkgs
+          ls -l nupkgs
+          count=$(ls nupkgs/*.nupkg | wc -l)
+          # Adk360.Sdk, .Runtime.Xenon, .Media, .NativeImages, .Platform, .Controls, .Templates and .Tool.
+          if [ "$count" -ne 8 ]; then echo "::error::expected 8 packages at $version, found $count"; exit 1; fi
+
+      - name: NuGet login (OIDC to a temporary API key)
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      - name: Push
+        run: |
+          # --skip-duplicate: a run again after a failure pushes only what isn't there yet.
+          for package in nupkgs/*.nupkg; do
+            dotnet nuget push "$package" --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" \
+              --source https://api.nuget.org/v3/index.json --skip-duplicate
+          done

@@ -143,8 +143,33 @@ that a package packed again at the same version isn't taken from the cache:
 </configuration>
 ```
 
-Publishing is `dotnet nuget push dist\nuget\*.<version>.nupkg -s https://api.nuget.org/v3/index.json -k <key>`. A
-version published to nuget.org can be unlisted but never replaced.
+## Publishing
+
+The packages go to nuget.org from GitHub Actions, with [Trusted
+Publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing): `.github/workflows/nuget.yml` takes a
+release's eight `.nupkg` files, as `New-Release.ps1` made them, and pushes them with an API key nuget.org gives the
+workflow for an hour. No key is kept anywhere. A version published to nuget.org can be unlisted but never replaced.
+
+Set up once:
+1. **On nuget.org:** your username > Trusted Publishing > add a policy, owned by the account (or organization) that
+   is to own the packages: repository owner `Digiex`, repository `Xbox360ADK`, workflow file `nuget.yml`,
+   environment `nuget`. Its scopes have to allow new packages, for the first publish of each ID.
+2. **In the repository's settings:**
+   - Environments > New environment `nuget`, with required reviewers, so a publish waits for approval;
+   - Secrets and variables > Actions > the secret `NUGET_USER`: the nuget.org username (the profile name, not the
+     email address).
+
+Then, for each release, once its packages are attached:
+
+```sh
+gh workflow run nuget.yml -R Digiex/Xbox360ADK -f tag=v0.2.1
+```
+
+(or Actions > Publish to nuget.org > Run workflow). The run stops unless it finds all eight packages at the tag's
+version, and `--skip-duplicate` makes a second run push only what the first didn't.
+
+By hand instead, with an API key from nuget.org: `dotnet nuget push dist\nuget\*.<version>.nupkg -s
+https://api.nuget.org/v3/index.json -k <key>`.
 
 ## Tested (2026-12-09)
 
