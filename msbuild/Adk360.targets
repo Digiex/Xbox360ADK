@@ -28,7 +28,8 @@
       Adk360Package         false: no package
       Adk360InterFont       false: no Inter, the default font (the app brings its own: AppFonts.cs)
       Adk360SplashScreen    the splash screen image (a PNG, up to 1280x720), shown from the moment the app
-                            starts until its first frame (default: SplashScreenImage.png beside the project)
+                            starts until its first frame (default: SplashScreenImage.png beside the project, or
+                            else the kit's "Powered by" one, msbuild\DefaultSplashScreen.png; none: no splash)
       Adk360Media           true: media playback (MediaPlayer), adkmedia.dll and FFmpeg's licence and notice beside
                             default.xex, from runtime\media (tools\Build-MediaDll.ps1 builds it; docs/media.md)
       Adk360MediaDir        where adkmedia.dll and the two files are (default: the ADK's runtime\media)
@@ -178,9 +179,11 @@
     <PropertyGroup>
       <_Adk360Args>@(_Adk360Argument->'&quot;%(Identity)&quot;', ' ')</_Adk360Args>
       <!-- The splash screen: Adk360SplashScreen, or SplashScreenImage.png beside the project, as a Silverlight
-           app has. -->
+           app has, or else the kit's own ("Powered by" Digiex and the kit, DefaultSplashScreen.png beside this
+           file). Adk360SplashScreen=none: no splash screen. -->
       <Adk360SplashScreen Condition="'$(Adk360SplashScreen)' == '' and Exists('$(MSBuildProjectDirectory)/SplashScreenImage.png')">$(MSBuildProjectDirectory)/SplashScreenImage.png</Adk360SplashScreen>
-      <_Adk360Splash Condition="'$(Adk360SplashScreen)' != ''">--splash &quot;$(Adk360SplashScreen)&quot;</_Adk360Splash>
+      <Adk360SplashScreen Condition="'$(Adk360SplashScreen)' == ''">$(MSBuildThisFileDirectory)DefaultSplashScreen.png</Adk360SplashScreen>
+      <_Adk360Splash Condition="'$(Adk360SplashScreen)' != 'none'">--splash &quot;$(Adk360SplashScreen)&quot;</_Adk360Splash>
     </PropertyGroup>
   </Target>
 

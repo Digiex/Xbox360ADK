@@ -12,7 +12,7 @@
   </PropertyGroup>
   <ItemGroup>
     <None Include="Sdk/Sdk.props;Sdk/Sdk.targets" Pack="true" PackagePath="Sdk/" />
-    <None Include="$(_Adk360Kit)msbuild/Adk360.targets" Pack="true" PackagePath="msbuild/" />
+    <None Include="$(_Adk360Kit)msbuild/Adk360.targets;$(_Adk360Kit)msbuild/DefaultSplashScreen.png" Pack="true" PackagePath="msbuild/" />
     <None Include="$(_Adk360Kit)THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="THIRD-PARTY-NOTICES.md" />
     <!-- For native libraries' authors: makes the <name>.relocs adk360 moves a DLL with (docs/native-libraries.md). -->
     <None Include="$(_Adk360Kit)tools/xex-relocs.py" Pack="true" PackagePath="tools/xex-relocs.py" />

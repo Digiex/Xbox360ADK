@@ -130,7 +130,9 @@ Avalonia started.
 - **Another file:** to use a different image, set `Adk360SplashScreen` in the project to its path.
 - **How it's packaged:** the build converts the image to `splash.raw` in the package, so it can be replaced per app
   without rebuilding the host.
-- **Without one:** the app shows the vulkan4xenon logo once its GPU opens.
+- **Without one:** the app gets the kit's own, "Powered by" Digiex and the Xbox 360 Homebrew ADK
+  (`msbuild\DefaultSplashScreen.png`). `Adk360SplashScreen` set to `none` leaves the splash out, and the app shows
+  the vulkan4xenon logo once its GPU opens.
 
 **Keeping it up until the app is ready.** By default the splash goes as soon as the app draws its first frame. An app
 with more to load can hold it, as Silverdash does:
