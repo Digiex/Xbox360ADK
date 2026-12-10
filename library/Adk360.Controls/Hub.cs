@@ -240,7 +240,7 @@ namespace Adk360.Controls
         public event Action<int> SectionShown;
 
         /// <summary>
-        /// The logo on the left of the section names; <c>null</c> for none. The default is the text "silverdash360".
+        /// The logo on the left of the section names; <c>null</c>, the default, for none.
         /// </summary>
         public Control Logo
         {
@@ -331,16 +331,6 @@ namespace Adk360.Controls
             Grid.SetRow(sectionHost, 1);
             Grid.SetRow(prepareHost, 1);
             Grid.SetRow(Footer, 2);
-            var defaultLogo = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                VerticalAlignment = VerticalAlignment.Center,
-                Children =
-                {
-                    new TextLabel { Text = "silverdash", FontSize = 30, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(Color.FromRgb(0xC8, 0xCC, 0xD2)) },
-                    new TextLabel { Text = "360", FontSize = 30, FontWeight = FontWeight.Bold, Foreground = Accent },
-                },
-            };
             foreach (HubSection section in sections)
             {
                 var header = new TextLabel { Text = section.Header, FontSize = 26, Foreground = SubText, Margin = new Thickness(0, 0, 30, 0) };
@@ -349,7 +339,6 @@ namespace Adk360.Controls
             }
             Footer.Children.Add(new TextLabel { Text = "LB RB  sections     A  open", FontSize = 18, Foreground = SubText, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center });
             logoPanel.Children.Add(headersPanel);
-            Logo = defaultLogo;
             Content = root = new Grid
             {
                 Background = defaultBackground,
