@@ -984,6 +984,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#gamepadbutton" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GamePadButton
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#gamepadbuttoneventargs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1397,6 +1408,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#gamepadbutton" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GamePadButton
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#gamepadbuttoneventargs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1498,7 +1520,7 @@
 <tbody>
 <tr>
 <td><a href="#gamepad"><code>GamePad</code></a></td>
-<td>The controller's routed events, the Xbox Silverlight runtime's <code>GamePadButtonDown</code>, <code>GamePadButtonUp</code>, <code>GamePadThumbStickMoved</code> and <code>GamePadTriggerMoved</code>. They're raised on the focused element (the window when nothing has focus) and bubble up; an app takes them with <code>AddHandler</code>:<br><code>csharp grid.AddHandler(GamePad.ButtonDownEvent, (object sender, GamePadButtonEventArgs e) =&gt; e.Handled = ...);</code></td>
+<td>The controller's routed events, the Xbox Silverlight runtime's <code>GamePadButtonDown</code>, <code>GamePadButtonUp</code>, <code>GamePadThumbStickMoved</code> and <code>GamePadTriggerMoved</code>. They're raised on the focused element (the window when nothing has focus) and bubble up; an app takes them with <code>AddHandler</code>:<br><code>grid.AddHandler(GamePad.ButtonDownEvent, (object sender, GamePadButtonEventArgs e) =&gt; e.Handled = ...);</code></td>
 </tr>
 <tr>
 <td><a href="#gamepadbutton"><code>GamePadButton</code></a></td>
@@ -1535,21 +1557,38 @@
 </code></pre></div>
 <p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/GamePad.cs#L172">source</a></p>
 <p>The controller's routed events, the Xbox Silverlight runtime's <code>GamePadButtonDown</code>, <code>GamePadButtonUp</code>, <code>GamePadThumbStickMoved</code> and <code>GamePadTriggerMoved</code>. They're raised on the focused element (the window when nothing has focus) and bubble up; an app takes them with <code>AddHandler</code>:</p>
-<p>```csharp grid.AddHandler(GamePad.ButtonDownEvent, (object sender, GamePadButtonEventArgs e) =&gt; e.Handled = ...);
-<div class="highlight"><pre><span></span><code>**Fields**
-
-| Member | Summary |
-|---|---|
-| `public static readonly RoutedEvent&lt;GamePadButtonEventArgs&gt; ButtonDownEvent` | A button pressed, and a held D-pad direction's repeats ([`GamePadButtonEventArgs.IsRepeat`](#gamepadbuttoneventargs)). |
-| `public static readonly RoutedEvent&lt;GamePadButtonEventArgs&gt; ButtonUpEvent` | A button let go. |
-| `public static readonly RoutedEvent&lt;GamePadThumbStickMovedEventArgs&gt; ThumbStickMovedEvent` | A stick moved: raised once a frame while it's off centre past the dead zone, and once as it comes back (at 0, 0). |
-| `public static readonly RoutedEvent&lt;GamePadTriggerMovedEventArgs&gt; TriggerMovedEvent` | A trigger moved: raised when its position changes. |
-
-## GamePadButton { #gamepadbutton }
-
-```csharp
-public enum GamePadButton
-</code></pre></div></p>
+<div class="highlight"><pre><span></span><code><span class="n">grid</span><span class="p">.</span><span class="n">AddHandler</span><span class="p">(</span><span class="n">GamePad</span><span class="p">.</span><span class="n">ButtonDownEvent</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">object</span><span class="w"> </span><span class="n">sender</span><span class="p">,</span><span class="w"> </span><span class="n">GamePadButtonEventArgs</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="n">Handled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">...);</span>
+</code></pre></div>
+<p><strong>Fields</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static readonly RoutedEvent&lt;GamePadButtonEventArgs&gt; ButtonDownEvent</code></td>
+<td>A button pressed, and a held D-pad direction's repeats (<a href="#gamepadbuttoneventargs"><code>GamePadButtonEventArgs.IsRepeat</code></a>).</td>
+</tr>
+<tr>
+<td><code>public static readonly RoutedEvent&lt;GamePadButtonEventArgs&gt; ButtonUpEvent</code></td>
+<td>A button let go.</td>
+</tr>
+<tr>
+<td><code>public static readonly RoutedEvent&lt;GamePadThumbStickMovedEventArgs&gt; ThumbStickMovedEvent</code></td>
+<td>A stick moved: raised once a frame while it's off centre past the dead zone, and once as it comes back (at 0, 0).</td>
+</tr>
+<tr>
+<td><code>public static readonly RoutedEvent&lt;GamePadTriggerMovedEventArgs&gt; TriggerMovedEvent</code></td>
+<td>A trigger moved: raised when its position changes.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="gamepadbutton">GamePadButton<a class="headerlink" href="#gamepadbutton" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="n">GamePadButton</span>
+</code></pre></div>
 <p>Enum in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/GamePad.cs#L32">source</a></p>
 <p>A button on the controller, as <a href="#gamepadbuttoneventargs"><code>GamePadButtonEventArgs.Button</code></a> gives it.</p>
 <p><strong>Values</strong></p>
@@ -1678,7 +1717,7 @@ public enum GamePadButton
 <tbody>
 <tr>
 <td><code>public static double AnalogRepeatMs(double amount)</code></td>
-<td>The time between repeats, in milliseconds, for a trigger pulled or a stick pushed <code class="paramref">amount</code> far (0 to 1, past the dead zone), as the Silverlight runtime timed them: 375 ms barely, 30 ms all the way. A control that makes its own repeats from stick or trigger events works it out again for each repeat.</td>
+<td>The time between repeats, in milliseconds, for a trigger pulled or a stick pushed <code>amount</code> far (0 to 1, past the dead zone), as the Silverlight runtime timed them: 375 ms barely, 30 ms all the way. A control that makes its own repeats from stick or trigger events works it out again for each repeat.</td>
 </tr>
 <tr>
 <td><code>public static bool ReadController(out GamePadState state)</code></td>
@@ -1686,7 +1725,7 @@ public enum GamePadButton
 </tr>
 <tr>
 <td><code>public static Interactive Target(TopLevel window)</code></td>
-<td>The element the events are raised on: <code class="paramref">window</code>'s focused element, or the window when nothing has focus.</td>
+<td>The element the events are raised on: <code>window</code>'s focused element, or the window when nothing has focus.</td>
 </tr>
 <tr>
 <td><code>public void Update(in GamePadState state, TopLevel window, long nowMs)</code></td>

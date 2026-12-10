@@ -496,10 +496,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#1-get-the-kit" class="md-nav__link">
+  <a href="#1-make-an-app" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Get the kit
+        1. Make an app
       
     </span>
   </a>
@@ -507,10 +507,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-build-helloapp" class="md-nav__link">
+  <a href="#2-build-it" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Build HelloApp
+        2. Build it
       
     </span>
   </a>
@@ -564,6 +564,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-kit-as-a-download" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The kit as a download
+      
+    </span>
+  </a>
   
 </li>
       
@@ -1398,10 +1409,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#1-get-the-kit" class="md-nav__link">
+  <a href="#1-make-an-app" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Get the kit
+        1. Make an app
       
     </span>
   </a>
@@ -1409,10 +1420,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-build-helloapp" class="md-nav__link">
+  <a href="#2-build-it" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Build HelloApp
+        2. Build it
       
     </span>
   </a>
@@ -1469,6 +1480,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#the-kit-as-a-download" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The kit as a download
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1495,66 +1517,32 @@
 
 
 <h1 id="getting-started">Getting started<a class="headerlink" href="#getting-started" title="Permanent link">&para;</a></h1>
-<p>From nothing to HelloApp on a console.</p>
+<p>From nothing to an app on a console. The kit comes from NuGet: a project names the kit's SDK, and the first build
+brings in the kit, the runtime and Avalonia. A <a href="#the-kit-as-a-download">release's zip</a> has the same kit, with the
+samples.</p>
 <h2 id="whats-needed">What's needed<a class="headerlink" href="#whats-needed" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>A PC with Windows, Linux or macOS</strong> and the <a href="https://dotnet.microsoft.com/download/dotnet/10.0">.NET 10 SDK</a>:
     its installer, <code>winget install Microsoft.DotNet.SDK.10</code> on Windows, or the packages or install script for Linux
     that page lists. Every step below is a <code>dotnet</code> command; nothing needs PowerShell.</li>
-<li><strong>An internet connection</strong> for the first build, which fetches Avalonia from NuGet.</li>
+<li><strong>An internet connection</strong> for the first build, which fetches the kit's packages and Avalonia from NuGet.</li>
 <li><strong>An Xbox 360 that runs unsigned code</strong> (RGH or JTAG), or a devkit.</li>
 <li><strong>Optional:</strong> <a href="https://github.com/has207/xenia-edge">xenia-edge</a>, to try apps on the PC.</li>
 </ul>
-<p>That's all: a release has the runtime built already. WSL and the runtime's sources are needed only to compile apps
-ahead of time or to change the runtime (<a href="../building-from-source/">Building from source</a>).</p>
-<h2 id="1-get-the-kit">1. Get the kit<a class="headerlink" href="#1-get-the-kit" title="Permanent link">&para;</a></h2>
-<p>Download <code>Xbox360ADK-&lt;version&gt;.zip</code> from the <a href="https://github.com/Digiex/Xbox360ADK/releases">releases</a> and extract it,
-in a terminal:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Windows</label><label for="__tabbed_1_2">Linux and macOS</label></div>
-<div class="tabbed-content">
-<div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><span class="n">curl</span><span class="p">.</span><span class="n">exe</span> <span class="n">-LO</span> <span class="n">https</span><span class="p">://</span><span class="n">github</span><span class="p">.</span><span class="n">com</span><span class="p">/</span><span class="n">Digiex</span><span class="p">/</span><span class="n">Xbox360ADK</span><span class="p">/</span><span class="n">releases</span><span class="p">/</span><span class="n">download</span><span class="p">/</span><span class="n">v1</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">/</span><span class="n">Xbox360ADK</span><span class="p">-</span><span class="n">1</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">zip</span>
-<span class="n">tar</span> <span class="n">-xf</span> <span class="n">Xbox360ADK</span><span class="p">-</span><span class="n">1</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">zip</span>
-<span class="nb">cd </span><span class="n">Xbox360ADK</span><span class="p">-</span><span class="n">1</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span>
+<p>That's all: the packages have the runtime built already. WSL and the runtime's sources are needed only to change the
+runtime (<a href="../building-from-source/">Building from source</a>).</p>
+<h2 id="1-make-an-app">1. Make an app<a class="headerlink" href="#1-make-an-app" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>dotnet<span class="w"> </span>new<span class="w"> </span>install<span class="w"> </span>Adk360.Templates
+dotnet<span class="w"> </span>new<span class="w"> </span>xbox360app<span class="w"> </span>-o<span class="w"> </span>HelloApp
+<span class="nb">cd</span><span class="w"> </span>HelloApp
 </code></pre></div>
-<p><code>curl.exe</code> and <code>tar</code> come with Windows 10 and 11, in PowerShell and in the command prompt.</p>
-</div>
-<div class="tabbed-block">
-<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-LO<span class="w"> </span>https://github.com/Digiex/Xbox360ADK/releases/download/v1.0.0/Xbox360ADK-1.0.0.zip
-unzip<span class="w"> </span>-q<span class="w"> </span>Xbox360ADK-1.0.0.zip
-<span class="nb">cd</span><span class="w"> </span>Xbox360ADK-1.0.0
+<p><code>HelloApp</code> is the kit's HelloApp sample as a project of its own: a view with text, a list and the controller's
+buttons. Its project file starts <code>&lt;Project Sdk="Adk360.Sdk/1.0.0"&gt;</code>, which brings the kit's build, its libraries and
+the runtime (<a href="../nuget/">NuGet packages</a> lists them).</p>
+<h2 id="2-build-it">2. Build it<a class="headerlink" href="#2-build-it" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>dotnet<span class="w"> </span>build<span class="w"> </span>-c<span class="w"> </span>Release
 </code></pre></div>
-<p>Without <code>unzip</code> (as on a fresh Ubuntu): <code>sudo apt install unzip</code>, or <code>python3 -m zipfile -e Xbox360ADK-1.0.0.zip .</code>.</p>
-</div>
-</div>
-</div>
-<p>The commands below run in that folder, the same on every system: <code>dotnet</code> takes <code>/</code> in paths on Windows too.</p>
-<p>The kit's PowerShell tools (<code>tools\*.ps1</code>) are for Windows, and none of these steps needs them. To run them, allow
-local scripts once (<code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code>), and extract the zip with <code>tar</code> as above
-or <code>Unblock-File</code> it first: Explorer's "Extract All" passes the download's internet mark on to every file, and
-PowerShell won't run marked scripts.</p>
-<p>Next to the kit's tools, libraries and samples, a release has:</p>
-<ul>
-<li><code>runtime\xenon</code>, the runtime profile every app is packaged from:<ul>
-<li><code>package\</code>: the host <code>default.xex</code> (.NET 10's Mono runtime, Skia, vulkan4xenon and the kit's display, controller
-and GPU code) and CoreLib;</li>
-<li><code>libraries\</code>: the .NET libraries built for the console;</li>
-<li><code>profile.json</code>, which names the commit of each source it was built from;</li>
-</ul>
-</li>
-<li><code>runtime\media</code>: <code>adkmedia.dll</code>, for apps that play media (<a href="../media/">Media playback</a>);</li>
-<li><code>runtime\licenses</code>: the license texts of what the runtime is built from, which go with an app you hand out
-    (<a href="../third-party/">Third-party software</a>).</li>
-</ul>
-<p><strong>As NuGet packages instead:</strong> a project that starts <code>&lt;Project Sdk="Adk360.Sdk/&lt;version&gt;"&gt;</code> gets the kit, the
-runtime and Avalonia from NuGet when it's built, with no download: <a href="../nuget/">The kit as NuGet packages</a>.</p>
-<p><strong>From a git clone instead:</strong> extract <code>Xbox360ADK-runtime-&lt;version&gt;.zip</code>, from the release of the commit you cloned,
-into the clone's folder. It holds <code>runtime/</code> alone. Without a runtime profile, a build stops and says where to get
-one.</p>
-<h2 id="2-build-helloapp">2. Build HelloApp<a class="headerlink" href="#2-build-helloapp" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code>dotnet<span class="w"> </span>build<span class="w"> </span>samples/ui/HelloApp/HelloApp.csproj<span class="w"> </span>-c<span class="w"> </span>Release
-</code></pre></div>
-<p>The package is <code>samples/ui/HelloApp/bin/Release/xbox</code>. It contains:</p>
+<p>The package is <code>bin/Release/xbox</code>. It contains:</p>
 <ul>
 <li>the host <code>default.xex</code>;</li>
 <li><code>app.txt</code>, which names the app's assembly for the host, followed by <code>Main</code>'s arguments;</li>
@@ -1564,34 +1552,37 @@ one.</p>
 <p>The console's drive holds file names of up to 42 characters. An assembly with a longer name, such as
 <code>System.Runtime.Serialization.Formatters.dll</code> or an app's own, is renamed to fit (<code>System.Runtime.Serialization.Formatt~1.dll</code>),
 and <code>names.txt</code> tells the host its real name. Other files with longer names can't be renamed for you, so the build
-names them in a warning. A warning also names any library the profile doesn't have.</p>
-<p><code>dotnet publish</code> makes it too, in the publish folder (<code>bin\Release\net10.0\publish</code>, or the folder <code>-o</code> names), from
+names them in a warning. A warning also names any library the runtime doesn't have.</p>
+<p><code>dotnet publish</code> makes it too, in the publish folder (<code>bin/Release/net10.0/publish</code>, or the folder <code>-o</code> names), from
 the files publish lays out; copy that folder to the console as it is:</p>
-<div class="highlight"><pre><span></span><code>dotnet<span class="w"> </span>publish<span class="w"> </span>samples/ui/HelloApp/HelloApp.csproj<span class="w"> </span>-c<span class="w"> </span>Release<span class="w"> </span>-o<span class="w"> </span>out/HelloApp
+<div class="highlight"><pre><span></span><code>dotnet<span class="w"> </span>publish<span class="w"> </span>-c<span class="w"> </span>Release<span class="w"> </span>-o<span class="w"> </span>out
 </code></pre></div>
-<p>The runtime comes from the runtime profile, not from a .NET runtime pack, so publish takes no runtime identifier (<code>-r</code>)
-and isn't self-contained. <code>-p:Adk360Aot=true</code> compiles the published package ahead of time (<a href="../aot/">aot.md</a>).</p>
+<p>The runtime comes from the kit's runtime package, not from a .NET runtime pack, so publish takes no runtime
+identifier (<code>-r</code>) and isn't self-contained. <code>-p:Adk360Aot=true</code> compiles the published package ahead of time
+(<a href="../aot/">Ahead of time</a>).</p>
 <h2 id="3-run-it">3. Run it<a class="headerlink" href="#3-run-it" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>RGH console:</strong> copy the package folder to the console, such as to <code>Hdd1:\Apps\HelloApp</code>, and start its
     <code>default.xex</code> from your dashboard. The <code>default.xex</code> runs as it is. An FTP client works where the console's
     dashboard runs an FTP server.</li>
 </ul>
-<p>Running in xenia-edge or on a devkit needs to know where things are first. The kit's tool saves each setting in
-<code>config.json</code> at the kit's root, and lists what's set and what's still missing:</p>
-<div class="highlight"><pre><span></span><code>dotnet<span class="w"> </span>run<span class="w"> </span>--project<span class="w"> </span>msbuild/Adk360.Build<span class="w"> </span>--<span class="w"> </span>configure<span class="w"> </span>--xenia<span class="w"> </span>C:/xenia/xenia_edge.exe<span class="w"> </span>--devkit<span class="w"> </span><span class="m">192</span>.168.1.50
+<p>Running in xenia-edge or on a devkit needs to know where things are first. The kit's command-line tool, <code>adk360</code>,
+saves the settings and lists what's set:</p>
+<div class="highlight"><pre><span></span><code>dotnet<span class="w"> </span>tool<span class="w"> </span>install<span class="w"> </span>-g<span class="w"> </span>Adk360.Tool
+adk360<span class="w"> </span>configure<span class="w"> </span>--xenia<span class="w"> </span>C:/xenia/xenia_edge.exe<span class="w"> </span>--devkit<span class="w"> </span><span class="m">192</span>.168.1.50
 </code></pre></div>
 <p><code>--xenia</code> is xenia-edge's executable (on Linux, its build's binary), and <code>--devkit</code> a devkit's address. Either can be
-left out, and set later the same way. On Windows, <code>.\tools\Configure.ps1 -Xenia ... -Devkit ...</code> does the same.</p>
+left out, and set later the same way. They're saved in the user's folder for the kit: <code>%LOCALAPPDATA%\Adk360\config.json</code>
+on Windows, <code>~/.local/share/Adk360/config.json</code> on Linux, <code>~/Library/Application Support/Adk360/config.json</code> on macOS.</p>
 <ul>
 <li>
 <p><strong>xenia-edge:</strong> <code>dotnet run</code> builds the package and runs it in xenia-edge, printing the app's log as it's written:</p>
-<div class="highlight"><pre><span></span><code>dotnet<span class="w"> </span>run<span class="w"> </span>--project<span class="w"> </span>samples/ui/HelloApp/HelloApp.csproj<span class="w"> </span>-c<span class="w"> </span>Release
+<div class="highlight"><pre><span></span><code>dotnet<span class="w"> </span>run<span class="w"> </span>-c<span class="w"> </span>Release
 </code></pre></div>
 <p>Xenia is an emulator: an app can behave differently there, and its timings aren't the console's.
 <code>-p:Adk360RunHeadless=true</code> runs it without xenia's window.
 - <strong>Devkit:</strong> the same with <code>-p:Adk360RunOn=Devkit</code>:</p>
-<div class="highlight"><pre><span></span><code>dotnet<span class="w"> </span>run<span class="w"> </span>--project<span class="w"> </span>samples/ui/HelloApp/HelloApp.csproj<span class="w"> </span>-c<span class="w"> </span>Release<span class="w"> </span>-p:Adk360RunOn<span class="o">=</span>Devkit
+<div class="highlight"><pre><span></span><code>dotnet<span class="w"> </span>run<span class="w"> </span>-c<span class="w"> </span>Release<span class="w"> </span>-p:Adk360RunOn<span class="o">=</span>Devkit
 </code></pre></div>
 <p>It does the following, over XBDM:</p>
 <ol>
@@ -1604,11 +1595,9 @@ left out, and set later the same way. On Windows, <code>.\tools\Configure.ps1 -X
 </ol>
 </li>
 </ul>
-<p><code>dotnet run</code> and the scripts run the kit's tool, <code>msbuild/Adk360.Build</code>, which is .NET with no native code:
-<code>dotnet run --project msbuild/Adk360.Build -- configure | run | devkit | aot</code> (or <code>adk360 ...</code> from the
-<code>Adk360.Tool</code> package, <a href="../nuget/">NuGet packages</a>). These steps were run on Linux (Ubuntu 24.04 in WSL) on
-2026-12-10, from a release's layout: the package came out byte for byte as on Windows, and HelloApp ran on a devkit
-from there.</p>
+<p><code>adk360 run</code> and <code>adk360 devkit</code> do the same for a package folder that's already built (<a href="../nuget/">NuGet packages</a>).
+These steps were run on 2026-12-10 on Windows, from nuget.org's 1.0.0 packages with an empty package cache: the app
+built, ran in xenia-edge, and was sent to a devkit and started there.</p>
 <p>To leave an app, hold BACK and START together for a second, or have the app call <code>XboxApp.Exit()</code>. The host then
 goes back to the dashboard.</p>
 <h2 id="the-splash-screen">The splash screen<a class="headerlink" href="#the-splash-screen" title="Permanent link">&para;</a></h2>
@@ -1650,15 +1639,17 @@ frames begin, it fades out over <code>SplashScreen.FadeOutMs</code>, 400 ms by d
 </ul>
 <p>HelloApp holds its splash until its view has been laid out.</p>
 <h2 id="your-own-app">Your own app<a class="headerlink" href="#your-own-app" title="Permanent link">&para;</a></h2>
-<p>An app is a .NET 10 console project that imports the kit's build:</p>
-<div class="highlight"><pre><span></span><code><span class="nt">&lt;Project</span><span class="w"> </span><span class="na">Sdk=</span><span class="s">"Microsoft.NET.Sdk"</span><span class="nt">&gt;</span>
+<p>An app is a .NET 10 console project on the kit's SDK. <code>dotnet new xbox360app</code> makes one; by hand, the whole project
+file is:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">&lt;Project</span><span class="w"> </span><span class="na">Sdk=</span><span class="s">"Adk360.Sdk/1.0.0"</span><span class="nt">&gt;</span>
 <span class="w">  </span><span class="nt">&lt;PropertyGroup&gt;</span>
 <span class="w">    </span><span class="nt">&lt;OutputType&gt;</span>Exe<span class="nt">&lt;/OutputType&gt;</span>
 <span class="w">    </span><span class="nt">&lt;TargetFramework&gt;</span>net10.0<span class="nt">&lt;/TargetFramework&gt;</span>
 <span class="w">  </span><span class="nt">&lt;/PropertyGroup&gt;</span>
-<span class="w">  </span><span class="nt">&lt;Import</span><span class="w"> </span><span class="na">Project=</span><span class="s">"&lt;the kit&gt;\msbuild\Adk360.targets"</span><span class="w"> </span><span class="nt">/&gt;</span>
 <span class="nt">&lt;/Project&gt;</span>
 </code></pre></div>
+<p>With the kit as a download instead, the project is on <code>Microsoft.NET.Sdk</code> and imports the kit's build:
+<code>&lt;Import Project="&lt;the kit&gt;\msbuild\Adk360.targets" /&gt;</code>.</p>
 <p>Its <code>Main</code> hands an Avalonia application and its view to <code>XboxApp.Run</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">App</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Application</span>
 <span class="p">{</span>
@@ -1677,7 +1668,7 @@ Templated controls of Avalonia's (<code>Button</code>, <code>TextBox</code>, <co
 <p>The screen is 1280x720 in Avalonia's units. On a 1080p widescreen TV the app draws at 1920x1080, the layout scaled 1.5, so text is as sharp as the console's own; elsewhere it draws at 1280x720 and the console scales it to the TV's mode. <code>XboxApp.Native1080p = false</code> before <code>XboxApp.Run</code>, or an <code>env:ADK360_DISPLAY=720p</code> line in <code>app.txt</code>, keeps it at 1280x720. The controller's buttons, sticks and triggers
 come as routed events on the focused control (<code>GamePad.ButtonDownEvent</code> and the others in <code>Adk360.Input</code>). They
 bubble up, so take them with <code>AddHandler</code>. <a href="../controls/">controls.md</a> lists the controls.</p>
-<p><code>samples\ui\HubApp</code> puts the kit's controls together the way a dashboard does: a <code>Hub</code> of three sections (a
+<p><a href="../samples/#hubapp">HubApp</a>, in the kit's samples, puts the kit's controls together the way a dashboard does: a <code>Hub</code> of three sections (a
 <code>TileGrid</code> of tiles, a list of <code>RowTemplate</code> rows, the <code>OnScreenKeyboard</code>), an <code>AppFrame</code> with a page for a tile (A
 opens it, B comes back), an <code>OverlayDialog</code> asking about a row, and a <code>ButtonLegend</code> that follows the focus. Given a
 number of seconds (<code>-p:Adk360Arguments=40</code> on <code>dotnet build</code> or <code>dotnet run</code>), it runs a short script through all of that, raising the
@@ -1701,6 +1692,59 @@ Cut big fonts down to the characters the app shows (Silverdash360's <code>tools/
 font's license beside it in the package.</p>
 <p>Apps run on .NET 10's Mono with its JIT. Compiled ahead of time instead (<code>dotnet publish -c Release -p:Adk360Aot=true</code>), they start
 faster: <a href="../aot/">aot.md</a>.</p>
+<h2 id="the-kit-as-a-download">The kit as a download<a class="headerlink" href="#the-kit-as-a-download" title="Permanent link">&para;</a></h2>
+<p>The kit also comes as a zip, with its samples, tools and sources: download <code>Xbox360ADK-&lt;version&gt;.zip</code> from the
+<a href="https://github.com/Digiex/Xbox360ADK/releases">releases</a> and extract it, in a terminal:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Windows</label><label for="__tabbed_1_2">Linux and macOS</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="n">curl</span><span class="p">.</span><span class="n">exe</span> <span class="n">-LO</span> <span class="n">https</span><span class="p">://</span><span class="n">github</span><span class="p">.</span><span class="n">com</span><span class="p">/</span><span class="n">Digiex</span><span class="p">/</span><span class="n">Xbox360ADK</span><span class="p">/</span><span class="n">releases</span><span class="p">/</span><span class="n">download</span><span class="p">/</span><span class="n">v1</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">/</span><span class="n">Xbox360ADK</span><span class="p">-</span><span class="n">1</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">zip</span>
+<span class="n">tar</span> <span class="n">-xf</span> <span class="n">Xbox360ADK</span><span class="p">-</span><span class="n">1</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">zip</span>
+<span class="nb">cd </span><span class="n">Xbox360ADK</span><span class="p">-</span><span class="n">1</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span>
+</code></pre></div>
+<p><code>curl.exe</code> and <code>tar</code> come with Windows 10 and 11, in PowerShell and in the command prompt.</p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-LO<span class="w"> </span>https://github.com/Digiex/Xbox360ADK/releases/download/v1.0.0/Xbox360ADK-1.0.0.zip
+unzip<span class="w"> </span>-q<span class="w"> </span>Xbox360ADK-1.0.0.zip
+<span class="nb">cd</span><span class="w"> </span>Xbox360ADK-1.0.0
+</code></pre></div>
+<p>Without <code>unzip</code> (as on a fresh Ubuntu): <code>sudo apt install unzip</code>, or <code>python3 -m zipfile -e Xbox360ADK-1.0.0.zip .</code>.</p>
+</div>
+</div>
+</div>
+<p>The commands below run in that folder, the same on every system: <code>dotnet</code> takes <code>/</code> in paths on Windows too. A sample
+builds and runs as in the steps above, with its project named:</p>
+<div class="highlight"><pre><span></span><code>dotnet<span class="w"> </span>build<span class="w"> </span>samples/ui/HelloApp/HelloApp.csproj<span class="w"> </span>-c<span class="w"> </span>Release
+dotnet<span class="w"> </span>run<span class="w"> </span>--project<span class="w"> </span>samples/ui/HelloApp/HelloApp.csproj<span class="w"> </span>-c<span class="w"> </span>Release
+</code></pre></div>
+<p>The package is then <code>samples/ui/HelloApp/bin/Release/xbox</code>. The settings go in <code>config.json</code> at the kit's root, set
+with the kit's tool run from its source (<code>adk360 configure</code> works too):</p>
+<div class="highlight"><pre><span></span><code>dotnet<span class="w"> </span>run<span class="w"> </span>--project<span class="w"> </span>msbuild/Adk360.Build<span class="w"> </span>--<span class="w"> </span>configure<span class="w"> </span>--xenia<span class="w"> </span>C:/xenia/xenia_edge.exe<span class="w"> </span>--devkit<span class="w"> </span><span class="m">192</span>.168.1.50
+</code></pre></div>
+<p>On Windows, <code>.\tools\Configure.ps1 -Xenia ... -Devkit ...</code> does the same. These steps were run on Linux (Ubuntu
+24.04 in WSL) on 2026-12-10, from a release's layout: the package came out byte for byte as on Windows, and HelloApp
+ran on a devkit from there.</p>
+<p>The kit's PowerShell tools (<code>tools\*.ps1</code>) are for Windows, and none of these steps needs them. To run them, allow
+local scripts once (<code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code>), and extract the zip with <code>tar</code> as above
+or <code>Unblock-File</code> it first: Explorer's "Extract All" passes the download's internet mark on to every file, and
+PowerShell won't run marked scripts.</p>
+<p>Next to the kit's tools, libraries and samples, a release has:</p>
+<ul>
+<li><code>runtime\xenon</code>, the runtime profile every app is packaged from:<ul>
+<li><code>package\</code>: the host <code>default.xex</code> (.NET 10's Mono runtime, Skia, vulkan4xenon and the kit's display, controller
+and GPU code) and CoreLib;</li>
+<li><code>libraries\</code>: the .NET libraries built for the console;</li>
+<li><code>profile.json</code>, which names the commit of each source it was built from;</li>
+</ul>
+</li>
+<li><code>runtime\media</code>: <code>adkmedia.dll</code>, for apps that play media (<a href="../media/">Media playback</a>);</li>
+<li><code>runtime\licenses</code>: the license texts of what the runtime is built from, which go with an app you hand out
+    (<a href="../third-party/">Third-party software</a>).</li>
+</ul>
+<p><strong>From a git clone instead:</strong> extract <code>Xbox360ADK-runtime-&lt;version&gt;.zip</code>, from the release of the commit you cloned,
+into the clone's folder. It holds <code>runtime/</code> alone. Without a runtime profile, a build stops and says where to get
+one.</p>
 
 
 

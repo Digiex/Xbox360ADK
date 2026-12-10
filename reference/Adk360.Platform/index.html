@@ -1000,6 +1000,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#mediastate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MediaState
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#mediastats" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1540,6 +1551,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#mediastate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MediaState
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#mediastats" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1712,7 +1734,7 @@
 </tr>
 <tr>
 <td><a href="#mediaplayer"><code>MediaPlayer</code></a></td>
-<td>Plays a video or audio file, or an http:// URL: the sound through the console's audio, the pictures for a <code>VideoView</code> (Adk360.Controls) to show. adkmedia.dll, the kit's native playback over FFmpeg, goes beside default.xex (<code>Adk360Media</code> in the app's project) and is loaded the first time a player opens.<br><code>csharp var player = await MediaPlayer.OpenAsync("Assets/clip.mp4"); video.Player = player;          // a VideoView in the layout player.Ended += () =&gt; ...; player.Play(); ... player.Dispose();               // stops it; one player plays at a time</code><br>The player decodes on threads of its own. Its state is read on the UI thread once a frame (<a href="#xboxapp"><code>XboxApp.Frame</code></a>), and its events are raised there.</td>
+<td>Plays a video or audio file, or an http:// URL: the sound through the console's audio, the pictures for a <code>VideoView</code> (Adk360.Controls) to show. adkmedia.dll, the kit's native playback over FFmpeg, goes beside default.xex (<code>Adk360Media</code> in the app's project) and is loaded the first time a player opens.<br><code>var player = await MediaPlayer.OpenAsync("Assets/clip.mp4"); video.Player = player; // a VideoView in the layout player.Ended += () =&gt; ...; player.Play(); ... player.Dispose(); // stops it; one player plays at a time</code><br>The player decodes on threads of its own. Its state is read on the UI thread once a frame (<a href="#xboxapp"><code>XboxApp.Frame</code></a>), and its events are raised there.</td>
 </tr>
 <tr>
 <td><a href="#mediastate"><code>MediaState</code></a></td>
@@ -1740,7 +1762,7 @@
 </tr>
 <tr>
 <td><a href="#videoplanes"><code>VideoPlanes</code></a></td>
-<td>A video frame as 8-bit 4:2:0 planes, as <a href="#mediaplayer"><code>MediaPlayer.CopyPlanes</code></a> hands it out: Y at <code class="paramref">Width</code> x <code class="paramref">Height</code>, U (Cb) and V (Cr) at half that each way, rounded up. The pointers are good only while the copy callback runs.</td>
+<td>A video frame as 8-bit 4:2:0 planes, as <a href="#mediaplayer"><code>MediaPlayer.CopyPlanes</code></a> hands it out: Y at <code>Width</code> x <code>Height</code>, U (Cb) and V (Cr) at half that each way, rounded up. The pointers are good only while the copy callback runs.</td>
 </tr>
 <tr>
 <td><a href="#xboxapp"><code>XboxApp</code></a></td>
@@ -1781,7 +1803,7 @@
 <tbody>
 <tr>
 <td><code>public AppFonts(string name, string folder, IReadOnlyDictionary&lt;string, string&gt; later = null)</code></td>
-<td>Makes the collection <code>fonts:&lt;name&gt;</code> of every .ttf and .otf file in <code class="paramref">folder</code>, and starts reading them on a thread of its own. Most apps call <a href="#appfonts"><code>AppFonts.Use</code></a> instead.</td>
+<td>Makes the collection <code>fonts:&lt;name&gt;</code> of every .ttf and .otf file in <code>folder</code>, and starts reading them on a thread of its own. Most apps call <a href="#appfonts"><code>AppFonts.Use</code></a> instead.</td>
 </tr>
 </tbody>
 </table>
@@ -1811,7 +1833,7 @@
 <tbody>
 <tr>
 <td><code>public override bool TryCreateSyntheticGlyphTypeface(GlyphTypeface glyphTypeface, FontStyle style, FontWeight weight, FontStretch stretch, out GlyphTypeface syntheticGlyphTypeface)</code></td>
-<td>Makes a typeface with simulated style or weight from <code class="paramref">glyphTypeface</code>, as the base collection does, once the folder's fonts are in.</td>
+<td>Makes a typeface with simulated style or weight from <code>glyphTypeface</code>, as the base collection does, once the folder's fonts are in.</td>
 </tr>
 <tr>
 <td><code>public override bool TryGetFamilyTypefaces(string familyName, out IReadOnlyList&lt;Typeface&gt; familyTypefaces)</code></td>
@@ -1827,7 +1849,7 @@
 </tr>
 <tr>
 <td><code>public static AppBuilder Use(AppBuilder builder, string name, string folder, string family, string[] fallbacks, IReadOnlyDictionary&lt;string, string&gt; later = null)</code></td>
-<td>Adds the fonts in <code class="paramref">folder</code> to the app as the collection <code>fonts:&lt;name&gt;</code>, and makes <code class="paramref">family</code> every text's default font.</td>
+<td>Adds the fonts in <code>folder</code> to the app as the collection <code>fonts:&lt;name&gt;</code>, and makes <code>family</code> every text's default font.</td>
 </tr>
 </tbody>
 </table>
@@ -1939,7 +1961,7 @@
 <tbody>
 <tr>
 <td><code>public MediaException(string message, int error)</code></td>
-<td>Makes the exception, its message <code class="paramref">message</code> with the error code after it.</td>
+<td>Makes the exception, its message <code>message</code> with the error code after it.</td>
 </tr>
 </tbody>
 </table>
@@ -1963,54 +1985,150 @@
 </code></pre></div>
 <p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L115">source</a></p>
 <p>Plays a video or audio file, or an http:// URL: the sound through the console's audio, the pictures for a <code>VideoView</code> (Adk360.Controls) to show. adkmedia.dll, the kit's native playback over FFmpeg, goes beside default.xex (<code>Adk360Media</code> in the app's project) and is loaded the first time a player opens.</p>
-<p>```csharp var player = await MediaPlayer.OpenAsync("Assets/clip.mp4"); video.Player = player;          // a VideoView in the layout player.Ended += () =&gt; ...; player.Play(); ... player.Dispose();               // stops it; one player plays at a time
-<div class="highlight"><pre><span></span><code>The player decodes on threads of its own. Its state is read on the UI thread once a frame ([`XboxApp.Frame`](#xboxapp)), and its events are raised there.
-
-**Properties**
-
-| Member | Summary |
-|---|---|
-| `public int AudioChannels { get; }` | The audio's channels; 0 without audio. |
-| `public int AudioRate { get; }` | The audio's samples a second; 0 without audio. |
-| `public string Codecs { get; }` | The decoders' and the container's names, such as `"h264 aac mov,mp4,m4a,3gp,3g2,mj2"`. |
-| `public TimeSpan? Duration { get; }` | The media's length, or null when the file or stream doesn't say. |
-| `public double FrameRate { get; }` | The video's frames a second; 0 without video or when the file doesn't say. |
-| `public int Height { get; }` | The video's height in pixels; 0 without video. |
-| `public static int NativeHeapKB { get; }` | adkmedia.dll's heap in use, in KB (FFmpeg's memory, its frames among it), for a check that players give it back. Loads adkmedia.dll if no player has. |
-| `public VideoOutput Output { get; set; }` | What the player makes of its video frames from now on: [`VideoOutput.Bgra`](#videooutput) (the default) for [`MediaPlayer.CopyFrame`](#mediaplayer), converted on the CPU, or [`VideoOutput.Planes`](#videooutput) for [`MediaPlayer.CopyPlanes`](#mediaplayer), left for the GPU to convert (`VideoView` sets it when the app draws on the GPU). Frames made before stay as they were. |
-| `public TimeSpan Position { get; }` | Where it's playing: the audio's position where there is audio, else the clock the video goes by. Zero once disposed. |
-| `public MediaState State { get; }` | The player's state, as of the last frame: it changes on the UI thread, with [`MediaPlayer.StateChanged`](#mediaplayer). |
-| `public MediaStats Stats { get; }` | The player's counts now: frames decoded, shown and dropped, the audio's blocks queued, played and silent, and the packets queued. |
-| `public double Volume { get; set; }` | The sound's volume, 0 (silent) to 1 (as the file has it, the default). Values past either end are clamped. |
-| `public int Width { get; }` | The video's width in pixels; 0 without video. |
-
-**Methods**
-
-| Member | Summary |
-|---|---|
-| `public bool CopyFrame(int lastNumber, Action&lt;nint, int, int, int, int&gt; copy)` | Hands &lt;code class="paramref"&gt;copy&lt;/code&gt; the newest video frame as BGRA pixels (`Bgra8888`'s byte order), when [`MediaPlayer.Output`](#mediaplayer) is [`VideoOutput.Bgra`](#videooutput). The pixels are good only while &lt;code class="paramref"&gt;copy&lt;/code&gt; runs. |
-| `public bool CopyPlanes(int lastNumber, Action&lt;VideoPlanes&gt; copy)` | Hands &lt;code class="paramref"&gt;copy&lt;/code&gt; the newest video frame as Y, U and V planes, when [`MediaPlayer.Output`](#mediaplayer) is [`VideoOutput.Planes`](#videooutput). The planes are good only while &lt;code class="paramref"&gt;copy&lt;/code&gt; runs. |
-| `public Dictionary&lt;string, string&gt; Details()` | What a statistics overlay shows, by key: "video" and "audio" (FFmpeg's description of each stream, such as "Video: hevc (Main 10), yuv420p10le(tv), 1920x1080"), "container", "bitrate", "video_bitrate" and "audio_bitrate" (bits a second as the file gives them, 0 if not), "read_bytes" (read so far), "video_queue_bytes" and "audio_queue_bytes", "clock_ms" and "shown_ms" (the clock, and the time of the frame shown last), "decoder_threads", "threading" (frame, slice or none), "scale_threads" and "skip" (0 decoding everything, 1 skipping the loop filter, 2 and the frames nothing refers to, to keep up). Empty once disposed, and with an adkmedia.dll too old to give them. |
-| `public void Dispose()` | Stops the player and frees what it holds, so another can open. Disposing it again does nothing. |
-| `public static MediaPlayer Open(string pathOrUrl)` | Opens a file or an http:// URL, paused at its start. Reading the start of it can take seconds, over the network more: [`MediaPlayer.OpenAsync`](#mediaplayer) does it off the UI thread. |
-| `public static Task&lt;MediaPlayer&gt; OpenAsync(string pathOrUrl)` | [`MediaPlayer.Open`](#mediaplayer) on a thread-pool thread, so the UI keeps going while the start of the media is read. |
-| `public void Pause()` | Pauses where it is. |
-| `public void Play()` | Plays from where it is. |
-| `public void Seek(TimeSpan position)` | Moves to &lt;code class="paramref"&gt;position&lt;/code&gt;: decoding goes back to the key frame at or before it, and playback goes on from the time itself, playing or paused as it was. |
-
-**Events**
-
-| Member | Summary |
-|---|---|
-| `public event Action Ended` | Raised on the UI thread when every stream has played to its end, after [`MediaPlayer.StateChanged`](#mediaplayer). |
-| `public event Action Failed` | Raised on the UI thread when reading the file or the stream fails partway, after [`MediaPlayer.StateChanged`](#mediaplayer). |
-| `public event Action&lt;MediaState&gt; StateChanged` | Raised on the UI thread when the state changes, [`MediaPlayer.Play`](#mediaplayer) and [`MediaPlayer.Pause`](#mediaplayer) included. |
-
-## MediaState { #mediastate }
-
-```csharp
-public enum MediaState
-</code></pre></div></p>
+<div class="highlight"><pre><span></span><code><span class="kt">var</span><span class="w"> </span><span class="n">player</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">MediaPlayer</span><span class="p">.</span><span class="n">OpenAsync</span><span class="p">(</span><span class="s">"Assets/clip.mp4"</span><span class="p">);</span>
+<span class="n">video</span><span class="p">.</span><span class="n">Player</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">player</span><span class="p">;</span><span class="w">          </span><span class="c1">// a VideoView in the layout</span>
+<span class="n">player</span><span class="p">.</span><span class="n">Ended</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">...;</span>
+<span class="n">player</span><span class="p">.</span><span class="n">Play</span><span class="p">();</span>
+<span class="p">...</span>
+<span class="n">player</span><span class="p">.</span><span class="n">Dispose</span><span class="p">();</span><span class="w">               </span><span class="c1">// stops it; one player plays at a time</span>
+</code></pre></div>
+<p>The player decodes on threads of its own. Its state is read on the UI thread once a frame (<a href="#xboxapp"><code>XboxApp.Frame</code></a>), and its events are raised there.</p>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public int AudioChannels { get; }</code></td>
+<td>The audio's channels; 0 without audio.</td>
+</tr>
+<tr>
+<td><code>public int AudioRate { get; }</code></td>
+<td>The audio's samples a second; 0 without audio.</td>
+</tr>
+<tr>
+<td><code>public string Codecs { get; }</code></td>
+<td>The decoders' and the container's names, such as <code>"h264 aac mov,mp4,m4a,3gp,3g2,mj2"</code>.</td>
+</tr>
+<tr>
+<td><code>public TimeSpan? Duration { get; }</code></td>
+<td>The media's length, or null when the file or stream doesn't say.</td>
+</tr>
+<tr>
+<td><code>public double FrameRate { get; }</code></td>
+<td>The video's frames a second; 0 without video or when the file doesn't say.</td>
+</tr>
+<tr>
+<td><code>public int Height { get; }</code></td>
+<td>The video's height in pixels; 0 without video.</td>
+</tr>
+<tr>
+<td><code>public static int NativeHeapKB { get; }</code></td>
+<td>adkmedia.dll's heap in use, in KB (FFmpeg's memory, its frames among it), for a check that players give it back. Loads adkmedia.dll if no player has.</td>
+</tr>
+<tr>
+<td><code>public VideoOutput Output { get; set; }</code></td>
+<td>What the player makes of its video frames from now on: <a href="#videooutput"><code>VideoOutput.Bgra</code></a> (the default) for <a href="#mediaplayer"><code>MediaPlayer.CopyFrame</code></a>, converted on the CPU, or <a href="#videooutput"><code>VideoOutput.Planes</code></a> for <a href="#mediaplayer"><code>MediaPlayer.CopyPlanes</code></a>, left for the GPU to convert (<code>VideoView</code> sets it when the app draws on the GPU). Frames made before stay as they were.</td>
+</tr>
+<tr>
+<td><code>public TimeSpan Position { get; }</code></td>
+<td>Where it's playing: the audio's position where there is audio, else the clock the video goes by. Zero once disposed.</td>
+</tr>
+<tr>
+<td><code>public MediaState State { get; }</code></td>
+<td>The player's state, as of the last frame: it changes on the UI thread, with <a href="#mediaplayer"><code>MediaPlayer.StateChanged</code></a>.</td>
+</tr>
+<tr>
+<td><code>public MediaStats Stats { get; }</code></td>
+<td>The player's counts now: frames decoded, shown and dropped, the audio's blocks queued, played and silent, and the packets queued.</td>
+</tr>
+<tr>
+<td><code>public double Volume { get; set; }</code></td>
+<td>The sound's volume, 0 (silent) to 1 (as the file has it, the default). Values past either end are clamped.</td>
+</tr>
+<tr>
+<td><code>public int Width { get; }</code></td>
+<td>The video's width in pixels; 0 without video.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public bool CopyFrame(int lastNumber, Action&lt;nint, int, int, int, int&gt; copy)</code></td>
+<td>Hands <code>copy</code> the newest video frame as BGRA pixels (<code>Bgra8888</code>'s byte order), when <a href="#mediaplayer"><code>MediaPlayer.Output</code></a> is <a href="#videooutput"><code>VideoOutput.Bgra</code></a>. The pixels are good only while <code>copy</code> runs.</td>
+</tr>
+<tr>
+<td><code>public bool CopyPlanes(int lastNumber, Action&lt;VideoPlanes&gt; copy)</code></td>
+<td>Hands <code>copy</code> the newest video frame as Y, U and V planes, when <a href="#mediaplayer"><code>MediaPlayer.Output</code></a> is <a href="#videooutput"><code>VideoOutput.Planes</code></a>. The planes are good only while <code>copy</code> runs.</td>
+</tr>
+<tr>
+<td><code>public Dictionary&lt;string, string&gt; Details()</code></td>
+<td>What a statistics overlay shows, by key: "video" and "audio" (FFmpeg's description of each stream, such as "Video: hevc (Main 10), yuv420p10le(tv), 1920x1080"), "container", "bitrate", "video_bitrate" and "audio_bitrate" (bits a second as the file gives them, 0 if not), "read_bytes" (read so far), "video_queue_bytes" and "audio_queue_bytes", "clock_ms" and "shown_ms" (the clock, and the time of the frame shown last), "decoder_threads", "threading" (frame, slice or none), "scale_threads" and "skip" (0 decoding everything, 1 skipping the loop filter, 2 and the frames nothing refers to, to keep up). Empty once disposed, and with an adkmedia.dll too old to give them.</td>
+</tr>
+<tr>
+<td><code>public void Dispose()</code></td>
+<td>Stops the player and frees what it holds, so another can open. Disposing it again does nothing.</td>
+</tr>
+<tr>
+<td><code>public static MediaPlayer Open(string pathOrUrl)</code></td>
+<td>Opens a file or an http:// URL, paused at its start. Reading the start of it can take seconds, over the network more: <a href="#mediaplayer"><code>MediaPlayer.OpenAsync</code></a> does it off the UI thread.</td>
+</tr>
+<tr>
+<td><code>public static Task&lt;MediaPlayer&gt; OpenAsync(string pathOrUrl)</code></td>
+<td><a href="#mediaplayer"><code>MediaPlayer.Open</code></a> on a thread-pool thread, so the UI keeps going while the start of the media is read.</td>
+</tr>
+<tr>
+<td><code>public void Pause()</code></td>
+<td>Pauses where it is.</td>
+</tr>
+<tr>
+<td><code>public void Play()</code></td>
+<td>Plays from where it is.</td>
+</tr>
+<tr>
+<td><code>public void Seek(TimeSpan position)</code></td>
+<td>Moves to <code>position</code>: decoding goes back to the key frame at or before it, and playback goes on from the time itself, playing or paused as it was.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Events</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public event Action Ended</code></td>
+<td>Raised on the UI thread when every stream has played to its end, after <a href="#mediaplayer"><code>MediaPlayer.StateChanged</code></a>.</td>
+</tr>
+<tr>
+<td><code>public event Action Failed</code></td>
+<td>Raised on the UI thread when reading the file or the stream fails partway, after <a href="#mediaplayer"><code>MediaPlayer.StateChanged</code></a>.</td>
+</tr>
+<tr>
+<td><code>public event Action&lt;MediaState&gt; StateChanged</code></td>
+<td>Raised on the UI thread when the state changes, <a href="#mediaplayer"><code>MediaPlayer.Play</code></a> and <a href="#mediaplayer"><code>MediaPlayer.Pause</code></a> included.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="mediastate">MediaState<a class="headerlink" href="#mediastate" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="n">MediaState</span>
+</code></pre></div>
 <p>Enum in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L25">source</a></p>
 <p>Whether a <a href="#mediaplayer"><code>MediaPlayer</code></a> is playing, and how it stopped.</p>
 <p><strong>Values</strong></p>
@@ -2227,7 +2345,7 @@ public enum MediaState
 </tr>
 <tr>
 <td><code>public static void Hold(Task loading, double maxSeconds = 0)</code></td>
-<td>Holds the splash until <code class="paramref">loading</code> ends, then dismisses it, whether the task succeeded or not (the app shows its error). Call it before <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>.</td>
+<td>Holds the splash until <code>loading</code> ends, then dismisses it, whether the task succeeded or not (the app shows its error). Call it before <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>.</td>
 </tr>
 </tbody>
 </table>
@@ -2289,7 +2407,7 @@ public enum MediaState
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">readonly</span><span class="w"> </span><span class="k">record</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">VideoPlanes</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">IEquatable</span><span class="o">&lt;</span><span class="n">VideoPlanes</span><span class="o">&gt;</span>
 </code></pre></div>
 <p>Struct in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L64">source</a></p>
-<p>A video frame as 8-bit 4:2:0 planes, as <a href="#mediaplayer"><code>MediaPlayer.CopyPlanes</code></a> hands it out: Y at <code class="paramref">Width</code> x <code class="paramref">Height</code>, U (Cb) and V (Cr) at half that each way, rounded up. The pointers are good only while the copy callback runs.</p>
+<p>A video frame as 8-bit 4:2:0 planes, as <a href="#mediaplayer"><code>MediaPlayer.CopyPlanes</code></a> hands it out: Y at <code>Width</code> x <code>Height</code>, U (Cb) and V (Cr) at half that each way, rounded up. The pointers are good only while the copy callback runs.</p>
 <p><strong>Constructors</strong></p>
 <table>
 <thead>
@@ -2301,7 +2419,7 @@ public enum MediaState
 <tbody>
 <tr>
 <td><code>public VideoPlanes(nint Y, nint U, nint V, int Width, int Height, int StrideY, int StrideU, int StrideV, int Number, int Matrix, bool FullRange)</code></td>
-<td>A video frame as 8-bit 4:2:0 planes, as <a href="#mediaplayer"><code>MediaPlayer.CopyPlanes</code></a> hands it out: Y at <code class="paramref">Width</code> x <code class="paramref">Height</code>, U (Cb) and V (Cr) at half that each way, rounded up. The pointers are good only while the copy callback runs.</td>
+<td>A video frame as 8-bit 4:2:0 planes, as <a href="#mediaplayer"><code>MediaPlayer.CopyPlanes</code></a> hands it out: Y at <code>Width</code> x <code>Height</code>, U (Cb) and V (Cr) at half that each way, rounded up. The pointers are good only while the copy callback runs.</td>
 </tr>
 </tbody>
 </table>
@@ -2433,7 +2551,7 @@ public enum MediaState
 <tbody>
 <tr>
 <td><code>public static void Exit(int code = 0)</code></td>
-<td>Ends the app: once the frame in progress is done, <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> returns <code class="paramref">code</code> to the host, which goes back to the dashboard.</td>
+<td>Ends the app: once the frame in progress is done, <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> returns <code>code</code> to the host, which goes back to the dashboard.</td>
 </tr>
 <tr>
 <td><code>public static void Mark(string what)</code></td>

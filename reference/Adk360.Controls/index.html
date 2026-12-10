@@ -1199,6 +1199,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#mixedtiletemplate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MixedTileTemplate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#motion" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1236,6 +1247,17 @@
     <span class="md-ellipsis">
       
         OverlayDialog
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#palette" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Palette
       
     </span>
   </a>
@@ -1324,6 +1346,17 @@
     <span class="md-ellipsis">
       
         VideoView
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#xboxtheme" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        XboxTheme
       
     </span>
   </a>
@@ -1837,6 +1870,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#mixedtiletemplate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MixedTileTemplate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#motion" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1874,6 +1918,17 @@
     <span class="md-ellipsis">
       
         OverlayDialog
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#palette" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Palette
       
     </span>
   </a>
@@ -1962,6 +2017,17 @@
     <span class="md-ellipsis">
       
         VideoView
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#xboxtheme" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        XboxTheme
       
     </span>
   </a>
@@ -2072,7 +2138,7 @@
 </tr>
 <tr>
 <td><a href="#marquee"><code>Marquee</code></a></td>
-<td>Text that may not fit: cut short with "…" to the room it has, and while its tile is selected, after a moment, scrolled to show the rest, held at its end, and back to the start, again and again. The marquee goes in the layout in the <code>TextBlock</code>'s place, with its layout properties (column, margin, alignment), and stretches to the room it's given.<br><code>csharp var name = Palette.TextBlock(title, 20, Palette.Text); tile.Children.Add(Marquee.On(tile, name)); ... Marquee.Select(tile, selected);   // in the tile template's SetSelected</code></td>
+<td>Text that may not fit: cut short with "…" to the room it has, and while its tile is selected, after a moment, scrolled to show the rest, held at its end, and back to the start, again and again. The marquee goes in the layout in the <code>TextBlock</code>'s place, with its layout properties (column, margin, alignment), and stretches to the room it's given.<br><code>var name = Palette.TextBlock(title, 20, Palette.Text); tile.Children.Add(Marquee.On(tile, name)); ... Marquee.Select(tile, selected); // in the tile template's SetSelected</code></td>
 </tr>
 <tr>
 <td><a href="#mixedtiletemplate"><code>MixedTileTemplate</code></a></td>
@@ -2092,7 +2158,7 @@
 </tr>
 <tr>
 <td><a href="#overlaydialog"><code>OverlayDialog</code></a></td>
-<td>A message with buttons over the page, drawn in the kit's look (<a href="#palette"><code>Palette</code></a>) and answered with the controller. The page goes dim under it; its buttons are a column the D-pad moves through, A picks one, and B, when the dialog allows it, answers nothing.<br><code>csharp int? answer = await OverlayDialog.ShowAsync("Delete this?", "It can't be brought back.", new[] { "Delete", "Keep" }, focusButton: 1);</code><br>While it's up it has the focus, so the page under it gets none of the controller's input; when it closes, focus goes back to what had it. For the console's own message box, with the system's look, use <a href="../Adk360.Platform/#guide"><code>Guide.ShowMessageBoxAsync</code></a>; use this one for more than three buttons, the app's theme, or a dialog that can't be cancelled.</td>
+<td>A message with buttons over the page, drawn in the kit's look (<a href="#palette"><code>Palette</code></a>) and answered with the controller. The page goes dim under it; its buttons are a column the D-pad moves through, A picks one, and B, when the dialog allows it, answers nothing.<br><code>int? answer = await OverlayDialog.ShowAsync("Delete this?", "It can't be brought back.", new[] { "Delete", "Keep" }, focusButton: 1);</code><br>While it's up it has the focus, so the page under it gets none of the controller's input; when it closes, focus goes back to what had it. For the console's own message box, with the system's look, use <a href="../Adk360.Platform/#guide"><code>Guide.ShowMessageBoxAsync</code></a>; use this one for more than three buttons, the app's theme, or a dialog that can't be cancelled.</td>
 </tr>
 <tr>
 <td><a href="#palette"><code>Palette</code></a></td>
@@ -2128,11 +2194,11 @@
 </tr>
 <tr>
 <td><a href="#videoview"><code>VideoView</code></a></td>
-<td>Shows a <a href="../Adk360.Platform/#mediaplayer"><code>MediaPlayer</code></a>'s video: each new frame, copied once a frame of the app's (<a href="../Adk360.Platform/#xboxapp"><code>XboxApp.Frame</code></a>), drawn at the video's shape, as large as the control's room allows, on black. Without a player, or before its first frame, it's black.<br><code>csharp var video = new VideoView { Player = await MediaPlayer.OpenAsync("Assets/clip.mp4") };</code><br>When the app draws on the GPU (<a href="../Adk360.Platform/#xboxapp"><code>XboxApp.Gpu</code></a>), the GPU converts the frames from YUV to RGB as it draws them; otherwise the player converts them on the CPU.</td>
+<td>Shows a <a href="../Adk360.Platform/#mediaplayer"><code>MediaPlayer</code></a>'s video: each new frame, copied once a frame of the app's (<a href="../Adk360.Platform/#xboxapp"><code>XboxApp.Frame</code></a>), drawn at the video's shape, as large as the control's room allows, on black. Without a player, or before its first frame, it's black.<br><code>var video = new VideoView { Player = await MediaPlayer.OpenAsync("Assets/clip.mp4") };</code><br>When the app draws on the GPU (<a href="../Adk360.Platform/#xboxapp"><code>XboxApp.Gpu</code></a>), the GPU converts the frames from YUV to RGB as it draws them; otherwise the player converts them on the CPU.</td>
 </tr>
 <tr>
 <td><a href="#xboxtheme"><code>XboxTheme</code></a></td>
-<td>A theme for apps that draw their own controls from panels, borders, text and images: templates for <code>Window</code>, <code>ContentControl</code> and <code>UserControl</code>, and nothing else. It starts faster than Avalonia's <code>SimpleTheme</code>, which makes a theme for each of its ninety controls when it's added (on the console, half a second of the start).<br><code>csharp public override void Initialize() =&gt; Styles.Add(new XboxTheme());</code><br>A <code>Button</code>, a <code>TextBox</code>, a <code>ScrollViewer</code> or any other templated control of Avalonia's has no template under it and draws nothing: an app that uses them adds <code>SimpleTheme</code> instead.</td>
+<td>A theme for apps that draw their own controls from panels, borders, text and images: templates for <code>Window</code>, <code>ContentControl</code> and <code>UserControl</code>, and nothing else. It starts faster than Avalonia's <code>SimpleTheme</code>, which makes a theme for each of its ninety controls when it's added (on the console, half a second of the start).<br><code>public override void Initialize() =&gt; Styles.Add(new XboxTheme());</code><br>A <code>Button</code>, a <code>TextBox</code>, a <code>ScrollViewer</code> or any other templated control of Avalonia's has no template under it and draws nothing: an app that uses them adds <code>SimpleTheme</code> instead.</td>
 </tr>
 </tbody>
 </table>
@@ -2324,7 +2390,7 @@
 </tr>
 <tr>
 <td><code>public static void Leaving(string page, TileGrid grid)</code></td>
-<td>Keeps the row a page's list has selected as the page is left. Call it in the page's <a href="#apppage"><code>AppPage.OnNavigatedFrom</code></a>. Nothing is kept when <code class="paramref">page</code> is <code>null</code> or no row is selected.</td>
+<td>Keeps the row a page's list has selected as the page is left. Call it in the page's <a href="#apppage"><code>AppPage.OnNavigatedFrom</code></a>. Nothing is kept when <code>page</code> is <code>null</code> or no row is selected.</td>
 </tr>
 <tr>
 <td><code>public static void Opening(string page)</code></td>
@@ -2749,7 +2815,7 @@
 <tbody>
 <tr>
 <td><code>public static Bitmap Vertical(Color top, Color bottom, double bottomOffset = 1)</code></td>
-<td>A bitmap a pixel wide, 128 rows high, going from <code class="paramref">top</code> at the top to <code class="paramref">bottom</code> at <code class="paramref">bottomOffset</code> (0 to 1) of its height, and <code class="paramref">bottom</code> past it: as a <code>LinearGradientBrush</code> from (0, 0) to (0, 1) with stops (top, 0) and (bottom, bottomOffset). The same colours and offset give the same bitmap, made once.</td>
+<td>A bitmap a pixel wide, 128 rows high, going from <code>top</code> at the top to <code>bottom</code> at <code>bottomOffset</code> (0 to 1) of its height, and <code>bottom</code> past it: as a <code>LinearGradientBrush</code> from (0, 0) to (0, 1) with stops (top, 0) and (bottom, bottomOffset). The same colours and offset give the same bitmap, made once.</td>
 </tr>
 <tr>
 <td><code>public static GradientFill VerticalFill(Color top, Color bottom, double bottomOffset = 1)</code></td>
@@ -2810,7 +2876,7 @@
 </tr>
 <tr>
 <td><code>public Control Logo { get; set; }</code></td>
-<td>The logo on the left of the section names; <code>null</code> for none. The default is the text "silverdash360".</td>
+<td>The logo on the left of the section names; <code>null</code>, the default, for none.</td>
 </tr>
 <tr>
 <td><code>public IBrush PageBackground { get; set; }</code></td>
@@ -3125,44 +3191,106 @@
 </code></pre></div>
 <p>Class in the package <code>Adk360.Controls</code> · inherits <code>Border</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Marquee.cs#L37">source</a></p>
 <p>Text that may not fit: cut short with "…" to the room it has, and while its tile is selected, after a moment, scrolled to show the rest, held at its end, and back to the start, again and again. The marquee goes in the layout in the <code>TextBlock</code>'s place, with its layout properties (column, margin, alignment), and stretches to the room it's given.</p>
-<p>```csharp var name = Palette.TextBlock(title, 20, Palette.Text); tile.Children.Add(Marquee.On(tile, name)); ... Marquee.Select(tile, selected);   // in the tile template's SetSelected
-<div class="highlight"><pre><span></span><code>**Constructors**
-
-| Member | Summary |
-|---|---|
-| `public Marquee(TextBlock text)` | Makes a marquee for &lt;code class="paramref"&gt;text&lt;/code&gt;, which it sets to cut short with "…". Start and stop it with [`Marquee.SetSelected`](#marquee); [`Marquee.On`](#marquee) makes one that [`Marquee.Select`](#marquee) starts and stops with its tile. |
-
-**Properties**
-
-| Member | Summary |
-|---|---|
-| `public bool IsScrolling { get; }` | Whether the text is scrolling now: the marquee is selected, settled, and its text doesn't fit. |
-| `public double Offset { get; }` | How far the text has moved left, in pixels: 0 or less. |
-
-**Methods**
-
-| Member | Summary |
-|---|---|
-| `protected override Size ArrangeOverride(Size finalSize)` | Arranges the control's child. |
-| `public static Marquee On(Control tile, TextBlock text)` | Makes a marquee for a tile's text, which [`Marquee.Select`](#marquee) starts and stops with &lt;code class="paramref"&gt;tile&lt;/code&gt;. |
-| `public static void Select(Control tile, bool selected)` | Starts the marquees made with [`Marquee.On`](#marquee) for &lt;code class="paramref"&gt;tile&lt;/code&gt; when it's selected, and stops them when it isn't. Does nothing for a tile with none. |
-| `public void SetSelected(bool value)` | Starts the marquee, after [`Marquee.Settle`](#marquee), when &lt;code class="paramref"&gt;value&lt;/code&gt; is true and the text doesn't fit; stops it, the text back at its start and cut short, when false. |
-
-**Fields**
-
-| Member | Summary |
-|---|---|
-| `public static bool Enabled` | Whether marquees scroll; false keeps every text still and cut short, for captures that want it still. |
-| `public static TimeSpan Hold` | How long the text holds at its end before it goes back to the start. |
-| `public static double PixelsPerSecond` | How fast the text scrolls, in pixels a second. |
-| `public static TimeSpan Settle` | How long the selection stays on the tile before its marquee starts (and then waits [`Marquee.Wait`](#marquee)), so a held D-pad moving the selection along doesn't start and stop a marquee on every tile it passes. |
-| `public static TimeSpan Wait` | How long the selected text waits at its start before it scrolls, after [`Marquee.Settle`](#marquee), and again at the start of each pass. |
-
-## MixedTileTemplate { #mixedtiletemplate }
-
-```csharp
-public sealed class MixedTileTemplate : IReusableTileTemplate, ITileTemplate
-</code></pre></div></p>
+<div class="highlight"><pre><span></span><code><span class="kt">var</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Palette</span><span class="p">.</span><span class="n">TextBlock</span><span class="p">(</span><span class="n">title</span><span class="p">,</span><span class="w"> </span><span class="mi">20</span><span class="p">,</span><span class="w"> </span><span class="n">Palette</span><span class="p">.</span><span class="n">Text</span><span class="p">);</span>
+<span class="n">tile</span><span class="p">.</span><span class="n">Children</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="n">Marquee</span><span class="p">.</span><span class="n">On</span><span class="p">(</span><span class="n">tile</span><span class="p">,</span><span class="w"> </span><span class="n">name</span><span class="p">));</span>
+<span class="p">...</span>
+<span class="n">Marquee</span><span class="p">.</span><span class="n">Select</span><span class="p">(</span><span class="n">tile</span><span class="p">,</span><span class="w"> </span><span class="n">selected</span><span class="p">);</span><span class="w">   </span><span class="c1">// in the tile template's SetSelected</span>
+</code></pre></div>
+<p><strong>Constructors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public Marquee(TextBlock text)</code></td>
+<td>Makes a marquee for <code>text</code>, which it sets to cut short with "…". Start and stop it with <a href="#marquee"><code>Marquee.SetSelected</code></a>; <a href="#marquee"><code>Marquee.On</code></a> makes one that <a href="#marquee"><code>Marquee.Select</code></a> starts and stops with its tile.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public bool IsScrolling { get; }</code></td>
+<td>Whether the text is scrolling now: the marquee is selected, settled, and its text doesn't fit.</td>
+</tr>
+<tr>
+<td><code>public double Offset { get; }</code></td>
+<td>How far the text has moved left, in pixels: 0 or less.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>protected override Size ArrangeOverride(Size finalSize)</code></td>
+<td>Arranges the control's child.</td>
+</tr>
+<tr>
+<td><code>public static Marquee On(Control tile, TextBlock text)</code></td>
+<td>Makes a marquee for a tile's text, which <a href="#marquee"><code>Marquee.Select</code></a> starts and stops with <code>tile</code>.</td>
+</tr>
+<tr>
+<td><code>public static void Select(Control tile, bool selected)</code></td>
+<td>Starts the marquees made with <a href="#marquee"><code>Marquee.On</code></a> for <code>tile</code> when it's selected, and stops them when it isn't. Does nothing for a tile with none.</td>
+</tr>
+<tr>
+<td><code>public void SetSelected(bool value)</code></td>
+<td>Starts the marquee, after <a href="#marquee"><code>Marquee.Settle</code></a>, when <code>value</code> is true and the text doesn't fit; stops it, the text back at its start and cut short, when false.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fields</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static bool Enabled</code></td>
+<td>Whether marquees scroll; false keeps every text still and cut short, for captures that want it still.</td>
+</tr>
+<tr>
+<td><code>public static TimeSpan Hold</code></td>
+<td>How long the text holds at its end before it goes back to the start.</td>
+</tr>
+<tr>
+<td><code>public static double PixelsPerSecond</code></td>
+<td>How fast the text scrolls, in pixels a second.</td>
+</tr>
+<tr>
+<td><code>public static TimeSpan Settle</code></td>
+<td>How long the selection stays on the tile before its marquee starts (and then waits <a href="#marquee"><code>Marquee.Wait</code></a>), so a held D-pad moving the selection along doesn't start and stop a marquee on every tile it passes.</td>
+</tr>
+<tr>
+<td><code>public static TimeSpan Wait</code></td>
+<td>How long the selected text waits at its start before it scrolls, after <a href="#marquee"><code>Marquee.Settle</code></a>, and again at the start of each pass.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="mixedtiletemplate">MixedTileTemplate<a class="headerlink" href="#mixedtiletemplate" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">MixedTileTemplate</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">IReusableTileTemplate</span><span class="p">,</span><span class="w"> </span><span class="n">ITileTemplate</span>
+</code></pre></div>
 <p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Tiles.cs#L160">source</a></p>
 <p>A tile template for a grid of more than one kind of tile, such as letters heading rows: each tile is made by the template picked for its item, and reused when that template reuses its tiles.</p>
 <p><strong>Constructors</strong></p>
@@ -3428,35 +3556,69 @@ public sealed class MixedTileTemplate : IReusableTileTemplate, ITileTemplate
 </code></pre></div>
 <p>Class in the package <code>Adk360.Controls</code> · inherits <code>Panel</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/OverlayDialog.cs#L41">source</a></p>
 <p>A message with buttons over the page, drawn in the kit's look (<a href="#palette"><code>Palette</code></a>) and answered with the controller. The page goes dim under it; its buttons are a column the D-pad moves through, A picks one, and B, when the dialog allows it, answers nothing.</p>
-<p>```csharp int? answer = await OverlayDialog.ShowAsync("Delete this?", "It can't be brought back.", new[] { "Delete", "Keep" }, focusButton: 1);
-<div class="highlight"><pre><span></span><code>While it's up it has the focus, so the page under it gets none of the controller's input; when it closes, focus goes back to what had it. For the console's own message box, with the system's look, use [`Guide.ShowMessageBoxAsync`](Adk360.Platform.md#guide); use this one for more than three buttons, the app's theme, or a dialog that can't be cancelled.
-
-**Properties**
-
-| Member | Summary |
-|---|---|
-| `public int ButtonCount { get; }` | The number of buttons. |
-| `public static OverlayDialog Current { get; }` | The dialog showing now, if any (the latest, when one opens over another). |
-| `public int Selected { get; }` | The index of the button that has the selection. |
-
-**Methods**
-
-| Member | Summary |
-|---|---|
-| `public static void CloseCurrent()` | Closes the dialog showing now, if any, as if B had been pressed (or with its selected button, if it can't be cancelled): for an app that has to take the screen back. |
-| `public static Task&lt;int?&gt; ShowAsync(string title, string text, IReadOnlyList&lt;string&gt; buttons, int focusButton = 0, bool cancelable = true, Panel host = null)` | Shows a dialog and waits for its answer. |
-
-**Fields**
-
-| Member | Summary |
-|---|---|
-| `public static int FadeInMs` | How long a dialog takes to fade in as it opens, in milliseconds; 0 shows it at once. |
-
-## Palette { #palette }
-
-```csharp
-public static class Palette
-</code></pre></div></p>
+<div class="highlight"><pre><span></span><code><span class="kt">int?</span><span class="w"> </span><span class="n">answer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">OverlayDialog</span><span class="p">.</span><span class="n">ShowAsync</span><span class="p">(</span><span class="s">"Delete this?"</span><span class="p">,</span><span class="w"> </span><span class="s">"It can't be brought back."</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"Delete"</span><span class="p">,</span><span class="w"> </span><span class="s">"Keep"</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="n">focusButton</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</code></pre></div>
+<p>While it's up it has the focus, so the page under it gets none of the controller's input; when it closes, focus goes back to what had it. For the console's own message box, with the system's look, use <a href="../Adk360.Platform/#guide"><code>Guide.ShowMessageBoxAsync</code></a>; use this one for more than three buttons, the app's theme, or a dialog that can't be cancelled.</p>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public int ButtonCount { get; }</code></td>
+<td>The number of buttons.</td>
+</tr>
+<tr>
+<td><code>public static OverlayDialog Current { get; }</code></td>
+<td>The dialog showing now, if any (the latest, when one opens over another).</td>
+</tr>
+<tr>
+<td><code>public int Selected { get; }</code></td>
+<td>The index of the button that has the selection.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static void CloseCurrent()</code></td>
+<td>Closes the dialog showing now, if any, as if B had been pressed (or with its selected button, if it can't be cancelled): for an app that has to take the screen back.</td>
+</tr>
+<tr>
+<td><code>public static Task&lt;int?&gt; ShowAsync(string title, string text, IReadOnlyList&lt;string&gt; buttons, int focusButton = 0, bool cancelable = true, Panel host = null)</code></td>
+<td>Shows a dialog and waits for its answer.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fields</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static int FadeInMs</code></td>
+<td>How long a dialog takes to fade in as it opens, in milliseconds; 0 shows it at once.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="palette">Palette<a class="headerlink" href="#palette" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Palette</span>
+</code></pre></div>
 <p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Palette.cs#L16">source</a></p>
 <p>The kit's colours and text: a dark panel, white text, grey secondary text, and a blue accent for what's selected. Change the brushes' colours to restyle the kit's controls; a control made already takes the new colour at once, as it holds the brush.</p>
 <p><strong>Methods</strong></p>
@@ -3478,7 +3640,7 @@ public static class Palette
 </tr>
 <tr>
 <td><code>public static IBrush PlaceholderBrush(uint seed)</code></td>
-<td>A brush for an item's missing art: a diagonal gradient, its hue from <code class="paramref">seed</code> (such as the item's ID), so each item keeps a colour of its own.</td>
+<td>A brush for an item's missing art: a diagonal gradient, its hue from <code>seed</code> (such as the item's ID), so each item keeps a colour of its own.</td>
 </tr>
 <tr>
 <td><code>public static TextBlock TextBlock(string text, double size, IBrush brush)</code></td>
@@ -3881,7 +4043,7 @@ public static class Palette
 </tr>
 <tr>
 <td><code>public bool Move(int dx, int dy, int lines)</code></td>
-<td>Moves the selection as <a href="#tilegrid"><code>TileGrid.Move</code></a> does, by <code class="paramref">lines</code> lines along the scroll, as a held input does. A move of many lines stops at the last line; only a move from the last line raises <a href="#tilegrid"><code>TileGrid.EdgeReached</code></a>.</td>
+<td>Moves the selection as <a href="#tilegrid"><code>TileGrid.Move</code></a> does, by <code>lines</code> lines along the scroll, as a held input does. A move of many lines stops at the last line; only a move from the last line raises <a href="#tilegrid"><code>TileGrid.EdgeReached</code></a>.</td>
 </tr>
 <tr>
 <td><code>protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)</code></td>
@@ -3905,7 +4067,7 @@ public static class Palette
 </tr>
 <tr>
 <td><code>public void ShowItems(IList&lt;object&gt; value, int select, double place)</code></td>
-<td>Shows other items with one selected, scrolled so its line is <code class="paramref">place</code> pixels from the start of the view, as far as the ends allow. All the tiles are made again.</td>
+<td>Shows other items with one selected, scrolled so its line is <code>place</code> pixels from the start of the view, as far as the ends allow. All the tiles are made again.</td>
 </tr>
 <tr>
 <td><code>public void ShowItems(IList&lt;object&gt; value, int select, double place, Func&lt;object, object&gt; match)</code></td>
@@ -4145,11 +4307,11 @@ public static class Palette
 </tr>
 <tr>
 <td><code>public static void Run(Func&lt;bool&gt; step, int quietMs)</code></td>
-<td>Calls a step once the user has been still for <code class="paramref">quietMs</code>, and again each frame for as long as it returns <code>true</code>. A step that throws is logged to the console and not called again.</td>
+<td>Calls a step once the user has been still for <code>quietMs</code>, and again each frame for as long as it returns <code>true</code>. A step that throws is logged to the console and not called again.</td>
 </tr>
 <tr>
 <td><code>public static void WaitWhileMoving(int quietMs)</code></td>
-<td>Blocks the calling thread until the user has been still for <code class="paramref">quietMs</code> milliseconds. For work on another thread; don't call it on the UI thread.</td>
+<td>Blocks the calling thread until the user has been still for <code>quietMs</code> milliseconds. For work on another thread; don't call it on the UI thread.</td>
 </tr>
 </tbody>
 </table>
@@ -4177,33 +4339,62 @@ public static class Palette
 </code></pre></div>
 <p>Class in the package <code>Adk360.Controls</code> · inherits <code>Control</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/VideoView.cs#L37">source</a></p>
 <p>Shows a <a href="../Adk360.Platform/#mediaplayer"><code>MediaPlayer</code></a>'s video: each new frame, copied once a frame of the app's (<a href="../Adk360.Platform/#xboxapp"><code>XboxApp.Frame</code></a>), drawn at the video's shape, as large as the control's room allows, on black. Without a player, or before its first frame, it's black.</p>
-<p>```csharp var video = new VideoView { Player = await MediaPlayer.OpenAsync("Assets/clip.mp4") };
-<div class="highlight"><pre><span></span><code>When the app draws on the GPU ([`XboxApp.Gpu`](Adk360.Platform.md#xboxapp)), the GPU converts the frames from YUV to RGB as it draws them; otherwise the player converts them on the CPU.
-
-**Properties**
-
-| Member | Summary |
-|---|---|
-| `public bool ConvertsOnGpu { get; }` | Whether the frames come as Y, U and V planes and the GPU converts them, rather than BGRA converted by the player on the CPU. |
-| `public int FramesCopied { get; }` | The frames copied from the player so far, for a check or a counter. |
-| `public MediaPlayer Player { get; set; }` | The player whose video it shows, or null for black. Setting it on an app that draws on the GPU sets the player's [`MediaPlayer.Output`](Adk360.Platform.md#mediaplayer) to [`VideoOutput.Planes`](Adk360.Platform.md#videooutput). The view doesn't dispose the player. |
-
-**Methods**
-
-| Member | Summary |
-|---|---|
-| `protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)` | Called when the control is added to a rooted visual tree. |
-| `protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)` | Called when the control is removed from a rooted visual tree. |
-| `public override void Render(DrawingContext context)` | Renders the visual to a `DrawingContext`. |
-
-## XboxTheme { #xboxtheme }
-
-```csharp
-public sealed class XboxTheme : Styles, IAvaloniaList&lt;IStyle&gt;, IList&lt;IStyle&gt;, ICollection&lt;IStyle&gt;, IAvaloniaReadOnlyList&lt;IStyle&gt;, IReadOnlyList&lt;IStyle&gt;, IReadOnlyCollection&lt;IStyle&gt;, IEnumerable&lt;IStyle&gt;, IEnumerable, INotifyCollectionChanged, INotifyPropertyChanged, IStyle, IResourceProvider, IResourceNode
-</code></pre></div></p>
+<div class="highlight"><pre><span></span><code><span class="kt">var</span><span class="w"> </span><span class="n">video</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">VideoView</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Player</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">MediaPlayer</span><span class="p">.</span><span class="n">OpenAsync</span><span class="p">(</span><span class="s">"Assets/clip.mp4"</span><span class="p">)</span><span class="w"> </span><span class="p">};</span>
+</code></pre></div>
+<p>When the app draws on the GPU (<a href="../Adk360.Platform/#xboxapp"><code>XboxApp.Gpu</code></a>), the GPU converts the frames from YUV to RGB as it draws them; otherwise the player converts them on the CPU.</p>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public bool ConvertsOnGpu { get; }</code></td>
+<td>Whether the frames come as Y, U and V planes and the GPU converts them, rather than BGRA converted by the player on the CPU.</td>
+</tr>
+<tr>
+<td><code>public int FramesCopied { get; }</code></td>
+<td>The frames copied from the player so far, for a check or a counter.</td>
+</tr>
+<tr>
+<td><code>public MediaPlayer Player { get; set; }</code></td>
+<td>The player whose video it shows, or null for black. Setting it on an app that draws on the GPU sets the player's <a href="../Adk360.Platform/#mediaplayer"><code>MediaPlayer.Output</code></a> to <a href="../Adk360.Platform/#videooutput"><code>VideoOutput.Planes</code></a>. The view doesn't dispose the player.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)</code></td>
+<td>Called when the control is added to a rooted visual tree.</td>
+</tr>
+<tr>
+<td><code>protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)</code></td>
+<td>Called when the control is removed from a rooted visual tree.</td>
+</tr>
+<tr>
+<td><code>public override void Render(DrawingContext context)</code></td>
+<td>Renders the visual to a <code>DrawingContext</code>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="xboxtheme">XboxTheme<a class="headerlink" href="#xboxtheme" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">XboxTheme</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Styles</span><span class="p">,</span><span class="w"> </span><span class="n">IAvaloniaList</span><span class="o">&lt;</span><span class="n">IStyle</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">IList</span><span class="o">&lt;</span><span class="n">IStyle</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">ICollection</span><span class="o">&lt;</span><span class="n">IStyle</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">IAvaloniaReadOnlyList</span><span class="o">&lt;</span><span class="n">IStyle</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">IReadOnlyList</span><span class="o">&lt;</span><span class="n">IStyle</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">IReadOnlyCollection</span><span class="o">&lt;</span><span class="n">IStyle</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">IEnumerable</span><span class="o">&lt;</span><span class="n">IStyle</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">IEnumerable</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyCollectionChanged</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyPropertyChanged</span><span class="p">,</span><span class="w"> </span><span class="n">IStyle</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceProvider</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceNode</span>
+</code></pre></div>
 <p>Class in the package <code>Adk360.Controls</code> · inherits <code>Styles</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/XboxTheme.cs#L35">source</a></p>
 <p>A theme for apps that draw their own controls from panels, borders, text and images: templates for <code>Window</code>, <code>ContentControl</code> and <code>UserControl</code>, and nothing else. It starts faster than Avalonia's <code>SimpleTheme</code>, which makes a theme for each of its ninety controls when it's added (on the console, half a second of the start).</p>
-<p><code>csharp public override void Initialize() =&gt; Styles.Add(new XboxTheme());</code></p>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">override</span><span class="w"> </span><span class="k">void</span><span class="w"> </span><span class="nf">Initialize</span><span class="p">()</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">Styles</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">XboxTheme</span><span class="p">());</span>
+</code></pre></div>
 <p>A <code>Button</code>, a <code>TextBox</code>, a <code>ScrollViewer</code> or any other templated control of Avalonia's has no template under it and draws nothing: an app that uses them adds <code>SimpleTheme</code> instead.</p>
 <p><strong>Constructors</strong></p>
 <table>

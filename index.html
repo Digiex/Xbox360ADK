@@ -361,7 +361,7 @@
           devkit starts.</p>
         <div class="adk-actions">
           <a class="adk-button adk-button--primary" href="getting-started/">Get started</a>
-          <a class="adk-button" href="https://github.com/Digiex/Xbox360ADK/releases/latest">Download 1.0.0</a>
+          <a class="adk-button" href="nuget/">NuGet packages 1.0.0</a>
           <a class="adk-button" href="https://github.com/Digiex/Xbox360ADK">Source on GitHub</a>
         </div>
         <ul class="adk-hero__facts">
@@ -494,10 +494,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#get-the-kit" class="md-nav__link">
+  <a href="#make-an-app" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Get the kit
+        Make an app
       
     </span>
   </a>
@@ -505,10 +505,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#build-helloapp" class="md-nav__link">
+  <a href="#build-it" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Build HelloApp
+        Build it
       
     </span>
   </a>
@@ -1467,10 +1467,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#get-the-kit" class="md-nav__link">
+  <a href="#make-an-app" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Get the kit
+        Make an app
       
     </span>
   </a>
@@ -1478,10 +1478,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#build-helloapp" class="md-nav__link">
+  <a href="#build-it" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Build HelloApp
+        Build it
       
     </span>
   </a>
@@ -1599,36 +1599,36 @@ Silverdash360's controls, run on a devkit with stand-in content. <a href="contro
 on a console, and what's planned.</p>
 </div>
 <h2 id="get-started-in-three-steps">Get started in three steps<a class="headerlink" href="#get-started-in-three-steps" title="Permanent link">&para;</a></h2>
-<p>On Windows, Linux or macOS, with the <a href="https://dotnet.microsoft.com/download/dotnet/10.0">.NET 10 SDK</a>. A release has the
-runtime built already: no WSL, no toolchain.</p>
+<p>On Windows, Linux or macOS, with the <a href="https://dotnet.microsoft.com/download/dotnet/10.0">.NET 10 SDK</a>. The kit comes
+from NuGet with the runtime built already: no download, no WSL, no toolchain.</p>
 <div class="adk-steps">
 <div class="adk-step">
 <p><span class="adk-step__n">1</span></p>
-<h3 id="get-the-kit">Get the kit<a class="headerlink" href="#get-the-kit" title="Permanent link">&para;</a></h3>
-<p>Download <code>Xbox360ADK-1.0.0.zip</code> from the <a href="https://github.com/Digiex/Xbox360ADK/releases/latest">releases</a> and
-extract it:</p>
-<div class="highlight"><pre><span></span><code>tar<span class="w"> </span>-xf<span class="w"> </span>Xbox360ADK-1.0.0.zip<span class="w">   </span><span class="c1"># Linux: unzip</span>
-<span class="nb">cd</span><span class="w"> </span>Xbox360ADK-1.0.0
+<h3 id="make-an-app">Make an app<a class="headerlink" href="#make-an-app" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>dotnet<span class="w"> </span>new<span class="w"> </span>install<span class="w"> </span>Adk360.Templates
+dotnet<span class="w"> </span>new<span class="w"> </span>xbox360app<span class="w"> </span>-o<span class="w"> </span>HelloApp
+<span class="nb">cd</span><span class="w"> </span>HelloApp
 </code></pre></div>
 </div>
 <div class="adk-step">
 <p><span class="adk-step__n">2</span></p>
-<h3 id="build-helloapp">Build HelloApp<a class="headerlink" href="#build-helloapp" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code>dotnet<span class="w"> </span>build<span class="w"> </span>samples/ui/HelloApp/HelloApp.csproj<span class="w"> </span>-c<span class="w"> </span>Release
+<h3 id="build-it">Build it<a class="headerlink" href="#build-it" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>dotnet<span class="w"> </span>build<span class="w"> </span>-c<span class="w"> </span>Release
 </code></pre></div>
-<p>The package is <code>samples/ui/HelloApp/bin/Release/xbox</code>: a <code>default.xex</code>, the app and the libraries it uses.</p>
+<p>The package is <code>bin/Release/xbox</code>: a <code>default.xex</code>, the app and the libraries it uses.</p>
 </div>
 <div class="adk-step">
 <p><span class="adk-step__n">3</span></p>
 <h3 id="run-it">Run it<a class="headerlink" href="#run-it" title="Permanent link">&para;</a></h3>
 <p>Copy the folder to an RGH console and start its <code>default.xex</code>, or run it in xenia-edge:</p>
-<div class="highlight"><pre><span></span><code>dotnet<span class="w"> </span>run<span class="w"> </span>--project<span class="w"> </span>samples/ui/HelloApp/HelloApp.csproj<span class="w"> </span>-c<span class="w"> </span>Release
+<div class="highlight"><pre><span></span><code>dotnet<span class="w"> </span>run<span class="w"> </span>-c<span class="w"> </span>Release
 </code></pre></div>
 <p>Add <code>-p:Adk360RunOn=Devkit</code> to send it to a devkit instead.</p>
 </div>
 </div>
-<p><a href="getting-started/">Getting started</a> has each step, with the settings for xenia-edge and a devkit. The kit also comes as
-<a href="nuget/">NuGet packages</a>: a project that names the kit's SDK gets everything at build time.</p>
+<p><a href="getting-started/">Getting started</a> has each step, with the settings for xenia-edge and a devkit (<code>adk360
+configure</code>). The kit also comes as a <a href="getting-started/#the-kit-as-a-download">download</a>, with its samples and
+tools.</p>
 <h2 id="a-first-app">A first app<a class="headerlink" href="#a-first-app" title="Permanent link">&para;</a></h2>
 <p>An app is an ordinary .NET 10 project: Avalonia's controls and the kit's, laid out in XAML or in code, with
 <code>XboxApp.Run</code> as its main loop. The controller moves the focus and raises routed events. This is HelloApp, from the
@@ -1858,7 +1858,7 @@ platform's (with XboxNGen's native images) in all six of XboxNGen's benchmark lo
 </tr>
 <tr>
 <td><a href="https://github.com/Digiex/Xbox360ADK/blob/main/msbuild/Adk360.targets"><code>msbuild/Adk360.targets</code></a></td>
-<td>the build every app project imports: Avalonia, the libraries, and the app's package</td>
+<td>the build every app runs (the <code>Adk360.Sdk</code> package brings it): Avalonia, the libraries, and the app's package</td>
 </tr>
 <tr>
 <td><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples"><code>samples</code></a></td>
@@ -1876,12 +1876,12 @@ platform's (with XboxNGen's native images) in all six of XboxNGen's benchmark lo
 </table>
 <h2 id="requirements">Requirements<a class="headerlink" href="#requirements" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Windows, Linux or macOS with the <a href="https://dotnet.microsoft.com/download/dotnet/10.0">.NET 10 SDK</a></strong>: a release,
-    or the <a href="nuget/">NuGet packages</a>, has the runtime built: no WSL, no toolchain. The kit's PowerShell tools
+<li><strong>Windows, Linux or macOS with the <a href="https://dotnet.microsoft.com/download/dotnet/10.0">.NET 10 SDK</a></strong>: the
+    <a href="nuget/">NuGet packages</a>, or a release, have the runtime built: no WSL, no toolchain. The kit's PowerShell tools
     (<code>tools\*.ps1</code>) are for Windows; <a href="getting-started/">Getting started</a> needs none of them.</li>
 <li><strong>An Xbox 360 that runs unsigned code</strong> (RGH or JTAG), or a devkit, to run apps on.
     <a href="https://github.com/has207/xenia-edge">xenia-edge</a> runs them on the PC too.</li>
-<li><strong>Compiling ahead of time:</strong> a release from 0.2.0 on, and xenia-edge or a devkit, where the images are compiled
+<li><strong>Compiling ahead of time:</strong> the packages, or a release, from 0.2.0 on, and xenia-edge or a devkit, where the images are compiled
     (<a href="aot/">Ahead of time</a>). No WSL, unless the images are linked into <code>default.xex</code> (<code>Adk360AotDll=false</code>).</li>
 <li><strong>Changing the runtime:</strong> WSL, with xsdk, vulkan4xenon, Skia and the runtime built from source
     (<a href="building-from-source/">Building from source</a>).</li>

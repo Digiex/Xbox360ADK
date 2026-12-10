@@ -1539,9 +1539,9 @@
 
 
 <h1 id="the-kit-as-nuget-packages">The kit as NuGet packages<a class="headerlink" href="#the-kit-as-nuget-packages" title="Permanent link">&para;</a></h1>
-<p>The kit also comes as NuGet packages: an app's project names the kit's SDK, and <code>dotnet build</code> brings in everything
-else, with no download of the kit and no clone. They're the same kit as a release's zip, built from the same commit
-by <code>tools\New-Release.ps1</code>.</p>
+<p>The kit comes as NuGet packages, which <a href="../getting-started/">Getting started</a> uses: an app's project names the kit's
+SDK, and <code>dotnet build</code> brings in everything else, with no download of the kit and no clone. They're the same kit as a
+release's zip, built from the same commit by <code>tools\New-Release.ps1</code>.</p>
 <h2 id="an-app-from-the-packages">An app from the packages<a class="headerlink" href="#an-app-from-the-packages" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="n">dotnet</span> <span class="n">new</span> <span class="n">install</span> <span class="n">Adk360</span><span class="p">.</span><span class="n">Templates</span>
 <span class="n">dotnet</span> <span class="n">new</span> <span class="n">xbox360app</span> <span class="n">-o</span> <span class="n">MyApp</span>
