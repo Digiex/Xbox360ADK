@@ -34,6 +34,7 @@
   <Folder Name="/samples/xaml/">
     <Project Path="samples/xaml/BindingXaml/BindingXaml.csproj" />
     <Project Path="samples/xaml/HelloXaml/HelloXaml.csproj" />
+    <Project Path="samples/xaml/WeatherApp/WeatherApp.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/AvaloniaBench/AvaloniaBench.csproj" />

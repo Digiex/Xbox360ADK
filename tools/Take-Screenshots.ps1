@@ -38,6 +38,7 @@ $shots = [ordered]@{
     network = 'network\NetworkApp\NetworkApp.csproj'
     helloxaml = 'xaml\HelloXaml\HelloXaml.csproj'
     binding = 'xaml\BindingXaml\BindingXaml.csproj'
+    weather = 'xaml\WeatherApp\WeatherApp.csproj'
 }
 
 Add-Type -AssemblyName System.Drawing

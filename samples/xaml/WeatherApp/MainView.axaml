@@ -1,0 +1,244 @@
+<!-- WeatherApp's view, all in XAML: bound to WeatherModel (x:DataType), the items' templates to Hour and Day. The sky
+     behind it is a style picked by the classes the forecast sets, night and grey; the cards, the text's looks and the
+     icons are styles and resources too. MainView.axaml.cs only turns the controller's buttons into the model's
+     changes. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:adk="clr-namespace:Adk360.Controls;assembly=Adk360.Controls"
+             xmlns:local="clr-namespace:WeatherApp"
+             x:Class="WeatherApp.MainView"
+             x:DataType="local:WeatherModel"
+             adk:ButtonLegend.AButtonText="refresh"
+             adk:ButtonLegend.YButtonText="find a city">
+  <UserControl.Styles>
+    <!-- The sky: blue by day, deep blue by night, slate when the sky is grey. -->
+    <Style Selector="Grid.sky">
+      <Setter Property="Background">
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+          <GradientStop Offset="0" Color="#1B64C8" />
+          <GradientStop Offset="1" Color="#58B4EC" />
+        </LinearGradientBrush>
+      </Setter>
+    </Style>
+    <Style Selector="Grid.sky.grey">
+      <Setter Property="Background">
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+          <GradientStop Offset="0" Color="#3E5064" />
+          <GradientStop Offset="1" Color="#8496AA" />
+        </LinearGradientBrush>
+      </Setter>
+    </Style>
+    <Style Selector="Grid.sky.night">
+      <Setter Property="Background">
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+          <GradientStop Offset="0" Color="#070C22" />
+          <GradientStop Offset="1" Color="#24386A" />
+        </LinearGradientBrush>
+      </Setter>
+    </Style>
+    <Style Selector="Grid.sky.night.grey">
+      <Setter Property="Background">
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+          <GradientStop Offset="0" Color="#0E1218" />
+          <GradientStop Offset="1" Color="#36424F" />
+        </LinearGradientBrush>
+      </Setter>
+    </Style>
+
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="#2E000000" />
+      <Setter Property="CornerRadius" Value="16" />
+      <Setter Property="Padding" Value="24,18" />
+    </Style>
+    <Style Selector="TextBlock">
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="TextBlock.sub">
+      <Setter Property="Foreground" Value="#C8FFFFFF" />
+      <Setter Property="FontSize" Value="20" />
+    </Style>
+    <Style Selector="TextBlock.heading">
+      <Setter Property="Foreground" Value="#C8FFFFFF" />
+      <Setter Property="FontSize" Value="17" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="LetterSpacing" Value="1.5" />
+    </Style>
+    <Style Selector="TextBlock.stat">
+      <Setter Property="FontSize" Value="24" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <!-- A chance of rain worth noticing is blue; a small one fades. -->
+    <Style Selector="TextBlock.rain">
+      <Setter Property="Foreground" Value="#90FFFFFF" />
+      <Setter Property="FontSize" Value="16" />
+    </Style>
+    <Style Selector="TextBlock.rain.wet">
+      <Setter Property="Foreground" Value="#8FD8FF" />
+    </Style>
+    <Style Selector="Ellipse.dot">
+      <Setter Property="Width" Value="10" />
+      <Setter Property="Height" Value="10" />
+      <Setter Property="Fill" Value="#50FFFFFF" />
+    </Style>
+    <Style Selector="Ellipse.dot.on">
+      <Setter Property="Fill" Value="White" />
+    </Style>
+    <!-- The forecast fades in when it comes, and when the city changes. -->
+    <Style Selector="Grid#ForecastPanel">
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.3" />
+        </Transitions>
+      </Setter>
+    </Style>
+  </UserControl.Styles>
+
+  <Grid x:Name="SkyGrid" Classes="sky" Classes.night="{Binding IsNight}"
+        Classes.grey="{Binding IsGrey}" RowDefinitions="Auto,*,Auto">
+
+    <!-- The header: the city, its time, the cities' dots and what's happening. -->
+    <Grid Grid.Row="0" Margin="64,36,64,0" ColumnDefinitions="*,Auto">
+      <StackPanel Spacing="2">
+        <TextBlock x:Name="CityText" Text="{Binding City.Name}" FontSize="46" FontWeight="SemiBold" />
+        <TextBlock Classes="sub">
+          <Run Text="{Binding City.Country}" />
+          <Run Text="{Binding LocalTime}" />
+        </TextBlock>
+      </StackPanel>
+      <StackPanel Grid.Column="1" Spacing="10" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,14,0,0">
+        <ItemsControl ItemsSource="{Binding Cities}" HorizontalAlignment="Right">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Orientation="Horizontal" Spacing="9" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="local:CityDot">
+              <Ellipse Classes="dot" Classes.on="{Binding IsCurrent}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="sub" FontSize="16" HorizontalAlignment="Right" Text="LB  RB  change city" />
+        <TextBlock x:Name="StatusText" Classes="sub" FontSize="16" HorizontalAlignment="Right"
+                   Text="{Binding Status}" IsVisible="{Binding HasForecast}" />
+      </StackPanel>
+    </Grid>
+
+    <!-- The forecast: now and the next hours on the left, the week on the right. Its DataContext is the forecast, so it
+         shows nothing, and binds nothing, while there's none. -->
+    <Grid x:Name="ForecastPanel" Grid.Row="1" Margin="64,22,64,0" ColumnDefinitions="*,28,440"
+          DataContext="{Binding Forecast}"
+          IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <StackPanel Spacing="20" x:DataType="local:Forecast">
+        <StackPanel Orientation="Horizontal" Spacing="26">
+          <Image x:Name="NowIcon" Width="168" Height="168" VerticalAlignment="Center"
+                 Source="{Binding Icon, Converter={x:Static local:IconConverter.Instance}}" />
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock x:Name="TemperatureText" Text="{Binding Temperature}" FontSize="112" FontWeight="Light"
+                       Margin="0,-14,0,-10" />
+            <TextBlock Text="{Binding Words}" FontSize="30" />
+            <TextBlock Classes="sub" Margin="0,6,0,0">
+              <Run Text="{Binding FeelsLike}" />
+              <Run Text="   " />
+              <Run Text="{Binding HighLow}" />
+            </TextBlock>
+          </StackPanel>
+        </StackPanel>
+
+        <Border Classes="card" Padding="24,14">
+          <Grid ColumnDefinitions="*,*,*,*">
+            <StackPanel Grid.Column="0">
+              <TextBlock Classes="heading" Text="HUMIDITY" />
+              <TextBlock Classes="stat" Text="{Binding Humidity}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1">
+              <TextBlock Classes="heading" Text="WIND" />
+              <TextBlock Classes="stat" Text="{Binding Wind}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+              <TextBlock Classes="heading" Text="SUNRISE" />
+              <TextBlock Classes="stat" Text="{Binding Sunrise}" />
+            </StackPanel>
+            <StackPanel Grid.Column="3">
+              <TextBlock Classes="heading" Text="SUNSET" />
+              <TextBlock Classes="stat" Text="{Binding Sunset}" />
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <Border Classes="card" Padding="12,14">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="heading" Text="NEXT 24 HOURS" Margin="12,0,0,0" />
+            <ItemsControl x:Name="HourList" ItemsSource="{Binding Hours}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <UniformGrid Rows="1" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="local:Hour">
+                  <StackPanel Spacing="4" HorizontalAlignment="Center">
+                    <TextBlock Classes="sub" FontSize="17" HorizontalAlignment="Center" Text="{Binding Time}" />
+                    <Image Width="42" Height="42" HorizontalAlignment="Center"
+                           Source="{Binding Icon, Converter={x:Static local:IconConverter.Instance}}" />
+                    <TextBlock FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center"
+                               Text="{Binding Temperature}" />
+                    <TextBlock Classes="rain" Classes.wet="{Binding IsWet}" HorizontalAlignment="Center"
+                               Text="{Binding Rain}" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <Border Grid.Column="2" Classes="card" VerticalAlignment="Top" x:DataType="local:Forecast">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="heading" Text="7-DAY FORECAST" Margin="0,0,0,6" />
+          <ItemsControl x:Name="DayList" ItemsSource="{Binding Days}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="local:Day">
+                <Grid Height="54" ColumnDefinitions="72,44,52,44,*,46">
+                  <TextBlock Grid.Column="0" FontSize="21" VerticalAlignment="Center" Text="{Binding Name}" />
+                  <Image Grid.Column="1" Width="36" Height="36" VerticalAlignment="Center"
+                         Source="{Binding Icon, Converter={x:Static local:IconConverter.Instance}}" />
+                  <TextBlock Grid.Column="2" Classes="rain" Classes.wet="{Binding IsWet}" VerticalAlignment="Center"
+                             HorizontalAlignment="Center" Text="{Binding Rain}" />
+                  <TextBlock Grid.Column="3" Classes="sub" FontSize="21" VerticalAlignment="Center"
+                             HorizontalAlignment="Right" Text="{Binding Low}" />
+                  <!-- The day's range on the week's: the bar starts at the low and ends at the high. -->
+                  <Border Grid.Column="4" Width="{x:Static local:Forecast.Track}" Height="6" CornerRadius="3" Background="#33FFFFFF"
+                          VerticalAlignment="Center">
+                    <Border HorizontalAlignment="Left" CornerRadius="3" Margin="{Binding BarMargin}"
+                            Width="{Binding BarWidth}">
+                      <Border.Background>
+                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                          <GradientStop Offset="0" Color="#8FD8FF" />
+                          <GradientStop Offset="1" Color="#FFC83D" />
+                        </LinearGradientBrush>
+                      </Border.Background>
+                    </Border>
+                  </Border>
+                  <TextBlock Grid.Column="5" FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center"
+                             HorizontalAlignment="Right" Text="{Binding High}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <!-- While there's no forecast to show: what's happening, in the middle. -->
+    <TextBlock x:Name="MessageText" Grid.Row="1" FontSize="30" TextWrapping="Wrap" TextAlignment="Center"
+               HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="900"
+               Text="{Binding Status}" IsVisible="{Binding ShowsMessage}" />
+
+    <!-- The footer: the data's credit and the buttons. -->
+    <Grid Grid.Row="2" Margin="64,0,64,30" ColumnDefinitions="*,Auto">
+      <TextBlock Classes="sub" FontSize="16" VerticalAlignment="Center" Text="Weather data by Open-Meteo.com" />
+      <adk:ButtonLegend Grid.Column="1" FollowsFocus="True" />
+    </Grid>
+  </Grid>
+</UserControl>

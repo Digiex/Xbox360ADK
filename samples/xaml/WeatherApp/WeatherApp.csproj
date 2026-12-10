@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A weather app: a forecast from the web, shown by a XAML view bound to a view model (docs\samples.md). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- Bindings compiled to code, checked at build time, with no reflection at run time. -->
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+  <Import Project="..\..\..\msbuild\Adk360.targets" />
+</Project>

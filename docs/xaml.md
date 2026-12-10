@@ -23,7 +23,9 @@ renames it, and the profile no longer lists it.
 ## Laid out in XAML
 
 [`samples/xaml/HelloXaml`](../samples/xaml/HelloXaml) is HelloApp with its view in `MainView.axaml`, and
-[`samples/xaml/BindingXaml`](../samples/xaml/BindingXaml) a XAML view bound to a view model, with styles and resources.
+[`samples/xaml/BindingXaml`](../samples/xaml/BindingXaml) a XAML view bound to a view model, with styles and resources,
+and [`samples/xaml/WeatherApp`](../samples/xaml/WeatherApp) a whole app in XAML: lists from data templates, vector
+icons, styles picked by bound classes ([Samples](samples.md#weatherapp)).
 The project needs nothing more than any app:
 
 ```xml

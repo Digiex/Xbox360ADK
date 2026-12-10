@@ -27,6 +27,7 @@ dotnet run --project samples/input/InputApp/InputApp.csproj -c Release
 | [`media/VideoApp`](#videoapp) | a video with its sound: `MediaPlayer` and `VideoView` (needs a profile with media) |
 | [`xaml/HelloXaml`](#helloxaml) | HelloApp with its view in XAML |
 | [`xaml/BindingXaml`](#bindingxaml) | a XAML view bound to a view model, with styles and resources |
+| [`xaml/WeatherApp`](#weatherapp) | a whole app in XAML: a weather forecast from the web, bound lists, vector icons |
 
 **Layout and code.** The code-only samples keep a view's layout apart from what it does, as a XAML view and its
 code-behind are: `MainView.Layout.cs` holds the elements (the ones the code needs as fields) and `InitializeLayout()`,
@@ -186,6 +187,36 @@ button. Brushes are resources, the text's looks are styles picked by class, and 
 bar's style when the count is full. The button legend's texts are attached properties set in the XAML.
 
 ![BindingXaml: a count of 0 of 20, a bar and the last button pressed](images/binding.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
+
+## WeatherApp
+
+[`samples/xaml/WeatherApp`](../samples/xaml/WeatherApp): a whole app, the weather in a few cities, with its view in
+XAML. The forecast comes from [Open-Meteo](https://open-meteo.com/) (free for non-commercial use, no key; the app
+credits it), over plain HTTP so no certificate authorities are needed.
+
+![WeatherApp: Tokyo's weather now, the next 24 hours and the week](images/weather.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
+
+- **What it shows:** the weather now (an icon, the temperature, the words, feels-like, the day's high and low),
+  humidity, wind, sunrise and sunset, the next 24 hours every three, and seven days, each with a bar for its low and
+  high on the week's range.
+- **Buttons:** LB and RB (or the D-pad) go through the cities, A fetches again, Y finds a city by name with the
+  console's keyboard (`Guide.ShowKeyboardAsync`) and Open-Meteo's place search. A city's forecast is kept ten minutes,
+  so going back to one shows it at once.
+- **The parts:** `OpenMeteo.cs` fetches with `HttpClient` and reads the answer with `JsonDocument`, which needs no
+  reflection; `Forecast.cs` makes it into view models of ready-made text; `MainView.axaml` shows them through compiled
+  bindings, the hours and days as `ItemsControl`s with `DataTemplate`s.
+- **XAML's tools:** the icons are vector drawings in `Icons.axaml` (`DrawingImage`), found by name through a value
+  converter; the sky behind is a style picked by `Classes.night` and `Classes.grey`; the forecast fades in with a
+  transition. `ItemsControl` has no template under `XboxTheme`, so `App.axaml` gives it one, an `ItemsPresenter`,
+  which is lighter than adding `SimpleTheme`.
+
+```sh
+dotnet run --project samples/xaml/WeatherApp/WeatherApp.csproj -c Release
+```
+
+Its check (`-p:Adk360Arguments=45`) reads a known answer, then fetches live: 12 steps, all passing in xenia-edge and on
+the devkit (2026-12-10). The first run on the devkit straight after it booted timed out on its first fetch; A tries
+again, and the runs after passed.
 
 ## Tests that are apps too
 

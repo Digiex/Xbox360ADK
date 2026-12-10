@@ -1,5 +1,7 @@
 bin/
 obj/
+# A devkit run's log and output, beside the project.
+devkit-*/
 /runtime/
 /config.json
 *.user

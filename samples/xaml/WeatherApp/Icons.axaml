@@ -1,0 +1,126 @@
+<!-- The weather icons: vector drawings in XAML, each on a 64x64 square (the transparent square first fixes their size),
+     drawn by Skia at any size. Sky.Icon names them; IconConverter finds "Icon." and the name here. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <SolidColorBrush x:Key="SunBrush" Color="#FFC83D" />
+  <SolidColorBrush x:Key="MoonBrush" Color="#EDE6C8" />
+  <SolidColorBrush x:Key="CloudBrush" Color="#F4F7FA" />
+  <SolidColorBrush x:Key="BackCloudBrush" Color="#AFBCCB" />
+  <SolidColorBrush x:Key="StormCloudBrush" Color="#8E9AAA" />
+  <SolidColorBrush x:Key="RainBrush" Color="#5CC2FF" />
+  <SolidColorBrush x:Key="FogBrush" Color="#D3DAE2" />
+  <StreamGeometry x:Key="Square">M0,0 H64 V64 H0 Z</StreamGeometry>
+  <StreamGeometry x:Key="SunRays">M32,4 V11 M32,53 V60 M4,32 H11 M53,32 H60 M12.2,12.2 L17.2,17.2 M46.8,46.8 L51.8,51.8 M12.2,51.8 L17.2,46.8 M46.8,17.2 L51.8,12.2</StreamGeometry>
+  <StreamGeometry x:Key="SmallSunRays">M23,3 V8 M5,21 H10 M10.3,8.3 L13.8,11.8 M32.2,11.8 L35.7,8.3 M10.3,33.7 L13.8,30.2</StreamGeometry>
+  <!-- A cloud: three bumps over a flat bottom. -->
+  <StreamGeometry x:Key="Cloud">M18,52 A11,11 0 0 1 17,30 A15,15 0 0 1 45,26 A12,12 0 0 1 47,52 Z</StreamGeometry>
+  <StreamGeometry x:Key="LowCloud">M24,55 A9,9 0 0 1 23,37 A12,12 0 0 1 46,34 A10,10 0 0 1 48,55 Z</StreamGeometry>
+  <StreamGeometry x:Key="HighCloud">M18,42 A10,10 0 0 1 17,22 A14,14 0 0 1 44,18 A11,11 0 0 1 46,42 Z</StreamGeometry>
+  <StreamGeometry x:Key="BackCloud">M30,36 A8,8 0 0 1 30,20 A11,11 0 0 1 51,17 A9,9 0 0 1 53,36 Z</StreamGeometry>
+  <StreamGeometry x:Key="Moon">M36,8 A24,24 0 1 0 56,38 A20,20 0 0 1 36,8 Z</StreamGeometry>
+  <StreamGeometry x:Key="SmallMoon">M22,5 A15,15 0 1 0 35,25 A12,12 0 0 1 22,5 Z</StreamGeometry>
+
+  <DrawingImage x:Key="Icon.Clear">
+    <DrawingGroup>
+      <GeometryDrawing Brush="Transparent" Geometry="{StaticResource Square}" />
+      <GeometryDrawing Geometry="{StaticResource SunRays}">
+        <GeometryDrawing.Pen><Pen Brush="{StaticResource SunBrush}" Thickness="4" LineCap="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+      <GeometryDrawing Brush="{StaticResource SunBrush}">
+        <GeometryDrawing.Geometry><EllipseGeometry Center="32,32" RadiusX="13" RadiusY="13" /></GeometryDrawing.Geometry>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.ClearNight">
+    <DrawingGroup>
+      <GeometryDrawing Brush="Transparent" Geometry="{StaticResource Square}" />
+      <GeometryDrawing Brush="{StaticResource MoonBrush}" Geometry="{StaticResource Moon}" />
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.PartlyCloudy">
+    <DrawingGroup>
+      <GeometryDrawing Brush="Transparent" Geometry="{StaticResource Square}" />
+      <GeometryDrawing Geometry="{StaticResource SmallSunRays}">
+        <GeometryDrawing.Pen><Pen Brush="{StaticResource SunBrush}" Thickness="3.5" LineCap="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+      <GeometryDrawing Brush="{StaticResource SunBrush}">
+        <GeometryDrawing.Geometry><EllipseGeometry Center="23,21" RadiusX="9" RadiusY="9" /></GeometryDrawing.Geometry>
+      </GeometryDrawing>
+      <GeometryDrawing Brush="{StaticResource CloudBrush}" Geometry="{StaticResource LowCloud}" />
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.PartlyCloudyNight">
+    <DrawingGroup>
+      <GeometryDrawing Brush="Transparent" Geometry="{StaticResource Square}" />
+      <GeometryDrawing Brush="{StaticResource MoonBrush}" Geometry="{StaticResource SmallMoon}" />
+      <GeometryDrawing Brush="{StaticResource CloudBrush}" Geometry="{StaticResource LowCloud}" />
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.Cloudy">
+    <DrawingGroup>
+      <GeometryDrawing Brush="Transparent" Geometry="{StaticResource Square}" />
+      <GeometryDrawing Brush="{StaticResource BackCloudBrush}" Geometry="{StaticResource BackCloud}" />
+      <GeometryDrawing Brush="{StaticResource CloudBrush}" Geometry="{StaticResource Cloud}" />
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.Fog">
+    <DrawingGroup>
+      <GeometryDrawing Brush="Transparent" Geometry="{StaticResource Square}" />
+      <GeometryDrawing Brush="{StaticResource CloudBrush}" Geometry="M20,32 A9,9 0 0 1 19,16 A12,12 0 0 1 42,13 A9,9 0 0 1 44,32 Z" />
+      <GeometryDrawing Geometry="M10,40 H54 M15,48 H49 M10,56 H54">
+        <GeometryDrawing.Pen><Pen Brush="{StaticResource FogBrush}" Thickness="4" LineCap="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.Drizzle">
+    <DrawingGroup>
+      <GeometryDrawing Brush="Transparent" Geometry="{StaticResource Square}" />
+      <GeometryDrawing Brush="{StaticResource CloudBrush}" Geometry="{StaticResource HighCloud}" />
+      <GeometryDrawing Geometry="M22,48 L20.5,52 M33,48 L31.5,52 M44,48 L42.5,52 M27.5,56 L26,60 M38.5,56 L37,60">
+        <GeometryDrawing.Pen><Pen Brush="{StaticResource RainBrush}" Thickness="3.5" LineCap="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.Rain">
+    <DrawingGroup>
+      <GeometryDrawing Brush="Transparent" Geometry="{StaticResource Square}" />
+      <GeometryDrawing Brush="{StaticResource CloudBrush}" Geometry="{StaticResource HighCloud}" />
+      <GeometryDrawing Geometry="M23,48 L19,59 M34,48 L30,59 M45,48 L41,59">
+        <GeometryDrawing.Pen><Pen Brush="{StaticResource RainBrush}" Thickness="4" LineCap="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.Snow">
+    <DrawingGroup>
+      <GeometryDrawing Brush="Transparent" Geometry="{StaticResource Square}" />
+      <GeometryDrawing Brush="{StaticResource CloudBrush}" Geometry="{StaticResource HighCloud}" />
+      <GeometryDrawing Brush="{StaticResource CloudBrush}">
+        <GeometryDrawing.Geometry>
+          <GeometryGroup>
+            <EllipseGeometry Center="21,50" RadiusX="3" RadiusY="3" />
+            <EllipseGeometry Center="32,52" RadiusX="3" RadiusY="3" />
+            <EllipseGeometry Center="43,50" RadiusX="3" RadiusY="3" />
+            <EllipseGeometry Center="26,59" RadiusX="3" RadiusY="3" />
+            <EllipseGeometry Center="38,59" RadiusX="3" RadiusY="3" />
+          </GeometryGroup>
+        </GeometryDrawing.Geometry>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.Thunder">
+    <DrawingGroup>
+      <GeometryDrawing Brush="Transparent" Geometry="{StaticResource Square}" />
+      <GeometryDrawing Brush="{StaticResource StormCloudBrush}" Geometry="{StaticResource HighCloud}" />
+      <GeometryDrawing Brush="{StaticResource SunBrush}" Geometry="M34,38 L24,52 H31 L27,63 L41,47 H34 L39,38 Z" />
+    </DrawingGroup>
+  </DrawingImage>
+</ResourceDictionary>
