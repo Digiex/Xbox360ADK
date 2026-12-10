@@ -1431,10 +1431,10 @@
 <p>Sample apps in <a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples"><code>samples</code></a>, each an ordinary .NET 10 project that imports <code>msbuild\Adk360.targets</code>, each
 small and about one thing. Build one, then run it on a console, a devkit or xenia-edge as
 <a href="../getting-started/">Getting started</a> says:</p>
-<div class="highlight"><pre><span></span><code><span class="n">dotnet</span> <span class="n">build</span> <span class="n">samples</span><span class="p">\</span><span class="n">input</span><span class="p">\</span><span class="n">InputApp</span><span class="p">\</span><span class="n">InputApp</span><span class="p">.</span><span class="n">csproj</span> <span class="n">-c</span> <span class="n">Release</span>
-<span class="n">dotnet</span> <span class="n">run</span> <span class="p">-</span><span class="n">-project</span> <span class="n">samples</span><span class="p">\</span><span class="n">input</span><span class="p">\</span><span class="n">InputApp</span><span class="p">\</span><span class="n">InputApp</span><span class="p">.</span><span class="n">csproj</span> <span class="n">-c</span> <span class="n">Release</span>
+<div class="highlight"><pre><span></span><code>dotnet<span class="w"> </span>build<span class="w"> </span>samples/input/InputApp/InputApp.csproj<span class="w"> </span>-c<span class="w"> </span>Release
+dotnet<span class="w"> </span>run<span class="w"> </span>--project<span class="w"> </span>samples/input/InputApp/InputApp.csproj<span class="w"> </span>-c<span class="w"> </span>Release
 </code></pre></div>
-<p><code>dotnet build</code> makes the package (<code>bin\Release\xbox</code>), and <code>dotnet run</code> makes it and runs it in xenia-edge
+<p><code>dotnet build</code> makes the package (<code>bin/Release/xbox</code>), and <code>dotnet run</code> makes it and runs it in xenia-edge
 (<code>-p:Adk360RunOn=Devkit</code>: on a devkit).</p>
 <table>
 <thead>
@@ -1508,6 +1508,7 @@ runs a short check of what it shows, raising the controller's events itself, log
 ends after that long; those two just end.</p>
 <h2 id="helloapp">HelloApp<a class="headerlink" href="#helloapp" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/ui/HelloApp"><code>samples/ui/HelloApp</code></a>: the smallest app on the kit.</p>
+<p><img alt="HelloApp: a heading and a row of coloured tiles, the first selected" class="adk-sample-shot" height="540" loading="lazy" src="../images/hello.png" width="960" /></p>
 <ul>
 <li><strong>What it shows:</strong> a heading, a row of tiles the controller moves through, and a line saying what the controller
     last did. A picks a tile.</li>
@@ -1515,7 +1516,7 @@ ends after that long; those two just end.</p>
     (<a href="../getting-started/#the-splash-screen">The splash screen</a>).</li>
 <li><strong>The theme:</strong> <code>XboxTheme</code>, the kit's own, as it draws everything from the kit's controls, panels and text.</li>
 </ul>
-<div class="highlight"><pre><span></span><code><span class="n">dotnet</span> <span class="n">build</span> <span class="n">samples</span><span class="p">\</span><span class="n">ui</span><span class="p">\</span><span class="n">HelloApp</span><span class="p">\</span><span class="n">HelloApp</span><span class="p">.</span><span class="n">csproj</span> <span class="n">-c</span> <span class="n">Release</span>
+<div class="highlight"><pre><span></span><code>dotnet<span class="w"> </span>build<span class="w"> </span>samples/ui/HelloApp/HelloApp.csproj<span class="w"> </span>-c<span class="w"> </span>Release
 </code></pre></div>
 <p>Given a number of seconds (<code>-p:Adk360Arguments=30</code>), it ends by itself after that long, for a test run.</p>
 <p>The app is <a href="https://github.com/Digiex/Xbox360ADK/blob/main/samples/ui/HelloApp/App.cs"><code>App.cs</code></a> (the application and <code>Main</code>), with its view in
@@ -1523,6 +1524,7 @@ ends after that long; those two just end.</p>
 <h2 id="hubapp">HubApp<a class="headerlink" href="#hubapp" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/ui/HubApp"><code>samples/ui/HubApp</code></a>: a dashboard-shaped app, putting the kit's <a href="../controls/">controls</a>
 together.</p>
+<p><img alt="HubApp: the colours section of a hub, a grid of numbered tiles" class="adk-sample-shot" height="540" loading="lazy" src="../images/hub.png" width="960" /></p>
 <ul>
 <li><strong>A hub of three sections:</strong> LB and RB, or the D-pad past a section's edge, move between them.<ul>
 <li><em>colours</em>: a <code>TileGrid</code> of tiles, two lines. A opens a page about the tile (<code>/tile?n=7</code>).</li>
@@ -1534,7 +1536,7 @@ together.</p>
 <li><strong>Pages by address:</strong> an <code>AppFrame</code> with B for back.</li>
 <li><strong>The legend:</strong> a <code>ButtonLegend</code> in the footer that follows the focus.</li>
 </ul>
-<div class="highlight"><pre><span></span><code><span class="n">dotnet</span> <span class="n">run</span> <span class="p">-</span><span class="n">-project</span> <span class="n">samples</span><span class="p">\</span><span class="n">ui</span><span class="p">\</span><span class="n">HubApp</span><span class="p">\</span><span class="n">HubApp</span><span class="p">.</span><span class="n">csproj</span> <span class="n">-c</span> <span class="n">Release</span> <span class="n">-p</span><span class="p">:</span><span class="n">Adk360Arguments</span><span class="p">=</span><span class="n">40</span>
+<div class="highlight"><pre><span></span><code>dotnet<span class="w"> </span>run<span class="w"> </span>--project<span class="w"> </span>samples/ui/HubApp/HubApp.csproj<span class="w"> </span>-c<span class="w"> </span>Release<span class="w"> </span>-p:Adk360Arguments<span class="o">=</span><span class="m">40</span>
 </code></pre></div>
 <p>Given a number of seconds (<code>-p:Adk360Arguments=40</code>, as here), it runs a short script through all of that instead, raising the
 controller's events itself, and logs PASS or FAIL for each step.</p>
@@ -1546,41 +1548,49 @@ layout in a <code>.Layout.cs</code> beside it.</p>
 lights while the button is held (<code>GamePad.ButtonDownEvent</code>, <code>ButtonUpEvent</code>), each stick moves a dot in its pad
 (<code>ThumbStickMovedEvent</code>, -1 to 1, up positive), and each trigger fills a bar (<code>TriggerMovedEvent</code>, 0 to 1). The events
 go to the focused element and bubble up, so the view, focused, takes them all with <code>AddHandler</code>.</p>
+<p><img alt="InputApp: a key for each of the controller's buttons, two stick pads and two trigger bars" class="adk-sample-shot" height="540" loading="lazy" src="../images/input.png" width="960" /></p>
 <h2 id="listapp">ListApp<a class="headerlink" href="#listapp" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/ui/ListApp"><code>samples/ui/ListApp</code></a>: a thousand rows in a vertical <code>TileGrid</code> with <code>RowTemplate</code>. The D-pad
 moves a row, LB and RB a page (<code>TileGrid.Page</code>), A marks a row, and the rows' longer subtitles scroll while the row is
 selected. The grid makes only the rows near the screen and reuses them as it scrolls; the check counts them.</p>
+<p><img alt="ListApp: rows of a thousand-row list, the first selected" class="adk-sample-shot" height="540" loading="lazy" src="../images/list.png" width="960" /></p>
 <h2 id="textapp">TextApp<a class="headerlink" href="#textapp" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/ui/TextApp"><code>samples/ui/TextApp</code></a>: text. Five sizes and weights, a paragraph that wraps at its width, a line
 cut short with "…", and rows whose long lines scroll in a <code>Marquee</code> while the row is selected (a tile template's
 <code>OnSelected</code> calls <code>Marquee.Select</code>). <code>TextLabel</code>, the kit's <code>TextBlock</code>, keeps its measure while its text and width
 stay the same.</p>
+<p><img alt="TextApp: text in five sizes and weights, a wrapped paragraph and scrolling rows" class="adk-sample-shot" height="540" loading="lazy" src="../images/text.png" width="960" /></p>
 <h2 id="imagesapp">ImagesApp<a class="headerlink" href="#imagesapp" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/ui/ImagesApp"><code>samples/ui/ImagesApp</code></a>: pictures. <code>Assets\picture.png</code> goes beside <code>default.xex</code> (the
 project's <code>None</code> item) and is read with <code>new Bitmap(path)</code> from <code>AppContext.BaseDirectory</code>, once on the UI thread and
 once on a thread of its own (<code>Task.Run</code>), so a large picture doesn't hold up the frames while it decodes. Beside them,
 a gradient made in code (<code>Gradients.VerticalFill</code>) and <code>Palette.PlaceholderBrush</code>'s colours.</p>
+<p><img alt="ImagesApp: a PNG, generated gradients and placeholders" class="adk-sample-shot" height="540" loading="lazy" src="../images/images.png" width="960" /></p>
 <h2 id="animationapp">AnimationApp<a class="headerlink" href="#animationapp" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/ui/AnimationApp"><code>samples/ui/AnimationApp</code></a>: three ways to move things, all on the UI thread. A
 <code>DoubleTransition</code> on a <code>TranslateTransform</code>'s <code>X</code> slides the square across when A sets a new <code>X</code>; an <code>Animation</code> of
 keyframes pulses a bar's opacity for ever; and a handler of <code>XboxApp.Frame</code>, raised once a frame, turns a spinner by
 the clock and counts the frames drawn a second.</p>
+<p><img alt="AnimationApp: a sliding square, a pulsing bar and a spinner" class="adk-sample-shot" height="540" loading="lazy" src="../images/animation.png" width="960" /></p>
 <h2 id="guideapp">GuideApp<a class="headerlink" href="#guideapp" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/system/GuideApp"><code>samples/system/GuideApp</code></a>: the console's own dialogs. <code>Guide.ShowMessageBoxAsync</code> and
 <code>Guide.ShowKeyboardAsync</code> open XAM's message box and keyboard over the app, which goes on drawing underneath; each is a
 task answered when the dialog closes (null when it's cancelled). <code>OverlayDialog</code>, beside them, is drawn by the app
 itself. The check answers only the overlay: XAM's dialogs wait for a person.</p>
+<p><img alt="GuideApp: tiles for the message box, the keyboard and the overlay dialog" class="adk-sample-shot" height="540" loading="lazy" src="../images/guide.png" width="960" /></p>
 <h2 id="storageapp">StorageApp<a class="headerlink" href="#storageapp" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/storage/StorageApp"><code>samples/storage/StorageApp</code></a>: files with .NET's <code>System.IO</code>. The app's folder, the
 one <code>default.xex</code> is in, is <code>game:</code>, which .NET names <code>/game:/</code> (<code>AppContext.BaseDirectory</code>). The app keeps a count of
 its launches in <code>data\launches.txt</code>, A adds a line to <code>data\notes.txt</code>, and X deletes it. The folder can be written
 when the app runs from the hard drive or a USB stick; xenia-edge needs <code>--allow_game_relative_writes</code>, which
 <code>dotnet run</code> passes.</p>
+<p><img alt="StorageApp: the app's folder, its launch count and its notes" class="adk-sample-shot" height="540" loading="lazy" src="../images/storage.png" width="960" /></p>
 <h2 id="networkapp">NetworkApp<a class="headerlink" href="#networkapp" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/network/NetworkApp"><code>samples/network/NetworkApp</code></a>: an HTTP request with .NET's <code>HttpClient</code>, awaited so the
 frames go on while it waits. It fetches <code>http://example.com/</code> at the start and again on A, and shows the status, the
 size, the time and the first headers. HTTPS needs the certificate authorities where OpenSSL looks for them,
 <code>game:\ssl\cert.pem</code>, as Silverdash360 ships them.</p>
+<p><img alt="NetworkApp: an HTTP request's status, size, time and headers" class="adk-sample-shot" height="540" loading="lazy" src="../images/network.png" width="960" /></p>
 <h2 id="videoapp">VideoApp<a class="headerlink" href="#videoapp" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/media/VideoApp"><code>samples/media/VideoApp</code></a>: a clip (H.264 and AAC, 854x480, 5 seconds) played with
 <code>MediaPlayer</code> and shown in a <code>VideoView</code>; A plays and pauses, LB and RB seek a second, X starts over. Its project
@@ -1588,17 +1598,20 @@ sets <code>Adk360Media</code>, which puts <code>adkmedia.dll</code> beside <code
 (<a href="../media/">Media playback</a>). Its check opens a missing file and a second player (both refused), reads the first
 frame's colours, plays, pauses, seeks, plays to the end and again, closes and opens it five times with the native heap
 checked, and plays a clip without sound. In Xenia all 17 steps pass.</p>
+<p><img alt="VideoApp: a video playing, with its format below" class="adk-sample-shot" height="540" loading="lazy" src="../images/video.png" width="960" /></p>
 <h2 id="helloxaml">HelloXaml<a class="headerlink" href="#helloxaml" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/xaml/HelloXaml"><code>samples/xaml/HelloXaml</code></a>: HelloApp with its view in XAML. <code>App.axaml</code> adds the kit's
 theme, <code>MainView.axaml</code> lays out the heading, the <code>TileGrid</code> (its tile template an object made in the XAML) and the
 status line, and <code>MainView.axaml.cs</code> does what HelloApp's <code>MainView.cs</code> does. Avalonia's XAML compiler compiles both
 files when the app builds (<a href="../xaml/">XAML or code</a>).</p>
+<p><img alt="HelloXaml: HelloApp's view, laid out in XAML" class="adk-sample-shot" height="540" loading="lazy" src="../images/helloxaml.png" width="960" /></p>
 <h2 id="bindingxaml">BindingXaml<a class="headerlink" href="#bindingxaml" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/xaml/BindingXaml"><code>samples/xaml/BindingXaml</code></a>: a XAML view bound to a view model. A adds one, B takes one
 away and X starts again; the code-behind only changes the model (<code>Counter.cs</code>, with <code>INotifyPropertyChanged</code>), and
 compiled bindings (<code>x:DataType</code>, <code>AvaloniaUseCompiledBindingsByDefault</code>) show its count, a bar's width and the last
 button. Brushes are resources, the text's looks are styles picked by class, and a <code>Classes.full</code> binding switches the
 bar's style when the count is full. The button legend's texts are attached properties set in the XAML.</p>
+<p><img alt="BindingXaml: a count of 0 of 20, a bar and the last button pressed" class="adk-sample-shot" height="540" loading="lazy" src="../images/binding.png" width="960" /></p>
 <h2 id="tests-that-are-apps-too">Tests that are apps too<a class="headerlink" href="#tests-that-are-apps-too" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/tests"><code>tests</code></a> holds apps that measure and check the kit on a console:</p>
 <ul>

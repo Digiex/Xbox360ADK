@@ -272,3 +272,6 @@ html body {
 }
 @media (prefers-reduced-motion: reduce) { .adk-button, .adk-shot, .adk-shot img, .adk-feature { transition: none; } }
 .md-typeset table:not([class]) td:first-child code { white-space: nowrap; }
+
+/* Samples page: each sample's screenshot under its description. */
+.md-typeset img.adk-sample-shot { display: block; width: 100%; max-width: 36rem; height: auto; background: #000; border-left: 3px solid var(--blue); }

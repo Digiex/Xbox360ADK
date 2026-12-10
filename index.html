@@ -1385,7 +1385,7 @@ Silverdash360's controls, run on a devkit with stand-in content. <a href="contro
 on a console, and what's planned.</p>
 </div>
 <h2 id="get-started-in-three-steps">Get started in three steps<a class="headerlink" href="#get-started-in-three-steps" title="Permanent link">&para;</a></h2>
-<p>On a Windows 10 or 11 PC with the <a href="https://dotnet.microsoft.com/download/dotnet/10.0">.NET 10 SDK</a>. A release has the
+<p>On Windows, Linux or macOS, with the <a href="https://dotnet.microsoft.com/download/dotnet/10.0">.NET 10 SDK</a>. A release has the
 runtime built already: no WSL, no toolchain.</p>
 <div class="adk-steps">
 <div class="adk-step">
@@ -1393,23 +1393,22 @@ runtime built already: no WSL, no toolchain.</p>
 <h3 id="get-the-kit">Get the kit<a class="headerlink" href="#get-the-kit" title="Permanent link">&para;</a></h3>
 <p>Download <code>Xbox360ADK-0.2.0.zip</code> from the <a href="https://github.com/Digiex/Xbox360ADK/releases/latest">releases</a> and
 extract it:</p>
-<div class="highlight"><pre><span></span><code><span class="nb">Unblock-File</span> <span class="n">Xbox360ADK</span><span class="p">-</span><span class="n">0</span><span class="p">.</span><span class="n">2</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">zip</span>
-<span class="nb">Expand-Archive</span> <span class="n">Xbox360ADK</span><span class="p">-</span><span class="n">0</span><span class="p">.</span><span class="n">2</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">zip</span> <span class="n">C</span><span class="p">:\</span>
-<span class="nb">cd </span><span class="n">C</span><span class="p">:\</span><span class="n">Xbox360ADK</span><span class="p">-</span><span class="n">0</span><span class="p">.</span><span class="n">2</span><span class="p">.</span><span class="n">0</span>
+<div class="highlight"><pre><span></span><code>tar<span class="w"> </span>-xf<span class="w"> </span>Xbox360ADK-0.2.0.zip<span class="w">   </span><span class="c1"># Linux: unzip</span>
+<span class="nb">cd</span><span class="w"> </span>Xbox360ADK-0.2.0
 </code></pre></div>
 </div>
 <div class="adk-step">
 <p><span class="adk-step__n">2</span></p>
 <h3 id="build-helloapp">Build HelloApp<a class="headerlink" href="#build-helloapp" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><span class="n">dotnet</span> <span class="n">build</span> <span class="n">samples</span><span class="p">\</span><span class="n">ui</span><span class="p">\</span><span class="n">HelloApp</span><span class="p">\</span><span class="n">HelloApp</span><span class="p">.</span><span class="n">csproj</span> <span class="n">-c</span> <span class="n">Release</span>
+<div class="highlight"><pre><span></span><code>dotnet<span class="w"> </span>build<span class="w"> </span>samples/ui/HelloApp/HelloApp.csproj<span class="w"> </span>-c<span class="w"> </span>Release
 </code></pre></div>
-<p>The package is <code>samples\ui\HelloApp\bin\Release\xbox</code>: a <code>default.xex</code>, the app and the libraries it uses.</p>
+<p>The package is <code>samples/ui/HelloApp/bin/Release/xbox</code>: a <code>default.xex</code>, the app and the libraries it uses.</p>
 </div>
 <div class="adk-step">
 <p><span class="adk-step__n">3</span></p>
 <h3 id="run-it">Run it<a class="headerlink" href="#run-it" title="Permanent link">&para;</a></h3>
 <p>Copy the folder to an RGH console and start its <code>default.xex</code>, or run it in xenia-edge:</p>
-<div class="highlight"><pre><span></span><code><span class="n">dotnet</span> <span class="n">run</span> <span class="p">-</span><span class="n">-project</span> <span class="n">samples</span><span class="p">\</span><span class="n">ui</span><span class="p">\</span><span class="n">HelloApp</span><span class="p">\</span><span class="n">HelloApp</span><span class="p">.</span><span class="n">csproj</span> <span class="n">-c</span> <span class="n">Release</span>
+<div class="highlight"><pre><span></span><code>dotnet<span class="w"> </span>run<span class="w"> </span>--project<span class="w"> </span>samples/ui/HelloApp/HelloApp.csproj<span class="w"> </span>-c<span class="w"> </span>Release
 </code></pre></div>
 <p>Add <code>-p:Adk360RunOn=Devkit</code> to send it to a devkit instead.</p>
 </div>
@@ -1663,10 +1662,15 @@ platform's (with XboxNGen's native images) in all six of XboxNGen's benchmark lo
 </table>
 <h2 id="requirements">Requirements<a class="headerlink" href="#requirements" title="Permanent link">&para;</a></h2>
 <ul>
-<li>An Xbox 360 that runs unsigned code (RGH or JTAG), or a devkit.</li>
-<li>Windows 10 or 11 with the .NET 10 SDK. A release has everything else (<a href="getting-started/">Getting started</a>).</li>
-<li>To compile apps ahead of time or change the runtime: WSL, with xsdk, vulkan4xenon, Skia and the runtime built from
-    source (<a href="building-from-source/">Building from source</a>).</li>
+<li><strong>Windows, Linux or macOS with the <a href="https://dotnet.microsoft.com/download/dotnet/10.0">.NET 10 SDK</a></strong>: a release,
+    or the <a href="nuget/">NuGet packages</a>, has the runtime built: no WSL, no toolchain. The kit's PowerShell tools
+    (<code>tools\*.ps1</code>) are for Windows; <a href="getting-started/">Getting started</a> needs none of them.</li>
+<li><strong>An Xbox 360 that runs unsigned code</strong> (RGH or JTAG), or a devkit, to run apps on.
+    <a href="https://github.com/has207/xenia-edge">xenia-edge</a> runs them on the PC too.</li>
+<li><strong>Compiling ahead of time:</strong> a release from 0.2.0 on, and xenia-edge or a devkit, where the images are compiled
+    (<a href="aot/">Ahead of time</a>). No WSL, unless the images are linked into <code>default.xex</code> (<code>Adk360AotDll=false</code>).</li>
+<li><strong>Changing the runtime:</strong> WSL, with xsdk, vulkan4xenon, Skia and the runtime built from source
+    (<a href="building-from-source/">Building from source</a>).</li>
 </ul>
 <h2 id="licence">Licence<a class="headerlink" href="#licence" title="Permanent link">&para;</a></h2>
 <p>The kit is licensed under the PolyForm Noncommercial License 1.0.0 with an additional condition: a project made with
