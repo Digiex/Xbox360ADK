@@ -1,8 +1,8 @@
 # The kit as NuGet packages
 
-The kit also comes as NuGet packages: an app's project names the kit's SDK, and `dotnet build` brings in everything
-else, with no download of the kit and no clone. They're the same kit as a release's zip, built from the same commit
-by `tools\New-Release.ps1`.
+The kit comes as NuGet packages, which [Getting started](getting-started.md) uses: an app's project names the kit's
+SDK, and `dotnet build` brings in everything else, with no download of the kit and no clone. They're the same kit as a
+release's zip, built from the same commit by `tools\New-Release.ps1`.
 
 ## An app from the packages
 

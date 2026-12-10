@@ -23,7 +23,7 @@ content. [docs/controls.md](docs/controls.md) says what's ported, what's run on 
 | `library/Adk360.Platform` | Avalonia on the console: the platform (one full-screen window), Skia on the GPU, the controller's input as routed events, and `XboxApp.Run`, an app's main loop |
 | `library/Adk360.Controls` | UI controls: `TileGrid`, `Hub`, `AppFrame` and `AppPage`, focus and motion helpers |
 | `native` | the native platform linked into the host XEX: the GPU's device and swapchain over vulkan4xenon for whatever renders (Skia here), frames drawn on the CPU, the controller, and moving threads between hardware threads |
-| `msbuild/Adk360.targets` | the build every app project imports: Avalonia, the libraries, and the app's package |
+| `msbuild/Adk360.targets` | the build every app runs (the `Adk360.Sdk` package brings it): Avalonia, the libraries, and the app's package |
 | `samples` | sample apps, each about one thing ([docs/samples.md](docs/samples.md)): `ui/HelloApp`, the smallest (a row of tiles); `ui/HubApp`, a dashboard-shaped app (a hub of sections, pages with B for back, a dialog, the on-screen keyboard, the legend following the focus); `input/InputApp`, the controller; `ui/ListApp`, a long list; `ui/TextApp`, text and marquees; `ui/ImagesApp`, pictures; `ui/AnimationApp`, transitions, animations and per-frame motion; `system/GuideApp`, XAM's dialogs; `storage/StorageApp`, files; `network/NetworkApp`, HTTP; and in XAML, `xaml/HelloXaml` and `xaml/BindingXaml` ([docs/xaml.md](docs/xaml.md)) |
 | `tests` | `AvaloniaBench`, how fast Avalonia animates on the console ([docs/bench.md](docs/bench.md)), and `LongNames` |
 | `tools` | making the runtime profile, building, and running in xenia-edge or on a devkit |
@@ -32,23 +32,25 @@ content. [docs/controls.md](docs/controls.md) says what's ported, what's run on 
 ## Getting started
 
 [docs/getting-started.md](docs/getting-started.md) has each step. In short, on Windows, Linux or macOS with the
-.NET 10 SDK, extract a [release](https://github.com/Digiex/Xbox360ADK/releases), which has the runtime built already,
-and run:
+.NET 10 SDK, the kit comes from NuGet with the runtime built already:
 
 ```sh
-dotnet build samples/ui/HelloApp/HelloApp.csproj -c Release
+dotnet new install Adk360.Templates
+dotnet new xbox360app -o HelloApp
+cd HelloApp
+dotnet build -c Release
 ```
 
-Then copy `samples/ui/HelloApp/bin/Release/xbox` to the console and start its `default.xex`, or run it with
-`dotnet run --project samples/ui/HelloApp/HelloApp.csproj -c Release` (in xenia-edge; `-p:Adk360RunOn=Devkit` for a
-devkit). A clone of the repository takes its runtime from a release's
-`Xbox360ADK-runtime-<version>.zip`. Compiling apps ahead of time ([docs/aot.md](docs/aot.md)) needs a release from 0.2.0
-on, or the runtime built from source ([docs/building-from-source.md](docs/building-from-source.md)).
+Then copy `bin/Release/xbox` to the console and start its `default.xex`, or run it with `dotnet run -c Release` (in
+xenia-edge, once `adk360 configure` from `dotnet tool install -g Adk360.Tool` knows where it is;
+`-p:Adk360RunOn=Devkit` for a devkit). The packages are listed in [docs/nuget.md](docs/nuget.md).
 
-Or take the kit from NuGet, with no download: a project that starts `<Project Sdk="Adk360.Sdk/<version>">` gets
-the kit, the runtime and Avalonia when it's built ([docs/nuget.md](docs/nuget.md)).
+The kit also comes as a [release](https://github.com/Digiex/Xbox360ADK/releases)'s zip, with the samples, the tools
+and the runtime built; a clone of the repository takes its runtime from a release's `Xbox360ADK-runtime-<version>.zip`
+([docs/getting-started.md](docs/getting-started.md#the-kit-as-a-download)). Changing the runtime needs it built from
+source ([docs/building-from-source.md](docs/building-from-source.md)).
 
-An app is an ordinary .NET 10 project that imports `msbuild\Adk360.targets`, with a `Main` like:
+An app is an ordinary .NET 10 project on the kit's SDK (`<Project Sdk="Adk360.Sdk/1.0.0">`), with a `Main` like:
 
 ```csharp
 public static int Main(string[] args) => XboxApp.Run<App>(() => new MainView());
@@ -61,7 +63,7 @@ public static int Main(string[] args) => XboxApp.Run<App>(() => new MainView());
   started needs none of them.
 - **An Xbox 360 that runs unsigned code** (RGH or JTAG), or a devkit, to run apps on. xenia-edge runs them on the PC
   too.
-- **Compiling ahead of time:** a release from 0.2.0 on, and xenia-edge or a devkit, where the images are compiled
+- **Compiling ahead of time:** the packages, or a release, from 0.2.0 on, and xenia-edge or a devkit, where the images are compiled
   ([docs/aot.md](docs/aot.md)). No WSL, unless the images are linked into `default.xex` (`Adk360AotDll=false`).
 - **Changing the runtime:** WSL, with xsdk, vulkan4xenon, Skia and the runtime built from source
   ([docs/building-from-source.md](docs/building-from-source.md)).

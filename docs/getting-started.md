@@ -1,75 +1,40 @@
 # Getting started
 
-From nothing to HelloApp on a console.
+From nothing to an app on a console. The kit comes from NuGet: a project names the kit's SDK, and the first build
+brings in the kit, the runtime and Avalonia. A [release's zip](#the-kit-as-a-download) has the same kit, with the
+samples.
 
 ## What's needed
 
 - **A PC with Windows, Linux or macOS** and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0):
   its installer, `winget install Microsoft.DotNet.SDK.10` on Windows, or the packages or install script for Linux
   that page lists. Every step below is a `dotnet` command; nothing needs PowerShell.
-- **An internet connection** for the first build, which fetches Avalonia from NuGet.
+- **An internet connection** for the first build, which fetches the kit's packages and Avalonia from NuGet.
 - **An Xbox 360 that runs unsigned code** (RGH or JTAG), or a devkit.
 - **Optional:** [xenia-edge](https://github.com/has207/xenia-edge), to try apps on the PC.
 
-That's all: a release has the runtime built already. WSL and the runtime's sources are needed only to compile apps
-ahead of time or to change the runtime ([Building from source](building-from-source.md)).
+That's all: the packages have the runtime built already. WSL and the runtime's sources are needed only to change the
+runtime ([Building from source](building-from-source.md)).
 
-## 1. Get the kit
-
-Download `Xbox360ADK-<version>.zip` from the [releases](https://github.com/Digiex/Xbox360ADK/releases) and extract it,
-in a terminal:
-
-=== "Windows"
-
-    ```powershell
-    curl.exe -LO https://github.com/Digiex/Xbox360ADK/releases/download/v1.0.0/Xbox360ADK-1.0.0.zip
-    tar -xf Xbox360ADK-1.0.0.zip
-    cd Xbox360ADK-1.0.0
-    ```
-
-    `curl.exe` and `tar` come with Windows 10 and 11, in PowerShell and in the command prompt.
-
-=== "Linux and macOS"
-
-    ```sh
-    curl -LO https://github.com/Digiex/Xbox360ADK/releases/download/v1.0.0/Xbox360ADK-1.0.0.zip
-    unzip -q Xbox360ADK-1.0.0.zip
-    cd Xbox360ADK-1.0.0
-    ```
-
-    Without `unzip` (as on a fresh Ubuntu): `sudo apt install unzip`, or `python3 -m zipfile -e Xbox360ADK-1.0.0.zip .`.
-
-The commands below run in that folder, the same on every system: `dotnet` takes `/` in paths on Windows too.
-
-The kit's PowerShell tools (`tools\*.ps1`) are for Windows, and none of these steps needs them. To run them, allow
-local scripts once (`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`), and extract the zip with `tar` as above
-or `Unblock-File` it first: Explorer's "Extract All" passes the download's internet mark on to every file, and
-PowerShell won't run marked scripts.
-
-Next to the kit's tools, libraries and samples, a release has:
-- `runtime\xenon`, the runtime profile every app is packaged from:
-  - `package\`: the host `default.xex` (.NET 10's Mono runtime, Skia, vulkan4xenon and the kit's display, controller
-    and GPU code) and CoreLib;
-  - `libraries\`: the .NET libraries built for the console;
-  - `profile.json`, which names the commit of each source it was built from;
-- `runtime\media`: `adkmedia.dll`, for apps that play media ([Media playback](media.md));
-- `runtime\licenses`: the license texts of what the runtime is built from, which go with an app you hand out
-  ([Third-party software](third-party.md)).
-
-**As NuGet packages instead:** a project that starts `<Project Sdk="Adk360.Sdk/<version>">` gets the kit, the
-runtime and Avalonia from NuGet when it's built, with no download: [The kit as NuGet packages](nuget.md).
-
-**From a git clone instead:** extract `Xbox360ADK-runtime-<version>.zip`, from the release of the commit you cloned,
-into the clone's folder. It holds `runtime/` alone. Without a runtime profile, a build stops and says where to get
-one.
-
-## 2. Build HelloApp
+## 1. Make an app
 
 ```sh
-dotnet build samples/ui/HelloApp/HelloApp.csproj -c Release
+dotnet new install Adk360.Templates
+dotnet new xbox360app -o HelloApp
+cd HelloApp
 ```
 
-The package is `samples/ui/HelloApp/bin/Release/xbox`. It contains:
+`HelloApp` is the kit's HelloApp sample as a project of its own: a view with text, a list and the controller's
+buttons. Its project file starts `<Project Sdk="Adk360.Sdk/1.0.0">`, which brings the kit's build, its libraries and
+the runtime ([NuGet packages](nuget.md) lists them).
+
+## 2. Build it
+
+```sh
+dotnet build -c Release
+```
+
+The package is `bin/Release/xbox`. It contains:
 - the host `default.xex`;
 - `app.txt`, which names the app's assembly for the host, followed by `Main`'s arguments;
 - `splash.raw`, the app's splash screen (see "The splash screen" below);
@@ -78,17 +43,18 @@ The package is `samples/ui/HelloApp/bin/Release/xbox`. It contains:
 The console's drive holds file names of up to 42 characters. An assembly with a longer name, such as
 `System.Runtime.Serialization.Formatters.dll` or an app's own, is renamed to fit (`System.Runtime.Serialization.Formatt~1.dll`),
 and `names.txt` tells the host its real name. Other files with longer names can't be renamed for you, so the build
-names them in a warning. A warning also names any library the profile doesn't have.
+names them in a warning. A warning also names any library the runtime doesn't have.
 
-`dotnet publish` makes it too, in the publish folder (`bin\Release\net10.0\publish`, or the folder `-o` names), from
+`dotnet publish` makes it too, in the publish folder (`bin/Release/net10.0/publish`, or the folder `-o` names), from
 the files publish lays out; copy that folder to the console as it is:
 
 ```sh
-dotnet publish samples/ui/HelloApp/HelloApp.csproj -c Release -o out/HelloApp
+dotnet publish -c Release -o out
 ```
 
-The runtime comes from the runtime profile, not from a .NET runtime pack, so publish takes no runtime identifier (`-r`)
-and isn't self-contained. `-p:Adk360Aot=true` compiles the published package ahead of time ([aot.md](aot.md)).
+The runtime comes from the kit's runtime package, not from a .NET runtime pack, so publish takes no runtime
+identifier (`-r`) and isn't self-contained. `-p:Adk360Aot=true` compiles the published package ahead of time
+([Ahead of time](aot.md)).
 
 ## 3. Run it
 
@@ -96,20 +62,22 @@ and isn't self-contained. `-p:Adk360Aot=true` compiles the published package ahe
   `default.xex` from your dashboard. The `default.xex` runs as it is. An FTP client works where the console's
   dashboard runs an FTP server.
 
-Running in xenia-edge or on a devkit needs to know where things are first. The kit's tool saves each setting in
-`config.json` at the kit's root, and lists what's set and what's still missing:
+Running in xenia-edge or on a devkit needs to know where things are first. The kit's command-line tool, `adk360`,
+saves the settings and lists what's set:
 
 ```sh
-dotnet run --project msbuild/Adk360.Build -- configure --xenia C:/xenia/xenia_edge.exe --devkit 192.168.1.50
+dotnet tool install -g Adk360.Tool
+adk360 configure --xenia C:/xenia/xenia_edge.exe --devkit 192.168.1.50
 ```
 
 `--xenia` is xenia-edge's executable (on Linux, its build's binary), and `--devkit` a devkit's address. Either can be
-left out, and set later the same way. On Windows, `.\tools\Configure.ps1 -Xenia ... -Devkit ...` does the same.
+left out, and set later the same way. They're saved in the user's folder for the kit: `%LOCALAPPDATA%\Adk360\config.json`
+on Windows, `~/.local/share/Adk360/config.json` on Linux, `~/Library/Application Support/Adk360/config.json` on macOS.
 
 - **xenia-edge:** `dotnet run` builds the package and runs it in xenia-edge, printing the app's log as it's written:
 
     ```sh
-    dotnet run --project samples/ui/HelloApp/HelloApp.csproj -c Release
+    dotnet run -c Release
     ```
 
     Xenia is an emulator: an app can behave differently there, and its timings aren't the console's.
@@ -117,7 +85,7 @@ left out, and set later the same way. On Windows, `.\tools\Configure.ps1 -Xenia 
 - **Devkit:** the same with `-p:Adk360RunOn=Devkit`:
 
     ```sh
-    dotnet run --project samples/ui/HelloApp/HelloApp.csproj -c Release -p:Adk360RunOn=Devkit
+    dotnet run -c Release -p:Adk360RunOn=Devkit
     ```
 
     It does the following, over XBDM:
@@ -129,11 +97,9 @@ left out, and set later the same way. On Windows, `.\tools\Configure.ps1 -Xenia 
     3. copies the app's log (`default.log`) and the console's debug output back when the app ends, into
        `devkit-HelloApp` beside the project.
 
-`dotnet run` and the scripts run the kit's tool, `msbuild/Adk360.Build`, which is .NET with no native code:
-`dotnet run --project msbuild/Adk360.Build -- configure | run | devkit | aot` (or `adk360 ...` from the
-`Adk360.Tool` package, [NuGet packages](nuget.md)). These steps were run on Linux (Ubuntu 24.04 in WSL) on
-2026-12-10, from a release's layout: the package came out byte for byte as on Windows, and HelloApp ran on a devkit
-from there.
+`adk360 run` and `adk360 devkit` do the same for a package folder that's already built ([NuGet packages](nuget.md)).
+These steps were run on 2026-12-10 on Windows, from nuget.org's 1.0.0 packages with an empty package cache: the app
+built, ran in xenia-edge, and was sent to a devkit and started there.
 
 To leave an app, hold BACK and START together for a second, or have the app call `XboxApp.Exit()`. The host then
 goes back to the dashboard.
@@ -181,17 +147,20 @@ HelloApp holds its splash until its view has been laid out.
 
 ## Your own app
 
-An app is a .NET 10 console project that imports the kit's build:
+An app is a .NET 10 console project on the kit's SDK. `dotnet new xbox360app` makes one; by hand, the whole project
+file is:
 
 ```xml
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Adk360.Sdk/1.0.0">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
-  <Import Project="<the kit>\msbuild\Adk360.targets" />
 </Project>
 ```
+
+With the kit as a download instead, the project is on `Microsoft.NET.Sdk` and imports the kit's build:
+`<Import Project="<the kit>\msbuild\Adk360.targets" />`.
 
 Its `Main` hands an Avalonia application and its view to `XboxApp.Run`:
 
@@ -216,7 +185,7 @@ The screen is 1280x720 in Avalonia's units. On a 1080p widescreen TV the app dra
 come as routed events on the focused control (`GamePad.ButtonDownEvent` and the others in `Adk360.Input`). They
 bubble up, so take them with `AddHandler`. [controls.md](controls.md) lists the controls.
 
-`samples\ui\HubApp` puts the kit's controls together the way a dashboard does: a `Hub` of three sections (a
+[HubApp](samples.md#hubapp), in the kit's samples, puts the kit's controls together the way a dashboard does: a `Hub` of three sections (a
 `TileGrid` of tiles, a list of `RowTemplate` rows, the `OnScreenKeyboard`), an `AppFrame` with a page for a tile (A
 opens it, B comes back), an `OverlayDialog` asking about a row, and a `ButtonLegend` that follows the focus. Given a
 number of seconds (`-p:Adk360Arguments=40` on `dotnet build` or `dotnet run`), it runs a short script through all of that, raising the
@@ -247,3 +216,66 @@ font's license beside it in the package.
 
 Apps run on .NET 10's Mono with its JIT. Compiled ahead of time instead (`dotnet publish -c Release -p:Adk360Aot=true`), they start
 faster: [aot.md](aot.md).
+
+## The kit as a download
+
+The kit also comes as a zip, with its samples, tools and sources: download `Xbox360ADK-<version>.zip` from the
+[releases](https://github.com/Digiex/Xbox360ADK/releases) and extract it, in a terminal:
+
+=== "Windows"
+
+    ```powershell
+    curl.exe -LO https://github.com/Digiex/Xbox360ADK/releases/download/v1.0.0/Xbox360ADK-1.0.0.zip
+    tar -xf Xbox360ADK-1.0.0.zip
+    cd Xbox360ADK-1.0.0
+    ```
+
+    `curl.exe` and `tar` come with Windows 10 and 11, in PowerShell and in the command prompt.
+
+=== "Linux and macOS"
+
+    ```sh
+    curl -LO https://github.com/Digiex/Xbox360ADK/releases/download/v1.0.0/Xbox360ADK-1.0.0.zip
+    unzip -q Xbox360ADK-1.0.0.zip
+    cd Xbox360ADK-1.0.0
+    ```
+
+    Without `unzip` (as on a fresh Ubuntu): `sudo apt install unzip`, or `python3 -m zipfile -e Xbox360ADK-1.0.0.zip .`.
+
+The commands below run in that folder, the same on every system: `dotnet` takes `/` in paths on Windows too. A sample
+builds and runs as in the steps above, with its project named:
+
+```sh
+dotnet build samples/ui/HelloApp/HelloApp.csproj -c Release
+dotnet run --project samples/ui/HelloApp/HelloApp.csproj -c Release
+```
+
+The package is then `samples/ui/HelloApp/bin/Release/xbox`. The settings go in `config.json` at the kit's root, set
+with the kit's tool run from its source (`adk360 configure` works too):
+
+```sh
+dotnet run --project msbuild/Adk360.Build -- configure --xenia C:/xenia/xenia_edge.exe --devkit 192.168.1.50
+```
+
+On Windows, `.\tools\Configure.ps1 -Xenia ... -Devkit ...` does the same. These steps were run on Linux (Ubuntu
+24.04 in WSL) on 2026-12-10, from a release's layout: the package came out byte for byte as on Windows, and HelloApp
+ran on a devkit from there.
+
+The kit's PowerShell tools (`tools\*.ps1`) are for Windows, and none of these steps needs them. To run them, allow
+local scripts once (`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`), and extract the zip with `tar` as above
+or `Unblock-File` it first: Explorer's "Extract All" passes the download's internet mark on to every file, and
+PowerShell won't run marked scripts.
+
+Next to the kit's tools, libraries and samples, a release has:
+- `runtime\xenon`, the runtime profile every app is packaged from:
+  - `package\`: the host `default.xex` (.NET 10's Mono runtime, Skia, vulkan4xenon and the kit's display, controller
+    and GPU code) and CoreLib;
+  - `libraries\`: the .NET libraries built for the console;
+  - `profile.json`, which names the commit of each source it was built from;
+- `runtime\media`: `adkmedia.dll`, for apps that play media ([Media playback](media.md));
+- `runtime\licenses`: the license texts of what the runtime is built from, which go with an app you hand out
+  ([Third-party software](third-party.md)).
+
+**From a git clone instead:** extract `Xbox360ADK-runtime-<version>.zip`, from the release of the commit you cloned,
+into the clone's folder. It holds `runtime/` alone. Without a runtime profile, a build stops and says where to get
+one.

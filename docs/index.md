@@ -15,33 +15,31 @@ on a console, and what's planned.
 
 ## Get started in three steps
 
-On Windows, Linux or macOS, with the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). A release has the
-runtime built already: no WSL, no toolchain.
+On Windows, Linux or macOS, with the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). The kit comes
+from NuGet with the runtime built already: no download, no WSL, no toolchain.
 
 <div class="adk-steps" markdown>
 <div class="adk-step" markdown>
 <span class="adk-step__n">1</span>
 
-### Get the kit
-
-Download `Xbox360ADK-1.0.0.zip` from the [releases](https://github.com/Digiex/Xbox360ADK/releases/latest) and
-extract it:
+### Make an app
 
 ```sh
-tar -xf Xbox360ADK-1.0.0.zip   # Linux: unzip
-cd Xbox360ADK-1.0.0
+dotnet new install Adk360.Templates
+dotnet new xbox360app -o HelloApp
+cd HelloApp
 ```
 </div>
 <div class="adk-step" markdown>
 <span class="adk-step__n">2</span>
 
-### Build HelloApp
+### Build it
 
 ```sh
-dotnet build samples/ui/HelloApp/HelloApp.csproj -c Release
+dotnet build -c Release
 ```
 
-The package is `samples/ui/HelloApp/bin/Release/xbox`: a `default.xex`, the app and the libraries it uses.
+The package is `bin/Release/xbox`: a `default.xex`, the app and the libraries it uses.
 </div>
 <div class="adk-step" markdown>
 <span class="adk-step__n">3</span>
@@ -51,15 +49,16 @@ The package is `samples/ui/HelloApp/bin/Release/xbox`: a `default.xex`, the app 
 Copy the folder to an RGH console and start its `default.xex`, or run it in xenia-edge:
 
 ```sh
-dotnet run --project samples/ui/HelloApp/HelloApp.csproj -c Release
+dotnet run -c Release
 ```
 
 Add `-p:Adk360RunOn=Devkit` to send it to a devkit instead.
 </div>
 </div>
 
-[Getting started](getting-started.md) has each step, with the settings for xenia-edge and a devkit. The kit also comes as
-[NuGet packages](nuget.md): a project that names the kit's SDK gets everything at build time.
+[Getting started](getting-started.md) has each step, with the settings for xenia-edge and a devkit (`adk360
+configure`). The kit also comes as a [download](getting-started.md#the-kit-as-a-download), with its samples and
+tools.
 
 ## A first app
 
@@ -160,19 +159,19 @@ platform's (with XboxNGen's native images) in all six of XboxNGen's benchmark lo
 | [`library/Adk360.Controls`](../library/Adk360.Controls) | UI controls: `TileGrid`, `Hub`, `AppFrame` and `AppPage`, focus and motion helpers |
 | [`library/Adk360.NativeImages`](../library/Adk360.NativeImages) | native images of assemblies an app gets after it was built (plugins), compiled on the console ([AOT](aot.md)) |
 | [`native`](../native) | the native platform linked into the host XEX: the GPU's device and swapchain over vulkan4xenon, frames drawn on the CPU, the controller, and moving threads between hardware threads |
-| [`msbuild/Adk360.targets`](../msbuild/Adk360.targets) | the build every app project imports: Avalonia, the libraries, and the app's package |
+| [`msbuild/Adk360.targets`](../msbuild/Adk360.targets) | the build every app runs (the `Adk360.Sdk` package brings it): Avalonia, the libraries, and the app's package |
 | [`samples`](../samples) | sample apps, each about one thing, two of them in XAML ([Samples](samples.md), [XAML or code](xaml.md)) |
 | [`tests`](../tests) | AvaloniaBench ([AvaloniaBench](bench.md)), ControlsCheck, LongNames and PluginCheck |
 | [`tools`](../tools) | making the runtime profile, building, and running in xenia-edge or on a devkit |
 
 ## Requirements
 
-- **Windows, Linux or macOS with the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)**: a release,
-  or the [NuGet packages](nuget.md), has the runtime built: no WSL, no toolchain. The kit's PowerShell tools
+- **Windows, Linux or macOS with the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)**: the
+  [NuGet packages](nuget.md), or a release, have the runtime built: no WSL, no toolchain. The kit's PowerShell tools
   (`tools\*.ps1`) are for Windows; [Getting started](getting-started.md) needs none of them.
 - **An Xbox 360 that runs unsigned code** (RGH or JTAG), or a devkit, to run apps on.
   [xenia-edge](https://github.com/has207/xenia-edge) runs them on the PC too.
-- **Compiling ahead of time:** a release from 0.2.0 on, and xenia-edge or a devkit, where the images are compiled
+- **Compiling ahead of time:** the packages, or a release, from 0.2.0 on, and xenia-edge or a devkit, where the images are compiled
   ([Ahead of time](aot.md)). No WSL, unless the images are linked into `default.xex` (`Adk360AotDll=false`).
 - **Changing the runtime:** WSL, with xsdk, vulkan4xenon, Skia and the runtime built from source
   ([Building from source](building-from-source.md)).
