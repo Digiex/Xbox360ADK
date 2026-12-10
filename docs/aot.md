@@ -88,9 +88,7 @@ reaches that address.
 
 **When the pool is full**, the app ends: its `default.log` says how much of the pool was used and the two ways to give
 it room (a larger `Adk360AotJitPool`, or more assemblies in `aot-assemblies.txt`), and the app exits with status 3
-after queuing XAM's notification to read it and waiting 6 s. XAM draws notifications into the frames an app swaps, so
-it shows only on an app that draws new frames meanwhile: the test app's screen didn't change, and on the devkit the
-notification wasn't seen.
+at once, with XAM's notification queued to say to read the log; XAM shows it after the app has ended.
 
 ```
 host: the JIT's pool is full: 8192 KB of 8192 KB used, 65536 bytes more wanted, so the app ends here.
