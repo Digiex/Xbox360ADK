@@ -96,8 +96,9 @@ The packages make and run apps; they don't make the runtime. What needs the runt
 - The PowerShell tools (`tools\*.ps1`) aren't in the packages: `adk360` does what an app's maker runs (configure, run
   on xenia or a devkit, AOT), and the rest (`New-RuntimeProfile.ps1`, `Build-MediaDll.ps1`, `New-Release.ps1`)
   makes the kit itself.
-- An AOT build that links its images or the host (`Adk360AotDll=false`, `Adk360AotJitPool`; `-NoDll`, `-Relink` or
-  `-JitPool`) stops with a message: it links against the runtime built from source. The default, images in `.ni.dll`
+- An AOT build that links its images or the host (`Adk360AotDll=false`; `-NoDll` or `-Relink`) stops with a message:
+  it links against the runtime built from source. `Adk360AotJitPool` needs no link from 0.2.1 on ([aot.md](aot.md),
+  "The JIT pool"). The default, images in `.ni.dll`
   files beside the profile's host, needs nothing of it.
 - The host isn't trimmed to an app's native calls: it keeps every Skia and HarfBuzz entry point (about 2.2 MB more
   than Silverdash's trimmed host, [Ahead of time](aot.md)).

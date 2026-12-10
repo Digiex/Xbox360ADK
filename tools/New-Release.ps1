@@ -182,6 +182,7 @@ $libraries = @(Get-ChildItem (Join-Path $target 'libraries') -Filter *.dll).Coun
     OpenSSL = $made.OpenSSL
     Aot = $aot
     AotCompiler = $(if ($aot) { $made.AotCompiler } else { $null })
+    AotHostJitPool = $(if ($aot) { $made.AotHostJitPool } else { $null })
     Libraries = $libraries
 } | ConvertTo-Json | Set-Content (Join-Path $target 'profile.json') -Encoding utf8
 

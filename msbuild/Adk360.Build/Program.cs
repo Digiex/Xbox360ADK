@@ -86,6 +86,11 @@ static class Program
                 case "splash" when args.Length == 3:
                     WriteSplash(args[1], args[2]);
                     return 0;
+                // xex-grow <in.xex> <bytes, hex> <out.xex>: the XEX with its image grown at the end (HostXex.cs), to check
+                // the layout against a host linked with a larger pool; 0 gives the file back as it is.
+                case "xex-grow" when args.Length == 4:
+                    File.WriteAllBytes(args[3], HostXex.Grow(File.ReadAllBytes(args[1]), Convert.ToUInt32(args[2], 16)));
+                    return 0;
                 case "nidll" when args.Length >= 5:
                     return NiDll.Run(args.Skip(1).ToArray());
                 case "package" when args.Length >= 5:

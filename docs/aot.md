@@ -18,7 +18,7 @@ ahead of time (AOT), the methods come already compiled, as images linked into th
 
 A release's runtime profile from 0.2.0 on, and `Adk360.Runtime.Xenon` ([NuGet packages](nuget.md)), are ready for AOT:
 they have `aot\compiler.xex` and `aot\host.xex`, and the default build, images in `.ni.dll` files, needs nothing
-else. Making a profile ready yourself, and `-NoDll`, `-Relink` or `-JitPool`, which link the host in WSL, need the
+else. Making a profile ready yourself, and `-NoDll` or `-Relink`, which link the host in WSL, need the
 runtime built from source ([Building from source](building-from-source.md)). An older release's profile isn't ready,
 and `-Aot` stops with a message saying so.
 
@@ -68,13 +68,38 @@ links the images into `default.xex`, as `-NoDll` does).
 - `System.Private.CoreLib`, `System.Linq` and `System.Collections`.
 
 To choose others, list them in `aot-assemblies.txt` beside the project, one name a line, or run `Aot-XboxApp.ps1
--Assemblies` yourself. Assemblies without an image still run through the JIT, in the host's 2 MB `.jit` pool, which
-fills quickly: code that generates a lot of it at run time needs its assemblies compiled. `dynamic`, for one, aborted
-with the pool full (`has no room for 65536 more`, then an assertion in `mini.c`) until `Microsoft.CSharp` and
-`System.Linq.Expressions` were added to the list (devkit, 2026-12-10: 1984 KB of the pool used), and Deflate, GZip and
-Brotli hung the console the same way until `System.IO.Compression` and `System.IO.Compression.Brotli` were. The
-images' address range, 0x89000000 to 0x8C000000, held those two or the two for `dynamic`, not all four. `aot.txt` in the
-package lists the ones that have images.
+-Assemblies` yourself. Assemblies without an image still run through the JIT, in the host's `.jit` pool (below):
+code that generates a lot of it at run time, such as `dynamic` (`Microsoft.CSharp` and `System.Linq.Expressions`) or
+Deflate, GZip and Brotli (`System.IO.Compression`, `System.IO.Compression.Brotli`), does better with its assemblies
+compiled. A test app with all four of those added to the defaults (14 images, 0x83CB0000 to 0x86FB0000) passed on the
+devkit and in xenia on 2026-12-10, with 1984 KB of the pool used. `aot.txt` in the package lists the assemblies that
+have images.
+
+**The JIT pool.** The host's pool is 8 MB unless `Adk360AotJitPool` (`-JitPool`) sets another size, at least 2 MB
+(0x200000) and a multiple of 64 KB. The pool is the image's last section, zeros the XEX doesn't store but the console
+maps, so it costs launch time and memory: 8 MB launched about 0.15 s later than 2 MB on the devkit (the host's
+`main at`, three runs each). The profile's `aot\host.xex` is linked with 2 MB (`AotHostJitPool` in `profile.json`),
+and `adk360 aot` grows it for each app by adding pages to the image's end, with the page descriptors, sizes and
+digests that go with them (`msbuild\Adk360.Build\HostXex.cs`); the host takes its pool to run to the image's end. So
+setting the size needs no WSL, from a release's profile or the NuGet packages, from 0.2.1 on. The pool starts at
+0x834B0000 in 0.2.1's host, so one of more than 11.3 MB (0xB50000) holds 0x84000000, where xenia-edge doesn't run JIT
+code ([media.md](media.md)): the build warns, and such an app runs on a console but crashes in xenia once its JIT
+reaches that address.
+
+**When the pool is full**, the app ends: its `default.log` says how much of the pool was used and the two ways to give
+it room (a larger `Adk360AotJitPool`, or more assemblies in `aot-assemblies.txt`), and XAM's notification says to read
+it, shown for 6 s over the app's frames before the app exits with status 3:
+
+```
+host: the JIT's pool is full: 8192 KB of 8192 KB used, 65536 bytes more wanted, so the app ends here.
+host: give it room: build with a larger pool (-p:Adk360AotJitPool=0x1000000 for 16 MB), or compile more of its ...
+```
+
+Before 0.2.1 the runtime aborted instead (`has no room for 65536 more`, then an assertion in `mini.c`), and when that
+happened after the first frame the console hung: the abort's exit wrote into the GPU's ring while the render thread
+was writing its own packets. xsdk now ends the GPU's work from another thread without writing to it. On the devkit,
+an app that compiled expressions until the pool ran out ended with status 3 on its UI thread and on a worker thread,
+with the 2 MB pool (about 1,000 lambdas) and the 8 MB one (123,500).
 
 **Compiling the images.** Mono's AOT compiler is part of the runtime, so it compiles on the console's own terms:
 1. The profile's `compiler.xex` runs over a copy of the package, once for each assembly that has no image yet.
@@ -192,16 +217,18 @@ fixups.
 linker or Python. It reads the AOT compiler's PowerPC assembly text (only the forms it writes: data directives,
 sections, labels, and the few instructions of its PLT and GOT), lays each image out from the base one after another
 on 64 KB pages (read-only data, code with a `DllMain` that returns 1, data, bss, as `native\aot\aotdll.ld` does),
-and writes the XEX title DLL with ordinal 1 the image's info symbol. Aot-XboxApp places the framework's images first
-from `-DllBase` (0x89000000 by default) and the app's own last, so a rebuilt app moves no other, ending below
-0x8C000000, and lists the files in `ni.txt`. A host linked with no images reads `game:\ni.txt` before the runtime starts, loads each DLL and registers its image as it registers linked ones; a DLL that doesn't load is reported and
+and writes the XEX title DLL with ordinal 1 the image's info symbol. `adk360 aot` places the framework's images first
+from the host's end (or `-DllBase`) and the app's own last, so a rebuilt app moves no other while its pool stays the
+same size, ending below 0x8C000000, and lists the files in `ni.txt`. The images skip two ranges: the 64 KB at
+0x84000000, where xenia-edge runs no code, and 0x88000000 to 0x89000000, `adkmedia.dll`'s ([media.md](media.md)). Until
+0.2.1 they went from 0x89000000, which held only 48 MB. A host linked with no images reads `game:\ni.txt` before the runtime starts, loads each DLL and registers its image as it registers linked ones; a DLL that doesn't load is reported and
 its assembly left to the JIT. The images need nothing of the host: each has no undefined symbols, and the JIT's calls
 into them are indirect (no branch-reach limit). The host needs the runtime built with AOT=1, which a profile's
-`package\default.xex` isn't: it is the profile's `aot\host.xex`, linked when the profile was made, with a 2 MB `.jit` pool and every Skia and
+`package\default.xex` isn't: it is the profile's `aot\host.xex`, linked when the profile was made, its `.jit` pool grown to the app's size, and every Skia and
 HarfBuzz entry point. So the build compiles its images in xenia (or on the devkit) and writes the DLLs in C#, with
 no WSL; HelloApp built so (`dotnet publish -p:Adk360Aot=true`) ran on the devkit on 2026-12-09.
 `-Relink` links the host in WSL instead, keeping only the entry points the package can call (about 2.2 MB less for
-Silverdash); so does `-JitPool`, and a profile made before `aot\host.xex`.
+Silverdash); so do `-JitPool` with a profile made before 0.2.1, and a profile made before `aot\host.xex`.
 
 `tools\Test-NiDll.ps1` checks nidll against GNU as, ld (`aotdll.ld`) and elf2xex.py (`native\aot\reference_nidll.sh`):
 all 39 of Silverdash's cached images, from the profile and in full, are the same byte for byte; CoreLib's full image

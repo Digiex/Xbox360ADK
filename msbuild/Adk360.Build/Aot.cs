@@ -8,9 +8,10 @@
 // 2. A missing image is compiled by the runtime itself: the profile's aot/compiler.xex runs over a copy of the package,
 //    in xenia-edge (--compile-on Xenia, the default) or on a devkit (--compile-on Devkit), with
 //    "--aot=static,asmonly,<options>", and writes PowerPC assembly text.
-// Then each image becomes a title DLL beside the host, <assembly>.ni.dll (NiDll.cs), laid out from --dll-base, the
-// framework's first and the app's last, below 0x8C000000; ni.txt lists them for the host, which is the profile's
-// aot/host.xex, copied in as default.xex.
+// Then the host, the profile's aot/host.xex, is copied in as default.xex with its JIT pool grown to --jit-pool's bytes
+// (8 MB by default; HostXex.cs), and each image becomes a title DLL beside it, <assembly>.ni.dll (NiDll.cs), laid out
+// from the host's end (or --dll-base), the framework's first and the app's last, below 0x8C000000; ni.txt lists them
+// for the host.
 //
 // --profile <app.aotprofile> [--profile-only]: an AOT profile recorded on the console (docs/aot.md, "Compiled from a
 // profile"). --compile-only <file>: compile the images, write "<assembly> <image>" a line each to the file, and leave
@@ -35,7 +36,8 @@ static class Aot
     public static int Run(string[] args)
     {
         string package = null, runtimeProfile = null, options = DefaultOptions, compileOn = "Xenia", profile = null, imageCache = null, compileOnly = null;
-        string dllBase = "89000000";
+        string dllBase = null;
+        uint? jitPool = null;
         bool profileOnly = false;
         double compileSeconds = 7200;
         var assemblies = new List<string>();
@@ -58,6 +60,7 @@ static class Aot
                 case "--profile-only": profileOnly = true; break;
                 case "--compile-seconds": compileSeconds = double.Parse(Value(), System.Globalization.CultureInfo.InvariantCulture); break;
                 case "--dll-base": dllBase = Value(); break;
+                case "--jit-pool": jitPool = ParseBytes(Value()); break;
                 case "--image-cache": imageCache = Value(); break;
                 case "--compile-only": compileOnly = Value(); break;
                 default:
@@ -136,15 +139,27 @@ static class Aot
         string host = Path.Combine(runtimeProfile, "aot", "host.xex");
         if (!File.Exists(host))
             throw new InvalidOperationException($"the runtime profile {runtimeProfile} has no aot/host.xex: make it again with tools/New-RuntimeProfile.ps1 -Aot, or link the host in a clone (tools/Aot-XboxApp.ps1 -Relink)");
-        File.Copy(host, Path.Combine(package, "default.xex"), true);
+        string defaultXex = Path.Combine(package, "default.xex");
+        File.Copy(host, defaultXex, true);
         Console.WriteLine($"the host: the profile's aot/host.xex, every native entry point in it; {images.Count} images into .ni.dll files");
+        // Its pool, from the least it was linked with to what the app wants. A profile made before profile.json said how
+        // much that is has a host that takes the linked pool alone (2 MB).
+        uint? linkedPool = ProfileValue(runtimeProfile, "AotHostJitPool") is string linked ? ParseBytes(linked) : null;
+        if (linkedPool != null)
+            HostXex.SetJitPool(defaultXex, linkedPool.Value, jitPool ?? DefaultJitPool);
+        else if (jitPool != null)
+            throw new InvalidOperationException($"the runtime profile {runtimeProfile} has a host whose JIT pool can't be set: make it again " +
+                "with tools/New-RuntimeProfile.ps1 -Aot (a release from 0.2.1 on has one), or build without Adk360AotJitPool");
+        // The images from the host's end, past what the console and xenia-edge keep for themselves (NiDll.cs).
+        dllBase ??= "after";
         // A previous build's image DLLs go.
         foreach (string old in Directory.GetFiles(package, "*.ni.dll"))
             File.Delete(old);
         foreach (string old in new[] { "aot.dll", "ni.txt" })
             File.Delete(Path.Combine(package, old));
         // A DLL an image, as Silverlight's .ni.dll: the framework's first from the base, the app's own last, so a rebuilt
-        // app moves no other. They end below 0x8C000000, where the devkit maps pages in an ADK app (native/media/Makefile).
+        // app moves no other (unless its host's pool grows). They end below 0x8C000000, where the devkit maps pages in an
+        // ADK app (native/media/Makefile).
         var order = images.Where(i => i.Name != app).Concat(images.Where(i => i.Name == app)).ToList();
         var items = order.Select((image, index) =>
         {
@@ -181,14 +196,26 @@ static class Aot
     // one goes by aot/compiler.xex's hash, as before. (adk360 aot-cache <profile> prints it.)
     public static string CacheFolder(string runtimeProfile)
     {
-        string id = null;
-        string json = Path.Combine(runtimeProfile, "profile.json");
-        if (File.Exists(json) &&
-            System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(json).TrimStart('﻿'))?["AotCompiler"] is System.Text.Json.Nodes.JsonValue value &&
-            value.ToString() is { Length: > 0 } text && Regex.IsMatch(text, "^[0-9a-f]+$"))
-            id = text;
+        string id = ProfileValue(runtimeProfile, "AotCompiler") is string text && Regex.IsMatch(text, "^[0-9a-f]+$") ? text : null;
         id ??= Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Path.Combine(runtimeProfile, "aot", "compiler.xex"))))[..16].ToLowerInvariant();
         return Path.Combine(Settings.UserFolder, "aot-images", id);
+    }
+
+    // The AOT host's JIT pool unless the app sets one (Adk360AotJitPool): 8 MB, which leaves the image below 0x84000000
+    // (HostXex.XeniaHole) and launched about 0.15 s later than 2 MB on the devkit (docs/aot.md, "The JIT pool").
+    const uint DefaultJitPool = 0x800000;
+
+    // A size in bytes: 0x hex or decimal.
+    static uint ParseBytes(string text) => text.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
+        ? Convert.ToUInt32(text[2..], 16) : uint.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
+
+    // A string of the profile's profile.json, or null.
+    static string ProfileValue(string runtimeProfile, string name)
+    {
+        string json = Path.Combine(runtimeProfile, "profile.json");
+        return File.Exists(json) &&
+            System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(json).TrimStart('\ufeff'))?[name] is System.Text.Json.Nodes.JsonValue value &&
+            value.ToString() is { Length: > 0 } text ? text : null;
     }
 
     static void Compile(string package, string compiler, List<(string Name, string Image)> missing, string options, List<string> env,

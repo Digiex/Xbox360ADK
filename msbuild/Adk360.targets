@@ -40,7 +40,7 @@
                             tools\Build-XboxApp.ps1 -Aot does): aot-assemblies.txt beside the project chooses the
                             assemblies, app.aotprofile beside it has only the methods it lists compiled (docs/aot.md)
       Adk360AotCompileOn    Xenia (the default) or Devkit: where missing images are compiled
-      Adk360AotJitPool      the host's .jit pool's size, e.g. 0x400000 (default: Aot-XboxApp.ps1's 2 MB)
+      Adk360AotJitPool      the host's .jit pool's size, e.g. 0x1000000, at least 0x200000 (default: 8 MB)
       Adk360AotDll          false: the images linked into default.xex (in WSL), not in .ni.dll files beside the
                             profile's host (the default)
     The runtime comes from the runtime profile, not from a runtime pack: publish takes no runtime identifier (-r) and
@@ -217,19 +217,21 @@
   </Target>
 
   <!-- Adk360Aot: adk360 aot (msbuild/Adk360.Build/Aot.cs) over the published package, with aot-assemblies.txt and
-       app.aotprofile beside the project, as tools\Build-XboxApp.ps1 -Aot runs it. Adk360AotJitPool and
-       Adk360AotDll=false link the host in WSL (tools\Aot-XboxApp.ps1, in a clone on Windows). -->
+       app.aotprofile beside the project, as tools\Build-XboxApp.ps1 -Aot runs it. Adk360AotJitPool grows the host's
+       pool (msbuild/Adk360.Build/HostXex.cs). Adk360AotDll=false links the host in WSL (tools\Aot-XboxApp.ps1, in a
+       clone on Windows). -->
   <Target Name="Adk360PublishAot">
     <PropertyGroup>
       <_Adk360PublishDir>$([System.IO.Path]::TrimEndingDirectorySeparator($([System.IO.Path]::GetFullPath('$(PublishDir)'))))</_Adk360PublishDir>
       <_Adk360AotList>$(MSBuildProjectDirectory)/aot-assemblies.txt</_Adk360AotList>
       <_Adk360AotProfile>$(MSBuildProjectDirectory)/app.aotprofile</_Adk360AotProfile>
-      <_Adk360AotLinked Condition="'$(Adk360AotJitPool)' != '' or '$(Adk360AotDll)' == 'false'">true</_Adk360AotLinked>
+      <_Adk360AotLinked Condition="'$(Adk360AotDll)' == 'false'">true</_Adk360AotLinked>
       <_Adk360RuntimeProfileDir>$([System.IO.Path]::TrimEndingDirectorySeparator('$(Adk360RuntimeProfile)'))</_Adk360RuntimeProfileDir>
     </PropertyGroup>
     <PropertyGroup Condition="'$(_Adk360AotLinked)' != 'true'">
       <_Adk360AotArgs>&quot;$(_Adk360PublishDir)&quot; --runtime-profile &quot;$(_Adk360RuntimeProfileDir)&quot;</_Adk360AotArgs>
       <_Adk360AotArgs Condition="'$(Adk360AotCompileOn)' != ''">$(_Adk360AotArgs) --compile-on $(Adk360AotCompileOn)</_Adk360AotArgs>
+      <_Adk360AotArgs Condition="'$(Adk360AotJitPool)' != ''">$(_Adk360AotArgs) --jit-pool $(Adk360AotJitPool)</_Adk360AotArgs>
       <!-- One name a line; # starts a comment. -->
       <_Adk360AotArgs Condition="Exists('$(_Adk360AotList)')">$(_Adk360AotArgs) --assemblies-file &quot;$(_Adk360AotList)&quot;</_Adk360AotArgs>
       <_Adk360AotArgs Condition="Exists('$(_Adk360AotProfile)')">$(_Adk360AotArgs) --profile &quot;$(_Adk360AotProfile)&quot; --profile-only</_Adk360AotArgs>
@@ -246,7 +248,7 @@
       <_Adk360AotArgs Condition="Exists('$(_Adk360AotProfile)')">$(_Adk360AotArgs) -Profile '$(_Adk360AotProfile)' -ProfileOnly</_Adk360AotArgs>
     </PropertyGroup>
     <Error Condition="'$(_Adk360AotLinked)' == 'true' and '$(Adk360FromPackage)' == 'true'"
-           Text="Adk360AotJitPool and Adk360AotDll=false link the host in WSL against the runtime built from source, which the kit as NuGet packages has no way to: build without them, or with the kit cloned and the runtime built (docs/building-from-source.md)" />
+           Text="Adk360AotDll=false links the host in WSL against the runtime built from source, which the kit as NuGet packages has no way to: build without it, or with the kit cloned and the runtime built (docs/building-from-source.md)" />
     <!-- PSModulePath cleared: under pwsh 7 it names pwsh's modules, which Windows PowerShell can't load. -->
     <Exec Condition="'$(_Adk360AotLinked)' == 'true'"
           Command="powershell -NoProfile -ExecutionPolicy Bypass -Command &quot;&amp; '$(Adk360Root)tools\Aot-XboxApp.ps1' $(_Adk360AotArgs)&quot;"

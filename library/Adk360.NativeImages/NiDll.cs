@@ -24,14 +24,28 @@ static class NiDll
     const uint HeaderBytes = 0x1000;
     const uint RegionStart = 0x80000000, RegionEnd = 0x90000000;
 
-    // nidll <base> <limit> <out folder> <file>=<image.s>...: lays the images out one after another from base (hex),
-    // each on its own 64 KB pages, all ending at or below limit, and writes each to <out folder>\<file>; prints each
-    // file with its base and end.
+    // What images keep clear of: the 64 KB at 0x84000000, where xenia-edge runs no code (the Xbox 360 ADK's
+    // docs/media.md), and adkmedia.dll's 0x88000000-0x89000000 (native/media/Makefile).
+    static readonly (uint Base, uint End)[] Kept = { (0x84000000, 0x84010000), (0x88000000, 0x89000000) };
+
+    // Where an image may start at or after address: on 64 KB, past the kept ranges it would start in.
+    public static uint After(uint address)
+    {
+        uint at = (address + PageBytes - 1) & ~(PageBytes - 1);
+        foreach (var kept in Kept)
+            if (at >= kept.Base && at < kept.End)
+                at = kept.End;
+        return at;
+    }
+
+    // nidll <base> <limit> <out folder> <file>=<image.s>...: lays the images out one after another from base (hex; or
+    // "after" for after the folder's default.xex), each on its own 64 KB pages, none over a kept range, all ending at or
+    // below limit, and writes each to <out folder>\<file>; prints each file with its base and end.
     public static int Run(string[] args)
     {
-        uint next = Convert.ToUInt32(args[0], 16);
-        uint limit = Convert.ToUInt32(args[1], 16);
         string folder = args[2];
+        uint next = args[0] == "after" ? After(XexEnd(Path.Combine(folder, "default.xex"))) : After(Convert.ToUInt32(args[0], 16));
+        uint limit = Convert.ToUInt32(args[1], 16);
         Directory.CreateDirectory(folder);
         foreach (string item in args.Skip(3))
         {
@@ -40,6 +54,12 @@ static class NiDll
                 throw new Exception($"nidll: {item}: want <file>=<image.s>");
             string file = item.Substring(0, equals), source = item.Substring(equals + 1);
             byte[] xex = Build(source, next, out uint end);
+            foreach (var kept in Kept)
+                if (next < kept.End && end > kept.Base)
+                {
+                    next = After(kept.End);
+                    xex = Build(source, next, out end);
+                }
             if (end > limit)
                 throw new Exception($"nidll: {file} at {next:X8} ends at {end:X8}, past {limit:X8}");
             File.WriteAllBytes(Path.Combine(folder, file), xex);
@@ -47,6 +67,20 @@ static class NiDll
             next = end;
         }
         return 0;
+    }
+
+    // Where an XEX's image ends: its base (optional header 0x10201) and its size (the security info's second word).
+    static uint XexEnd(string path)
+    {
+        byte[] xex = File.ReadAllBytes(path);
+        uint Be(int at) => (uint)(xex[at] << 24 | xex[at + 1] << 16 | xex[at + 2] << 8 | xex[at + 3]);
+        uint security = Be(0x10), imageBase = 0;
+        for (int i = 0; i < (int)Be(0x14); i++)
+            if (Be(0x18 + 8 * i) == 0x10201)
+                imageBase = Be(0x1C + 8 * i);
+        if (imageBase == 0)
+            throw new Exception($"nidll: {path} has no image base");
+        return imageBase + Be((int)security + 4);
     }
 
     public static byte[] Build(string source, uint imageBase, out uint end)

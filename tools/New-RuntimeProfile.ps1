@@ -92,7 +92,7 @@ if ($HostXex) {
     Copy-Item $HostXex (Join-Path $package 'default.xex')
 } else {
     "linking the host in WSL ($distro)"
-    Invoke-Wsl $distro ("set -e; cd '$runtimeWsl'; SKIA=1 SKIA_OUT=$SkiaOut V4X=1 CRYPTO=1 $native " +
+    Invoke-Wsl $distro ("set -eo pipefail; cd '$runtimeWsl'; SKIA=1 SKIA_OUT=$SkiaOut V4X=1 CRYPTO=1 $native " +
         "TITLE=host.c XSDK=$xsdk bash src/mono/xsdk/link_check.sh | tail -1; " +
         "python3 $xsdk/tools/elf2xex.py ~/build/dotnet-xenon-mono/link_check.elf '$(ConvertTo-WslPath $package.FullName)/default.xex' > /dev/null")
     if (-not (Test-Path (Join-Path $package 'default.xex'))) { throw 'linking the host failed' }
@@ -108,7 +108,7 @@ if ($Aot) {
     $aotDir = New-Item -ItemType Directory -Force (Join-Path $profileDir 'aot')
     # The compiler needs none of an app's native code: the plain host over the AOT runtime.
     "linking the AOT compiler host in WSL ($distro)"
-    Invoke-Wsl $distro ("set -e; cd '$runtimeWsl'; OUT=$AotOut TITLE=host.c XSDK=$xsdk bash src/mono/xsdk/link_check.sh | tail -1; " +
+    Invoke-Wsl $distro ("set -eo pipefail; cd '$runtimeWsl'; OUT=$AotOut TITLE=host.c XSDK=$xsdk bash src/mono/xsdk/link_check.sh | tail -1; " +
         "python3 $xsdk/tools/elf2xex.py $AotOut/link_check.elf '$(ConvertTo-WslPath $aotDir.FullName)/compiler.xex' > /dev/null")
     if (-not (Test-Path (Join-Path $aotDir 'compiler.xex'))) {
         throw "linking the AOT compiler host failed: is the runtime built with AOT=1 in $AotOut?"
@@ -123,9 +123,11 @@ if ($Aot) {
     $aotCompiler = (-join ($sha256.ComputeHash([Text.Encoding]::UTF8.GetBytes("$monoHash $corelibHash")) |
         ForEach-Object { $_.ToString('x2') })).Substring(0, 16)
     # The host for apps whose images are .ni.dll files (Aot-XboxApp.ps1 without -NoDll): the app's host over the AOT runtime,
-    # with no images and an AOT host's 2 MB .jit pool, every native entry point kept, so such a build needs no WSL.
+    # with no images and a 2 MB .jit pool, every native entry point kept, so such a build needs no WSL. adk360 aot grows
+    # the pool for each app (8 MB, or Adk360AotJitPool) by adding pages to the image's end (HostXex.cs), so it's linked
+    # with the least an app may set; profile.json's AotHostJitPool says how much that is.
     "linking the AOT host for .ni.dll images in WSL ($distro)"
-    Invoke-Wsl $distro ("set -e; cd '$runtimeWsl'; SKIA=1 SKIA_OUT=$SkiaOut V4X=1 CRYPTO=1 $native JIT_POOL=0x200000 " +
+    Invoke-Wsl $distro ("set -eo pipefail; cd '$runtimeWsl'; SKIA=1 SKIA_OUT=$SkiaOut V4X=1 CRYPTO=1 $native JIT_POOL=0x200000 " +
         "OUT=$AotOut TITLE=host.c XSDK=$xsdk bash src/mono/xsdk/link_check.sh | tail -1; " +
         "python3 $xsdk/tools/elf2xex.py $AotOut/link_check.elf '$(ConvertTo-WslPath $aotDir.FullName)/host.xex' > /dev/null")
     if (-not (Test-Path (Join-Path $aotDir 'host.xex'))) { throw 'linking the AOT host failed' }
@@ -153,6 +155,7 @@ $commit = (git -C $runtime rev-parse --short HEAD 2>$null)
     Aot = [bool]$Aot
     AotOut = $(if ($Aot) { $AotOut } else { $null })
     AotCompiler = $(if ($Aot) { $aotCompiler } else { $null })
+    AotHostJitPool = $(if ($Aot) { '0x200000' } else { $null })
     Libraries = $count
 } | ConvertTo-Json | Set-Content (Join-Path $profileDir 'profile.json') -Encoding utf8
 "runtime profile $Name made in ${profileDir}: the host, CoreLib and $count libraries (runtime $commit)$(if ($Aot) { ', ready for AOT' })"

@@ -23,22 +23,23 @@ on, and CoreLib, System.Linq and System.Collections):
    (hybrid, MONO_XSDK_AOT_INSTANCES=calls, MONO_XSDK_AOT_INSTANCE_DEPTH=3) are the ones the bench's images were
    compiled with. CoreLib's is the largest (about 130 MB of text, half a minute in xenia).
 Then each image becomes a title DLL beside the host, <assembly>.ni.dll, as Silverlight's runtime had a .ni.dll beside
-each assembly: Adk360.Build nidll lays them out from -DllBase (the framework's first, the app's last) with no
-assembler or linker, and ni.txt lists them for the host to load. The host holds no images: it is the profile's
-aot\host.xex (linked by tools\New-RuntimeProfile.ps1 -Aot, its .jit pool 2 MB, every Skia and HarfBuzz entry point in
-it), so the build needs no WSL.
+each assembly: Adk360.Build nidll lays them out from the host's end (or -DllBase; the framework's first, the app's
+last) with no assembler or linker, and ni.txt lists them for the host to load. The host holds no images: it is the
+profile's aot\host.xex (linked by tools\New-RuntimeProfile.ps1 -Aot, every Skia and HarfBuzz entry point in it), its
+.jit pool grown to -JitPool's size by adding pages to its image (msbuild\Adk360.Build\HostXex.cs), so the build needs
+no WSL.
 
 -NoDll links the images into the package's default.xex instead: they are assembled and linked with the host, as the
 profile's default.xex is (in WSL, against the runtime built with AOT=1). -Relink links the host in WSL too, with the
-images still in .ni.dll files. When the host is linked (-NoDll, -Relink, -JitPool, or a profile made before it had
-aot\host.xex), Skia's and HarfBuzz's P/Invoke tables keep only the entry points the package's assemblies can call
+images still in .ni.dll files. When the host is linked (-NoDll, -Relink, -JitPool with a profile made before 0.2.1, or
+a profile made before it had aot\host.xex), Skia's and HarfBuzz's P/Invoke tables keep only the entry points the package's assemblies can call
 (Adk360.Build nativecalls, msbuild\Adk360.Build\NativeCalls.cs), so the link drops the native code nothing calls:
 2.2 MB less of Silverdash's XEX to load. -KeepNative keeps them all, for an app that reaches an entry point in a way
 the walk can't see (EntryPointNotFoundException).
-The host's .jit pool, where the JIT writes the code of what the images don't have, is 2 MB, against a JIT-only
-package's 16 MB (Silverdash's AOT build uses about 1 MB of it): the pool is part of the image, and 12 MB of it cost
-0.3 s of the launch and as much memory. -JitPool sets another size, for an app whose JIT outgrows it (Mono warns
-that the pool "has no room").
+The host's .jit pool, where the JIT writes the code of what the images don't have, is 8 MB, against a JIT-only
+package's 16 MB (Silverdash's AOT build uses about 1 MB of it): the pool is part of the image, zeros the XEX doesn't
+store but the console maps. -JitPool sets another size, at least 2 MB, for an app whose JIT outgrows it (the app ends
+with "the JIT's pool is full" in its default.log, and a notification).
 
 -Profile takes an AOT profile, the methods a run of the app used, recorded on the console by Mono's AOT profiler
 ("env:XSDK_AOT_PROFILE=output=/game:/app.aotprofile,duration=<s>" in app.txt; docs\aot.md, "Compiled from a
@@ -48,7 +49,7 @@ the XEX loads sooner, while what the run didn't use goes through the JIT. An ima
 another profile is cached apart.
 
 Needs a profile made with tools\New-RuntimeProfile.ps1 -Aot, and Xenia (or Devkit) from
-tools\Configure.ps1; and, when the host is linked (-NoDll, -Relink, -JitPool), WSL with the runtime's AOT build, Skia
+tools\Configure.ps1; and, when the host is linked (-NoDll, -Relink), WSL with the runtime's AOT build, Skia
 and xsdk, as the profile was made with. tools\Build-XboxApp.ps1 -Aot builds and then runs this.
 
 .EXAMPLE
@@ -68,11 +69,11 @@ param(
     [int]$CompileSeconds = 7200,
     # Link every Skia and HarfBuzz entry point, not only those the package's assemblies can call.
     [switch]$KeepNative,
-    # The size of the host's .jit pool (above), e.g. 0x400000.
+    # The size of the host's .jit pool (above), e.g. 0x1000000; 8 MB by default.
     [string]$JitPool,
-    # The images linked into default.xex (in WSL), not in .ni.dll files from DllBase (hex).
+    # The images linked into default.xex (in WSL), not in .ni.dll files from DllBase (hex, or after the host's end).
     [switch]$NoDll,
-    [string]$DllBase = '89000000',
+    [string]$DllBase = 'after',
     # With the images in .ni.dll files: link the host in WSL, dropping the native entry points the package can't call,
     # instead of taking the profile's aot\host.xex.
     [switch]$Relink,
@@ -91,9 +92,13 @@ if (-not $profileJson.Aot -or -not (Test-Path $compiler)) {
     throw ("the runtime profile $RuntimeProfile isn't ready for AOT: make it with tools\New-RuntimeProfile.ps1 -Aot " +
         "(docs/aot.md). A release made before 0.2.0 has no AOT in its profile.")
 }
+# The profile's host takes a pool size set after the link (profile.json's AotHostJitPool, from 0.2.1); an older one's
+# pool is set by linking it again.
+$poolSettable = [bool]$profileJson.PSObject.Properties['AotHostJitPool'] -and $profileJson.AotHostJitPool
+$relinkForPool = $JitPool -and -not $poolSettable
 # The kit as NuGet packages (Adk360.Sdk) has no runtime source or WSL setup to link a host with.
-if ((Test-Path (Join-Path (Split-Path -Parent $PSScriptRoot) '.nupkg.metadata')) -and ($NoDll -or $Relink -or $JitPool)) {
-    throw ('-NoDll, -Relink and -JitPool (Adk360AotDll=false, Adk360AotJitPool) link the host in WSL against the ' +
+if ((Test-Path (Join-Path (Split-Path -Parent $PSScriptRoot) '.nupkg.metadata')) -and ($NoDll -or $Relink -or $relinkForPool)) {
+    throw ('-NoDll, -Relink, and -JitPool with a profile made before 0.2.1 (Adk360AotDll=false, Adk360AotJitPool) link the host in WSL against the ' +
         'runtime built from source, which the kit as NuGet packages has no way to: build without them, or with the ' +
         'kit cloned and the runtime built (docs/building-from-source.md)')
 }
@@ -107,11 +112,12 @@ if ($ImageCache) { $options += '--image-cache', $ImageCache }
 # (--options=: Windows PowerShell drops an empty argument.)
 # The images in .ni.dll files beside the profile's aot\host.xex: all of it is adk360 aot (msbuild\Adk360.Build\Aot.cs).
 $hostXex = Join-Path $RuntimeProfile 'aot\host.xex'
-if ($Dll -and -not $Relink -and -not $JitPool -and (Test-Path $hostXex)) {
+if ($Dll -and -not $Relink -and -not $relinkForPool -and (Test-Path $hostXex)) {
+    if ($JitPool) { $options += '--jit-pool', $JitPool }
     Invoke-Adk360 aot $Package @options
     return
 }
-if ($Dll -and -not $Relink -and -not $JitPool) {
+if ($Dll -and -not $Relink -and -not $relinkForPool) {
     "the runtime profile has no aot\host.xex (tools\New-RuntimeProfile.ps1 -Aot links one): relinking the host in WSL"
 }
 # Otherwise the tool compiles the images and lists them, and the host is linked here, in WSL.
@@ -153,9 +159,10 @@ if (-not $KeepNative) {
 }
 $hostAsm = $asm
 if ($Dll) {
-    # The host without images, its pool as an AOT host's (link_check.sh gives 2 MB only when AOT_ASM is set).
+    # The host without images, its pool as adk360 aot gives the profile's host (link_check.sh gives 2 MB only when
+    # AOT_ASM is set).
     $hostAsm = ''
-    if (-not $JitPool) { $JitPool = '0x200000' }
+    if (-not $JitPool) { $JitPool = '0x800000' }
     "linking the host into $Package\default.xex, $($images.Count) images into .ni.dll files"
 } else {
     "linking $($images.Count) images into $Package\default.xex"
