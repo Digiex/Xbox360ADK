@@ -5,7 +5,7 @@
     <Authors>Digiex</Authors>
     <Company>Digiex</Company>
     <Copyright>Copyright 2026 Digiex</Copyright>
-    <PackageProjectUrl>https://github.com/Digiex/Xbox360ADK</PackageProjectUrl>
+    <PackageProjectUrl>https://digiex.github.io/Xbox360ADK/</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Digiex/Xbox360ADK</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <!-- RepositoryCommit and RepositoryBranch come from New-Release.ps1 too: the kit's commit the packages are made from. -->

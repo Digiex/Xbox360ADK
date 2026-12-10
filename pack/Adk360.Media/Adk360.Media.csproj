@@ -9,7 +9,7 @@
   <Import Project="..\Content.props" />
   <PropertyGroup>
     <PackageId>Adk360.Media</PackageId>
-    <Description>Media playback for the Xbox 360 Homebrew App Development Kit (MediaPlayer): adkmedia.dll, FFmpeg built for the Xbox 360 (LGPL 2.1 or later) under the kit's player, loaded at run time. Adk360.Sdk brings it in for an app with Adk360Media set to true.</Description>
+    <Description>Docs: https://digiex.github.io/Xbox360ADK/ — Media playback for the Xbox 360 Homebrew App Development Kit (MediaPlayer): adkmedia.dll, FFmpeg built for the Xbox 360 (LGPL 2.1 or later) under the kit's player, loaded at run time. Adk360.Sdk brings it in for an app with Adk360Media set to true.</Description>
   </PropertyGroup>
   <ItemGroup>
     <None Include="LICENSE.md" Pack="true" PackagePath="LICENSE.md" />

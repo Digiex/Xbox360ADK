@@ -1,5 +1,7 @@
 # Xbox 360 Homebrew App Development Kit
 
+**Website and docs: <https://digiex.github.io/Xbox360ADK/>**
+
 Builds C# apps for the Xbox 360 on .NET 10: Avalonia UI drawn by Skia on the console's GPU, driven by the controller,
 with UI libraries for the console's look and feel (tile grids, a hub of sections, pages with B for back). The output is
 a folder with a `default.xex` that an RGH console or a devkit starts.

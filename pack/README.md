@@ -1,5 +1,7 @@
 # Xbox 360 Homebrew App Development Kit
 
+**Website and docs: <https://digiex.github.io/Xbox360ADK/>**
+
 Apps for the Xbox 360 in C# and [Avalonia](https://avaloniaui.net), run by .NET 10 on the console itself
 ([dotnet-runtime-xenon](https://github.com/Digiex/dotnet-runtime-xenon)). `dotnet new install Adk360.Templates` and `dotnet new xbox360app` make an app; its project starts with the kit's SDK:
 
