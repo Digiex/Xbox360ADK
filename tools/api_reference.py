@@ -97,9 +97,14 @@ class Linker:
             return ""
         s = re.sub(r'<xref href="([^"]+)"[^>]*>(.*?)</xref>',
                    lambda m: self.link(urllib.parse.unquote(html.unescape(m.group(1))).split("?")[0], m.group(2) or None, here), s)
-        s = re.sub(r"<pre><code[^>]*>(.*?)</code></pre>",
-                   lambda m: "\n\n```csharp\n%s\n```\n\n" % html.unescape(m.group(1)).strip("\n"), s, flags=re.S)
-        s = re.sub(r"<code>(.*?)</code>", lambda m: "`%s`" % html.unescape(m.group(1)), s)
+        # Code examples are kept aside while lines are joined below, and put back as fenced blocks.
+        blocks = []
+
+        def keep(m):
+            blocks.append(html.unescape(m.group(1)).strip("\n"))
+            return "\n\n\x00%d\x00\n\n" % (len(blocks) - 1)
+        s = re.sub(r"<pre><code[^>]*>(.*?)</code></pre>", keep, s, flags=re.S)
+        s = re.sub(r"<code[^>]*>(.*?)</code>", lambda m: "`%s`" % html.unescape(m.group(1)), s)
         s = re.sub(r"<a href=\"([^\"]+)\">(.*?)</a>", r"[\2](\1)", s)
         s = re.sub(r"</?p>", "\n\n", s)
         s = re.sub(r"<li>", "\n- ", s)
@@ -108,10 +113,13 @@ class Linker:
         # A source line break is a space; a blank line stays a paragraph break.
         s = re.sub(r"[ \t]*\n[ \t]*", "\n", s)
         s = re.sub(r"(?<!\n)\n(?!\n|- |```)", " ", s)
-        return re.sub(r"\n{3,}", "\n\n", s).strip()
+        s = re.sub(r"\n{3,}", "\n\n", s).strip()
+        return re.sub(r"\x00(\d+)\x00", lambda m: "```csharp\n%s\n```" % blocks[int(m.group(1))], s)
 
     def cell(self, s, here):
-        return self.text(s, here).replace("\n\n", "<br>").replace("\n", " ").replace("|", "\\|")
+        # A table cell is one line: a code example in it becomes inline code.
+        text = re.sub(r"```csharp\n(.*?)\n```", lambda m: "`%s`" % re.sub(r"\s+", " ", m.group(1)), self.text(s, here), flags=re.S)
+        return text.replace("\n\n", "<br>").replace("\n", " ").replace("|", "\\|")
 
 
 def signature(item):
