@@ -98,6 +98,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../media/">Media playback</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../native-libraries/">Native libraries</a>
+                  </li>
                   <li class="toctree-l1"><a class="reference internal" href="../samples/">Samples</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../xaml/">XAML or code</a>
@@ -262,8 +264,9 @@ License 1.0.0 with an Additional Condition, which an SPDX expression can't say, 
 <li>The PowerShell tools (<code>tools\*.ps1</code>) aren't in the packages: <code>adk360</code> does what an app's maker runs (configure, run
     on xenia or a devkit, AOT), and the rest (<code>New-RuntimeProfile.ps1</code>, <code>Build-MediaDll.ps1</code>, <code>New-Release.ps1</code>)
     makes the kit itself.</li>
-<li>An AOT build that links its images or the host (<code>Adk360AotDll=false</code>, <code>Adk360AotJitPool</code>; <code>-NoDll</code>, <code>-Relink</code> or
-    <code>-JitPool</code>) stops with a message: it links against the runtime built from source. The default, images in <code>.ni.dll</code>
+<li>An AOT build that links its images or the host (<code>Adk360AotDll=false</code>; <code>-NoDll</code> or <code>-Relink</code>) stops with a message:
+    it links against the runtime built from source. <code>Adk360AotJitPool</code> needs no link from 0.2.1 on (<a href="../aot/">aot.md</a>,
+    "The JIT pool"). The default, images in <code>.ni.dll</code>
     files beside the profile's host, needs nothing of it.</li>
 <li>The host isn't trimmed to an app's native calls: it keeps every Skia and HarfBuzz entry point (about 2.2 MB more
     than Silverdash's trimmed host, <a href="../aot/">Ahead of time</a>).</li>
@@ -303,7 +306,8 @@ version published to nuget.org can be unlisted but never replaced.</p>
 <p>0.2.0, from its packages in a local feed and an empty package cache (2026-12-10): a template app that uses libraries
 the earlier profiles didn't have (System.Text.Json, System.Data, LINQ to XML, <code>XmlSerializer</code>, Dataflow, PLINQ, code
 pages, <code>dynamic</code>) ran each of them in xenia and on the devkit with the JIT, its package holding 69 of the profile's 171
-libraries; Deflate (<code>ZipArchive</code>) has no native zlib in the host and throws <code>ZLibException</code>. Published with
+libraries; Deflate (<code>ZipArchive</code>) had no native zlib in 0.2.0's host and threw <code>ZLibException</code> (the host has zlib-ng
+and Brotli since runtime 4406d7a5a4e). Published with
 <code>Adk360Aot</code>, it compiled its ten images in xenia in under 3 minutes and ran them on the devkit; <code>dynamic</code> needed
 <code>Microsoft.CSharp</code> and <code>System.Linq.Expressions</code> in <code>aot-assemblies.txt</code> (<a href="../aot/">Ahead of time</a>).</p>
 <p>HelloApp's code, as a new project outside the kit with <code>&lt;Project Sdk="Adk360.Sdk/0.2.0-trial.1"&gt;</code>, an empty NuGet

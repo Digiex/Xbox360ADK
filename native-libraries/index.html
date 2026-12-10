@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="description" content="The Xbox 360 Homebrew App Development Kit. C# apps for the Xbox 360 on .NET 10, with Avalonia UI drawn on the console's GPU." /><link rel="canonical" href="https://digiex.github.io/Xbox360ADK/native-libraries/" />
+    <link rel="icon" type="image/png" href="../assets/favicon.png" />
+    <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#43a6df" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1e7cb3" />
+    <title>Native libraries - Xbox 360 ADK</title>
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+        <link href="../extra.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Native libraries";
+        var mkdocs_page_input_path = "native-libraries.md";
+        var mkdocs_page_url = "/Xbox360ADK/native-libraries/";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/powershell.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/csharp.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/xml.min.js"></script>
+      <script>hljs.highlightAll();</script>
+  <script>
+    // The theme picked with the toggle (light or dark), else the browser's.
+    try { var t = localStorage.getItem("digiex-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+        <a class="digiex-logo" href="https://digiex.github.io/" aria-label="Digiex on GitHub: all the projects">
+          <img src="../assets/digiex-logo.png" alt="Digiex" width="117" height="44" />
+        </a>
+        <a class="site-title" href="..">Xbox 360 ADK</a>
+        <span class="site-tagline">Homebrew App Development Kit</span>
+  <div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+        <button class="theme-toggle" type="button" id="theme-toggle" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg>
+          <span id="theme-label">Theme</span>
+        </button>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../getting-started/">Getting started</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../nuget/">NuGet packages</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Guides</span></p>
+              <ul class="current">
+                  <li class="toctree-l1"><a class="reference internal" href="../building-from-source/">Building from source</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../aot/">Ahead of time</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../media/">Media playback</a>
+                  </li>
+                  <li class="toctree-l1 current"><a class="reference internal current" href="#">Native libraries</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#why-a-dll-needs-to-move">Why a DLL needs to move</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#making-a-movable-dll">Making a movable DLL</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#bringing-it-into-an-app">Bringing it into an app</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#what-the-build-does">What the build does</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#checking-a-dll-moves">Checking a DLL moves</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#what-a-move-changes">What a move changes</a>
+    </li>
+    </ul>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../samples/">Samples</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../xaml/">XAML or code</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Reference</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../controls/">Controls</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Performance</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../bench/">AvaloniaBench</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../console-runs/">Console runs: Silverdash's controls</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Licences</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../license/">Licence</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../third-party/">Third-party software</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="..">Xbox 360 ADK</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href=".." class="icon icon-home" aria-label="Docs"></a></li>
+          <li class="breadcrumb-item">Guides</li>
+      <li class="breadcrumb-item active">Native libraries</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/Digiex/Xbox360ADK/edit/main/docs/native-libraries.md">Edit on Digiex/Xbox360ADK</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="native-libraries">Native libraries<a class="headerlink" href="#native-libraries" title="Permanent link">&para;</a></h1>
+<p>An app can call C code of its own, or a library's, through a native DLL beside its <code>default.xex</code>: a title DLL that
+xsdk's <code>elf2xex --title-dll</code> makes, which the app P/Invokes by ordinal and the runtime loads the first time it's
+called. <code>adkmedia.dll</code> (<a href="../media/">Media playback</a>, "The DLL") is one. This page covers what a library's author does so
+that the DLL loads in any app: where it goes, and how to ship it so the kit can move it when its address is taken.</p>
+<h2 id="why-a-dll-needs-to-move">Why a DLL needs to move<a class="headerlink" href="#why-a-dll-needs-to-move" title="Permanent link">&para;</a></h2>
+<p>The console's loader doesn't relocate a XEX. It maps a DLL at the base the DLL was linked at, or fails the load with
+<code>STATUS_CONFLICTING_ADDRESSES</code> (0xC0000018). A P/Invoke into it then fails with <code>DllNotFoundException</code>. The base has
+to be free in every app that carries the DLL, and what's free depends on the app:</p>
+<ul>
+<li><strong>The host's image</strong> starts at 0x82000000. Its size depends on the app: an AOT host with a larger JIT pool
+    (<code>Adk360AotJitPool</code>, <a href="../aot/">Ahead of time</a>) reaches further.</li>
+<li><strong>The app's AOT images</strong> (<code>*.ni.dll</code>) go from the host's end. The kit lays them out around the native DLLs it finds.</li>
+<li><strong>Other native DLLs</strong> in the same app, <code>adkmedia.dll</code> at 0x88000000 among them.</li>
+<li><strong>The system's pages</strong>, mapped while an ADK app runs on the console: 0x8C000000, 0x8E000000 to 0x8E060000 and
+    0x8F040000.</li>
+</ul>
+<p>A DLL that ships its relocations beside it doesn't have to guess. When the app is built, the kit checks every
+native DLL against all of the above, and moves one whose range is taken to a free range (see "What the build does",
+below). A DLL without relocations stays at its base, and a build that would load it over something else stops.</p>
+<h2 id="making-a-movable-dll">Making a movable DLL<a class="headerlink" href="#making-a-movable-dll" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Link it for <code>elf2xex --title-dll</code></strong> as xsdk's guide says ("DLLs"): with xsdk's <code>src/xsdk_dll.ld</code>, or a script
+      of your own that lays the DLL out the same way, at a base given with <code>-Wl,--defsym=xsdk_dll_base=&lt;base&gt;</code>. Export
+      its functions by ordinal (<code>XSDK_EXPORT</code>, from 1, without gaps).</li>
+<li><strong>Keep the link's relocations</strong> in the ELF: add <code>-Wl,-q</code> (<code>--emit-relocs</code>) to the link. elf2xex leaves them out of
+      the DLL, so the DLL is the same, byte for byte, with or without it.</li>
+<li><strong>Write the relocations file</strong> from the ELF with <code>xex-relocs.py</code>: in the kit's <code>tools</code> folder, and in the
+      Adk360.Sdk NuGet package's <code>tools</code> folder. It needs only Python 3.</li>
+</ol>
+<p><code>make
+   $(CC) -static -nostdlib -T $(XSDK)/src/xsdk_dll.ld -Wl,--defsym=xsdk_dll_base=0x8A000000 -Wl,-q \
+       -o mylib.elf mylib.o $(LIBS)
+   python3 $(XSDK)/tools/elf2xex.py --title-dll mylib.elf mylib.dll
+   python3 $(ADK)/tools/xex-relocs.py mylib.elf mylib.relocs</code></p>
+<pre><code>  It prints how many relocations it kept. It stops if the link has a relocation that a move can't change (a whole
+  address in the DLL kept in 16 bits or fewer, such as an absolute branch into it); compile such code
+  position-independently, or keep that DLL at a fixed base.
+</code></pre>
+<ol>
+<li><strong>Ship the two files together, from the same link</strong>, named <code>&lt;name&gt;.dll</code> and <code>&lt;name&gt;.relocs</code>. The relocations name
+      the base and image size they were made for, and a move with a file from another build is refused. elf2xex writes
+      the DLL's file name into it, so give elf2xex the name the app P/Invokes rather than renaming the file later.</li>
+</ol>
+<p>The base you link at still matters: it's where the DLL stays in every app that has room there. Pick one between
+0x82000000 and 0x8C000000, on 64 KB, that the apps you expect leave free: below 0x88000000 an app with a large host
+takes it, and from 0x88000000 to 0x88CC0000 is <code>adkmedia.dll</code>'s.</p>
+<h2 id="bringing-it-into-an-app">Bringing it into an app<a class="headerlink" href="#bringing-it-into-an-app" title="Permanent link">&para;</a></h2>
+<p>The DLL and its relocations go beside <code>default.xex</code>, in the package's top folder: the kit looks for native DLLs
+there only. In the app's project, or in the <code>.targets</code> file of a NuGet package that carries the library:</p>
+<pre><code class="language-xml">&lt;ItemGroup&gt;
+  &lt;None Include=&quot;$(MyLibDir)/mylib.dll;$(MyLibDir)/mylib.relocs&quot;
+        Link=&quot;%(Filename)%(Extension)&quot; CopyToOutputDirectory=&quot;PreserveNewest&quot; Visible=&quot;false&quot; /&gt;
+&lt;/ItemGroup&gt;
+</code></pre>
+<p>The app calls it by ordinal; the runtime finds the DLL beside <code>default.xex</code>:</p>
+<pre><code class="language-csharp">[DllImport(&quot;mylib.dll&quot;, EntryPoint = &quot;#1&quot;)] static extern int mylib_init(int flags);
+</code></pre>
+<h2 id="what-the-build-does">What the build does<a class="headerlink" href="#what-the-build-does" title="Permanent link">&para;</a></h2>
+<p>The package step (<code>adk360 package</code>, in every build), and <code>adk360 aot</code> once it has put its host in, check each
+<code>*.dll</code> beside <code>default.xex</code> that is a XEX (assemblies and <code>*.ni.dll</code> images aren't). Each DLL's range, from its
+headers, is checked against the host's image, the system's pages and the other DLLs:</p>
+<ul>
+<li><strong>Nothing in the way:</strong> the DLL stays where it is.</li>
+<li><strong>Its range taken, with <code>&lt;name&gt;.relocs</code> beside it:</strong> it moves to the highest free range below 0x8C000000, and the
+    build says so:</li>
+</ul>
+<p><code>Adk360.Build: mylib.dll moved from 8A000000 to 8B340000: its range overlapped the host's image (default.xex)</code></p>
+<pre><code>The moved DLL replaces the one in the package, and its `.relocs` is rewritten for the new base. The file is the
+same as a link of the DLL at that base would give. DLLs that can't move keep their bases first; the ones that can
+move go around them.
+</code></pre>
+<ul>
+<li><strong>Its range taken, without relocations:</strong> the build stops, naming both ranges:</li>
+</ul>
+<p><code>adk360: error: mylib.dll (8A000000-8A400000) overlaps the host's image (default.xex) (82000000-8A4B0000), and has no
+  relocations beside it to move with: link it at another base</code></p>
+<p>The AOT images are laid out after this, around the DLLs wherever they ended up. Plugins' images on the console do
+the same.</p>
+<h2 id="checking-a-dll-moves">Checking a DLL moves<a class="headerlink" href="#checking-a-dll-moves" title="Permanent link">&para;</a></h2>
+<p><code>adk360 rebase &lt;dll&gt; &lt;relocs&gt; &lt;base&gt; &lt;out&gt;</code> moves a DLL by hand. To check that a library's relocations are complete,
+link it a second time at another base, with the same file name, and compare:</p>
+<pre><code class="language-sh"># in WSL: the same link at 0x8A000000 (mylib.dll) and at 0x89350000 (b/mylib.dll)
+</code></pre>
+<pre><code class="language-powershell">adk360 rebase mylib.dll mylib.relocs 89350000 moved\mylib.dll
+fc.exe /b moved\mylib.dll b\mylib.dll
+</code></pre>
+<p>The two files should be the same, byte for byte. The kit's own check did this for <code>adkmedia.dll</code> (moves between
+0x88000000, 0x84020000 and 0x89350000) and for xsdk's test DLLs <code>dll_target</code> (imports and named exports) and
+<code>dll_plain</code> (no imports). <code>adk360 place &lt;package&gt;</code> runs the build's check on a package folder.</p>
+<h2 id="what-a-move-changes">What a move changes<a class="headerlink" href="#what-a-move-changes" title="Permanent link">&para;</a></h2>
+<p>A move is always by whole 64 KB pages. In the DLL's image, only the words that hold an address in the image change:
+a full address (<code>R_PPC_ADDR32</code>) by the move, and the high half of one (<code>R_PPC_ADDR16_HA</code> and <code>_HI</code>, from
+<code>lis</code>/<code>addis</code>) by the move's high half. The low half (<code>R_PPC_ADDR16_LO</code>) and anything relative stay as they are, as
+do addresses outside the image (the kernel's). Then what elf2xex wrote with the base in it: the entry point, the image
+base in the XEX headers and the PE headers, the export table and its address, and the addresses in the import
+records, with the digests over all of them (<code>msbuild/Adk360.Build/XexRebase.cs</code>).</p>
+<p>A DLL that keeps addresses in some other way the link can't see (an address worked out at run time from the base it
+was built for, or written into a file) would be wrong after a move: take the base from the loader, or from a symbol,
+instead.</p>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="../media/" class="btn btn-neutral float-left" title="Media playback"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../samples/" class="btn btn-neutral float-right" title="Samples">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>The Xbox 360 Homebrew App Development Kit is licensed under the PolyForm Noncommercial License 1.0.0 with an additional condition. Not affiliated with or endorsed by Microsoft. Xbox and Xbox 360 are trademarks of Microsoft Corporation.</p>
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/Digiex/Xbox360ADK" class="fa fa-code-fork" style="color: #fcfcfc"> Digiex/Xbox360ADK</a>
+        </span>
+    
+    
+      <span><a href="../media/" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="../samples/" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+  
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "..";</script>
+    <script src="../js/theme_extra.js"></script>
+    <script src="../js/theme.js"></script>
+      <script src="../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+  <script>
+    // Theme toggle: automatic (the browser's), light, dark, in turn. The
+    // choice is remembered; automatic forgets it.
+    (function () {
+      var root = document.documentElement, button = document.getElementById("theme-toggle"),
+          label = document.getElementById("theme-label"), names = { "": "Automatic", light: "Light", dark: "Dark" },
+          next = { "": "light", light: "dark", dark: "" };
+      if (!button) return;
+      function show() {
+        var now = root.dataset.theme || "";
+        label.textContent = names[now] + " theme";
+        button.setAttribute("aria-label", "Theme: " + names[now].toLowerCase() + ". Change to " + names[next[now]].toLowerCase());
+      }
+      button.addEventListener("click", function () {
+        var theme = next[root.dataset.theme || ""];
+        if (theme) { root.dataset.theme = theme; } else { delete root.dataset.theme; }
+        try { if (theme) { localStorage.setItem("digiex-theme", theme); } else { localStorage.removeItem("digiex-theme"); } } catch (e) {}
+        show();
+      });
+      button.hidden = false;
+      show();
+    })();
+  </script>
+
+</body>
+</html>
