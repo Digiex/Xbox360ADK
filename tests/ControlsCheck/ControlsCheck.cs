@@ -3,7 +3,7 @@
 //
 // 1. DllImport by ordinal, as Silverlight titles had it: xboxkrnl.exe's XexGetModuleHandle (#405), XAM there
 //    (Guide.IsAvailable), a module that isn't there and an ordinal nothing exports (each an exception, not a crash),
-//    and a DLL beside the title loaded on first use (https360.dll's #1, its version; unrar360.dll's base is taken).
+//    and a DLL beside the title loaded on first use (https360.dll's #1, its version).
 // 2. ButtonLegend following the focus between two grids with their own texts.
 // 3. OverlayDialog answered by scripted controller events: D-pad down then A, and B.
 // 4. OnScreenKeyboard: keys pressed, and X deleting.
@@ -56,9 +56,6 @@ public static class Program
 
     [DllImport("xam.xex", EntryPoint = "#65000")]
     static extern int NoSuchExport();
-
-    [DllImport("unrar360.dll", EntryPoint = "#1")]
-    static extern uint unrar360_version();
 
     [DllImport("https360.dll", EntryPoint = "#1")]
     static extern uint https360_version();
@@ -168,16 +165,6 @@ public static class Program
         catch (Exception e)
         {
             Check("https360.dll loaded beside the title, #1", false, e.GetType().Name + ": " + e.Message);
-        }
-        // Unrar360 is built at 0x8C000000, which the console has taken in a title's process (the kernel refuses it
-        // with STATUS_CONFLICTING_ADDRESSES, as it did under Silverlight): a DllNotFoundException, not a crash.
-        try
-        {
-            Note($"unrar360.dll #1: version 0x{unrar360_version():X8}");
-        }
-        catch (DllNotFoundException)
-        {
-            Note("unrar360.dll: not loaded (its base address, 0x8C000000, is taken)");
         }
 
         // 2. ButtonLegend follows the focus.

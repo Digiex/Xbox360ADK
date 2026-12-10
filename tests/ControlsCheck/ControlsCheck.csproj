@@ -8,8 +8,7 @@
     <Adk360Arguments Condition="'$(Adk360Arguments)' == ''">20</Adk360Arguments>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Unrar360's and Https360's DLLs, beside this repository, loaded as game:\<name> on their first DllImport. -->
-    <None Include="..\..\..\Unrar360\unrar360.dll" Link="unrar360.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\..\Unrar360\unrar360.dll')" />
+    <!-- Https360's DLL, beside this repository, loaded as game:\https360.dll on its first DllImport. -->
     <None Include="..\..\..\Https360\https360.dll" Link="https360.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\..\Https360\https360.dll')" />
   </ItemGroup>
   <Import Project="..\..\msbuild\Adk360.targets" />

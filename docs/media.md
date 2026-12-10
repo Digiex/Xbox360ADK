@@ -94,8 +94,7 @@ other. In xenia-edge loading the DLL and starting its runtime took 74 ms.
   0x8E000000 to 0x8E060000 and 0x8F040000 (XBDM's `walkmem`; none of them the app's own, and a Silverlight app's
   process has 0x8A, 0x8C and 0x8E taken too), and 0x8F040000 falls inside the DLL. From the end of
   the host's image (0x84350000 for VideoApp's) to 0x8C000000 nothing is mapped; 0x88000000 leaves the host's image
-  room to grow to 96 MB, and is clear of `https360.dll` (0x8D000000) and unrar360 (0x8C000000), so an app can load all
-  three. Which bases an RGH console's system takes is still to check.
+  room to grow to 96 MB, and is clear of `https360.dll` (0x8D000000), so an app can load both. Which bases an RGH console's system takes is still to check.
 - **It moves when its range is taken.** The link keeps its relocations (`-Wl,-q`, which leaves the DLL as it was), and
   `tools\xex-relocs.py` writes the 32,897 a move of whole 64 KB pages changes (addresses into the image, and their
   high halves) to `adkmedia.relocs`, 80 KB, which ships beside the DLL. When an app's package is made, and again after
