@@ -13,6 +13,12 @@ using Avalonia.Platform;
 
 namespace Adk360.Controls
 {
+    /// <summary>
+    /// Vertical gradients as bitmaps, in place of a <see cref="LinearGradientBrush"/>. Avalonia's Skia backend makes a
+    /// gradient shader each time it draws a gradient brush, every frame the brush is redrawn; on the console that's
+    /// slow. A vertical gradient is the same in every column, so it's made once here as a bitmap a pixel wide, cached by
+    /// its colours, and drawn stretched by a <see cref="GradientFill"/>.
+    /// </summary>
     public static class Gradients
     {
         // Rows in a gradient's bitmap; drawn stretched and filtered, they blend into a smooth ramp.
@@ -20,8 +26,12 @@ namespace Adk360.Controls
 
         static readonly Dictionary<(Color, Color, double), Bitmap> made = new();
 
-        // A bitmap a pixel wide going from top to bottom, top to bottom at bottomOffset (0 to 1) of its height and
-        // bottom past it, as a LinearGradientBrush from (0, 0) to (0, 1) with stops (top, 0) and (bottom, bottomOffset).
+        /// <summary>
+        /// A bitmap a pixel wide, 128 rows high, going from <paramref name="top"/> at the top to
+        /// <paramref name="bottom"/> at <paramref name="bottomOffset"/> (0 to 1) of its height, and
+        /// <paramref name="bottom"/> past it: as a <see cref="LinearGradientBrush"/> from (0, 0) to (0, 1) with stops
+        /// (top, 0) and (bottom, bottomOffset). The same colours and offset give the same bitmap, made once.
+        /// </summary>
         public static Bitmap Vertical(Color top, Color bottom, double bottomOffset = 1)
         {
             var key = (top, bottom, bottomOffset);
@@ -48,8 +58,10 @@ namespace Adk360.Controls
             return writeable;
         }
 
-        // A GradientFill of Vertical(top, bottom, bottomOffset): a background to put first in a panel, in place of a
-        // LinearGradientBrush Background.
+        /// <summary>
+        /// A <see cref="GradientFill"/> of <see cref="Vertical"/>'s bitmap for the same colours and offset: a
+        /// background to put first in a panel, in place of a <see cref="LinearGradientBrush"/> background.
+        /// </summary>
         public static GradientFill VerticalFill(Color top, Color bottom, double bottomOffset = 1) =>
             new() { Bitmap = Vertical(top, bottom, bottomOffset) };
 
@@ -60,18 +72,26 @@ namespace Adk360.Controls
             (byte)Math.Round(a.B + (b.B - a.B) * t));
     }
 
-    // A gradient's bitmap (Gradients.Vertical) drawn over the control's bounds, filtered. It asks for no size, so it
-    // fills its panel without sizing it, as a Background would.
+    /// <summary>
+    /// A gradient's bitmap (<see cref="Gradients.Vertical"/>) drawn stretched over the control's bounds, filtered. It
+    /// asks for no size, so it fills its panel without sizing it, as a background would, and takes no hits.
+    /// </summary>
     public sealed class GradientFill : Control
     {
         Bitmap bitmap;
 
+        /// <summary>
+        /// Makes an empty fill; set <see cref="Bitmap"/>, or use <see cref="Gradients.VerticalFill"/>.
+        /// </summary>
         public GradientFill()
         {
             IsHitTestVisible = false;
             RenderOptions.SetBitmapInterpolationMode(this, Avalonia.Media.Imaging.BitmapInterpolationMode.LowQuality);
         }
 
+        /// <summary>
+        /// The bitmap drawn, or null for nothing.
+        /// </summary>
         public Bitmap Bitmap
         {
             get => bitmap;
@@ -84,8 +104,12 @@ namespace Adk360.Controls
             }
         }
 
+        /// <summary>
+        /// Asks for no size, so the fill doesn't size its panel.
+        /// </summary>
         protected override Size MeasureOverride(Size availableSize) => default;
 
+        /// <inheritdoc/>
         public override void Render(DrawingContext context)
         {
             if (bitmap != null && Bounds.Width > 0 && Bounds.Height > 0)

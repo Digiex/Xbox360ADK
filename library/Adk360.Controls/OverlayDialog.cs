@@ -26,11 +26,28 @@ using Avalonia.Styling;
 
 namespace Adk360.Controls
 {
+    /// <summary>
+    /// A message with buttons over the page, drawn in the kit's look (<see cref="Palette"/>) and answered with the
+    /// controller. The page goes dim under it; its buttons are a column the D-pad moves through, A picks one, and B,
+    /// when the dialog allows it, answers nothing.
+    /// <code>
+    /// int? answer = await OverlayDialog.ShowAsync("Delete this?", "It can't be brought back.", new[] { "Delete", "Keep" }, focusButton: 1);
+    /// </code>
+    /// While it's up it has the focus, so the page under it gets none of the controller's input; when it closes, focus
+    /// goes back to what had it. For the console's own message box, with the system's look, use
+    /// <see cref="Guide.ShowMessageBoxAsync"/>; use this one for more than three buttons, the app's theme, or a dialog
+    /// that can't be cancelled.
+    /// </summary>
     public sealed class OverlayDialog : Panel
     {
+        /// <summary>
+        /// How long a dialog takes to fade in as it opens, in milliseconds; 0 shows it at once.
+        /// </summary>
         public static int FadeInMs = 150;
 
-        // The dialog showing now, if any (the latest, when one opens over another).
+        /// <summary>
+        /// The dialog showing now, if any (the latest, when one opens over another).
+        /// </summary>
         public static OverlayDialog Current { get; private set; }
 
         readonly TaskCompletionSource<int?> answer = new();
@@ -96,12 +113,29 @@ namespace Adk360.Controls
             AddHandler(GamePad.ButtonDownEvent, OnButton);
         }
 
-        // The button that has the selection.
+        /// <summary>
+        /// The index of the button that has the selection.
+        /// </summary>
         public int Selected => selected;
+        /// <summary>
+        /// The number of buttons.
+        /// </summary>
         public int ButtonCount => buttons.Count;
 
-        // Shows the dialog and waits for its answer: the index of the button picked with A, or null for B (when
-        // cancelable). host is the panel it covers, XboxApp.Overlay by default.
+        /// <summary>
+        /// Shows a dialog and waits for its answer.
+        /// </summary>
+        /// <param name="title">The heading, or null or empty for none.</param>
+        /// <param name="text">The message under the heading, wrapped; null or empty for none.</param>
+        /// <param name="buttons">The buttons' labels, top to bottom; at least one.</param>
+        /// <param name="focusButton">The index of the button selected first.</param>
+        /// <param name="cancelable">Whether B closes the dialog with no answer.</param>
+        /// <param name="host">The panel the dialog covers; <see cref="XboxApp.Overlay"/>, above every page, by
+        /// default.</param>
+        /// <returns>The index of the button picked with A, or null when B cancelled it.</returns>
+        /// <exception cref="ArgumentException"><paramref name="buttons"/> is null or empty.</exception>
+        /// <exception cref="InvalidOperationException">No <paramref name="host"/> is given and
+        /// <see cref="XboxApp"/> hasn't run.</exception>
         public static Task<int?> ShowAsync(string title, string text, IReadOnlyList<string> buttons, int focusButton = 0,
             bool cancelable = true, Panel host = null)
         {
@@ -113,8 +147,10 @@ namespace Adk360.Controls
             return dialog.answer.Task;
         }
 
-        // Closes the dialog showing now as if B had been pressed (or with its selected button, if it can't be
-        // cancelled): for an app that has to take the screen back.
+        /// <summary>
+        /// Closes the dialog showing now, if any, as if B had been pressed (or with its selected button, if it can't be
+        /// cancelled): for an app that has to take the screen back.
+        /// </summary>
         public static void CloseCurrent() => Current?.Close(Current.cancelable ? null : Current.selected);
 
         void Open()

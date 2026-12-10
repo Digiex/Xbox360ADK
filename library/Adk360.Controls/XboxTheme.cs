@@ -21,8 +21,22 @@ using Avalonia.Styling;
 
 namespace Adk360.Controls
 {
+    /// <summary>
+    /// A theme for apps that draw their own controls from panels, borders, text and images: templates for
+    /// <see cref="Window"/>, <see cref="ContentControl"/> and <see cref="UserControl"/>, and nothing else. It starts
+    /// faster than Avalonia's <c>SimpleTheme</c>, which makes a theme for each of its ninety controls when it's added
+    /// (on the console, half a second of the start).
+    /// <code>
+    /// public override void Initialize() =&gt; Styles.Add(new XboxTheme());
+    /// </code>
+    /// A <c>Button</c>, a <c>TextBox</c>, a <c>ScrollViewer</c> or any other templated control of Avalonia's has no
+    /// template under it and draws nothing: an app that uses them adds <c>SimpleTheme</c> instead.
+    /// </summary>
     public sealed class XboxTheme : Styles
     {
+        /// <summary>
+        /// Makes the theme, with its three control themes in its resources.
+        /// </summary>
         public XboxTheme()
         {
             Resources[typeof(Window)] = WindowTheme();

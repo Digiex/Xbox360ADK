@@ -1,4 +1,10 @@
 <Project>
   <!-- The libraries are NuGet packages too (dotnet pack; tools\New-Release.ps1): their metadata. -->
   <Import Project="..\pack\Adk360.Pack.props" />
+  <PropertyGroup>
+    <!-- <Library>.xml beside each DLL, in its package and in an app's build, so an IDE shows the documentation
+         comments (and tools\api_reference.py makes the website's API reference from the same comments). A public
+         member without one is a warning (CS1591). -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
 </Project>

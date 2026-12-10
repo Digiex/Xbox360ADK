@@ -24,18 +24,36 @@ using Avalonia.Styling;
 
 namespace Adk360.Controls
 {
-    // The row a page's list had selected when it was left, selected again when B comes back to it, as the Xbox
-    // Dashboard does; a page opened afresh starts at the top. Pages are made again on each visit, so the rows are kept
-    // here, by the page's address.
+    /// <summary>
+    /// Keeps the row a page's list had selected when the page was left, to select it again when B comes back to the
+    /// page, as the Xbox Dashboard does; a page opened afresh starts at the top. Pages are made again on each visit, so
+    /// the rows are kept here, by the page's address.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="AppFrame.Navigate"/> calls <see cref="Opening"/> itself. A page calls <see cref="Arrived"/> in
+    /// <see cref="AppPage.OnNavigatedTo"/>, <see cref="Leaving"/> in <see cref="AppPage.OnNavigatedFrom"/>, and
+    /// <see cref="Restore"/> each time its list gets items until it returns <c>true</c>.
+    /// </remarks>
     public static class BackSelection
     {
         static readonly Dictionary<string, int> left = new();
         static readonly List<string> opening = new();
 
-        // Marks a page about to be navigated to as opened afresh.
+        /// <summary>
+        /// Marks a page about to be navigated to as opened afresh, so <see cref="Arrived"/> returns -1 for it.
+        /// <see cref="AppFrame.Navigate"/> calls it.
+        /// </summary>
+        /// <param name="page">The page's address.</param>
         public static void Opening(string page) => opening.Add(page);
 
-        // On a page's OnNavigatedTo: the row it had when it was left if B brought it back, else -1.
+        /// <summary>
+        /// Gets the row to select on a page that has just been navigated to. Call it in the page's
+        /// <see cref="AppPage.OnNavigatedTo"/>.
+        /// </summary>
+        /// <param name="page">The page's address.</param>
+        /// <returns>
+        /// The row the page's list had when it was left, if B brought the page back; otherwise -1.
+        /// </returns>
         public static int Arrived(string page)
         {
             if (!opening.Remove(page) && left.TryGetValue(page, out int row))
@@ -44,14 +62,30 @@ namespace Adk360.Controls
             return -1;
         }
 
-        // On a page's OnNavigatedFrom: the row its list has.
+        /// <summary>
+        /// Keeps the row a page's list has selected as the page is left. Call it in the page's
+        /// <see cref="AppPage.OnNavigatedFrom"/>. Nothing is kept when <paramref name="page"/> is <c>null</c> or no row
+        /// is selected.
+        /// </summary>
+        /// <param name="page">The page's address.</param>
+        /// <param name="grid">The page's list.</param>
         public static void Leaving(string page, TileGrid grid)
         {
             if (page != null && grid.SelectedIndex >= 0)
                 left[page] = grid.SelectedIndex;
         }
 
-        // Selects the row to come back to once the list has its items; true once it has (or there's none).
+        /// <summary>
+        /// Selects the row to come back to once the list has its items. A row past the end selects the last one.
+        /// </summary>
+        /// <param name="grid">The page's list.</param>
+        /// <param name="row">
+        /// The row from <see cref="Arrived"/>; set to -1 once it has been selected.
+        /// </param>
+        /// <returns>
+        /// <c>true</c> once the row has been selected, or when there is none to select (<paramref name="row"/> is
+        /// -1); <c>false</c> while the list has no items yet.
+        /// </returns>
         public static bool Restore(TileGrid grid, ref int row)
         {
             if (row < 0)
@@ -68,33 +102,77 @@ namespace Adk360.Controls
 namespace Adk360.Controls
 {
 
+    /// <summary>
+    /// What <see cref="AppPage.OnNavigatedTo"/> is told about a navigation to a page.
+    /// </summary>
     public sealed class NavigationArgs
     {
+        /// <summary>
+        /// The address navigated to, with its query string if it has one.
+        /// </summary>
         public string Address;
+        /// <summary>
+        /// The address's query string as names and values, unescaped; empty when there is none. A name without
+        /// <c>=</c> has the value "".
+        /// </summary>
         public IReadOnlyDictionary<string, string> Query;
-        // Whether B (or GoBack) brought the page back.
+        /// <summary>
+        /// Whether B (or <see cref="AppFrame.GoBack"/>) brought the page back.
+        /// </summary>
         public bool Back;
     }
 
-    // A page of the frame.
+    /// <summary>
+    /// A page of an <see cref="AppFrame"/>. Derive from it and override <see cref="OnNavigatedTo"/> and
+    /// <see cref="OnNavigatedFrom"/> to learn when the page is shown and left.
+    /// </summary>
     public class AppPage : UserControl
     {
+        /// <summary>
+        /// The frame showing the page; <c>null</c> once the page has been left.
+        /// </summary>
         public AppFrame Frame { get; internal set; }
+        /// <summary>
+        /// The address the page was last navigated to, with its query string.
+        /// </summary>
         public string Address { get; internal set; }
 
-        // Kept in the frame when left, hidden, instead of taken out of it, for a page that's costly to put in the tree
-        // and is come back to often. Its factory returns the same page to come back to it (a new one replaces it).
-        // It's attached once: it learns it's shown and left from OnNavigatedTo and OnNavigatedFrom.
+        /// <summary>
+        /// Kept in the frame when left, hidden, instead of taken out of it, for a page that's costly to put in the tree
+        /// and is come back to often. Its factory returns the same page to come back to it (a new one replaces it).
+        /// It's attached once: it learns it's shown and left from OnNavigatedTo and OnNavigatedFrom.
+        /// </summary>
         public bool KeepWhenLeft { get; set; }
 
+        /// <summary>
+        /// Called when the page is shown, after it is put in the frame and before it slides in.
+        /// </summary>
+        /// <param name="e">The address, its query string and whether B brought the page back.</param>
         protected internal virtual void OnNavigatedTo(NavigationArgs e) { }
+        /// <summary>
+        /// Called when the page is left, before it is hidden or taken out of the frame.
+        /// <see cref="AppFrame.NextAddress"/> is the address being gone to.
+        /// </summary>
         protected internal virtual void OnNavigatedFrom() { }
     }
 
+    /// <summary>
+    /// A frame of pages, navigated to by address. Register a factory for each page's path with
+    /// <see cref="Register"/>, then <see cref="Navigate"/> to an address such as <c>"/Pages/TitlePage.xaml?id=1"</c>.
+    /// The frame keeps a back stack of addresses: B, or <see cref="GoBack"/>, goes back to the page before, made again
+    /// by its factory. The first page stays. The page coming in slides from the side it comes from and fades in; the
+    /// page left is taken away at once, or hidden if it is <see cref="AppPage.KeepWhenLeft"/>.
+    /// </summary>
     public sealed class AppFrame : ContentControl
     {
-        // Silverdash's Motion: a page coming in, and the one before going (0: at once), and how far it slides.
+        /// <summary>
+        /// How long a page takes to slide and fade in, in milliseconds, for all frames. The default is 150; 0 shows
+        /// it at once.
+        /// </summary>
         public static int PageInMs = 150;
+        /// <summary>
+        /// How far a page coming in slides, in pixels, for all frames. The default is 30.
+        /// </summary>
         public static double PageDistance = 30;
 
         readonly Dictionary<string, Func<AppPage>> factories = new();
@@ -105,13 +183,24 @@ namespace Adk360.Controls
         CancellationTokenSource transition = new();
         AppPage page;
 
-        // For a bench's report: pages made, navigations afresh and back.
+        /// <summary>
+        /// Counts for profiling: pages put in the frame (<c>PagesMade</c>; a kept page shown again isn't counted),
+        /// navigations afresh (<c>Forwards</c>) and back (<c>Backs</c>).
+        /// </summary>
         public int PagesMade, Forwards, Backs;
 
-        // A page shown, once its OnNavigatedTo is done; and once it has slid and faded in.
+        /// <summary>
+        /// Raised when a page is shown, once its <see cref="AppPage.OnNavigatedTo"/> is done.
+        /// </summary>
         public event Action<AppPage> Navigated;
+        /// <summary>
+        /// Raised when a page has slid and faded in. Not raised if another navigation starts first.
+        /// </summary>
         public event Action<AppPage> Entered;
 
+        /// <summary>
+        /// Creates an empty frame. B goes back when <see cref="CanGoBack"/>.
+        /// </summary>
         public AppFrame()
         {
             HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Stretch;
@@ -128,21 +217,42 @@ namespace Adk360.Controls
             });
         }
 
+        /// <summary>
+        /// The page shown; <c>null</c> before the first navigation.
+        /// </summary>
         public AppPage Page => page;
+        /// <summary>
+        /// Whether there is a page to go back to: the back stack has more than the first page.
+        /// </summary>
         public bool CanGoBack => backStack.Count > 1;
-        // The address being gone to, as the page left has OnNavigatedFrom called.
+        /// <summary>
+        /// The address being gone to, set before the page left has <see cref="AppPage.OnNavigatedFrom"/> called.
+        /// </summary>
         public string NextAddress { get; private set; }
 
+        /// <summary>
+        /// Registers the factory that makes the page for a path. It is called on each visit; to keep a page, it
+        /// returns the same one (see <see cref="AppPage.KeepWhenLeft"/>). Registering a path again replaces its
+        /// factory.
+        /// </summary>
+        /// <param name="path">The page's path, the address without its query string, such as <c>"/Pages/TitlePage.xaml"</c>.</param>
+        /// <param name="make">Makes the page.</param>
         public void Register(string path, Func<AppPage> make) => factories[path] = make;
 
-        // Whether there's a page for an address (its path, before any query string).
+        /// <summary>
+        /// Whether a page is registered for an address (its path, before any query string).
+        /// </summary>
         public bool Has(string address)
         {
             int mark = address.IndexOf('?');
             return factories.ContainsKey(mark < 0 ? address : address.Substring(0, mark));
         }
 
-        // Goes to a page afresh: it starts at its top.
+        /// <summary>
+        /// Goes to a page afresh, adding its address to the back stack; it starts at its top (see
+        /// <see cref="BackSelection"/>).
+        /// </summary>
+        /// <param name="address">The page's path, with a query string if needed, such as <c>"/Pages/TitlePage.xaml?id=1"</c>.</param>
         public void Navigate(string address)
         {
             Forwards++;
@@ -151,6 +261,10 @@ namespace Adk360.Controls
             Show(address, false);
         }
 
+        /// <summary>
+        /// Goes back to the page before, made again by its factory. Does nothing when <see cref="CanGoBack"/> is
+        /// <c>false</c>.
+        /// </summary>
         public void GoBack()
         {
             if (!CanGoBack)

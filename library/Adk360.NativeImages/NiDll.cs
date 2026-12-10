@@ -28,7 +28,9 @@ static class NiDll
     // xenia-edge runs no code (the Xbox 360 ADK's docs/media.md).
     static readonly (uint Base, uint End)[] Kept = { (0x84000000, 0x84010000) };
 
-    // Where an image may start at or after address: on 64 KB, past the kept ranges it would start in.
+    /// <summary>
+    /// Where an image may start at or after address: on 64 KB, past the kept ranges it would start in.
+    /// </summary>
     public static uint After(uint address) => After(address, Kept);
 
     static uint After(uint address, IReadOnlyList<(uint Base, uint End)> kept)
@@ -47,8 +49,10 @@ static class NiDll
         return at;
     }
 
-    // The ranges of the folder's native DLLs: its *.dll files that are XEX files (adkmedia.dll, an app's own), not
-    // assemblies, and not the images this writes (*.ni.dll). Each from its headers alone.
+    /// <summary>
+    /// The ranges of the folder's native DLLs: its *.dll files that are XEX files (adkmedia.dll, an app's own), not
+    /// assemblies, and not the images this writes (*.ni.dll). Each from its headers alone.
+    /// </summary>
     public static List<(string File, uint Base, uint End)> NativeDllRanges(string folder)
     {
         var ranges = new List<(string, uint, uint)>();
@@ -63,8 +67,10 @@ static class NiDll
         return ranges;
     }
 
-    // An XEX's image range from its headers (the image base, optional header 0x10201, and the security info's image
-    // size), or null if the file isn't an XEX.
+    /// <summary>
+    /// An XEX's image range from its headers (the image base, optional header 0x10201, and the security info's image
+    /// size), or null if the file isn't an XEX.
+    /// </summary>
     public static (uint Base, uint End)? XexRange(string path)
     {
         // The magic first, so that an assembly costs a read of 4 bytes.
@@ -95,10 +101,12 @@ static class NiDll
         return (imageBase, imageBase + Be((int)security + 4));
     }
 
-    // nidll <base> <limit> <out folder> <file>=<image.s>...: lays the images out one after another from base (hex; or
-    // "after" for after the folder's default.xex), each on its own 64 KB pages, none over a kept range or the folder's
-    // native DLLs, all ending at or below limit, and writes each to <out folder>\<file>; prints each file with its base
-    // and end.
+    /// <summary>
+    /// nidll &lt;base&gt; &lt;limit&gt; &lt;out folder&gt; &lt;file&gt;=&lt;image.s&gt;...: lays the images out one after another from base (hex; or
+    /// "after" for after the folder's default.xex), each on its own 64 KB pages, none over a kept range or the folder's
+    /// native DLLs, all ending at or below limit, and writes each to &lt;out folder&gt;\&lt;file&gt;; prints each file with its base
+    /// and end.
+    /// </summary>
     public static int Run(string[] args)
     {
         string folder = args[2];
@@ -525,8 +533,10 @@ static class NiDll
             return expr;
         }
 
-        // Lays the kept sections out as native/aot/aotdll.ld does, with the entry after the code, and resolves every
-        // fixup in them.
+        /// <summary>
+        /// Lays the kept sections out as native/aot/aotdll.ld does, with the entry after the code, and resolves every
+        /// fixup in them.
+        /// </summary>
         public Image Layout(uint imageBase)
         {
             foreach (var name in sections.Keys)

@@ -25,22 +25,58 @@ using System.Threading.Tasks;
 
 namespace Adk360.Platform;
 
+/// <summary>
+/// The icon a message box shows (<see cref="Guide.ShowMessageBoxAsync"/>).
+/// </summary>
 public enum MessageBoxIcon
 {
+    /// <summary>No icon.</summary>
     None = 0,
+    /// <summary>An error icon.</summary>
     Error = 1,
+    /// <summary>A warning icon.</summary>
     Warning = 2,
+    /// <summary>An alert icon.</summary>
     Alert = 3,
 }
 
+/// <summary>
+/// Thrown when the app asks for one of the console's dialogs while the Guide or another dialog is showing, or in the
+/// 0.3 to 0.4 s after one closes. The console shows nothing then; the app can ask again later.
+/// </summary>
 public sealed class GuideAlreadyVisibleException : InvalidOperationException
 {
+    /// <summary>
+    /// Makes the exception with its standard message.
+    /// </summary>
     public GuideAlreadyVisibleException()
         : base("the Guide or another of the console's dialogs is already showing")
     {
     }
 }
 
+/// <summary>
+/// The console's own UI over the app: XAM's message box and on-screen keyboard, and whether the Guide or one of XAM's
+/// dialogs is up.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The dialogs' tasks complete on the UI thread. While the Guide or a dialog is up, <see cref="XboxApp"/> presents every
+/// frame so XAM's UI shows, and the controller's input goes to XAM, not the app: none reaches the app until every button
+/// is let go after it closes.
+/// </para>
+/// <para>
+/// Asking for a dialog while one is up, the Guide included, or just after one closes, throws
+/// <see cref="GuideAlreadyVisibleException"/>. Off the console the calls throw
+/// <see cref="PlatformNotSupportedException"/> (<see cref="IsAvailable"/> says so first).
+/// </para>
+/// </remarks>
+/// <example>
+/// <code>
+/// int? button = await Guide.ShowMessageBoxAsync("Delete this?", "It can't be brought back.", new[] { "Delete", "Keep" }, focusButton: 1);
+/// string name = await Guide.ShowKeyboardAsync("Search", "Type what to look for.", "");   // null when cancelled
+/// </code>
+/// </example>
 public static unsafe class Guide
 {
     // xam.xex's exports, by ordinal (xsdk:imports/imports.txt).
@@ -69,29 +105,39 @@ public static unsafe class Guide
     const uint ErrorSuccess = 0, ErrorAccessDenied = 5, ErrorIoPending = 997;
     // XN_SYS_UI: its parameter 1 as the Guide or a dialog opens, 0 as it closes (xsdk:src/system_ui.c).
     const uint XnSysUi = 9, NotifyMaxVersion = 10;
-    // The most a message box takes (XNA's MessageBox: up to three).
+    /// <summary>
+    /// The most buttons a message box takes: 3.
+    /// </summary>
     public const int MaxButtons = 3;
 
     static nint listener;
     static bool listening, noXam, open;
     static readonly List<Call> calls = new();
 
-    // Whether the Guide or one of XAM's dialogs is showing (or a dialog of this app's is still waiting to).
+    /// <summary>
+    /// Whether the Guide or one of XAM's dialogs is showing, or a dialog the app asked for hasn't been answered yet.
+    /// </summary>
     public static bool IsVisible => open || calls.Count > 0;
 
-    // Whether XAM may be drawing over the app: the Guide or a dialog, or for a while after the app starts and after any
-    // of XAM's notifications, when it shows its toasts ("Player1 signed in"). A toast moves only as the title presents,
-    // and an Avalonia app presents nothing while nothing changes, so it stayed on screen until something moved.
+    /// <summary>
+    /// Whether XAM may be drawing over the app: while <see cref="IsVisible"/>, and for 8 s after the app starts and after
+    /// any of XAM's notifications, when it may show a toast ("Player1 signed in"). A toast moves only as the app
+    /// presents frames, so while this is true <see cref="XboxApp"/> presents every frame, even when nothing changed.
+    /// </summary>
     public static bool KeepsPresenting => IsVisible || Environment.TickCount64 - toastSince < ToastMs;
 
     // Longer than XAM's toasts show.
     const int ToastMs = 8000;
     static long toastSince = Environment.TickCount64;
 
-    // Whether XAM says its UI is up (XN_SYS_UI): the Guide, or a dialog XAM has opened.
+    /// <summary>
+    /// Whether XAM says its UI is up: the Guide, or a dialog XAM has opened.
+    /// </summary>
     public static bool IsSystemUiOpen => open;
 
-    // Whether XAM's calls are there: false off the console (a PC build of an app).
+    /// <summary>
+    /// Whether the console's dialogs can be shown: false off the console (a PC build of an app).
+    /// </summary>
     public static bool IsAvailable
     {
         get
@@ -101,9 +147,21 @@ public static unsafe class Guide
         }
     }
 
-    // XAM's message box: the index of the button pressed, or null when it was cancelled with B. Up to three buttons;
-    // focusButton has the selection first. userIndex: the controller's user that answers, by default the first one
-    // signed in (user 0 with nobody signed in, as xsdk's save_check).
+    /// <summary>
+    /// Shows the console's message box.
+    /// </summary>
+    /// <param name="title">The box's title.</param>
+    /// <param name="text">The message.</param>
+    /// <param name="buttons">The buttons' labels: 1 to <see cref="MaxButtons"/>.</param>
+    /// <param name="focusButton">The index of the button selected first.</param>
+    /// <param name="icon">The icon the box shows.</param>
+    /// <param name="userIndex">The user (0-3) whose controller answers; -1, the default, for the first user signed in
+    /// (user 0 when nobody is).</param>
+    /// <returns>The index of the button pressed, or null when the box was cancelled with B.</returns>
+    /// <exception cref="ArgumentException"><paramref name="buttons"/> has none, or more than
+    /// <see cref="MaxButtons"/>.</exception>
+    /// <exception cref="GuideAlreadyVisibleException">The Guide or another dialog is up.</exception>
+    /// <exception cref="PlatformNotSupportedException">This isn't the console.</exception>
     public static Task<int?> ShowMessageBoxAsync(string title, string text, IReadOnlyList<string> buttons,
         int focusButton = 0, MessageBoxIcon icon = MessageBoxIcon.None, int userIndex = -1)
     {
@@ -121,7 +179,19 @@ public static unsafe class Guide
         return answer.Task;
     }
 
-    // XAM's on-screen keyboard: the text accepted, or null when it was cancelled. maxLength counts characters.
+    /// <summary>
+    /// Shows the console's on-screen keyboard.
+    /// </summary>
+    /// <param name="title">The keyboard's title.</param>
+    /// <param name="description">The line under the title, saying what to type.</param>
+    /// <param name="defaultText">The text the keyboard starts with.</param>
+    /// <param name="maxLength">The most characters the text may have.</param>
+    /// <param name="userIndex">The user (0-3) whose controller types; -1, the default, for the first user signed in
+    /// (user 0 when nobody is).</param>
+    /// <returns>The text accepted, or null when the keyboard was cancelled.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxLength"/> is less than 1.</exception>
+    /// <exception cref="GuideAlreadyVisibleException">The Guide or another dialog is up.</exception>
+    /// <exception cref="PlatformNotSupportedException">This isn't the console.</exception>
     public static Task<string> ShowKeyboardAsync(string title, string description, string defaultText = "",
         int maxLength = 256, int userIndex = -1)
     {
@@ -137,7 +207,10 @@ public static unsafe class Guide
         return answer.Task;
     }
 
-    // Takes XAM's notifications and finishes the calls that are done; XboxApp calls it once a frame on the UI thread.
+    /// <summary>
+    /// Takes XAM's notifications and completes the dialogs that have been answered. <see cref="XboxApp"/> calls it once a
+    /// frame on the UI thread; an app calls it only from a frame loop of its own.
+    /// </summary>
     public static void Poll()
     {
         Listen();
@@ -232,7 +305,9 @@ public static unsafe class Guide
             return block;
         }
 
-        // The string as XAM takes it: UTF-16, big-endian as the console's chars are, ending in 0.
+        /// <summary>
+        /// The string as XAM takes it: UTF-16, big-endian as the console's chars are, ending in 0.
+        /// </summary>
         public char* String(string value)
         {
             value ??= "";

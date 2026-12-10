@@ -84,6 +84,12 @@ nav:
       - XAML or code: xaml.md
   - Reference:
       - Controls: controls.md
+  - API reference:
+      - reference/index.md
+      - Adk360.Platform: reference/Adk360.Platform.md
+      - Adk360.Input: reference/Adk360.Input.md
+      - Adk360.Controls: reference/Adk360.Controls.md
+      - Adk360 (native images): reference/Adk360.md
   - Performance:
       - AvaloniaBench: bench.md
       - "Console runs: Silverdash's controls": console-runs.md

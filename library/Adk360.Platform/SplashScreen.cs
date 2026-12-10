@@ -30,6 +30,24 @@ using Avalonia.Threading;
 
 namespace Adk360.Platform;
 
+/// <summary>
+/// The app's splash screen: the host shows the package's splash image (SplashScreenImage.png beside the project) as the
+/// app starts, and by default the app's first frame takes it down. An app with more to load holds the splash until it's
+/// ready.
+/// </summary>
+/// <remarks>
+/// While the splash is held, <see cref="XboxApp.Run{TApp}"/> keeps running the dispatcher's jobs (input, layout, the
+/// app's own work, timers) once a vblank, but presents nothing, so the console keeps showing the splash. Once the app's
+/// frames show, the splash fades out over <see cref="FadeOutMs"/>.
+/// </remarks>
+/// <example>
+/// <code>
+/// SplashScreen.Hold();       // before XboxApp.Run
+/// ...
+/// SplashScreen.Dismiss();    // once the first screen has what it shows
+/// </code>
+/// or <c>SplashScreen.Hold(LoadAsync())</c> to dismiss it when a task ends.
+/// </example>
 public static class SplashScreen
 {
     static volatile bool held;
@@ -40,22 +58,32 @@ public static class SplashScreen
     static Control appContent;
     static int presentedAtDismiss;
 
-    // How long the splash takes to fade out once the app's frames show, in milliseconds; 0 for none. Set before
-    // XboxApp.Run.
+    /// <summary>
+    /// How long the splash takes to fade out once the app's frames show, in milliseconds (400 by default); 0 takes it
+    /// down at once. Set it before <see cref="XboxApp.Run{TApp}"/>.
+    /// </summary>
     public static double FadeOutMs = 400;
 
     // The package's splash.raw, as the host reads it.
     const string RawPath = "/game:/splash.raw";
 
-    // Whether the splash is being held: Run renders nothing until Dismiss.
+    /// <summary>
+    /// Whether the splash is being held: the app renders nothing until <see cref="Dismiss"/>.
+    /// </summary>
     public static bool IsHeld => held;
 
-    // Raised on the UI thread when a held splash is dismissed, just before the app's first frame is rendered.
+    /// <summary>
+    /// Raised on the UI thread when a held splash is dismissed, just before the app's first frame is rendered.
+    /// </summary>
     public static event Action Dismissed;
 
-    // Keeps the splash up past the app's first frame, until Dismiss. maxSeconds above 0 dismisses it after that long
-    // from the start, in case the app never does. Called before XboxApp.Run: once the app shows frames, the splash is
-    // gone.
+    /// <summary>
+    /// Keeps the splash up past the app's first frame, until <see cref="Dismiss"/>. Call it before
+    /// <see cref="XboxApp.Run{TApp}"/>: once the app shows frames, the splash is gone.
+    /// </summary>
+    /// <param name="maxSeconds">Above 0, dismisses the splash that many seconds after Run started, in case the app never
+    /// does; 0, the default, holds it until Dismiss.</param>
+    /// <exception cref="InvalidOperationException">Run has already made the window.</exception>
     public static void Hold(double maxSeconds = 0)
     {
         if (XboxApp.Window != null)
@@ -64,14 +92,24 @@ public static class SplashScreen
         held = true;
     }
 
-    // Holds the splash until loading ends, then dismisses it (whether it ended well or not: the app shows its error).
+    /// <summary>
+    /// Holds the splash until <paramref name="loading"/> ends, then dismisses it, whether the task succeeded or not (the
+    /// app shows its error). Call it before <see cref="XboxApp.Run{TApp}"/>.
+    /// </summary>
+    /// <param name="loading">The app's loading.</param>
+    /// <param name="maxSeconds">Above 0, dismisses the splash that many seconds after Run started even if the task
+    /// hasn't ended.</param>
+    /// <exception cref="InvalidOperationException">Run has already made the window.</exception>
     public static void Hold(Task loading, double maxSeconds = 0)
     {
         Hold(maxSeconds);
         loading.ContinueWith(_ => Dismiss(), TaskScheduler.Default);
     }
 
-    // Lets the app's frames show: the next one replaces the splash. From any thread; again does nothing.
+    /// <summary>
+    /// Lets the app's frames show: the next one replaces the splash. It can be called from any thread; calling it again
+    /// does nothing.
+    /// </summary>
     public static void Dismiss() => held = false;
 
     // XboxApp.Run's check, once a frame: whether to render. Raises Dismissed the first frame after Dismiss.

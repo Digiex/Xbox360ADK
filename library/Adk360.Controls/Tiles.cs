@@ -13,20 +13,48 @@ using Avalonia.Media;
 
 namespace Adk360.Controls
 {
-    // The selection shared by the kit's tile templates. A tile is a Grid made by NewTile, its content added, and closed
-    // with Finish, which adds the frame.
+    /// <summary>
+    /// A base for tile templates that shows the selection as the kit's templates do: an accent frame, and the tile a
+    /// little larger; dimmer while the grid doesn't have focus. Its colours are <see cref="Palette"/>'s.
+    /// </summary>
+    /// <remarks>
+    /// In <see cref="Create"/>, make the tile with <see cref="NewTile"/>, add its content, and return it through
+    /// <see cref="Finish"/>, which adds the frame. Override <see cref="OnSelected"/> to change more of the tile when
+    /// it's selected.
+    /// </remarks>
     public abstract class TileTemplateBase : ITileTemplate
     {
-        // How much the selected tile grows, 1 for not at all, and the point it grows from.
+        /// <summary>
+        /// How much the selected tile grows while the grid has focus: 1 for not at all. The default is 1.06.
+        /// </summary>
         protected double Grow = 1.06;
+        /// <summary>
+        /// The point of the tile the selected tile grows from. The default is its centre.
+        /// </summary>
         protected RelativePoint GrowOrigin = RelativePoint.Center;
 
-        // The same, for a grid drawing a selection of its own in that style (TileGrid's quick scroll).
+        /// <summary>
+        /// How much the selected tile grows (<see cref="Grow"/>), for a grid drawing a selection of its own in the same
+        /// style, as <see cref="TileGrid"/> does while it quick-scrolls.
+        /// </summary>
         public double SelectedGrow => Grow;
+        /// <summary>
+        /// The point the selected tile grows from (<see cref="GrowOrigin"/>), for a grid drawing a selection of its
+        /// own in the same style.
+        /// </summary>
         public RelativePoint SelectedGrowOrigin => GrowOrigin;
 
+        /// <inheritdoc/>
         public abstract Control Create(object item);
 
+        /// <summary>
+        /// Shows or hides the selection on a tile: the frame at full strength while the grid has focus, faint while
+        /// it doesn't, and the tile grown by <see cref="Grow"/> while it has focus. Then calls
+        /// <see cref="OnSelected"/>.
+        /// </summary>
+        /// <param name="tile">A tile made with <see cref="NewTile"/> and <see cref="Finish"/>.</param>
+        /// <param name="selected">Whether the tile is the selected one and the selection shows.</param>
+        /// <param name="focused">Whether the grid has focus.</param>
         public void SetSelected(Control tile, bool selected, bool focused)
         {
             Panel root = (Panel)tile;
@@ -40,11 +68,19 @@ namespace Adk360.Controls
             Marquee.Select(tile, selected && focused);
         }
 
+        /// <summary>
+        /// Called when a tile's selection changes, to change more of the tile. Does nothing by default.
+        /// </summary>
+        /// <param name="tile">The tile.</param>
+        /// <param name="selected">Whether the tile is selected and the grid has focus.</param>
         protected virtual void OnSelected(Control tile, bool selected)
         {
         }
 
-        // The tile's root; add content, then call Finish.
+        /// <summary>
+        /// Makes a tile's root, to add content to and then pass to <see cref="Finish"/>.
+        /// </summary>
+        /// <param name="background">The tile's background.</param>
         protected static Grid NewTile(IBrush background) => new()
         {
             Background = background,
@@ -52,6 +88,11 @@ namespace Adk360.Controls
             RenderTransformOrigin = RelativePoint.Center,
         };
 
+        /// <summary>
+        /// Adds the selection's frame over a tile's content. Call it last.
+        /// </summary>
+        /// <param name="tile">The tile from <see cref="NewTile"/>.</param>
+        /// <returns>The tile.</returns>
         protected static Grid Finish(Grid tile)
         {
             tile.Children.Add(new Border { BorderBrush = Palette.Accent, BorderThickness = new Thickness(4), Opacity = 0 });
@@ -59,18 +100,27 @@ namespace Adk360.Controls
         }
     }
 
-    // A letter heading the items under it in a list sorted by name: the letter large, with a line under it (a count).
+    /// <summary>
+    /// A tile template for a letter heading the items under it in a list sorted by name: the letter large, with a line
+    /// of text under it, such as a count. Its tiles are reused.
+    /// </summary>
     public sealed class LetterTileTemplate : TileTemplateBase, IReusableTileTemplate
     {
         readonly Func<object, string> letter;
         readonly Func<object, string> detail;
 
+        /// <summary>
+        /// Creates the template.
+        /// </summary>
+        /// <param name="letter">Gives an item's letter.</param>
+        /// <param name="detail">Gives the line under the letter, such as the number of items under it.</param>
         public LetterTileTemplate(Func<object, string> letter, Func<object, string> detail)
         {
             this.letter = letter;
             this.detail = detail;
         }
 
+        /// <inheritdoc/>
         public override Control Create(object item)
         {
             Grid tile = NewTile(Palette.Panel);
@@ -89,8 +139,12 @@ namespace Adk360.Controls
             return Finish(tile);
         }
 
+        /// <summary>
+        /// Gets the kind of an item's tile: the template itself, so all its tiles can show each other's items.
+        /// </summary>
         public object Kind(object item) => this;
 
+        /// <inheritdoc/>
         public void Reuse(Control tile, object item)
         {
             Panel root = (Panel)tile;
@@ -99,14 +153,26 @@ namespace Adk360.Controls
         }
     }
 
-    // Tiles of more than one kind in a grid, each made by the template picked for its item; reused when that template
-    // reuses them.
+    /// <summary>
+    /// A tile template for a grid of more than one kind of tile, such as letters heading rows: each tile is made by the
+    /// template picked for its item, and reused when that template reuses its tiles.
+    /// </summary>
     public sealed class MixedTileTemplate : IReusableTileTemplate
     {
         readonly Func<object, ITileTemplate> pick;
 
+        /// <summary>
+        /// Creates the template.
+        /// </summary>
+        /// <param name="pick">
+        /// Picks the template for an item. Return the same template objects each time, not new ones.
+        /// </param>
         public MixedTileTemplate(Func<object, ITileTemplate> pick) => this.pick = pick;
 
+        /// <summary>
+        /// Makes the tile for an item with the template picked for it. The tile's <see cref="Control.Tag"/> is set to
+        /// that template.
+        /// </summary>
         public Control Create(object item)
         {
             ITileTemplate template = pick(item);
@@ -115,52 +181,99 @@ namespace Adk360.Controls
             return tile;
         }
 
+        /// <inheritdoc/>
         public void SetSelected(Control tile, bool selected, bool focused) =>
             ((ITileTemplate)tile.Tag).SetSelected(tile, selected, focused);
 
+        /// <summary>
+        /// Gets the kind of an item's tile: the picked template with that template's kind, or <c>null</c> when the
+        /// picked template doesn't reuse tiles.
+        /// </summary>
         public object Kind(object item)
         {
             ITileTemplate template = pick(item);
             return template is IReusableTileTemplate reusable && reusable.Kind(item) is object kind ? (template, kind) : null;
         }
 
+        /// <inheritdoc/>
         public void Reuse(Control tile, object item) => ((IReusableTileTemplate)tile.Tag).Reuse(tile, item);
     }
 
-    // What a list row shows.
+    /// <summary>
+    /// What a <see cref="RowTemplate"/> row shows for an item.
+    /// </summary>
     public sealed class RowData
     {
+        /// <summary>
+        /// The first line, and the icon's initials while there's no art. Too long, it's cut short and scrolls while the
+        /// row is selected (when there's no <see cref="NewMark"/>).
+        /// </summary>
         public string Title;
+        /// <summary>
+        /// The second line, smaller; <c>null</c> or empty for none.
+        /// </summary>
         public string Subtitle;
+        /// <summary>
+        /// Text on the right of the row, at most half its width; <c>null</c> or empty for none.
+        /// </summary>
         public string Detail;
-        // 0 to 1 for a progress bar under the text, or null.
+        /// <summary>
+        /// 0 to 1 for a progress bar under the text, or <c>null</c> for none.
+        /// </summary>
         public double? Progress;
-        // Picks the placeholder's colour while there's no art (Palette.PlaceholderBrush).
+        /// <summary>
+        /// Picks the icon's colour while there's no art (<see cref="Palette.PlaceholderBrush"/>).
+        /// </summary>
         public uint ArtSeed;
-        // Loads the icon's art, calling back with it (on the UI thread); null for none.
+        /// <summary>
+        /// Loads the icon's art and calls back with it, on the UI thread; <c>null</c> for none. Called once, when the
+        /// row is made.
+        /// </summary>
         public Action<Action<IImage>> Art;
+        /// <summary>
+        /// Whether the row is drawn dimmer (at 60% opacity), such as for something not available.
+        /// </summary>
         public bool Dimmed;
-        // A padlock in place of art, for something still locked.
+        /// <summary>
+        /// Whether the icon shows a padlock in place of the initials, for something still locked.
+        /// </summary>
         public bool Locked;
-        // A "new" mark beside the title, with this text.
+        /// <summary>
+        /// The text of a mark in the accent colour beside the title, such as "new"; <c>null</c> for none.
+        /// </summary>
         public string NewMark;
     }
 
-    // A row: an icon (art, or the title's initials on a colour of its own), the title and subtitle, and a detail on the
-    // right of at most half the row. Text that doesn't fit is cut short and scrolls while the row is selected.
+    /// <summary>
+    /// A tile template for list rows: an icon (art, or the title's initials on a colour of its own), the title and
+    /// subtitle, and a detail on the right of at most half the row. Text that doesn't fit is cut short and scrolls while
+    /// the row is selected. The selected row doesn't grow; its background lightens.
+    /// </summary>
+    /// <example>
+    /// <code>
+    /// grid.TileTemplate = new RowTemplate(o => new RowData { Title = ((Song)o).Name, Subtitle = ((Song)o).Artist });
+    /// </code>
+    /// </example>
     public sealed class RowTemplate : TileTemplateBase
     {
         readonly Func<object, RowData> describe;
 
+        /// <summary>
+        /// Creates the template.
+        /// </summary>
+        /// <param name="describe">Gives what an item's row shows.</param>
         public RowTemplate(Func<object, RowData> describe)
         {
             this.describe = describe;
             Grow = 1.0;
         }
 
-        // Room for the icon; zero leaves it out.
+        /// <summary>
+        /// The icon's width and height, in pixels; 0 leaves it out. The default is 64.
+        /// </summary>
         public double IconSize = 64;
 
+        /// <inheritdoc/>
         public override Control Create(object item)
         {
             RowData row = describe(item);
@@ -247,6 +360,9 @@ namespace Adk360.Controls
             return Finish(tile);
         }
 
+        /// <summary>
+        /// Lightens the selected row's background.
+        /// </summary>
         protected override void OnSelected(Control tile, bool selected) =>
             ((Grid)tile).Background = selected ? Palette.PanelHighlight : Palette.Panel;
 

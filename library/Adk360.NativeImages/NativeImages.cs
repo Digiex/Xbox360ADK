@@ -22,6 +22,28 @@ using System.Text;
 
 namespace Adk360
 {
+    /// <summary>
+    /// Native images of assemblies an app gets after it was built, such as a downloaded plugin, compiled on the console
+    /// itself, as the PC compiles the app's own (docs/aot.md, "Compiling on the console").
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <see cref="CompileAndRestart"/> starts the title again to compile the assembly in place of the app, then starts
+    /// the app again; <see cref="Load"/> turns the compiler's output into the image (game:\aot\&lt;name&gt;.ni.dll) and
+    /// registers it with the runtime. The image fits only the assembly file and the framework it was compiled with: a
+    /// changed assembly needs compiling again (Load returns false).
+    /// </para>
+    /// <para>
+    /// Only an app built for native images (with <c>-Aot</c>, not <c>-NoDll</c>) has a host that can compile.
+    /// </para>
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// if (!NativeImages.Load("Plugin"))               // before the assembly loads
+    ///     NativeImages.CompileAndRestart("Plugin");   // or run it through the JIT this time
+    /// Assembly plugin = Assembly.Load("Plugin");
+    /// </code>
+    /// </example>
     public static class NativeImages
     {
         const string Game = "/game:/";
@@ -41,7 +63,10 @@ namespace Adk360
         [DllImport("__Internal")] static extern int xsdk_host_restart();
         [DllImport("__Internal")] static extern int xsdk_host_ni_load(string path);
 
-        // What the last compile printed (game:\aot\job.log, then job.err), for an app to show why Load says no.
+        /// <summary>
+        /// What the last compile printed (game:\aot\job.log, then job.err), for an app to show why
+        /// <see cref="Load"/> returns false. Empty when there's no log.
+        /// </summary>
         public static string LastCompileLog
         {
             get
@@ -54,8 +79,14 @@ namespace Adk360
             }
         }
 
-        // Ends this run: the title starts again, compiles game:\<assemblyName>.dll, and starts the app again. Returns
-        // only if it can't (an exception says why).
+        /// <summary>
+        /// Ends this run: the title starts again, compiles game:\&lt;assemblyName&gt;.dll, and starts the app again.
+        /// It returns only by throwing, when it can't.
+        /// </summary>
+        /// <param name="assemblyName">The assembly's name, without .dll.</param>
+        /// <exception cref="FileNotFoundException">There's no game:\&lt;assemblyName&gt;.dll.</exception>
+        /// <exception cref="NotSupportedException">The app's host can't compile on the console.</exception>
+        /// <exception cref="IOException">The title couldn't start again.</exception>
         public static void CompileAndRestart(string assemblyName)
         {
             string assembly = AssemblyPath(assemblyName);
@@ -83,8 +114,13 @@ namespace Adk360
             throw new IOException($"The title couldn't start again ({result}).");
         }
 
-        // Registers the assembly's native image, if it has one compiled from it as it is now, writing it from the
-        // compiler's output first if need be. Call it before the assembly loads; false leaves the assembly to the JIT.
+        /// <summary>
+        /// Registers the assembly's native image, if it has one compiled from the assembly as it is now, writing it from
+        /// the compiler's output first if need be. Call it before the assembly loads.
+        /// </summary>
+        /// <param name="assemblyName">The assembly's name, without .dll.</param>
+        /// <returns>Whether the image was registered; false leaves the assembly to the JIT, and
+        /// <see cref="CompileAndRestart"/> makes the image.</returns>
         public static bool Load(string assemblyName)
         {
             string assembly = AssemblyPath(assemblyName);

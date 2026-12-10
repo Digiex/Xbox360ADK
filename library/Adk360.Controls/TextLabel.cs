@@ -11,18 +11,47 @@ using Avalonia.Media.TextFormatting;
 
 namespace Adk360.Controls
 {
+    /// <summary>
+    /// A <see cref="TextBlock"/> that lays its text out once per change rather than twice. Use it in place of
+    /// <see cref="TextBlock"/> for text that changes often, such as the text of tiles in a scrolling grid: plain text on
+    /// one line, aligned to the left, keeps the layout made when measured instead of making it again when arranged.
+    /// </summary>
+    /// <remarks>
+    /// It is styled as a <see cref="TextBlock"/>, so themes and styles that select <see cref="TextBlock"/> apply to it.
+    /// </remarks>
     public class TextLabel : TextBlock
     {
         // Styled as a TextBlock: themes and styles that select TextBlock apply.
+        /// <inheritdoc/>
         protected override System.Type StyleKeyOverride => typeof(TextBlock);
 
-        // Time spent in TextLabels' measures and arranges since the start, in Stopwatch ticks, for profiling.
+        /// <summary>
+        /// The time spent in all text labels' measures (<c>MeasureTicks</c>) and arranges (<c>ArrangeTicks</c>) since
+        /// the app started, in <see cref="System.Diagnostics.Stopwatch"/> ticks, for profiling.
+        /// </summary>
         public static long MeasureTicks, ArrangeTicks;
+        /// <summary>
+        /// The number of measures (<c>Measures</c>) and arranges (<c>Arranges</c>) of all text labels since the app
+        /// started, for profiling.
+        /// </summary>
         public static int Measures, Arranges;
+        /// <summary>
+        /// The time spent making text layouts in all text labels since the app started (<c>CreateTicks</c>), and the
+        /// longest a single layout took (<c>SlowestTicks</c>), in <see cref="System.Diagnostics.Stopwatch"/> ticks, for
+        /// profiling.
+        /// </summary>
         public static long CreateTicks, SlowestTicks;
+        /// <summary>
+        /// The number of text layouts made by all text labels since the app started, for profiling.
+        /// </summary>
         public static int Creates;
+        /// <summary>
+        /// A description of the slowest text layout made so far: the text, its font, trimming, the width it was laid
+        /// out in and the time it took in milliseconds; <c>null</c> until a layout is made. For profiling.
+        /// </summary>
         public static string Slowest;
 
+        /// <inheritdoc/>
         protected override TextLayout CreateTextLayout(string text)
         {
             long start = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -38,6 +67,7 @@ namespace Adk360.Controls
             return layout;
         }
 
+        /// <inheritdoc/>
         protected override Size MeasureOverride(Size availableSize)
         {
             long start = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -51,6 +81,7 @@ namespace Adk360.Controls
         // line, laid out from the left (as measure lays text out whatever the alignment), that fit in the size it's
         // arranged in, which is no wider than the size it was measured in (so measure's trimming, if any, is the
         // arrange's). Otherwise TextBlock's own arrange.
+        /// <inheritdoc/>
         protected override Size ArrangeOverride(Size finalSize)
         {
             long start = System.Diagnostics.Stopwatch.GetTimestamp();

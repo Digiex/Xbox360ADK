@@ -22,18 +22,41 @@ using Avalonia.Styling;
 
 namespace Adk360.Controls
 {
+    /// <summary>
+    /// Text that may not fit: cut short with "…" to the room it has, and while its tile is selected, after a moment,
+    /// scrolled to show the rest, held at its end, and back to the start, again and again. The marquee goes in the
+    /// layout in the <see cref="TextBlock"/>'s place, with its layout properties (column, margin, alignment), and
+    /// stretches to the room it's given.
+    /// <code>
+    /// var name = Palette.TextBlock(title, 20, Palette.Text);
+    /// tile.Children.Add(Marquee.On(tile, name));
+    /// ...
+    /// Marquee.Select(tile, selected);   // in the tile template's SetSelected
+    /// </code>
+    /// </summary>
     public sealed class Marquee : Border
     {
-        // Off for captures that want the text still.
+        /// <summary>
+        /// Whether marquees scroll; false keeps every text still and cut short, for captures that want it still.
+        /// </summary>
         public static bool Enabled = true;
-        // How long the selected text waits before it scrolls, and at its end; and its speed.
+        /// <summary>
+        /// How long the selected text waits at its start before it scrolls, after <see cref="Settle"/>, and again at the
+        /// start of each pass.
+        /// </summary>
         public static TimeSpan Wait = TimeSpan.FromSeconds(2);
+        /// <summary>
+        /// How long the text holds at its end before it goes back to the start.
+        /// </summary>
         public static TimeSpan Hold = TimeSpan.FromSeconds(1.5);
-        // How long the selection stays on the tile before its marquee starts (and then waits Wait). Starting one lays its text
-        // out again untrimmed and moves it into the scroll's canvas, and stopping it undoes that: done on every step
-        // of a held D-pad that was a third of each step's work on the console (docs/console-runs.md, "Marquees once
-        // the selection rests").
+        /// <summary>
+        /// How long the selection stays on the tile before its marquee starts (and then waits <see cref="Wait"/>), so a
+        /// held D-pad moving the selection along doesn't start and stop a marquee on every tile it passes.
+        /// </summary>
         public static TimeSpan Settle = TimeSpan.FromMilliseconds(400);
+        /// <summary>
+        /// How fast the text scrolls, in pixels a second.
+        /// </summary>
         public static double PixelsPerSecond = 55;
 
         static readonly ConditionalWeakTable<Control, List<Marquee>> byTile = new();
@@ -48,6 +71,10 @@ namespace Adk360.Controls
         string fitted;
         double fittedWidth;
 
+        /// <summary>
+        /// Makes a marquee for <paramref name="text"/>, which it sets to cut short with "…". Start and stop it with
+        /// <see cref="SetSelected"/>; <see cref="On"/> makes one that <see cref="Select"/> starts and stops with its tile.
+        /// </summary>
         public Marquee(TextBlock text)
         {
             this.text = text;
@@ -56,11 +83,20 @@ namespace Adk360.Controls
             Child = text;
         }
 
-        // Whether the text is scrolling now, and how far it has moved (0 or less).
+        /// <summary>
+        /// Whether the text is scrolling now: the marquee is selected, settled, and its text doesn't fit.
+        /// </summary>
         public bool IsScrolling => track != null;
+        /// <summary>
+        /// How far the text has moved left, in pixels: 0 or less.
+        /// </summary>
         public double Offset => (text.RenderTransform as TranslateTransform)?.X ?? 0;
 
-        // A marquee for a tile's text, started and stopped with Select(tile, ...).
+        /// <summary>
+        /// Makes a marquee for a tile's text, which <see cref="Select"/> starts and stops with <paramref name="tile"/>.
+        /// </summary>
+        /// <param name="tile">The tile whose selection starts and stops the marquee.</param>
+        /// <param name="text">The text, which goes in the marquee: add the marquee to the layout in its place.</param>
         public static Marquee On(Control tile, TextBlock text)
         {
             var marquee = new Marquee(text);
@@ -68,7 +104,10 @@ namespace Adk360.Controls
             return marquee;
         }
 
-        // Starts the tile's marquees when it's selected, and stops them when it isn't.
+        /// <summary>
+        /// Starts the marquees made with <see cref="On"/> for <paramref name="tile"/> when it's selected, and stops them
+        /// when it isn't. Does nothing for a tile with none.
+        /// </summary>
         public static void Select(Control tile, bool selected)
         {
             if (!byTile.TryGetValue(tile, out var marquees))
@@ -77,6 +116,10 @@ namespace Adk360.Controls
                 marquee.SetSelected(selected);
         }
 
+        /// <summary>
+        /// Starts the marquee, after <see cref="Settle"/>, when <paramref name="value"/> is true and the text doesn't
+        /// fit; stops it, the text back at its start and cut short, when false.
+        /// </summary>
         public void SetSelected(bool value)
         {
             selected = value;
@@ -93,6 +136,7 @@ namespace Adk360.Controls
                 Stop();
         }
 
+        /// <inheritdoc/>
         protected override Size ArrangeOverride(Size finalSize)
         {
             Size arranged = base.ArrangeOverride(finalSize);

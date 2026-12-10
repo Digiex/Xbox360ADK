@@ -213,7 +213,9 @@ static class Program
             string first = relative.Split(Path.DirectorySeparatorChar)[0];
             string extension = Path.GetExtension(relative);
             return first != "runtimes" && first != "ref" && !otherBuilds.Contains(first) && extension != ".pdb" && !relative.EndsWith(".deps.json") &&
-                !relative.EndsWith(".runtimeconfig.json") && extension != ".exe";
+                !relative.EndsWith(".runtimeconfig.json") && extension != ".exe" &&
+                // An assembly's documentation (<name>.xml beside <name>.dll) is for an IDE, not the console.
+                !(extension.Equals(".xml", StringComparison.OrdinalIgnoreCase) && File.Exists(Path.Combine(appOutput, Path.ChangeExtension(relative, ".dll"))));
         });
         if (!File.Exists(Path.Combine(package, appName + ".dll")))
             throw new InvalidOperationException($"no {appName}.dll in {appOutput}");

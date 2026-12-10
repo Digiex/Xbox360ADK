@@ -25,19 +25,41 @@ using Adk360.Input;
 
 namespace Adk360.Controls
 {
+    /// <summary>
+    /// Draws the controller's buttons: A, B, X and Y as their coloured faces, and the shoulders, triggers, START and
+    /// BACK as labelled grey shapes. <see cref="ButtonLegend"/> uses it; an app can put a glyph anywhere.
+    /// </summary>
     public static class ButtonGlyph
     {
         static readonly string[] names = { "A", "B", "X", "Y", "LB", "RB", "LT", "RT", "START", "BACK" };
 
+        /// <summary>
+        /// The colour of the A button's face (green).
+        /// </summary>
         public static readonly Color AColor = Color.FromRgb(0x6D, 0xB3, 0x3F);
+        /// <summary>
+        /// The colour of the B button's face (red).
+        /// </summary>
         public static readonly Color BColor = Color.FromRgb(0xE0, 0x3A, 0x3E);
+        /// <summary>
+        /// The colour of the X button's face (blue).
+        /// </summary>
         public static readonly Color XColor = Color.FromRgb(0x3A, 0x7F, 0xDB);
+        /// <summary>
+        /// The colour of the Y button's face (yellow).
+        /// </summary>
         public static readonly Color YColor = Color.FromRgb(0xF2, 0xB7, 0x05);
         static readonly IBrush shapeFill = new SolidColorBrush(Color.FromRgb(0x4A, 0x55, 0x62));
 
-        // Whether a word names a button the kit draws: A, B, X, Y, LB, RB, LT, RT, START or BACK.
+        /// <summary>
+        /// Whether a word names a button the kit draws: A, B, X, Y, LB, RB, LT, RT, START or BACK.
+        /// </summary>
         public static bool IsButton(string word) => Array.IndexOf(names, word) >= 0;
 
+        /// <summary>
+        /// Gets the name the kit draws a button by: "LB", "RB", "START" and "BACK" for the shoulders, START and BACK,
+        /// and the <see cref="GamePadButton"/> value's name for the others ("A", "B" and so on).
+        /// </summary>
         public static string NameOf(GamePadButton button) => button switch
         {
             GamePadButton.LeftShoulder => "LB",
@@ -47,9 +69,21 @@ namespace Adk360.Controls
             _ => button.ToString(),
         };
 
+        /// <summary>
+        /// Makes a button's glyph.
+        /// </summary>
+        /// <param name="button">The button.</param>
+        /// <param name="size">The glyph's height, in pixels.</param>
+        /// <returns>A control that draws the button.</returns>
         public static Control Make(GamePadButton button, double size = 22) => Make(NameOf(button), size);
 
-        // A button by its name (IsButton), size pixels high.
+        /// <summary>
+        /// Makes a button's glyph by the button's name (see <see cref="IsButton"/>). Any other name is drawn as a
+        /// grey shape with the name on it.
+        /// </summary>
+        /// <param name="button">The button's name: A, B, X, Y, LB, RB, LT, RT, START or BACK.</param>
+        /// <param name="size">The glyph's height, in pixels.</param>
+        /// <returns>A control that draws the button.</returns>
         public static Control Make(string button, double size = 22) => button switch
         {
             "A" => Face("A", AColor, size),
@@ -99,28 +133,86 @@ namespace Adk360.Controls
         }
     }
 
+    /// <summary>
+    /// A row of controller buttons and what they do, at the foot of a page. Set <see cref="Text"/> to items three
+    /// spaces apart, each the buttons and then what they do: <c>"A play   START details   LB RB sections"</c>.
+    /// </summary>
+    /// <remarks>
+    /// With <see cref="FollowsFocus"/>, the legend shows what the focused control says instead: the
+    /// <c>AButtonText</c>, <c>BButtonText</c>, <c>XButtonText</c> and <c>YButtonText</c> attached properties of the
+    /// focused control, or of the nearest control above it that has them (they're inherited down the tree), and
+    /// <c>MoreText</c> for other buttons in the <see cref="Text"/> form (<c>"LB RB sections"</c>). An empty or
+    /// missing text hides that button. Any control can carry them.
+    /// </remarks>
     public sealed class ButtonLegend : StackPanel
     {
+        /// <summary>
+        /// Defines the <c>AButtonText</c> attached property: what A does on a control and the controls in it.
+        /// </summary>
         public static readonly AttachedProperty<string> AButtonTextProperty =
             AvaloniaProperty.RegisterAttached<ButtonLegend, Control, string>("AButtonText", inherits: true);
+        /// <summary>
+        /// Defines the <c>BButtonText</c> attached property: what B does on a control and the controls in it.
+        /// </summary>
         public static readonly AttachedProperty<string> BButtonTextProperty =
             AvaloniaProperty.RegisterAttached<ButtonLegend, Control, string>("BButtonText", inherits: true);
+        /// <summary>
+        /// Defines the <c>XButtonText</c> attached property: what X does on a control and the controls in it.
+        /// </summary>
         public static readonly AttachedProperty<string> XButtonTextProperty =
             AvaloniaProperty.RegisterAttached<ButtonLegend, Control, string>("XButtonText", inherits: true);
+        /// <summary>
+        /// Defines the <c>YButtonText</c> attached property: what Y does on a control and the controls in it.
+        /// </summary>
         public static readonly AttachedProperty<string> YButtonTextProperty =
             AvaloniaProperty.RegisterAttached<ButtonLegend, Control, string>("YButtonText", inherits: true);
+        /// <summary>
+        /// Defines the <c>MoreText</c> attached property: what other buttons do on a control and the controls in it,
+        /// in the <see cref="Text"/> form (<c>"LB RB sections"</c>).
+        /// </summary>
         public static readonly AttachedProperty<string> MoreTextProperty =
             AvaloniaProperty.RegisterAttached<ButtonLegend, Control, string>("MoreText", inherits: true);
 
+        /// <summary>
+        /// Gets what A does on a control, set on it or on a control above it; <c>null</c> when none says.
+        /// </summary>
         public static string GetAButtonText(Control c) => c.GetValue(AButtonTextProperty);
+        /// <summary>
+        /// Sets what A does on a control and the controls in it; <c>null</c> or empty hides A in the legend.
+        /// </summary>
         public static void SetAButtonText(Control c, string value) => c.SetValue(AButtonTextProperty, value);
+        /// <summary>
+        /// Gets what B does on a control, set on it or on a control above it; <c>null</c> when none says.
+        /// </summary>
         public static string GetBButtonText(Control c) => c.GetValue(BButtonTextProperty);
+        /// <summary>
+        /// Sets what B does on a control and the controls in it; <c>null</c> or empty hides B in the legend.
+        /// </summary>
         public static void SetBButtonText(Control c, string value) => c.SetValue(BButtonTextProperty, value);
+        /// <summary>
+        /// Gets what X does on a control, set on it or on a control above it; <c>null</c> when none says.
+        /// </summary>
         public static string GetXButtonText(Control c) => c.GetValue(XButtonTextProperty);
+        /// <summary>
+        /// Sets what X does on a control and the controls in it; <c>null</c> or empty hides X in the legend.
+        /// </summary>
         public static void SetXButtonText(Control c, string value) => c.SetValue(XButtonTextProperty, value);
+        /// <summary>
+        /// Gets what Y does on a control, set on it or on a control above it; <c>null</c> when none says.
+        /// </summary>
         public static string GetYButtonText(Control c) => c.GetValue(YButtonTextProperty);
+        /// <summary>
+        /// Sets what Y does on a control and the controls in it; <c>null</c> or empty hides Y in the legend.
+        /// </summary>
         public static void SetYButtonText(Control c, string value) => c.SetValue(YButtonTextProperty, value);
+        /// <summary>
+        /// Gets what other buttons do on a control, set on it or on a control above it; <c>null</c> when none says.
+        /// </summary>
         public static string GetMoreText(Control c) => c.GetValue(MoreTextProperty);
+        /// <summary>
+        /// Sets what other buttons do on a control and the controls in it, in the <see cref="Text"/> form
+        /// (<c>"LB RB sections"</c>).
+        /// </summary>
         public static void SetMoreText(Control c, string value) => c.SetValue(MoreTextProperty, value);
 
         const string ItemGap = "   ";
@@ -139,16 +231,36 @@ namespace Adk360.Controls
         TopLevel top;
         Control focused;
 
+        /// <summary>
+        /// Creates an empty legend.
+        /// </summary>
         public ButtonLegend()
         {
             Orientation = Orientation.Horizontal;
             VerticalAlignment = VerticalAlignment.Center;
         }
 
+        /// <summary>
+        /// The buttons' height, in pixels; also the space between items. The default is 22. Set it before
+        /// <see cref="Text"/>: items already made keep their size.
+        /// </summary>
         public double GlyphSize { get; set; } = 22;
+        /// <summary>
+        /// The size of the text saying what the buttons do, in pixels. The default is 18. Set it before
+        /// <see cref="Text"/>.
+        /// </summary>
         public double FontSize { get; set; } = 18;
+        /// <summary>
+        /// The brush of the text saying what the buttons do. The default is <see cref="Palette.SubText"/>. Set it before
+        /// <see cref="Text"/>.
+        /// </summary>
         public IBrush Foreground { get; set; } = Palette.SubText;
 
+        /// <summary>
+        /// What the legend shows: items three spaces apart, each the buttons (A, B, X, Y, LB, RB, LT, RT, START, BACK)
+        /// and then what they do, such as <c>"A play   START details   LB RB sections"</c>. With
+        /// <see cref="FollowsFocus"/> the legend sets it from the focused control.
+        /// </summary>
         public string Text
         {
             get => text;
@@ -164,7 +276,9 @@ namespace Adk360.Controls
             }
         }
 
-        // Shows what the focused control's legend texts say, as they change and as focus moves.
+        /// <summary>
+        /// Shows what the focused control's legend texts say, as they change and as focus moves.
+        /// </summary>
         public bool FollowsFocus
         {
             get => followsFocus;
@@ -181,7 +295,10 @@ namespace Adk360.Controls
             }
         }
 
-        // The Text it shows for a control: its A, B, X and Y texts, then its MoreText.
+        /// <summary>
+        /// Gets the <see cref="Text"/> a legend following focus shows for a control: its A, B, X and Y texts, then its
+        /// <c>MoreText</c>. Empty for <c>null</c>.
+        /// </summary>
         public static string TextFor(Control control)
         {
             if (control == null)
@@ -209,12 +326,14 @@ namespace Adk360.Controls
             return items.ToString();
         }
 
+        /// <inheritdoc/>
         protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
         {
             base.OnAttachedToVisualTree(e);
             Attach();
         }
 
+        /// <inheritdoc/>
         protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
         {
             base.OnDetachedFromVisualTree(e);

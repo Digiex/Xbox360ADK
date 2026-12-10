@@ -27,72 +27,162 @@ using Avalonia.Threading;
 
 namespace Adk360.Platform;
 
+/// <summary>
+/// Runs an Avalonia app full screen on the console: one window, drawn by Skia on the GPU, with the controller's input
+/// as <see cref="Adk360.Input.GamePad"/>'s routed events. An app's <c>Main</c> calls <see cref="Run{TApp}"/>, which
+/// returns when the app ends.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Each frame, once a vblank, Run raises <see cref="Frame"/>, turns the controller's state into events, runs the
+/// dispatcher's jobs (input, layout, animation, the app's own) and starts the render on a thread of its own, which draws
+/// while the next frame's jobs run. A frame where nothing changed draws and presents nothing.
+/// </para>
+/// <para>
+/// The splash screen stays up until the first frame, or longer while the app holds it (<see cref="SplashScreen"/>).
+/// The app ends when it calls <see cref="Exit"/>, or when BACK and START are held together for a second
+/// (<see cref="ExitOnBackAndStart"/>).
+/// </para>
+/// </remarks>
+/// <example>
+/// <code>
+/// public static int Main(string[] args) => XboxApp.Run&lt;App&gt;(() => new MainView());
+/// </code>
+/// </example>
 public static class XboxApp
 {
-    // The screen's size in Avalonia's units: 720p. Where the console's output is 1080p and widescreen, the app draws at
-    // 1920x1080 by default, the layout scaled 1.5 (Native1080p); elsewhere at 1280x720, which the console scales.
+    /// <summary>
+    /// The screen's size in Avalonia's units: 1280x720. Where the console's output is 1080p and widescreen, the app draws
+    /// at 1920x1080 by default, the layout scaled 1.5 (<see cref="Native1080p"/>); elsewhere at 1280x720, which the
+    /// console scales.
+    /// </summary>
     public const int Width = 1280, Height = 720;
 
-    // Draw at 1920x1080 where the output is 1080p: sharper text, at 2.25 times the pixels. Set before Run; the
-    // environment's ADK360_DISPLAY=720p (an env: line in app.txt) turns it off too.
+    /// <summary>
+    /// Whether to draw at 1920x1080 where the output is 1080p and widescreen: sharper text, at 2.25 times the pixels.
+    /// On by default. Set it before <see cref="Run{TApp}"/>; the environment variable <c>ADK360_DISPLAY=720p</c> (an
+    /// <c>env:</c> line in app.txt) turns it off too.
+    /// </summary>
     public static bool Native1080p { get; set; } = Environment.GetEnvironmentVariable("ADK360_DISPLAY") != "720p";
 
-    // The hardware thread (0-5) the render runs on; the UI thread runs on 0. -1 keeps it on the UI thread's. 2, a core
-    // of its own: on 1 it shared the UI thread's core, each getting about half of it while both were busy. The
-    // runtime leaves 2 out when it spreads the threads it starts. The environment's ADK360_RENDER_HW sets another.
+    /// <summary>
+    /// The hardware thread (0-5) the render thread runs on; the UI thread runs on 0, and -1 keeps the render thread on
+    /// the UI thread's hardware thread. The default, 2, gives the render a core of its own, which the runtime leaves out
+    /// when it spreads the threads it starts. The environment variable <c>ADK360_RENDER_HW</c> sets another. Set it
+    /// before <see cref="Run{TApp}"/>.
+    /// </summary>
+    // On 1 the render shared the UI thread's core, each getting about half of it while both were busy.
     public static int RenderHardwareThread =
         int.TryParse(Environment.GetEnvironmentVariable("ADK360_RENDER_HW"), out int renderHardwareThread) ? renderHardwareThread : 2;
 
-    // Whether BACK and START held together for a second end the app.
+    /// <summary>
+    /// Whether BACK and START held together for a second end the app. On by default.
+    /// </summary>
     public static bool ExitOnBackAndStart = true;
 
-    // The app's window, once Run has made it.
+    /// <summary>
+    /// The app's window, once <see cref="Run{TApp}"/> has made it; null before.
+    /// </summary>
     public static Window Window { get; private set; }
 
-    // The GPU the app draws with, once Run has opened it: its display counts (DisplayStats) for a check or a counter.
+    /// <summary>
+    /// The GPU the app draws with, once <see cref="Run{TApp}"/> has opened it: its display counts
+    /// (<see cref="XsdkGpu.DisplayStats"/>) for a check or a counter.
+    /// </summary>
     public static XsdkGpu Gpu { get; private set; }
 
-    // A panel over the app's content, the whole screen, for what shows above every page: the kit's OverlayDialog
-    // puts itself here. Empty, it takes no input.
+    /// <summary>
+    /// A panel over the app's content, the whole screen, for what shows above every page: the kit's
+    /// <c>OverlayDialog</c> puts itself here. Empty, it takes no input.
+    /// </summary>
     public static Panel Overlay { get; private set; }
 
-    // Frames rendered, and frames that presented something new.
+    /// <summary>
+    /// Frames rendered since <see cref="Run{TApp}"/> started, one a vblank, whether they drew anything or not. While the
+    /// splash is held (<see cref="SplashScreen.Hold(double)"/>), frames are rendered only while XAM may be showing a
+    /// toast.
+    /// </summary>
     public static long Frames { get; private set; }
+
+    /// <summary>
+    /// Frames that presented something new since <see cref="Run{TApp}"/> started. A frame where nothing changed
+    /// presents nothing and isn't counted.
+    /// </summary>
     public static int Presented => XsdkPlatform.Window?.Frames ?? 0;
 
-    // Microseconds spent since Run started, for a counter to take the difference of over a stretch: the UI thread's
-    // frames (the Frame event, input and the dispatcher's jobs: layout, animation, the app's own), the UI thread waiting
-    // for the render thread, and the render thread drawing (before it waits for the vblank).
+    /// <summary>
+    /// Microseconds the UI thread has spent on its part of the frames since <see cref="Run{TApp}"/> started: the
+    /// <see cref="Frame"/> event, input and the dispatcher's jobs (layout, animation, the app's own). A counter takes
+    /// the difference over a stretch.
+    /// </summary>
     public static long UiMicroseconds { get; private set; }
+
+    /// <summary>
+    /// Microseconds the UI thread has spent waiting for the render thread to finish a frame, since
+    /// <see cref="Run{TApp}"/> started.
+    /// </summary>
     public static long WaitMicroseconds { get; private set; }
-    // The UI thread starting a render: until the render thread has taken the frame's batch.
+
+    /// <summary>
+    /// Microseconds the UI thread has spent starting renders, until the render thread had taken each frame's batch,
+    /// since <see cref="Run{TApp}"/> started.
+    /// </summary>
     public static long BeginMicroseconds { get; private set; }
+
+    /// <summary>
+    /// Microseconds the render thread has spent drawing since <see cref="Run{TApp}"/> started, not counting its wait for
+    /// the vblank.
+    /// </summary>
     public static long RenderMicroseconds => Interlocked.Read(ref renderUs);
     static long renderUs;
 
-    // Milliseconds since Run started, as the controller's repeats and the app's own timing see it.
+    /// <summary>
+    /// Milliseconds since <see cref="Run{TApp}"/> started, the clock the controller's repeats and the app's own timing
+    /// use.
+    /// </summary>
     public static double Now => clock.Elapsed.TotalMilliseconds;
 
-    // Raised on the UI thread once a frame, before its jobs and render (Silverlight's CompositionTarget.Rendering).
+    /// <summary>
+    /// Raised on the UI thread once a frame, before the frame's jobs and render (as Silverlight's
+    /// <c>CompositionTarget.Rendering</c>).
+    /// </summary>
     public static event Action Frame;
 
     static readonly Stopwatch clock = new();
     static int? exitCode;
     static bool firstPresented;
 
+    /// <summary>
+    /// Ends the app: once the frame in progress is done, <see cref="Run{TApp}"/> returns <paramref name="code"/> to the
+    /// host, which goes back to the dashboard.
+    /// </summary>
+    /// <param name="code">The exit code Run returns.</param>
     public static void Exit(int code = 0) => exitCode = code;
 
-    // Writes a step of the app's start to the log, at milliseconds on the clock the host's own marks read (the
-    // monotonic clock, Environment.TickCount64): "startup: <what> at <ms> ms". The host writes when its main started,
-    // .NET's start and the app's assembly opened; the kit when Run starts, Avalonia is set up, the window's content is
-    // made and shown, and the first frames are drawn and presented; an app adds its own (docs/console-runs.md, "Startup").
-    // Raised on the UI thread once the first frame has been presented: the app is on screen.
+    /// <summary>
+    /// Raised on the UI thread once the first frame has been presented: the app is on screen.
+    /// </summary>
     public static event Action FirstPresented;
 
+    /// <summary>
+    /// Writes a step of the app's start to the log as <c>startup: &lt;what&gt; at &lt;ms&gt; ms</c>, in milliseconds
+    /// on the clock the host's own marks read (<see cref="Environment.TickCount64"/>). The host marks when its
+    /// <c>main</c> started, .NET's start and the app's assembly opening; the kit marks when Run starts, Avalonia is set
+    /// up, the window's content is made and shown, and the first frames are drawn and presented. An app adds its own
+    /// (docs/console-runs.md, "Startup").
+    /// </summary>
+    /// <param name="what">The step, as the log shows it.</param>
     public static void Mark(string what) => Console.WriteLine($"startup: {what} at {Environment.TickCount64} ms");
 
-    // Runs TApp with the window's content from content(); returns the exit code given to Exit. configure, when given,
-    // adds to the AppBuilder before setup (more fonts, say).
+    /// <summary>
+    /// Runs the app full screen until it ends, and returns its exit code for <c>Main</c> to return to the host.
+    /// </summary>
+    /// <typeparam name="TApp">The app's <see cref="Application"/> class.</typeparam>
+    /// <param name="content">Makes the window's content, once Avalonia is set up.</param>
+    /// <param name="configure">When given, adds to the <see cref="AppBuilder"/> before setup (the app's own fonts with
+    /// <see cref="AppFonts.Use"/>, say).</param>
+    /// <returns>The code given to <see cref="Exit"/>; 0 when BACK and START end the app; 1 when there's no GPU, a render
+    /// fails or the UI thread has an unhandled exception.</returns>
     public static int Run<TApp>(Func<Control> content, Action<AppBuilder> configure = null) where TApp : Application, new()
     {
         Mark("XboxApp.Run");

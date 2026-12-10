@@ -21,13 +21,19 @@ sealed class XsdkDispatcher : IDispatcherImpl
     public event Action Signaled;
     public event Action Timer;
 
-    // From any thread: jobs are waiting.
+    /// <summary>
+    /// From any thread: jobs are waiting.
+    /// </summary>
     public void Signal() => signaled = true;
 
-    // When the next timer is due, on Now's clock; null when none is.
+    /// <summary>
+    /// When the next timer is due, on Now's clock; null when none is.
+    /// </summary>
     public void UpdateTimer(long? dueTimeInMs) => Volatile.Write(ref due, dueTimeInMs ?? long.MaxValue);
 
-    // On the UI thread, before the dispatcher's jobs run.
+    /// <summary>
+    /// On the UI thread, before the dispatcher's jobs run.
+    /// </summary>
     public void Pump()
     {
         if (Now >= Volatile.Read(ref due))

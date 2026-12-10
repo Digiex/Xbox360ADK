@@ -28,55 +28,100 @@ using Avalonia.Threading;
 
 namespace Adk360.Controls
 {
-    // Silverlight's ExponentialEase: EaseIn is (e^(kt) - 1) / (e^k - 1), EaseOut its mirror. Avalonia's own
-    // ExponentialEaseOut is 1 - 2^(-10t), a different curve.
+    /// <summary>
+    /// An exponential ease-out, as Silverlight's <c>ExponentialEase</c> with <c>EaseOut</c>: the mirror of
+    /// (e^(kt) - 1) / (e^k - 1). Avalonia's own <see cref="Avalonia.Animation.Easings.ExponentialEaseOut"/> is
+    /// 1 - 2^(-10t), a different curve. <see cref="Motion.EaseOut"/> makes the kit's.
+    /// </summary>
     public sealed class ExponentialEaseOut : Easing
     {
         readonly double k, scale;
+        /// <summary>
+        /// Creates the easing.
+        /// </summary>
+        /// <param name="exponent">The curve's k: the larger, the quicker it starts and the longer it settles.</param>
         public ExponentialEaseOut(double exponent = 5)
         {
             k = exponent;
             scale = Math.Exp(k) - 1;
         }
 
+        /// <inheritdoc/>
         public override double Ease(double progress) => 1 - (Math.Exp(k * (1 - progress)) - 1) / scale;
     }
 
-    // How the dashboard moves (Silverdash's Motion): the grid's part of it.
+    /// <summary>
+    /// The kit's timings and easing, shared by <see cref="TileGrid"/>, <see cref="Hub"/> and the other controls, as
+    /// the console's dashboard moves. Set them at startup to change how all the controls move.
+    /// </summary>
     public static class Motion
     {
-        // A grid's scroll to keep the selection in view.
+        /// <summary>
+        /// How long a grid's scroll to keep the selection in view takes, in milliseconds. The default is 150.
+        /// </summary>
         public static int ScrollMs = 150;
 
-        // A grid's tiles going to their places when it shows other items (TileGrid.ShowItems with a match).
+        /// <summary>
+        /// How long a grid's tiles take to move to their places when it shows other items
+        /// (<see cref="TileGrid.ShowItems(IList{object}, int, double, Func{object, object})"/>), in milliseconds. The
+        /// default is 350; 0 puts them there at once.
+        /// </summary>
         public static int RearrangeMs = 350;
 
-        // A hub section sliding in, and how far it slides.
+        /// <summary>
+        /// How long a hub section takes to slide in, in milliseconds. The default is 160.
+        /// </summary>
         public static int SectionMs = 160;
+        /// <summary>
+        /// How far a hub section slides in, in pixels. The default is 40.
+        /// </summary>
         public static double SectionDistance = 40;
 
-        // Whether the section fades in as it slides, and how long: drawn as one cached picture while it fades.
+        /// <summary>
+        /// Whether a hub section fades in as it slides, and when it's first built. On by default.
+        /// </summary>
         public static bool SectionFade = true;
+        /// <summary>
+        /// How long a hub section takes to fade in, in milliseconds. The default is 300.
+        /// </summary>
         public static int SectionFadeMs = 300;
 
-        // A hub section's wallpaper fading into the next one's: 0 swaps at once.
+        /// <summary>
+        /// How long a hub section's wallpaper takes to fade into the next one's, in milliseconds. The default is 300;
+        /// 0 swaps at once.
+        /// </summary>
         public static int WallpaperFadeMs = 300;
 
-        // Whether a grid keeps its tiles, and the surface they're on, as bitmaps while it scrolls (Silverdash's
-        // tilesCached and CacheGrids, on there).
-        // Off: on the console's GPU it draws slower (48 ms a frame scrolling Silverdash's games shelf against 33
-        // without) and torn, tiles showing strips of others (docs/console-runs.md, "Tiles kept as bitmaps on the GPU").
+        /// <summary>
+        /// Whether a grid keeps its tiles, and the surface they're on, as bitmaps while it scrolls. Off by default: on
+        /// the console's GPU it draws slower (48 ms a frame against 33 without, scrolling a shelf of covers) and torn,
+        /// tiles showing strips of others.
+        /// </summary>
         public static bool CacheWhileScrolling = false;
 
-        // The easing for things coming to rest: quick at first, then settling.
+        /// <summary>
+        /// Makes the easing for things coming to rest: quick at first, then settling. An
+        /// <see cref="ExponentialEaseOut"/> with an exponent of 5.
+        /// </summary>
         public static Easing EaseOut() => new ExponentialEaseOut(5);
     }
 
-    // Work for the UI thread that gives way to the user (Silverdash's UiIdle): it runs between frames, a few
-    // milliseconds a frame, once the controller has been left alone a while. UI thread only.
+    /// <summary>
+    /// Runs work on the UI thread that gives way to the user: it runs between frames, up to 30 ms a frame, once the
+    /// controller has been left alone a while. The kit's controls call <see cref="Input"/> on each move, and use it to
+    /// make tiles ahead of a scroll while the user is still. Call it from the UI thread only, except
+    /// <see cref="WaitWhileMoving"/>.
+    /// </summary>
     public static class UiIdle
     {
+        /// <summary>
+        /// How long the user is to be still before <see cref="Post"/>'s work runs, in milliseconds: 250.
+        /// </summary>
         public const int QuietMs = 250;
+        /// <summary>
+        /// A longer quiet time, in milliseconds, for less urgent work, such as work off the UI thread that waits
+        /// with <see cref="WaitWhileMoving"/>: 500.
+        /// </summary>
         public const int BackgroundQuietMs = 500;
         const int FrameBudgetMs = 30;
 
@@ -91,12 +136,27 @@ namespace Adk360.Controls
         static int frameStart;
         static DispatcherTimer timer;
 
+        /// <summary>
+        /// Marks that the user has just moved, so idle work waits. Controls that move on input call it.
+        /// </summary>
         public static void Input() => lastInput = Environment.TickCount;
 
+        /// <summary>
+        /// The time since the last <see cref="Input"/>, in milliseconds.
+        /// </summary>
         public static int SinceInput => Environment.TickCount - lastInput;
 
+        /// <summary>
+        /// Whether the idle work of this frame is still within its 30 ms. A step that does a little at a time can
+        /// check it to do more in the same frame.
+        /// </summary>
         public static bool HasTime => Environment.TickCount - frameStart < FrameBudgetMs;
 
+        /// <summary>
+        /// Blocks the calling thread until the user has been still for <paramref name="quietMs"/> milliseconds. For
+        /// work on another thread; don't call it on the UI thread.
+        /// </summary>
+        /// <param name="quietMs">How long the user is to have been still, in milliseconds.</param>
         public static void WaitWhileMoving(int quietMs)
         {
             int since;
@@ -104,14 +164,21 @@ namespace Adk360.Controls
                 System.Threading.Thread.Sleep(Math.Max(20, quietMs - since));
         }
 
+        /// <summary>
+        /// Runs an action once, on the UI thread, once the user has been still for <see cref="QuietMs"/>.
+        /// </summary>
         public static void Post(Action action) => Run(() =>
         {
             action();
             return false;
         }, QuietMs);
 
-        // Calls the step once the user has been quiet for the time, and again a frame later for as long as it returns
-        // true.
+        /// <summary>
+        /// Calls a step once the user has been still for <paramref name="quietMs"/>, and again each frame for as long
+        /// as it returns <c>true</c>. A step that throws is logged to the console and not called again.
+        /// </summary>
+        /// <param name="step">Does a part of the work; returns <c>true</c> while there's more.</param>
+        /// <param name="quietMs">How long the user is to have been still before each step, in milliseconds.</param>
         public static void Run(Func<bool> step, int quietMs)
         {
             jobs.Add(new Job { Step = step, QuietMs = quietMs });
@@ -149,39 +216,92 @@ namespace Adk360.Controls
         }
     }
 
-    // Makes the visuals for a TileGrid's items.
+    /// <summary>
+    /// Makes the tiles for a <see cref="TileGrid"/>'s items and shows the selection on them. Set a grid's
+    /// <see cref="TileGrid.TileTemplate"/> to one. The kit's templates derive from <see cref="TileTemplateBase"/>.
+    /// </summary>
     public interface ITileTemplate
     {
+        /// <summary>
+        /// Makes the tile for an item. The grid sizes and places it.
+        /// </summary>
+        /// <param name="item">One of the grid's <see cref="TileGrid.Items"/>.</param>
+        /// <returns>The tile.</returns>
         Control Create(object item);
 
-        // Shows or hides the selection on a tile made by Create.
+        /// <summary>
+        /// Shows or hides the selection on a tile made by <see cref="Create"/>.
+        /// </summary>
+        /// <param name="tile">The tile.</param>
+        /// <param name="selected">Whether the tile is the selected one and the selection shows.</param>
+        /// <param name="focused">Whether the grid has focus.</param>
         void SetSelected(Control tile, bool selected, bool focused);
     }
 
-    // A template whose tiles can show another item: a tile scrolled out of view is kept, hidden, and shown again for
-    // an item scrolled to, in place of a new one. Making a tile is most of a scroll's work on the UI thread: its
-    // controls join the tree, get their styles and their compositor visuals, and leave again.
+    /// <summary>
+    /// A tile template whose tiles can show another item: a tile scrolled out of view is kept, hidden, and shown again
+    /// for an item scrolled to, in place of a new one. Making a tile is most of a scroll's work on the UI thread, so a
+    /// grid of many items scrolls faster with a template that reuses its tiles.
+    /// </summary>
     public interface IReusableTileTemplate : ITileTemplate
     {
-        // Tiles of the same kind (Equals) can show each other's items; null for an item whose tile is never reused.
+        /// <summary>
+        /// Gets the kind of an item's tile. Tiles of the same kind (by <see cref="object.Equals(object)"/>) can show
+        /// each other's items.
+        /// </summary>
+        /// <param name="item">One of the grid's items.</param>
+        /// <returns>The kind, or <c>null</c> for an item whose tile is never reused.</returns>
         object Kind(object item);
 
-        // Makes a tile of the item's kind show the item; called only with tiles this template made.
+        /// <summary>
+        /// Makes a tile of the item's kind show the item. Called only with tiles this template made.
+        /// </summary>
+        /// <param name="tile">A tile made by <see cref="ITileTemplate.Create"/> for an item of the same kind.</param>
+        /// <param name="item">The item to show.</param>
         void Reuse(Control tile, object item);
     }
 
+    /// <summary>
+    /// The way a <see cref="TileGrid"/> scrolls.
+    /// </summary>
     public enum ScrollDirection
     {
-        // Rows of tiles that scroll sideways, like a cover view.
+        /// <summary>
+        /// Rows of tiles that scroll sideways, like a shelf of covers.
+        /// </summary>
         Horizontal,
-        // Columns of tiles that scroll down, like a list.
+        /// <summary>
+        /// Columns of tiles that scroll down, like a list.
+        /// </summary>
         Vertical,
     }
 
-    public enum Edge { Left, Right, Top, Bottom }
+    /// <summary>
+    /// An edge of a <see cref="TileGrid"/>, reached by moving past its first or last tile.
+    /// </summary>
+    public enum Edge
+    {
+        /// <summary>The left edge.</summary>
+        Left,
+        /// <summary>The right edge.</summary>
+        Right,
+        /// <summary>The top edge.</summary>
+        Top,
+        /// <summary>The bottom edge.</summary>
+        Bottom,
+    }
 
+    /// <summary>
+    /// The data of <see cref="TileGrid.EdgeReached"/>: the selection was moved past an edge of the grid.
+    /// </summary>
     public class EdgeEventArgs : EventArgs
     {
+        /// <summary>
+        /// Creates the data for a move past an edge.
+        /// </summary>
+        /// <param name="edge">The edge moved past.</param>
+        /// <param name="sincePreviousMove">The time since the move before this one, in any grid, in milliseconds.</param>
+        /// <param name="held">Whether a held D-pad or stick made the move, not a new press.</param>
         public EdgeEventArgs(Edge edge, int sincePreviousMove, bool held = false)
         {
             Edge = edge;
@@ -189,33 +309,71 @@ namespace Adk360.Controls
             Held = held;
         }
 
-        // Reached by a held D-pad or stick moving on, not a new press: a hub stays on its section.
+        /// <summary>
+        /// Reached by a held D-pad or stick moving on, not a new press: a hub stays on its section.
+        /// </summary>
         public bool Held { get; }
 
+        /// <summary>
+        /// The edge moved past.
+        /// </summary>
         public Edge Edge { get; }
 
-        // Milliseconds since the move before this one, in any grid.
+        /// <summary>
+        /// The time since the move before this one, in any grid, in milliseconds.
+        /// </summary>
         public int SincePreviousMove { get; }
 
+        /// <summary>
+        /// Set it to <c>true</c> when the move was taken, such as by moving the focus to another control; the D-pad
+        /// or stick event is then marked handled.
+        /// </summary>
         public bool Handled { get; set; }
     }
 
+    /// <summary>
+    /// The data of <see cref="TileGrid.ItemInvoked"/> and <see cref="TileGrid.ItemButton"/>: a button pressed on the
+    /// selected item.
+    /// </summary>
     public class ItemEventArgs : EventArgs
     {
+        /// <summary>
+        /// Creates the data for a button pressed on an item.
+        /// </summary>
+        /// <param name="item">The selected item, or <c>null</c>.</param>
+        /// <param name="button">The button pressed.</param>
         public ItemEventArgs(object item, GamePadButton button)
         {
             Item = item;
             Button = button;
         }
 
+        /// <summary>
+        /// The selected item; <c>null</c> for <see cref="TileGrid.ItemButton"/> when the grid has no items.
+        /// </summary>
         public object Item { get; }
+        /// <summary>
+        /// The button pressed.
+        /// </summary>
         public GamePadButton Button { get; }
+        /// <summary>
+        /// Set it to <c>true</c> in <see cref="TileGrid.ItemButton"/> when the button was taken; the button event is
+        /// then marked handled. <see cref="TileGrid.ItemInvoked"/> is always taken.
+        /// </summary>
         public bool Handled { get; set; }
     }
 
-    // A grid of tiles moved through with the D-pad and the left stick. It takes focus as one control and draws the
-    // selection itself, and only makes tiles for the part that's on screen, so large libraries stay fast. A opens the
-    // selected item (ItemInvoked); other buttons are offered to the page through ItemButton.
+    /// <summary>
+    /// A scrolling grid or list of tiles, moved through with the D-pad or the left stick, paging with the triggers;
+    /// one line or many, horizontal or vertical. It takes focus as one control, draws the selection itself, and only
+    /// makes tiles for the part on screen, so large libraries stay fast. A opens the selected item
+    /// (<see cref="ItemInvoked"/>); other buttons are offered to the page through <see cref="ItemButton"/>. Moving
+    /// past an edge raises <see cref="EdgeReached"/>.
+    /// </summary>
+    /// <remarks>
+    /// Set <see cref="TileTemplate"/> to make the tiles, then <see cref="Items"/>. A held D-pad or stick speeds up the
+    /// longer it's held; fast enough, the grid quick-scrolls (<see cref="QuickScroll"/>).
+    /// </remarks>
     public class TileGrid : UserControl
     {
         const double StickThreshold = 0.55;
@@ -232,11 +390,23 @@ namespace Adk360.Controls
         readonly TextBlock emptyText = new TextLabel();
         readonly Dictionary<int, Control> realized = new();
 
-        // Tiles made by every grid, and the time that took; tiles shown again for another item, which count in it.
+        /// <summary>
+        /// The number of tiles made by all grids since the app started, for profiling.
+        /// </summary>
         public static int TilesMade;
+        /// <summary>
+        /// The time all grids have spent making tiles and showing spare tiles again, in milliseconds, for profiling.
+        /// </summary>
         public static int TileMakingMs;
+        /// <summary>
+        /// The number of spare tiles shown again for another item (<see cref="IReusableTileTemplate.Reuse"/>) by all
+        /// grids, for profiling.
+        /// </summary>
         public static int TilesReused;
-        // Tiles shown again for the item they showed before, as they were.
+        /// <summary>
+        /// The number of spare tiles shown again for the item they showed before, as they were, by all grids, for
+        /// profiling.
+        /// </summary>
         public static int TilesKept;
         // Tiles scrolled out of view, hidden on the surface, by kind, for IReusableTileTemplate, oldest first, each with
         // the item it showed; each tile's kind; and the spare showing each item of these items. A tile scrolled back to
@@ -248,14 +418,21 @@ namespace Adk360.Controls
         readonly Dictionary<object, LinkedListNode<(Control Tile, object Item, int Index)>> parked = new();
         int spareCount;
         const int MaxSpares = 128;
-        // Spares kept for the items they show: a tile for another item takes a spare only when the item it shows is
-        // at least this many items away, and is made otherwise, so that a scroll back finds its tiles as they were.
+        /// <summary>
+        /// How far, in items, a spare tile's item is to be from an item for the spare to be reused for it, for all
+        /// grids. Nearer spares are kept for their own items, so that a scroll back finds its tiles as they were, and
+        /// a new tile is made instead. The default is 64.
+        /// </summary>
         public static int KeepDistance = 64;
-        // Lines of tiles made ahead of the view, on either side, while the user is idle: hidden, as spares for their
-        // items, ready for the first steps of a scroll (making a tile is four times showing a spare on the console).
-        // 10 rather than 3: Silverdash's first 40-step scroll of games made 32 tiles on the way, not 47, and averaged
-        // 37 ms a frame, not 40, with the same memory free afterwards.
+        /// <summary>
+        /// How many lines of tiles a grid makes ahead of the view, on either side, while the user is still, for all
+        /// grids: hidden, as spares for their items, ready for the first steps of a scroll. Only for an
+        /// <see cref="IReusableTileTemplate"/>. The default is 10; 0 makes none.
+        /// </summary>
         public static int AheadLines = 10;
+        /// <summary>
+        /// The number of tiles made ahead of the view (<see cref="AheadLines"/>) by all grids, for profiling.
+        /// </summary>
         public static int TilesMadeAhead;
         bool aheadWaiting;
         // The template the tiles on screen were made with.
@@ -282,9 +459,15 @@ namespace Adk360.Controls
         double triggerPosition;
         readonly DispatcherTimer triggerRepeat = new DispatcherTimer();
 
-        // Scrolls begun, for a bench's report.
+        /// <summary>
+        /// The number of animated scrolls this grid has begun, for profiling.
+        /// </summary>
         public int Scrolls;
 
+        /// <summary>
+        /// Creates a grid of one row of 200 by 200 pixel tiles 16 pixels apart, scrolling sideways, keeping one tile
+        /// visible past the selection.
+        /// </summary>
         public TileGrid()
         {
             dpadGlide = new Glide(this);
@@ -354,6 +537,7 @@ namespace Adk360.Controls
         double ActualWidth => Bounds.Width;
         double ActualHeight => Bounds.Height;
 
+        /// <inheritdoc/>
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
@@ -399,7 +583,10 @@ namespace Adk360.Controls
             triggerRepeat.Stop();
         }
 
-        // About how many tiles a screen of the grid shows.
+        /// <summary>
+        /// About how many tiles a screen of the grid shows: the whole lines that fit, times <see cref="Lines"/>. Before
+        /// the grid is laid out, a 1280 by 720 screen's.
+        /// </summary>
         public int ItemsOnScreen => LinesOnScreen * Lines;
 
         // The whole lines of tiles on screen at once; a full screen's before the grid is laid out.
@@ -416,8 +603,11 @@ namespace Adk360.Controls
             }
         }
 
-        // Moves the selection a screen of lines back (-1) or forward (1), staying in its row or column; false when
-        // it's at that end already.
+        /// <summary>
+        /// Moves the selection a screen of lines back or forward, staying in its row or column, as LT and RT do.
+        /// </summary>
+        /// <param name="direction">-1 to page back, 1 to page forward.</param>
+        /// <returns><c>false</c> when the selection is at that end already or the grid has no items.</returns>
         public bool Page(int direction)
         {
             UiIdle.Input();
@@ -432,22 +622,33 @@ namespace Adk360.Controls
             return true;
         }
 
-        // How fast a held D-pad direction or stick moves the selection, in tiles a second (a line of a grid of
-        // two rows is two tiles, so it goes half as many lines):
-        // - at first, RepeatSpeed times as often as the Silverlight runtime repeated it (1000 / (375 - 345 x how far
-        //   it's pushed), 33 a second all the way, as a D-pad held): ShelfSpeed for a shelf of covers, ListSpeed, less,
-        //   for a list read item by item, where the one wanted went by too soon;
-        // - after GlideRampFromMs held, faster, at the rate TopSpeed is reached GlideRampMs later held all the way, the
-        //   same for every grid, so a long list gets going as a shelf does; up to the share of TopSpeed it's pushed:
-        //   a stick pushed half way, half of it.
+        /// <summary>
+        /// How fast a held D-pad direction or stick moves the selection in all grids, in tiles a second (a line of a
+        /// grid of two rows is two tiles, so it goes half as many lines). At first a held input repeats at a share of
+        /// the console's repeat rate (1000 / (375 - 345 x how far it's pushed) a second, 33 a second pushed all the
+        /// way): <c>ShelfSpeed</c> (default 0.5) for a grid scrolling sideways, <c>ListSpeed</c> (default 0.25) for
+        /// one scrolling down, read item by item. After <see cref="GlideRampFromMs"/> it speeds up, reaching
+        /// <c>TopSpeed</c> (default 40) <see cref="GlideRampMs"/> later, up to the share of <c>TopSpeed</c> the stick
+        /// is pushed. <see cref="RepeatSpeed"/> sets the starting share for one grid.
+        /// </summary>
         public static double ShelfSpeed = 0.5, ListSpeed = 0.25, TopSpeed = 40;
+        /// <summary>
+        /// How long a D-pad direction or stick is held in a grid scrolling sideways before it speeds up
+        /// (<c>GlideRampFromMs</c>, default 1000), and how long it then takes to reach <see cref="TopSpeed"/>
+        /// (<c>GlideRampMs</c>, default 1500), in milliseconds, for all grids.
+        /// </summary>
         public static int GlideRampFromMs = 1000, GlideRampMs = 1500;
-        // A list, which starts slower, speeds up sooner.
+        /// <summary>
+        /// How long a D-pad direction or stick is held in a grid scrolling down before it speeds up, in milliseconds,
+        /// for all grids: a list starts slower, so it speeds up sooner. The default is 500.
+        /// </summary>
         public static int ListRampFromMs = 500;
         const int GlideTickMs = 30;
 
-        // The share of the Silverlight runtime's repeat rate this grid starts at; by default, ShelfSpeed scrolling
-        // sideways and ListSpeed scrolling down.
+        /// <summary>
+        /// The share of the console's repeat rate a held input starts at in this grid; <see cref="double.NaN"/> (the
+        /// default) for <see cref="ShelfSpeed"/> scrolling sideways and <see cref="ListSpeed"/> scrolling down.
+        /// </summary>
         public double RepeatSpeed { get; set; } = double.NaN;
 
         double TilesPerSecond(double push, int heldMs)
@@ -473,8 +674,10 @@ namespace Adk360.Controls
             public Glide(TileGrid grid) => this.grid = grid;
             double owed;
 
-            // Lines moved since pressed, and how many it had moved when the selection came to the page's edge (-1:
-            // not yet).
+            /// <summary>
+            /// Lines moved since pressed, and how many it had moved when the selection came to the page's edge (-1:
+            /// not yet).
+            /// </summary>
             public int Moved, EdgeAt;
 
             public void Start()
@@ -485,18 +688,24 @@ namespace Adk360.Controls
                 EdgeAt = -1;
             }
 
-            // Counts on from now, keeping when it was first pressed.
+            /// <summary>
+            /// Counts on from now, keeping when it was first pressed.
+            /// </summary>
             public void Restart()
             {
                 last = Environment.TickCount;
                 owed = 0;
             }
 
-            // Lines a second, pushed this far, by now.
+            /// <summary>
+            /// Lines a second, pushed this far, by now.
+            /// </summary>
             public double LinesPerSecond(double push) =>
                 grid.TilesPerSecond(push, Environment.TickCount - start) / Math.Max(1, grid.Lines);
 
-            // The whole lines to move by now, pushed this far.
+            /// <summary>
+            /// The whole lines to move by now, pushed this far.
+            /// </summary>
             public int Lines(double push)
             {
                 int now = Environment.TickCount;
@@ -516,14 +725,24 @@ namespace Adk360.Controls
         bool stickRepeating;
         const int StickFirstRepeatMs = 375;
 
-        // Quick scroll: a held D-pad or stick, fast enough, with the selection at the edge of the page (AtPageEdge),
-        // twice (QuickMovesTimes) the moves it took to get there gone, at least a page of them (three times and two
-        // pages in a shelf), and a page still to go, stops the
-        // selection hopping a line ahead of the scroll and back. A frame takes its place and stays at that
-        // edge (LeadTiles from it), and the tiles glide under it, moved every frame at the held input's speed. Let go
-        // (no input for QuickIdleMs) or at the end, the frame slows into the tile ahead, which is the selection.
+        /// <summary>
+        /// How fast a held input is to move, in lines a second, before a grid quick-scrolls (see
+        /// <see cref="QuickScroll"/>), for all grids. The default is 8.
+        /// </summary>
         public static double QuickLinesPerSecond = 8;
+        /// <summary>
+        /// When a held input starts a quick scroll, for all grids: once it has made <c>QuickMovesTimes</c> (default 2)
+        /// times the moves it took the selection to reach the edge of the page, and at least a page of moves; in a
+        /// grid scrolling sideways, <c>QuickShelfMovesTimes</c> (default 3) times, and at least
+        /// <c>QuickShelfPages</c> (default 2) pages.
+        /// </summary>
         public static int QuickMovesTimes = 2, QuickShelfMovesTimes = 3, QuickShelfPages = 2;
+        /// <summary>
+        /// Whether grids quick-scroll, for all grids; on by default. A D-pad or stick held long enough, fast enough
+        /// (<see cref="QuickLinesPerSecond"/>), with the selection at the edge of the page and at least a page still to
+        /// go, quick-scrolls: a frame takes the selection's place at that edge and the tiles glide under it at the
+        /// held input's speed. Let go, or at the end, the frame slows into the tile ahead, which is then selected.
+        /// </summary>
         public static bool QuickScroll = true;
         const int QuickIdleMs = 120;
 
@@ -747,7 +966,10 @@ namespace Adk360.Controls
                 Realize();
         }
 
-        // Room around the tiles for a selected tile to grow into.
+        /// <summary>
+        /// Room around the grid, in pixels, that tiles are drawn into rather than clipped at the grid's edge, for a
+        /// selected tile to grow into. The default is 0.
+        /// </summary>
         public double PadOutside
         {
             get => padOutside;
@@ -764,47 +986,92 @@ namespace Adk360.Controls
                 ActualWidth + 2 * padOutside, ActualHeight + 2 * padOutside);
         }
 
-        // Tile width; 0 makes a one-column list as wide as the grid.
+        /// <summary>
+        /// The tiles' width, in pixels; 0 makes tiles as wide as the grid, for a one-column list. The default is 200.
+        /// </summary>
         public double TileWidth { get; set; }
 
         double Width0 => TileWidth > 0 ? TileWidth : Math.Max(1, ActualWidth);
+        /// <summary>
+        /// The tiles' height, in pixels. The default is 200.
+        /// </summary>
         public double TileHeight { get; set; }
+        /// <summary>
+        /// The space between tiles, in pixels. The default is 16.
+        /// </summary>
         public double Spacing { get; set; }
 
-        // Rows when scrolling sideways, columns when scrolling down.
+        /// <summary>
+        /// The number of rows when scrolling sideways, or columns when scrolling down. The default is 1.
+        /// </summary>
         public int Lines { get; set; }
 
+        /// <summary>
+        /// The way the grid scrolls. The default is <see cref="ScrollDirection.Horizontal"/>.
+        /// </summary>
         public ScrollDirection Direction { get; set; }
 
-        // How many tiles to keep visible past the selection when scrolling.
+        /// <summary>
+        /// How many lines of tiles to keep visible past the selection when scrolling. The default is 1.
+        /// </summary>
         public int LeadTiles { get; set; }
 
-        // Whether the selection shows, dimmed, while the grid doesn't have focus; on by default.
+        /// <summary>
+        /// Whether the selection shows, dimmed, while the grid doesn't have focus; on by default.
+        /// </summary>
         public bool ShowsSelectionUnfocused { get; set; }
 
+        /// <summary>
+        /// Whether the grid has focus.
+        /// </summary>
         public bool HasFocus => focused;
 
         bool ShowsSelection => focused || ShowsSelectionUnfocused;
 
+        /// <summary>
+        /// The template that makes the tiles and shows the selection on them. Set it before <see cref="Items"/>.
+        /// </summary>
         public ITileTemplate TileTemplate { get; set; }
 
-        // What an item's tile shows, as text. When it's set, new items whose tiles would look the same as ones on
-        // screen keep those tiles, so a refresh makes only the tiles that changed, and the selection stays on its item.
+        /// <summary>
+        /// What an item's tile shows, as text. When it's set, new items whose tiles would look the same as ones on
+        /// screen keep those tiles, so a refresh makes only the tiles that changed, and the selection stays on its item.
+        /// </summary>
         public Func<object, string> TileKey { get; set; }
 
+        /// <summary>
+        /// The text the grid shows, wrapped, while it has no items.
+        /// </summary>
         public string EmptyText
         {
             get => emptyText.Text;
             set => emptyText.Text = value;
         }
 
+        /// <summary>
+        /// Raised when another item is selected.
+        /// </summary>
         public event EventHandler SelectionChanged;
+        /// <summary>
+        /// Raised when A is pressed on the selected item.
+        /// </summary>
         public event EventHandler<ItemEventArgs> ItemInvoked;
-        // A button other than A or the D-pad, with the selected item.
+        /// <summary>
+        /// Raised when a button other than A or the D-pad is pressed on the grid, with the selected item. Set
+        /// <see cref="ItemEventArgs.Handled"/> when the button was taken.
+        /// </summary>
         public event EventHandler<ItemEventArgs> ItemButton;
-        // The D-pad pushed past the edge, for moving to another control.
+        /// <summary>
+        /// Raised when the D-pad or the stick moves the selection past an edge, for moving to another control. Set
+        /// <see cref="EdgeEventArgs.Handled"/> when the move was taken.
+        /// </summary>
         public event EventHandler<EdgeEventArgs> EdgeReached;
 
+        /// <summary>
+        /// The items the grid shows, a tile each; never <c>null</c> (setting <c>null</c> shows none). Setting it selects
+        /// the first item and scrolls to the start, unless <see cref="TileKey"/> finds the selected item among the new
+        /// ones, which stays selected where it was. Replace the list to show changes; the grid doesn't watch it.
+        /// </summary>
         public IList<object> Items
         {
             get => items;
@@ -1034,15 +1301,25 @@ namespace Adk360.Controls
             return -1;
         }
 
+        /// <summary>
+        /// The index of the selected item, or -1 when there are no items. Setting it selects the item without
+        /// animating the scroll; an index past either end selects the first or last item.
+        /// </summary>
         public int SelectedIndex
         {
             get => selectedIndex;
             set => Select(value, false);
         }
 
+        /// <summary>
+        /// The selected item, or <c>null</c> when there is none.
+        /// </summary>
         public object SelectedItem => selectedIndex >= 0 && selectedIndex < items.Count ? items[selectedIndex] : null;
 
-        // Selects an item without animating, such as when coming back to a page.
+        /// <summary>
+        /// Selects an item without animating the scroll, such as when coming back to a page. Does nothing when the item
+        /// isn't one of <see cref="Items"/>.
+        /// </summary>
         public void SelectItem(object item)
         {
             int index = items.IndexOf(item);
@@ -1050,11 +1327,22 @@ namespace Adk360.Controls
                 Select(index, false);
         }
 
-        // How far the item's line is from the start of the view, along the scroll.
+        /// <summary>
+        /// Gets how far an item's line is from the start of the view, along the scroll, in pixels.
+        /// </summary>
+        /// <param name="index">The item's index.</param>
         public double PlaceOf(int index) => (index / Lines) * Step - offset;
 
-        // Shows other items with one selected, scrolled so its line is the given distance from the start of the view
-        // (PlaceOf) as far as the ends allow.
+        /// <summary>
+        /// Shows other items with one selected, scrolled so its line is <paramref name="place"/> pixels from the start
+        /// of the view, as far as the ends allow. All the tiles are made again.
+        /// </summary>
+        /// <param name="value">The new items.</param>
+        /// <param name="select">The index of the item to select.</param>
+        /// <param name="place">
+        /// How far the selected item's line is to be from the start of the view, in pixels, as <see cref="PlaceOf"/>
+        /// gives it.
+        /// </param>
         public void ShowItems(IList<object> value, int select, double place)
         {
             FinishRearrange();
@@ -1077,8 +1365,21 @@ namespace Adk360.Controls
             Realize();
         }
 
-        // As ShowItems, with the tiles of items matching (the same non-null match) ones shown before moving from where
-        // those were to their places, as if the grid closed up or opened out around them; the other tiles fade in.
+        /// <summary>
+        /// Shows other items as <see cref="ShowItems(IList{object}, int, double)"/> does, with the tiles of items that
+        /// match ones shown before moving from where those were to their places, as if the grid closed up or opened out
+        /// around them, over <see cref="Motion.RearrangeMs"/>; the other tiles fade in.
+        /// </summary>
+        /// <param name="value">The new items.</param>
+        /// <param name="select">The index of the item to select.</param>
+        /// <param name="place">
+        /// How far the selected item's line is to be from the start of the view, in pixels, as <see cref="PlaceOf"/>
+        /// gives it.
+        /// </param>
+        /// <param name="match">
+        /// Gives an item's match: an old and a new item match when it gives them equal values that aren't
+        /// <c>null</c>.
+        /// </param>
         public void ShowItems(IList<object> value, int select, double place, Func<object, object> match)
         {
             bool horizontal = Direction == ScrollDirection.Horizontal;
@@ -1220,7 +1521,9 @@ namespace Adk360.Controls
             }
         }
 
-        // The selected tile, while it's on the surface.
+        /// <summary>
+        /// The selected item's tile, or <c>null</c> while it isn't made (scrolled out of view, or no selection).
+        /// </summary>
         public Control SelectedTile => selectedIndex >= 0 && realized.TryGetValue(selectedIndex, out Control tile) ? tile : null;
 
         // Draws a tile over its neighbours while its template has grown it past half the spacing, into theirs, and in
@@ -1385,10 +1688,15 @@ namespace Adk360.Controls
             }
         }
 
-        // How the grid is drawn now: tiles kept as bitmaps, the surface, where it's scrolled to.
-        // For the debug server: the tiles made ahead's state.
+        /// <summary>
+        /// A line describing the tiles made ahead of the view: whether it's waiting to make more, the spare tiles, the
+        /// next item to make, and the tiles on screen. For debugging.
+        /// </summary>
         public string AheadState => $"waiting {aheadWaiting}, spares {spareCount}, lines {Lines}, next {NextAhead()}, realized {realized.Count}, reusable {TileTemplate is IReusableTileTemplate}";
 
+        /// <summary>
+        /// The number of tiles on screen kept as bitmaps (<see cref="Motion.CacheWhileScrolling"/>), for debugging.
+        /// </summary>
         public int CachedTiles
         {
             get
@@ -1401,8 +1709,18 @@ namespace Adk360.Controls
             }
         }
 
+        /// <summary>
+        /// The number of tiles on screen and in the line around it, for debugging.
+        /// </summary>
         public int RealizedTiles => realized.Count;
+        /// <summary>
+        /// Whether the surface the tiles are on is kept as a bitmap (<see cref="Motion.CacheWhileScrolling"/>), for
+        /// debugging.
+        /// </summary>
         public bool SurfaceCached => surface.CacheMode != null;
+        /// <summary>
+        /// The surface's translation now, in pixels: minus how far the grid is scrolled. For debugging.
+        /// </summary>
         public Point ScrolledTo => new Point(scroll.X, scroll.Y);
 
         void SetTilesCached(bool cached)
@@ -1531,7 +1849,12 @@ namespace Adk360.Controls
             };
         }
 
-        // Does what a press of the button does; false when nothing took it.
+        /// <summary>
+        /// Does what a press of a button does: the D-pad moves the selection, A raises <see cref="ItemInvoked"/>, and
+        /// other buttons raise <see cref="ItemButton"/>.
+        /// </summary>
+        /// <param name="button">The button.</param>
+        /// <returns><c>false</c> when nothing took the press.</returns>
         public bool Press(GamePadButton button)
         {
             switch (button)
@@ -1639,10 +1962,24 @@ namespace Adk360.Controls
         // Whether the move being made is a held input's repeat.
         bool moveHeld;
 
-        // Moves the selection by tiles on screen, along the scroll by lines of them (a held move goes further, stopping
-        // at the last line before raising the edge); false at an edge nobody took.
+        /// <summary>
+        /// Moves the selection a tile left, right, up or down, as the D-pad does; along the scroll a step is a whole
+        /// line of tiles. Past an edge it raises <see cref="EdgeReached"/>.
+        /// </summary>
+        /// <param name="dx">-1 for left, 1 for right, 0 for neither.</param>
+        /// <param name="dy">-1 for up, 1 for down, 0 for neither.</param>
+        /// <returns><c>false</c> at an edge that no handler of <see cref="EdgeReached"/> took.</returns>
         public bool Move(int dx, int dy) => Move(dx, dy, 1);
 
+        /// <summary>
+        /// Moves the selection as <see cref="Move(int, int)"/> does, by <paramref name="lines"/> lines along the
+        /// scroll, as a held input does. A move of many lines stops at the last line; only a move from the last line
+        /// raises <see cref="EdgeReached"/>.
+        /// </summary>
+        /// <param name="dx">-1 for left, 1 for right, 0 for neither.</param>
+        /// <param name="dy">-1 for up, 1 for down, 0 for neither.</param>
+        /// <param name="lines">How many lines to move along the scroll; across it, one tile.</param>
+        /// <returns><c>false</c> at an edge that no handler of <see cref="EdgeReached"/> took.</returns>
         public bool Move(int dx, int dy, int lines)
         {
             UiIdle.Input();

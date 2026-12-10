@@ -19,57 +19,144 @@ using System.Threading.Tasks;
 
 namespace Adk360.Platform;
 
+/// <summary>
+/// Whether a <see cref="MediaPlayer"/> is playing, and how it stopped.
+/// </summary>
 public enum MediaState
 {
+    /// <summary>Paused: the state a player opens in, and the one <see cref="MediaPlayer.Pause"/> puts it in.</summary>
     Paused = 1,
+    /// <summary>Playing.</summary>
     Playing = 2,
-    // Every stream played to its end; Seek and Play play again.
+    /// <summary>Every stream played to its end; <see cref="MediaPlayer.Seek"/> and <see cref="MediaPlayer.Play"/> play again.</summary>
     Ended = 3,
-    // Reading the file or the stream failed partway (a network error, a damaged file).
+    /// <summary>Reading the file or the stream failed partway (a network error, a damaged file).</summary>
     Failed = 4,
 }
 
-// What a player makes of its video frames: BGRA for CopyFrame, or the Y, U and V planes for CopyPlanes, which a GPU
-// converts as it draws.
+/// <summary>
+/// What a <see cref="MediaPlayer"/> makes of its video frames (<see cref="MediaPlayer.Output"/>).
+/// </summary>
 public enum VideoOutput
 {
+    /// <summary>BGRA pixels, converted on the CPU, for <see cref="MediaPlayer.CopyFrame"/>. The default.</summary>
     Bgra = 0,
+    /// <summary>The Y, U and V planes as decoded, for <see cref="MediaPlayer.CopyPlanes"/>, for a GPU to convert as it draws.</summary>
     Planes = 1,
 }
 
-// A frame as 8-bit 4:2:0 planes (MediaPlayer.CopyPlanes): Y at Width x Height, U (Cb) and V (Cr) at half each, rounded
-// up, with each plane's bytes a row. Matrix is 709 (BT.709) or 601 (BT.601); FullRange is 0-255 rather than video range
-// (Y 16-235, U and V 16-240).
+/// <summary>
+/// A video frame as 8-bit 4:2:0 planes, as <see cref="MediaPlayer.CopyPlanes"/> hands it out: Y at
+/// <paramref name="Width"/> x <paramref name="Height"/>, U (Cb) and V (Cr) at half that each way, rounded up. The
+/// pointers are good only while the copy callback runs.
+/// </summary>
+/// <param name="Y">The Y (luma) plane's first byte.</param>
+/// <param name="U">The U (Cb) plane's first byte.</param>
+/// <param name="V">The V (Cr) plane's first byte.</param>
+/// <param name="Width">The frame's width in pixels.</param>
+/// <param name="Height">The frame's height in pixels.</param>
+/// <param name="StrideY">The bytes from one row of the Y plane to the next.</param>
+/// <param name="StrideU">The bytes from one row of the U plane to the next.</param>
+/// <param name="StrideV">The bytes from one row of the V plane to the next.</param>
+/// <param name="Number">The frame's number: from 1, one more each frame shown.</param>
+/// <param name="Matrix">The colour matrix: 709 (BT.709) or 601 (BT.601).</param>
+/// <param name="FullRange">Whether the values are 0-255 rather than video range (Y 16-235, U and V 16-240).</param>
 public readonly record struct VideoPlanes(nint Y, nint U, nint V, int Width, int Height, int StrideY, int StrideU,
     int StrideV, int Number, int Matrix, bool FullRange);
 
+/// <summary>
+/// A <see cref="MediaPlayer"/>'s counts since it opened (<see cref="MediaPlayer.Stats"/>), for a check that playback
+/// keeps up.
+/// </summary>
+/// <param name="FramesDecoded">Video frames decoded.</param>
+/// <param name="FramesShown">Video frames shown.</param>
+/// <param name="FramesDropped">Video frames dropped, too late to show.</param>
+/// <param name="AudioFramesQueued">Blocks of audio samples handed to the console's audio.</param>
+/// <param name="AudioFramesPlayed">Blocks of audio the console has played.</param>
+/// <param name="AudioFramesSilent">Blocks the console's audio played as silence, with nothing queued in time.</param>
+/// <param name="VideoPacketsQueued">Video packets read from the file and waiting for the decoder now.</param>
+/// <param name="AudioPacketsQueued">Audio packets read from the file and waiting for the decoder now.</param>
 public readonly record struct MediaStats(int FramesDecoded, int FramesShown, int FramesDropped, int AudioFramesQueued,
     int AudioFramesPlayed, int AudioFramesSilent, int VideoPacketsQueued, int AudioPacketsQueued);
 
+/// <summary>
+/// Thrown when a <see cref="MediaPlayer"/> can't open, play or start: the message says what it was doing.
+/// </summary>
 public sealed class MediaException : Exception
 {
+    /// <summary>
+    /// The error code, negative: FFmpeg's (an <c>AVERROR</c> code), -2 when adkmedia.dll can't be loaded, or -16 when
+    /// another player is open.
+    /// </summary>
     public int Error { get; }
+    /// <summary>
+    /// Makes the exception, its message <paramref name="message"/> with the error code after it.
+    /// </summary>
+    /// <param name="message">What failed.</param>
+    /// <param name="error">The error code, kept in <see cref="Error"/>.</param>
     public MediaException(string message, int error) : base($"{message} (FFmpeg error {error})") => Error = error;
 }
 
+/// <summary>
+/// Plays a video or audio file, or an http:// URL: the sound through the console's audio, the pictures for a
+/// <c>VideoView</c> (Adk360.Controls) to show. adkmedia.dll, the kit's native playback over FFmpeg, goes beside
+/// default.xex (<c>Adk360Media</c> in the app's project) and is loaded the first time a player opens.
+/// <code>
+/// var player = await MediaPlayer.OpenAsync("Assets/clip.mp4");
+/// video.Player = player;          // a VideoView in the layout
+/// player.Ended += () =&gt; ...;
+/// player.Play();
+/// ...
+/// player.Dispose();               // stops it; one player plays at a time
+/// </code>
+/// The player decodes on threads of its own. Its state is read on the UI thread once a frame
+/// (<see cref="XboxApp.Frame"/>), and its events are raised there.
+/// </summary>
 public sealed unsafe class MediaPlayer : IDisposable
 {
     int id;
     MediaState lastState;
 
-    // The duration, if the file says; the video's size (0 without video) and frame rate; the audio's channels and
-    // rate (0 without audio); and the decoders' and the container's names ("h264 aac mov,mp4,m4a,3gp,3g2,mj2").
+    /// <summary>
+    /// The media's length, or null when the file or stream doesn't say.
+    /// </summary>
     public TimeSpan? Duration { get; }
+    /// <summary>
+    /// The video's width in pixels; 0 without video.
+    /// </summary>
     public int Width { get; }
+    /// <summary>
+    /// The video's height in pixels; 0 without video.
+    /// </summary>
     public int Height { get; }
+    /// <summary>
+    /// The video's frames a second; 0 without video or when the file doesn't say.
+    /// </summary>
     public double FrameRate { get; }
+    /// <summary>
+    /// The audio's channels; 0 without audio.
+    /// </summary>
     public int AudioChannels { get; }
+    /// <summary>
+    /// The audio's samples a second; 0 without audio.
+    /// </summary>
     public int AudioRate { get; }
+    /// <summary>
+    /// The decoders' and the container's names, such as <c>"h264 aac mov,mp4,m4a,3gp,3g2,mj2"</c>.
+    /// </summary>
     public string Codecs { get; }
 
-    // Raised on the UI thread: the state changed (Play and Pause too); every stream played to its end; reading failed.
+    /// <summary>
+    /// Raised on the UI thread when the state changes, <see cref="Play"/> and <see cref="Pause"/> included.
+    /// </summary>
     public event Action<MediaState> StateChanged;
+    /// <summary>
+    /// Raised on the UI thread when every stream has played to its end, after <see cref="StateChanged"/>.
+    /// </summary>
     public event Action Ended;
+    /// <summary>
+    /// Raised on the UI thread when reading the file or the stream fails partway, after <see cref="StateChanged"/>.
+    /// </summary>
     public event Action Failed;
 
     MediaPlayer(int id)
@@ -95,9 +182,14 @@ public sealed unsafe class MediaPlayer : IDisposable
 
     internal static void CloseOpen() => open?.Dispose();
 
-    // Opens a file (a path from the app's folder, such as "Assets/clip.mp4", or a whole one, such as "usb:/Videos/a.mkv")
-    // or an http:// URL, paused at its start. Reading the start of it can take seconds, over the network more: OpenAsync
-    // does it off the UI thread. Throws MediaException if it can't be played, or while another player is open.
+    /// <summary>
+    /// Opens a file or an http:// URL, paused at its start. Reading the start of it can take seconds, over the network
+    /// more: <see cref="OpenAsync"/> does it off the UI thread.
+    /// </summary>
+    /// <param name="pathOrUrl">A path from the app's folder, such as <c>"Assets/clip.mp4"</c>, a whole path, such as
+    /// <c>"usb:/Videos/a.mkv"</c>, or a URL.</param>
+    /// <exception cref="MediaException">It can't be played, another player is open, or adkmedia.dll isn't beside
+    /// default.xex.</exception>
     public static MediaPlayer Open(string pathOrUrl)
     {
         string target = pathOrUrl.Contains("://") ? pathOrUrl : Path.GetFullPath(pathOrUrl);
@@ -108,6 +200,9 @@ public sealed unsafe class MediaPlayer : IDisposable
         return new MediaPlayer(id);
     }
 
+    /// <summary>
+    /// <see cref="Open"/> on a thread-pool thread, so the UI keeps going while the start of the media is read.
+    /// </summary>
     public static Task<MediaPlayer> OpenAsync(string pathOrUrl) => Task.Run(() => Open(pathOrUrl));
 
     // The heap adkmedia.dll's C runtime keeps for FFmpeg's small blocks; its frames are mapped apart.
@@ -148,19 +243,38 @@ public sealed unsafe class MediaPlayer : IDisposable
         }
     }
 
+    /// <summary>
+    /// The player's state, as of the last frame: it changes on the UI thread, with <see cref="StateChanged"/>.
+    /// </summary>
     public MediaState State { get; private set; } = MediaState.Paused;
 
-    // Where it's playing: the audio's position where there is audio, else the clock the video goes by.
+    /// <summary>
+    /// Where it's playing: the audio's position where there is audio, else the clock the video goes by. Zero once
+    /// disposed.
+    /// </summary>
     public TimeSpan Position => TimeSpan.FromMilliseconds(id == 0 ? 0 : Math.Max(0, adk_media_position(id)));
 
+    /// <summary>
+    /// Plays from where it is.
+    /// </summary>
+    /// <exception cref="ObjectDisposedException">The player is disposed.</exception>
     public void Play() => Check(adk_media_play(Live), "playing");
+    /// <summary>
+    /// Pauses where it is.
+    /// </summary>
+    /// <exception cref="ObjectDisposedException">The player is disposed.</exception>
     public void Pause() => Check(adk_media_pause(Live), "pausing");
 
-    // To the key frame at or before the time, then on from the time itself, playing or paused as it was.
+    /// <summary>
+    /// Moves to <paramref name="position"/>: decoding goes back to the key frame at or before it, and playback goes on
+    /// from the time itself, playing or paused as it was.
+    /// </summary>
     public void Seek(TimeSpan position) => Check(adk_media_seek(Live, (int)Math.Max(0, position.TotalMilliseconds)), "seeking");
 
     double volume = 1;
-    // 0 to 1.
+    /// <summary>
+    /// The sound's volume, 0 (silent) to 1 (as the file has it, the default). Values past either end are clamped.
+    /// </summary>
     public double Volume
     {
         get => volume;
@@ -171,6 +285,10 @@ public sealed unsafe class MediaPlayer : IDisposable
         }
     }
 
+    /// <summary>
+    /// The player's counts now: frames decoded, shown and dropped, the audio's blocks queued, played and silent, and
+    /// the packets queued.
+    /// </summary>
     public MediaStats Stats
     {
         get
@@ -181,13 +299,15 @@ public sealed unsafe class MediaPlayer : IDisposable
         }
     }
 
-    // What a statistics overlay shows, by key: "video" and "audio" (FFmpeg's description of each stream, such as
-    // "Video: hevc (Main 10), yuv420p10le(tv), 1920x1080"), "container", "bitrate", "video_bitrate" and "audio_bitrate"
-    // (bits a second as the file gives them, 0 if not), "read_bytes" (read so far), "video_queue_bytes" and
-    // "audio_queue_bytes", "clock_ms" and "shown_ms" (the clock, and the time of the frame shown last),
-    // "decoder_threads", "threading" (frame, slice or none), "scale_threads" and "skip" (0 decoding everything, 1
-    // skipping the loop filter, 2 and the frames nothing refers to, to keep up). Empty with an adkmedia.dll older
-    // than the call.
+    /// <summary>
+    /// What a statistics overlay shows, by key: "video" and "audio" (FFmpeg's description of each stream, such as
+    /// "Video: hevc (Main 10), yuv420p10le(tv), 1920x1080"), "container", "bitrate", "video_bitrate" and "audio_bitrate"
+    /// (bits a second as the file gives them, 0 if not), "read_bytes" (read so far), "video_queue_bytes" and
+    /// "audio_queue_bytes", "clock_ms" and "shown_ms" (the clock, and the time of the frame shown last),
+    /// "decoder_threads", "threading" (frame, slice or none), "scale_threads" and "skip" (0 decoding everything, 1
+    /// skipping the loop filter, 2 and the frames nothing refers to, to keep up). Empty once disposed, and with an
+    /// adkmedia.dll too old to give them.
+    /// </summary>
     public System.Collections.Generic.Dictionary<string, string> Details()
     {
         var details = new System.Collections.Generic.Dictionary<string, string>();
@@ -215,9 +335,16 @@ public sealed unsafe class MediaPlayer : IDisposable
 
     static bool noDetails;
 
-    // The newest video frame, BGRA (Bgra8888's byte order), for as long as copy runs: copy gets its pixels, width,
-    // height, bytes a row and number (from 1, one more each frame shown). False before the first frame, and when its
-    // number is the one given (nothing new to copy).
+    /// <summary>
+    /// Hands <paramref name="copy"/> the newest video frame as BGRA pixels (<c>Bgra8888</c>'s byte order), when
+    /// <see cref="Output"/> is <see cref="VideoOutput.Bgra"/>. The pixels are good only while <paramref name="copy"/>
+    /// runs.
+    /// </summary>
+    /// <param name="lastNumber">The number of the frame copied last, or 0: that frame isn't handed out again.</param>
+    /// <param name="copy">Gets the frame's pixels, width, height, bytes a row and number (from 1, one more each frame
+    /// shown).</param>
+    /// <returns>Whether <paramref name="copy"/> ran: false before the first frame, once disposed, and when the newest
+    /// frame is <paramref name="lastNumber"/> (nothing new to copy).</returns>
     public bool CopyFrame(int lastNumber, Action<nint, int, int, int, int> copy)
     {
         if (id == 0)
@@ -241,9 +368,13 @@ public sealed unsafe class MediaPlayer : IDisposable
 
     VideoOutput output;
 
-    // What the player makes of its video frames from now on: Bgra (the default) for CopyFrame, converted on the CPU, or
-    // Planes for CopyPlanes, left for the GPU to convert (VideoView does, when the app draws on the GPU). Frames made
-    // before stay as they were. Throws NotSupportedException with an adkmedia.dll older than planes.
+    /// <summary>
+    /// What the player makes of its video frames from now on: <see cref="VideoOutput.Bgra"/> (the default) for
+    /// <see cref="CopyFrame"/>, converted on the CPU, or <see cref="VideoOutput.Planes"/> for <see cref="CopyPlanes"/>,
+    /// left for the GPU to convert (<c>VideoView</c> sets it when the app draws on the GPU). Frames made before stay as
+    /// they were.
+    /// </summary>
+    /// <exception cref="NotSupportedException">Set with an adkmedia.dll too old to hand out planes.</exception>
     public VideoOutput Output
     {
         get => output;
@@ -261,8 +392,16 @@ public sealed unsafe class MediaPlayer : IDisposable
         }
     }
 
-    // The newest video frame as planes (Output Planes), for as long as copy runs. False before the first frame, while
-    // the output is Bgra, and when its number is the one given (nothing new to copy).
+    /// <summary>
+    /// Hands <paramref name="copy"/> the newest video frame as Y, U and V planes, when <see cref="Output"/> is
+    /// <see cref="VideoOutput.Planes"/>. The planes are good only while <paramref name="copy"/> runs.
+    /// </summary>
+    /// <param name="lastNumber">The number of the frame copied last (<see cref="VideoPlanes.Number"/>), or 0: that
+    /// frame isn't handed out again.</param>
+    /// <param name="copy">Gets the frame's planes.</param>
+    /// <returns>Whether <paramref name="copy"/> ran: false before the first frame, once disposed, while the output is
+    /// <see cref="VideoOutput.Bgra"/>, and when the newest frame is <paramref name="lastNumber"/> (nothing new to
+    /// copy).</returns>
     public bool CopyPlanes(int lastNumber, Action<VideoPlanes> copy)
     {
         if (id == 0)
@@ -301,7 +440,10 @@ public sealed unsafe class MediaPlayer : IDisposable
             Failed?.Invoke();
     }
 
-    // adkmedia.dll's heap in use, in KB (FFmpeg's memory, its frames among it), for a check that players give it back.
+    /// <summary>
+    /// adkmedia.dll's heap in use, in KB (FFmpeg's memory, its frames among it), for a check that players give it back.
+    /// Loads adkmedia.dll if no player has.
+    /// </summary>
     public static int NativeHeapKB
     {
         get
@@ -319,6 +461,9 @@ public sealed unsafe class MediaPlayer : IDisposable
             throw new MediaException(what, result);
     }
 
+    /// <summary>
+    /// Stops the player and frees what it holds, so another can open. Disposing it again does nothing.
+    /// </summary>
     public void Dispose()
     {
         if (id == 0)

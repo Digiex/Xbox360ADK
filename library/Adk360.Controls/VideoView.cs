@@ -24,6 +24,16 @@ using SkiaSharp;
 
 namespace Adk360.Controls
 {
+    /// <summary>
+    /// Shows a <see cref="MediaPlayer"/>'s video: each new frame, copied once a frame of the app's
+    /// (<see cref="XboxApp.Frame"/>), drawn at the video's shape, as large as the control's room allows, on black.
+    /// Without a player, or before its first frame, it's black.
+    /// <code>
+    /// var video = new VideoView { Player = await MediaPlayer.OpenAsync("Assets/clip.mp4") };
+    /// </code>
+    /// When the app draws on the GPU (<see cref="XboxApp.Gpu"/>), the GPU converts the frames from YUV to RGB as it
+    /// draws them; otherwise the player converts them on the CPU.
+    /// </summary>
     public sealed class VideoView : Control
     {
         MediaPlayer player;
@@ -33,12 +43,22 @@ namespace Adk360.Controls
         int shown;
         bool attached;
 
-        // Frames copied, for a check or a counter.
+        /// <summary>
+        /// The frames copied from the player so far, for a check or a counter.
+        /// </summary>
         public int FramesCopied { get; private set; }
 
-        // Whether the frames come as planes and the GPU converts them (above).
+        /// <summary>
+        /// Whether the frames come as Y, U and V planes and the GPU converts them, rather than BGRA converted by the
+        /// player on the CPU.
+        /// </summary>
         public bool ConvertsOnGpu => usePlanes;
 
+        /// <summary>
+        /// The player whose video it shows, or null for black. Setting it on an app that draws on the GPU sets the
+        /// player's <see cref="MediaPlayer.Output"/> to <see cref="VideoOutput.Planes"/>. The view doesn't dispose the
+        /// player.
+        /// </summary>
         public MediaPlayer Player
         {
             get => player;
@@ -64,6 +84,7 @@ namespace Adk360.Controls
             }
         }
 
+        /// <inheritdoc/>
         protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
         {
             base.OnAttachedToVisualTree(e);
@@ -72,6 +93,7 @@ namespace Adk360.Controls
             attached = true;
         }
 
+        /// <inheritdoc/>
         protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
         {
             base.OnDetachedFromVisualTree(e);
@@ -134,6 +156,7 @@ namespace Adk360.Controls
             shown = number;
         }
 
+        /// <inheritdoc/>
         public override void Render(DrawingContext context)
         {
             var bounds = new Rect(Bounds.Size);
@@ -158,9 +181,13 @@ namespace Adk360.Controls
         {
             public SKImage Y, U, V;
             public int Width, Height;
-            // The matrix's rows: R, G and B each from Y, U and V, plus an offset, in 0-1 units.
+            /// <summary>
+            /// The matrix's rows: R, G and B each from Y, U and V, plus an offset, in 0-1 units.
+            /// </summary>
             public float[] R, G, B;
-            // The last texel centres the shader samples in Y and in U and V: their images may be wider (Padded).
+            /// <summary>
+            /// The last texel centres the shader samples in Y and in U and V: their images may be wider (Padded).
+            /// </summary>
             public float[] Edge;
             int refs = 1;
 
@@ -241,7 +268,9 @@ half4 main(float2 p) {
                 return e;
             });
 
-            // The shader, or null if Skia couldn't compile it (the view then converts on the CPU).
+            /// <summary>
+            /// The shader, or null if Skia couldn't compile it (the view then converts on the CPU).
+            /// </summary>
             public static SKRuntimeEffect Effect => effect.Value;
 
             static readonly SKSamplingOptions Linear = new(SKFilterMode.Linear);

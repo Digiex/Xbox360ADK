@@ -1,0 +1,19 @@
+{
+  "metadata": [
+    {
+      "src": [
+        {
+          "src": "../library",
+          "files": [
+            "Adk360.Platform/Adk360.Platform.csproj",
+            "Adk360.Controls/Adk360.Controls.csproj",
+            "Adk360.NativeImages/Adk360.NativeImages.csproj"
+          ]
+        }
+      ],
+      "dest": "../obj/api",
+      "outputFormat": "mref",
+      "properties": { "Configuration": "Release" }
+    }
+  ]
+}

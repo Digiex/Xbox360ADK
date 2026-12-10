@@ -32,9 +32,11 @@ using Avalonia.Threading;
 
 namespace Adk360.Controls
 {
-    // Gives a control focus once it can take it: Focus() fails while a control isn't attached or laid out yet, and the
-    // controller's input goes to the focused control only. It tries again each frame for up to about a second. The
-    // latest request wins.
+    /// <summary>
+    /// Gives a control focus once it can take it. A control's <c>Focus()</c> fails while a control isn't
+    /// attached or laid out yet, and the controller's input goes to the focused control only, so this tries again each
+    /// frame for up to about a second. The latest request wins.
+    /// </summary>
     public static class FocusHelper
     {
         const int Frames = 60;
@@ -42,6 +44,10 @@ namespace Adk360.Controls
         static int framesLeft;
         static DispatcherTimer timer;
 
+        /// <summary>
+        /// Gives a control focus now, or as soon as it can take it, in place of any request not yet done. Does nothing
+        /// for <c>null</c>.
+        /// </summary>
         public static void Focus(Control control)
         {
             if (control == null)
@@ -53,7 +59,9 @@ namespace Adk360.Controls
                 timer.Start();
         }
 
-        // Drops a request not yet done, so it can't take focus from what has it now (a dialog that just opened).
+        /// <summary>
+        /// Drops a request not yet done, so it can't take focus from what has it now (a dialog that just opened).
+        /// </summary>
         public static void Cancel()
         {
             pending = null;
@@ -72,22 +80,51 @@ namespace Adk360.Controls
         }
     }
 
-    // One of the hub's sections: what Silverdash's IDashboardModule gives the hub.
+    /// <summary>
+    /// One of a <see cref="Hub"/>'s sections: its name, and how to build its view. The hub builds it the first time
+    /// the user stops on it, or ahead with <see cref="Hub.Prebuild"/>.
+    /// </summary>
     public sealed class HubSection
     {
+        /// <summary>
+        /// The section's id. With wallpapers, it picks the section's wallpaper: "home", "me" and "apps" show the
+        /// first, "games" the second, "media" the third and "settings" the fourth; any other id the one at the
+        /// section's index.
+        /// </summary>
         public string Id;
+        /// <summary>
+        /// The section's name, shown along the top. Set it before the hub is made.
+        /// </summary>
         public string Header;
-        // Makes the section's view and sets Grid, the control in it that takes focus.
+        /// <summary>
+        /// Makes the section's view and sets <see cref="Grid"/>, the control in it that takes focus, and
+        /// <see cref="MoreGrids"/> if there are more.
+        /// </summary>
         public Func<HubSection, Control> Build;
+        /// <summary>
+        /// The section's view, set by the hub from <see cref="Build"/>; <c>null</c> until it's built. The view outlives
+        /// the hub: a hub made again with the same sections shows it as it was.
+        /// </summary>
         public Control View;
+        /// <summary>
+        /// The grid that takes focus when the section is shown; its left and right edges move the hub to the next
+        /// section. Set by <see cref="Build"/>.
+        /// </summary>
         public TileGrid Grid;
-        // More grids in the section whose left and right edges move the hub too (a section of two rows); set by Build
-        // with Grid.
+        /// <summary>
+        /// More grids in the section whose left and right edges move the hub too (a section of two rows); set by
+        /// <see cref="Build"/> with <see cref="Grid"/>.
+        /// </summary>
         public TileGrid[] MoreGrids;
-        // Gives the section focus when it's shown, in place of focusing Grid (a section that picks one of its rows).
+        /// <summary>
+        /// Gives the section focus when it's shown, in place of focusing <see cref="Grid"/> (a section that picks one
+        /// of its rows); <c>null</c> to focus <see cref="Grid"/>.
+        /// </summary>
         public Action Activate;
 
-        // Grid and MoreGrids, the grids whose edges move the hub.
+        /// <summary>
+        /// Gets <see cref="Grid"/> and <see cref="MoreGrids"/>, the grids whose edges move the hub.
+        /// </summary>
         public IEnumerable<TileGrid> EdgeGrids()
         {
             if (Grid != null)
@@ -102,6 +139,25 @@ namespace Adk360.Controls
 namespace Adk360.Controls
 {
 
+    /// <summary>
+    /// The dashboard's hub: the sections' names along the top, one section shown at a time, and LB and RB, or a D-pad
+    /// push past a section's left or right edge, moving to the next. The new section slides in from its side and fades
+    /// in, and each section's wallpaper fades into the next one's (see <see cref="Motion"/> for the timings).
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A section is any control with a <see cref="TileGrid"/> to focus (<see cref="HubSection"/>). It's built the
+    /// first time the user stops on it, 300 ms after the last move, and shown meanwhile as an empty view, then faded
+    /// in; <see cref="Prebuild"/> builds one ahead, out of sight. A push past an edge moves to the next section only as
+    /// a press of its own, at least 400 ms after the move before it, so a held D-pad or stick stops at the end of a
+    /// section.
+    /// </para>
+    /// <para>
+    /// The app fills in the rest: <see cref="TopRight"/>, <see cref="Footer"/>, <see cref="Logo"/>, the brushes, and
+    /// <see cref="SectionShown"/> to follow the section. The section shown is kept for all hubs, so a hub page made
+    /// again comes back to it (<see cref="Reset"/> goes back to the first).
+    /// </para>
+    /// </remarks>
     public sealed class Hub : UserControl
     {
         // Silverdash's: a section is built this long after the last move, a wallpaper waits this long, and a push past
@@ -109,9 +165,10 @@ namespace Adk360.Controls
         const int BuildQuietMs = 300;
         const int EdgeCooldownMs = 400;
 
-        // Whether the section is kept as a bitmap while it fades in (Silverdash's SectionHost.CacheMode). Off: the bitmap
-        // ends at the section's edges, so the selected tile, grown past them, was cut off; and a fade cut short by the
-        // next section kept it (docs/console-runs.md, "Tiles kept as bitmaps on the GPU").
+        /// <summary>
+        /// Whether a section is kept as a bitmap while it fades in, for all hubs. Off by default: the bitmap ends at the
+        /// section's edges, so a selected tile grown past them is cut off.
+        /// </summary>
         public static bool CacheWhileFading = false;
 
         readonly IList<HubSection> sections;
@@ -166,14 +223,25 @@ namespace Adk360.Controls
         static readonly IBrush Accent = new SolidColorBrush(Color.FromRgb(0x10, 0x7C, 0x10));
         IBrush headerBrush = SubText, selectedHeaderBrush = Text;
 
-        // The app's parts of the top bar (right of the section names) and of the footer.
+        /// <summary>
+        /// The app's part of the top bar, on the right of the section names, such as a profile and a clock. Empty at
+        /// first.
+        /// </summary>
         public Panel TopRight { get; } = new Panel { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+        /// <summary>
+        /// The app's part of the bottom bar, 34 pixels high, such as a status line and a <see cref="ButtonLegend"/>.
+        /// It holds a plain legend of the hub's buttons until the app clears it.
+        /// </summary>
         public Panel Footer { get; } = new Panel();
 
-        // The section shown, after it's shown (its index).
+        /// <summary>
+        /// Raised each time a section is shown, with its index.
+        /// </summary>
         public event Action<int> SectionShown;
 
-        // The logo left of the section names.
+        /// <summary>
+        /// The logo on the left of the section names; <c>null</c> for none. The default is the text "silverdash360".
+        /// </summary>
         public Control Logo
         {
             get => logo;
@@ -186,37 +254,63 @@ namespace Adk360.Controls
             }
         }
 
-        // Behind the wallpaper.
+        /// <summary>
+        /// The brush behind the wallpaper; setting <c>null</c> restores the default dark grey.
+        /// </summary>
         public IBrush PageBackground
         {
             get => root.Background;
             set => root.Background = value ?? defaultBackground;
         }
 
-        // The section names', the one shown in the second.
+        /// <summary>
+        /// The brush of the names of the sections not shown. The default is a light grey.
+        /// </summary>
         public IBrush HeaderBrush
         {
             get => headerBrush;
             set { headerBrush = value; ColourHeaders(); }
         }
 
+        /// <summary>
+        /// The brush of the name of the section shown, which is also bold. The default is white.
+        /// </summary>
         public IBrush SelectedHeaderBrush
         {
             get => selectedHeaderBrush;
             set { selectedHeaderBrush = value; ColourHeaders(); }
         }
 
-        // The section names' panel, for an app that fits them to the room it has.
+        /// <summary>
+        /// The section names' panel, for an app that fits them to the room it has.
+        /// </summary>
         public StackPanel Headers => headersPanel;
 
-        // For a bench's report: sections shown, slides, sections built, wallpaper fades begun, ended and cut short,
-        // and pushes past an edge that moved to another section.
+        /// <summary>
+        /// Counts for profiling: sections shown (<c>Shows</c>), slides (<c>Slides</c>), sections built
+        /// (<c>Builds</c>), wallpaper fades begun (<c>Fades</c>), ended (<c>FadesDone</c>) and cut short
+        /// (<c>FadesCut</c>), pushes past an edge that moved to another section (<c>EdgeMoves</c>), and those that
+        /// didn't because they were held or too soon after the move before (<c>EdgesHeld</c>).
+        /// </summary>
         public int Shows, Slides, Builds, Fades, FadesDone, FadesCut, EdgeMoves, EdgesHeld;
+        /// <summary>
+        /// The index of the section shown. It's kept for all hubs, so a hub made again starts at it.
+        /// </summary>
         public int Current => current;
 
-        // Back to the first section, for a new run of the hub.
+        /// <summary>
+        /// Goes back to the first section for the next hub shown, for a new run of the hub.
+        /// </summary>
         public static void Reset() => current = 0;
 
+        /// <summary>
+        /// Creates a hub of sections.
+        /// </summary>
+        /// <param name="sections">The sections, in order. Their headers are read now.</param>
+        /// <param name="wallpapers">
+        /// The wallpapers the sections show (see <see cref="HubSection.Id"/>), or <c>null</c> for the app to show them
+        /// with <see cref="ShowWallpaper(IImage, bool)"/>.
+        /// </param>
         public Hub(IList<HubSection> sections, IList<IImage> wallpapers)
         {
             this.sections = sections;
@@ -292,8 +386,12 @@ namespace Adk360.Controls
 
         bool active;
 
-        // For a hub on a page the frame keeps (AppPage.KeepWhenLeft), which is left and shown again without being
-        // detached: its page says so from OnNavigatedFrom and OnNavigatedTo. The sections stay in place meanwhile.
+        /// <summary>
+        /// Tells the hub its page is left, so its sections' grids stop moving it. For a hub on a page the frame keeps
+        /// (<see cref="AppPage.KeepWhenLeft"/>), which is left and shown again without being detached: call it from
+        /// <see cref="AppPage.OnNavigatedFrom"/>, and <see cref="Returning"/> from <see cref="AppPage.OnNavigatedTo"/>.
+        /// The sections stay in place meanwhile. A hub detached from the tree does this itself.
+        /// </summary>
         public void Leaving()
         {
             if (!active)
@@ -304,6 +402,10 @@ namespace Adk360.Controls
                     grid.EdgeReached -= OnSectionEdge;
         }
 
+        /// <summary>
+        /// Tells the hub its page is shown again after <see cref="Leaving"/>: its sections' grids move it again, and the
+        /// current section is shown and focused. A hub attached to the tree does this itself.
+        /// </summary>
         public void Returning()
         {
             if (active)
@@ -315,7 +417,12 @@ namespace Adk360.Controls
             Show(current, 0);
         }
 
-        // LB and RB move to the section before and after, round the ends.
+        /// <summary>
+        /// Does what a press of a button does: LB and RB move to the section before and after, wrapping round at the
+        /// ends.
+        /// </summary>
+        /// <param name="button">The button.</param>
+        /// <returns><c>true</c> for LB and RB; <c>false</c> for other buttons.</returns>
         public bool Press(GamePadButton button)
         {
             if (button == GamePadButton.LeftShoulder)
@@ -356,10 +463,15 @@ namespace Adk360.Controls
             }
         }
 
-        // Shows a section, sliding it in from the side it's on.
+        /// <summary>
+        /// Shows a section, sliding it in from the side it's on.
+        /// </summary>
+        /// <param name="index">The section's index; an index past either end shows the first or last section.</param>
         public void ShowSection(int index) => Show(index, Math.Sign(index - current));
 
-        // Whether the section shown is still being made, its waiting view shown meanwhile.
+        /// <summary>
+        /// Whether the section shown is still being made, its waiting view shown meanwhile.
+        /// </summary>
         public bool IsBuilding => sections[current].View == null;
 
         void Show(int index, int direction)
@@ -396,7 +508,12 @@ namespace Adk360.Controls
             }
         }
 
-        // Builds a section that isn't built yet out of sight, laid out so it's ready to show; false if it was built.
+        /// <summary>
+        /// Builds a section that isn't built yet out of sight, laid out, so it's ready to show, such as the next one
+        /// while the user is still. If the section is shown and waiting to be built, it's shown and faded in.
+        /// </summary>
+        /// <param name="index">The section's index.</param>
+        /// <returns><c>false</c> if the section was built already.</returns>
         public bool Prebuild(int index)
         {
             HubSection section = sections[index];
@@ -421,8 +538,14 @@ namespace Adk360.Controls
             return true;
         }
 
-        // Shows a wallpaper, fading it over the one shown when fade is true: for an app that gave the hub no
-        // wallpapers.
+        /// <summary>
+        /// Shows a wallpaper, for an app that gave the hub no wallpapers. A fade under way ends at once.
+        /// </summary>
+        /// <param name="source">The wallpaper, or <c>null</c> for none.</param>
+        /// <param name="fade">
+        /// Whether to fade it in over the one shown, over <see cref="Motion.WallpaperFadeMs"/>; with no wallpaper
+        /// shown it shows at once.
+        /// </param>
         public void ShowWallpaper(IImage source, bool fade) => SetWallpaper(source, fade);
 
         static void Focus(HubSection section)

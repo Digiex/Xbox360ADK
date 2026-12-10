@@ -7,3 +7,4 @@ obj/
 /site/
 dist/
 tools/__pycache__/
+/docs/reference/

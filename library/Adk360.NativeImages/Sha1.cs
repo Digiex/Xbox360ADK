@@ -43,7 +43,9 @@ sealed class Sha1
 
     public void AppendData(byte[] data) => AppendData(data, 0, data.Length);
 
-    // The digest of what was appended, 20 bytes; then it starts over.
+    /// <summary>
+    /// The digest of what was appended, 20 bytes; then it starts over.
+    /// </summary>
     public byte[] GetHashAndReset()
     {
         long bits = total * 8;

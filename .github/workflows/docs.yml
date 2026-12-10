@@ -2,7 +2,8 @@
 # GitHub Pages serves at https://digiex.github.io/Xbox360ADK/. It runs when
 # a push to main changes the docs or their build, and can be started by hand
 # from the Actions tab. Pull requests are built but not published, so a broken
-# link shows before the merge.
+# link shows before the merge. The API reference pages are made here, from the
+# libraries' documentation comments (tools/api_reference.py).
 name: Docs
 
 on:
@@ -12,6 +13,11 @@ on:
       - 'docs/**'
       - 'mkdocs.yml'
       - 'tools/mkdocs_hooks.py'
+      # The API reference is made from the libraries' documentation comments.
+      - 'library/**'
+      - 'tools/api_reference.py'
+      - 'tools/docfx.json'
+      - 'dotnet-tools.json'
       - 'overrides/**'
       - 'requirements-docs.txt'
       # The home page includes samples' files (pymdownx.snippets).
@@ -26,6 +32,11 @@ on:
       - 'docs/**'
       - 'mkdocs.yml'
       - 'tools/mkdocs_hooks.py'
+      # The API reference is made from the libraries' documentation comments.
+      - 'library/**'
+      - 'tools/api_reference.py'
+      - 'tools/docfx.json'
+      - 'dotnet-tools.json'
       - 'overrides/**'
       - 'requirements-docs.txt'
       # The home page includes samples' files (pymdownx.snippets).
@@ -59,6 +70,15 @@ jobs:
 
       - name: Install MkDocs and Material for MkDocs
         run: pip install -r requirements-docs.txt
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: API reference
+        run: |
+          dotnet tool restore
+          python tools/api_reference.py
 
       - name: Build
         run: python -m mkdocs build --strict

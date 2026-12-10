@@ -26,6 +26,23 @@ using Avalonia.Media.Fonts;
 
 namespace Adk360.Platform;
 
+/// <summary>
+/// An app's own fonts, read from a folder beside default.xex, in place of the kit's default font, Inter (Latin, Greek
+/// and Cyrillic only). An app sets <c>Adk360InterFont</c> to false in its project, so Inter isn't packaged, puts its
+/// fonts in its output, and hands them to Avalonia with <see cref="Use"/> from <see cref="XboxApp.Run{TApp}"/>'s
+/// <c>configure</c>.
+/// </summary>
+/// <remarks>
+/// A control names a font as <c>fonts:&lt;name&gt;#&lt;family&gt;</c>. Reading a font costs at the start (a megabyte of
+/// Chinese about 0.15 s on the console), so the folder's fonts are read on a thread of their own while the app makes its
+/// content, and the families given in <c>later</c> are read only when a text first needs them.
+/// </remarks>
+/// <example>
+/// <code>
+/// XboxApp.Run&lt;App&gt;(() => new MainView(), builder => AppFonts.Use(builder, "MyApp", "Fonts", "Noto Sans",
+///     new[] { "Noto Sans JP", "Noto Sans SC" }, new Dictionary&lt;string, string&gt; { ["Noto Sans SC"] = "NotoSansSC.ttf" }));
+/// </code>
+/// </example>
 public sealed class AppFonts : FontCollectionBase
 {
     readonly Uri key;
@@ -38,7 +55,14 @@ public sealed class AppFonts : FontCollectionBase
     readonly System.Threading.Tasks.Task<List<GlyphTypeface>> loaded;
     bool added;
 
-    // Every .ttf and .otf file in folder (relative to the app's own) but later's, as the collection fonts:<name>.
+    /// <summary>
+    /// Makes the collection <c>fonts:&lt;name&gt;</c> of every .ttf and .otf file in <paramref name="folder"/>, and
+    /// starts reading them on a thread of its own. Most apps call <see cref="Use"/> instead.
+    /// </summary>
+    /// <param name="name">The collection's name, as in <c>fonts:&lt;name&gt;</c>.</param>
+    /// <param name="folder">The fonts' folder, relative to the app's own.</param>
+    /// <param name="later">Families read only when a text first needs them: family name to file name in
+    /// <paramref name="folder"/>. Their files aren't read as the app starts.</param>
     public AppFonts(string name, string folder, IReadOnlyDictionary<string, string> later = null)
     {
         key = new Uri("fonts:" + name, UriKind.Absolute);
@@ -103,8 +127,15 @@ public sealed class AppFonts : FontCollectionBase
         }
     }
 
+    /// <summary>
+    /// The collection's key, <c>fonts:&lt;name&gt;</c>.
+    /// </summary>
     public override Uri Key => key;
 
+    /// <summary>
+    /// Makes a typeface with simulated style or weight from <paramref name="glyphTypeface"/>, as the base collection
+    /// does, once the folder's fonts are in.
+    /// </summary>
     public override bool TryCreateSyntheticGlyphTypeface(GlyphTypeface glyphTypeface, FontStyle style, FontWeight weight,
                                                          FontStretch stretch, out GlyphTypeface syntheticGlyphTypeface)
     {
@@ -154,6 +185,7 @@ public sealed class AppFonts : FontCollectionBase
         }
     }
 
+    /// <inheritdoc/>
     public override bool TryGetGlyphTypeface(string familyName, FontStyle style, FontWeight weight, FontStretch stretch,
                                              out GlyphTypeface glyphTypeface)
     {
@@ -162,6 +194,7 @@ public sealed class AppFonts : FontCollectionBase
         return base.TryGetGlyphTypeface(familyName, style, weight, stretch, out glyphTypeface);
     }
 
+    /// <inheritdoc/>
     public override bool TryGetFamilyTypefaces(string familyName, out IReadOnlyList<Typeface> familyTypefaces)
     {
         Ready();
@@ -169,6 +202,7 @@ public sealed class AppFonts : FontCollectionBase
         return base.TryGetFamilyTypefaces(familyName, out familyTypefaces);
     }
 
+    /// <inheritdoc/>
     public override bool TryMatchCharacter(int codepoint, FontStyle fontStyle, FontWeight fontWeight, FontStretch fontStretch,
                                            string familyName, CultureInfo culture, out Typeface typeface)
     {
@@ -177,8 +211,19 @@ public sealed class AppFonts : FontCollectionBase
         return base.TryMatchCharacter(codepoint, fontStyle, fontWeight, fontStretch, familyName, culture, out typeface);
     }
 
-    // Adds the fonts in folder as fonts:<name> and makes family the default, fallbacks where a character it hasn't is
-    // looked for, in order; the families in later (family to file name) are read when first needed.
+    /// <summary>
+    /// Adds the fonts in <paramref name="folder"/> to the app as the collection <c>fonts:&lt;name&gt;</c>, and makes
+    /// <paramref name="family"/> every text's default font.
+    /// </summary>
+    /// <param name="builder">The app's builder, as <see cref="XboxApp.Run{TApp}"/>'s <c>configure</c> gets it.</param>
+    /// <param name="name">The collection's name, as in <c>fonts:&lt;name&gt;#&lt;family&gt;</c>.</param>
+    /// <param name="folder">The fonts' folder, relative to the app's own.</param>
+    /// <param name="family">The default font family.</param>
+    /// <param name="fallbacks">Families where a character the default hasn't is looked for, in order. Put the console
+    /// language's own first, as CJK fonts draw the same characters differently.</param>
+    /// <param name="later">Families read only when a text first needs them: family name to file name in
+    /// <paramref name="folder"/>.</param>
+    /// <returns><paramref name="builder"/>.</returns>
     public static AppBuilder Use(AppBuilder builder, string name, string folder, string family, string[] fallbacks,
                                  IReadOnlyDictionary<string, string> later = null)
     {

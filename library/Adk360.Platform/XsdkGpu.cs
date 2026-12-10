@@ -27,6 +27,14 @@ using SkiaSharp;
 
 namespace Adk360.Platform;
 
+/// <summary>
+/// The console's GPU, which Avalonia draws the app with: Skia draws each frame on the GPU into the screen's next image,
+/// which is then presented. <see cref="XboxApp.Run{TApp}"/> opens it and gives it to the platform; an app reads it as
+/// <see cref="XboxApp.Gpu"/>, for its frame timings, display counts and frame captures.
+/// </summary>
+/// <remarks>
+/// The class is the kit's implementation of Avalonia's GPU interfaces; apps don't call those members.
+/// </remarks>
 public sealed unsafe class XsdkGpu : ISkiaGpu, IPlatformGraphics
 {
     [DllImport("__Internal")] static extern int xenon_gpu_open(int full);
@@ -53,17 +61,44 @@ public sealed unsafe class XsdkGpu : ISkiaGpu, IPlatformGraphics
     readonly object gate = new();
     readonly Dictionary<ulong, SKSurface> surfaces = new();
 
+    /// <summary>
+    /// Skia's context on the GPU. It's used on the render thread only, while <see cref="EnsureCurrent"/> holds its lock.
+    /// </summary>
     public GRContext GrContext { get; }
+    /// <summary>
+    /// Whether frames are shown: false where there's no display (Xenia), where frames are drawn but never shown.
+    /// </summary>
     public bool HasDisplay { get; }
+    /// <summary>
+    /// The width frames are drawn at, in pixels: 1280, or 1920 when opened for 1080p on a 1080p widescreen output.
+    /// </summary>
     public int Width { get; }
+    /// <summary>
+    /// The height frames are drawn at, in pixels: 720, or 1080 when opened for 1080p on a 1080p widescreen output.
+    /// </summary>
     public int Height { get; }
-    // The last frame's times in microseconds: the acquire, Skia's flush and submit, the present.
+    /// <summary>
+    /// The last frame's wait for the screen's next image, in microseconds.
+    /// </summary>
     public long AcquireUs { get; set; }
+    /// <summary>
+    /// The last frame's flush and submit by Skia, in microseconds, with its read back when <see cref="CaptureNext"/>
+    /// asked for one.
+    /// </summary>
     public long FlushUs { get; set; }
+    /// <summary>
+    /// The last frame's present, in microseconds.
+    /// </summary>
     public long PresentUs { get; set; }
-    // Set to read the next frame back (B8G8R8A8 rows, tightly packed) before it's presented; cleared once read.
+    /// <summary>
+    /// Set to an array of <see cref="Width"/> * <see cref="Height"/> * 4 bytes to read the next frame back into it
+    /// (B8G8R8A8 rows, tightly packed) before it's presented; cleared once read.
+    /// </summary>
     public byte[] CaptureNext { get; set; }
-    // Whether the last frame was read back into CaptureNext's array.
+    /// <summary>
+    /// Set once a frame has been read back into <see cref="CaptureNext"/>'s array; the app clears it before the next
+    /// capture.
+    /// </summary>
     public bool CaptureDone { get; set; }
 
     XsdkGpu(int width, int height, bool hasDisplay)
@@ -100,9 +135,13 @@ public sealed unsafe class XsdkGpu : ISkiaGpu, IPlatformGraphics
         return xenon_gpu_proc(ascii, instance, device);
     }
 
-    // Opens the GPU and the display, and makes Skia's context on it; null when there's no GPU. The display is 1280x720,
-    // which the console scales to its output, or with full 1920x1080 where the output is 1080p and widescreen, shown
-    // 1:1 (Width and Height say which). Without a display (Xenia) frames are drawn at 1280x720 and never shown.
+    /// <summary>
+    /// Opens the GPU and the display, and makes Skia's context on it. <see cref="XboxApp.Run{TApp}"/> calls it.
+    /// </summary>
+    /// <param name="full">Whether to draw at 1920x1080, shown 1:1, where the output is 1080p and widescreen. Otherwise,
+    /// or on another output, frames are 1280x720, which the console scales to its output (<see cref="Width"/> and
+    /// <see cref="Height"/> say which). Without a display (Xenia) frames are drawn at 1280x720 and never shown.</param>
+    /// <returns>The GPU, or null when there's none.</returns>
     public static XsdkGpu Open(bool full = false)
     {
         int opened = xenon_gpu_open(full ? 1 : 0);
@@ -114,11 +153,15 @@ public sealed unsafe class XsdkGpu : ISkiaGpu, IPlatformGraphics
         return new XsdkGpu(width, height, opened == OpenedWithDisplay);
     }
 
-    // Waits for a vblank past the one the last call returned at: called once a frame, frames keep the display's pace,
-    // whether or not they drew anything.
+    /// <summary>
+    /// Waits for a vblank past the one the last call returned at. Called once a frame, it keeps frames at the display's
+    /// pace, whether or not they drew anything.
+    /// </summary>
     public void WaitForVblank() => xenon_gpu_wait_vblank();
 
-    // Shaders xost compiled since the start, and shaders read back from vulkan4xenon's cache (game:\shaders).
+    /// <summary>
+    /// Shaders compiled since the start, and shaders read back from the shader cache (game:\shaders).
+    /// </summary>
     public (uint Compiled, uint Read) ShaderCounts()
     {
         uint* counts = stackalloc uint[2];
@@ -126,16 +169,21 @@ public sealed unsafe class XsdkGpu : ISkiaGpu, IPlatformGraphics
         return (counts[0], counts[1]);
     }
 
-    // The display's counts since the start (xsdk's): vblanks, frames flipped onto the screen, and vblanks that showed
-    // the last frame again.
+    /// <summary>
+    /// The display's counts since the start: vblanks, frames flipped onto the screen, and vblanks that showed the last
+    /// frame again.
+    /// </summary>
     public (uint Vblanks, uint Flips, uint Missed) PresentStats()
     {
         var (vblanks, flips, missed, _, _) = DisplayStats();
         return (vblanks, flips, missed);
     }
 
-    // The same, with the frames that showed XAM's surface in place of the app's (the Guide or a dialog of XAM's over
-    // it) and the frames XAM drew its UI in.
+    /// <summary>
+    /// The display's counts since the start: vblanks, frames flipped onto the screen, vblanks that showed the last frame
+    /// again, frames that showed XAM's surface in place of the app's (the Guide or one of XAM's dialogs over it), and
+    /// frames XAM drew its UI in.
+    /// </summary>
     public (uint Vblanks, uint Flips, uint Missed, uint SystemFrames, uint SystemDraws) DisplayStats()
     {
         uint* counts = stackalloc uint[5];
@@ -144,12 +192,27 @@ public sealed unsafe class XsdkGpu : ISkiaGpu, IPlatformGraphics
     }
 
     // IPlatformGraphics: one context, shared by every window (there's one).
+    /// <summary>
+    /// True: every window shares one context (there is one window).
+    /// </summary>
     public bool UsesSharedContext => true;
+    /// <summary>
+    /// Returns this object, the one context.
+    /// </summary>
     public IPlatformGraphicsContext CreateContext() => this;
+    /// <summary>
+    /// Returns this object, the one context.
+    /// </summary>
     public IPlatformGraphicsContext GetSharedContext() => this;
 
     // IPlatformGraphicsContext
+    /// <summary>
+    /// False: the context is never lost.
+    /// </summary>
     public bool IsLost => false;
+    /// <summary>
+    /// Takes the lock Skia's context is used under, until the returned object is disposed.
+    /// </summary>
     public IDisposable EnsureCurrent()
     {
         System.Threading.Monitor.Enter(gate);
@@ -168,13 +231,19 @@ public sealed unsafe class XsdkGpu : ISkiaGpu, IPlatformGraphics
         }
     }
 
+    /// <inheritdoc/>
     public object TryGetFeature(Type featureType) => null;
-    // The GPU lives as long as the title.
+    /// <summary>
+    /// Does nothing: the GPU lives as long as the app.
+    /// </summary>
     public void Dispose() { }
 
     // ISkiaGpu
+    /// <summary>The GPU as Avalonia's graphics context: this object.</summary>
     public IPlatformGraphicsContext PlatformGraphicsContext => this;
+    /// <summary>Always <c>true</c>: the screen can take a render target at any time.</summary>
     public bool IsReadyToCreateRenderTarget(IEnumerable<IPlatformRenderSurface> surfaces) => true;
+    /// <summary>The render target Skia draws the window into, on the GPU; <c>null</c> for a surface that is not the window.</summary>
     public ISkiaGpuRenderTarget TryCreateRenderTarget(IEnumerable<IPlatformRenderSurface> surfaces)
     {
         foreach (IPlatformRenderSurface surface in surfaces)
@@ -183,7 +252,9 @@ public sealed unsafe class XsdkGpu : ISkiaGpu, IPlatformGraphics
         return null;
     }
 
+    /// <summary>Always <c>null</c>, so Avalonia makes the surface itself.</summary>
     public ISkiaSurface TryCreateSurface(PixelSize size, ISkiaGpuRenderSession session) => null;
+    /// <summary>Skia's GPU context, made current on this thread until the result is disposed.</summary>
     public IScopedResource<GRContext> TryGetGrContext() => new Scoped(GrContext, EnsureCurrent());
 
     sealed class Scoped : IScopedResource<GRContext>

@@ -8,19 +8,49 @@ using Avalonia.Media;
 
 namespace Adk360.Controls
 {
+    /// <summary>
+    /// The kit's colours and text: a dark panel, white text, grey secondary text, and a blue accent for what's
+    /// selected. Change the brushes' colours to restyle the kit's controls; a control made already takes the new colour
+    /// at once, as it holds the brush.
+    /// </summary>
     public static class Palette
     {
+        /// <summary>
+        /// What's selected: the focused tile's frame, a dialog's selected button. Blue, #3FA9F5.
+        /// </summary>
         public static readonly SolidColorBrush Accent = new(Color.FromRgb(0x3F, 0xA9, 0xF5));
+        /// <summary>
+        /// Text: white.
+        /// </summary>
         public static readonly SolidColorBrush Text = new(Colors.White);
+        /// <summary>
+        /// Secondary text, such as a dialog's message: grey, #9AA8B6.
+        /// </summary>
         public static readonly SolidColorBrush SubText = new(Color.FromRgb(0x9A, 0xA8, 0xB6));
+        /// <summary>
+        /// A panel's or a tile's background, such as a dialog's: dark blue-grey, #1A222C.
+        /// </summary>
         public static readonly SolidColorBrush Panel = new(Color.FromRgb(0x1A, 0x22, 0x2C));
+        /// <summary>
+        /// A lighter panel: a selected tile, a dialog's buttons that aren't selected, a progress bar's track. Blue-grey,
+        /// #24303E.
+        /// </summary>
         public static readonly SolidColorBrush PanelHighlight = new(Color.FromRgb(0x24, 0x30, 0x3E));
-        // Done, earned, on: a progress bar's fill.
+        /// <summary>
+        /// Done, earned, on: a progress bar's fill. Green, #6CC04A.
+        /// </summary>
         public static readonly SolidColorBrush Success = new(Color.FromRgb(0x6C, 0xC0, 0x4A));
-        // What dims the page under a dialog.
+        /// <summary>
+        /// What dims the page under a dialog: black, 69% opaque.
+        /// </summary>
         public static readonly SolidColorBrush Scrim = new(Color.FromArgb(0xB0, 0, 0, 0));
 
-        // A TextBlock in the kit's font: one line, cut short with "…" if it doesn't fit.
+        /// <summary>
+        /// A <see cref="Avalonia.Controls.TextBlock"/> in the kit's font: one line, cut short with "…" if it doesn't fit.
+        /// </summary>
+        /// <param name="text">The text; null is empty.</param>
+        /// <param name="size">The font size, in Avalonia's units.</param>
+        /// <param name="brush">The text's colour, such as <see cref="Text"/> or <see cref="SubText"/>.</param>
         public static TextBlock TextBlock(string text, double size, IBrush brush) => new TextLabel
         {
             Text = text ?? "",
@@ -29,7 +59,10 @@ namespace Adk360.Controls
             TextTrimming = TextTrimming.CharacterEllipsis,
         };
 
-        // A colour of its own for each seed (an item's ID), for art it doesn't have: a diagonal gradient.
+        /// <summary>
+        /// A brush for an item's missing art: a diagonal gradient, its hue from <paramref name="seed"/> (such as the
+        /// item's ID), so each item keeps a colour of its own.
+        /// </summary>
         public static IBrush PlaceholderBrush(uint seed)
         {
             double hue = (seed * 2654435761u) % 360;
@@ -45,7 +78,10 @@ namespace Adk360.Controls
             };
         }
 
-        // Up to two initials of a name, for placeholder art.
+        /// <summary>
+        /// Up to two initials of a name, upper case, for placeholder art: the first letter or digit of each of its
+        /// first words, split at spaces, hyphens, colons and full stops. Empty for a null or empty name.
+        /// </summary>
         public static string Initials(string name)
         {
             string initials = "";
@@ -59,7 +95,12 @@ namespace Adk360.Controls
             return initials;
         }
 
-        // A colour from hue (0 to 360), saturation and value (0 to 1).
+        /// <summary>
+        /// An opaque colour from a hue, saturation and value.
+        /// </summary>
+        /// <param name="h">The hue, in degrees: 0 (red) up to 360.</param>
+        /// <param name="s">The saturation, 0 to 1.</param>
+        /// <param name="v">The value (brightness), 0 to 1.</param>
         public static Color FromHsv(double h, double s, double v)
         {
             double c = v * s;

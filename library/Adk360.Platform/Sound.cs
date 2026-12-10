@@ -12,6 +12,15 @@ using System.Threading.Tasks;
 
 namespace Adk360.Platform;
 
+/// <summary>
+/// A short sound for a UI, such as a click or a swish, read from a WAV file and played over whatever else plays, a
+/// <see cref="MediaPlayer"/>'s sound included. Up to 8 sounds play at once.
+/// </summary>
+/// <remarks>
+/// Sounds are played by adkmedia.dll, which is loaded on a thread of its own the first time a sound plays
+/// (<see cref="Preload"/> starts that early); a sound played before it's ready is dropped. Where the DLL is missing, or
+/// too old to play sounds, nothing plays and <see cref="Available"/> turns false (docs/media.md, "Sounds").
+/// </remarks>
 public sealed unsafe class Sound
 {
     const int Rate = 48000;
@@ -24,16 +33,24 @@ public sealed unsafe class Sound
         this.channels = channels;
     }
 
-    // The sound's length.
+    /// <summary>
+    /// The sound's length.
+    /// </summary>
     public TimeSpan Duration => TimeSpan.FromSeconds((double)pcm.Length / channels / Rate);
 
-    // False once a sound couldn't play for want of adkmedia.dll or of its sounds.
+    /// <summary>
+    /// Whether sounds can play: false once a sound couldn't, because adkmedia.dll is missing or too old to play
+    /// sounds.
+    /// </summary>
     public static bool Available { get; private set; } = true;
 
     static Task ready;
     static readonly object readyLock = new();
 
-    // Loads adkmedia.dll off the UI thread, so the first sound isn't lost to its loading.
+    /// <summary>
+    /// Starts loading adkmedia.dll on a thread of its own and returns at once, so the first sound isn't dropped while it
+    /// loads. Call it as the app starts.
+    /// </summary>
     public static void Preload() => Ready();
 
     static Task Ready()
@@ -58,7 +75,12 @@ public sealed unsafe class Sound
         }
     }
 
-    // A WAV file's sound; throws FormatException for one that isn't 16-bit PCM in 1 or 2 channels.
+    /// <summary>
+    /// Reads a sound from a WAV file's bytes: 16-bit PCM, mono or stereo, at any rate (one not 48 kHz is resampled to
+    /// 48 kHz here).
+    /// </summary>
+    /// <param name="wav">The whole WAV file.</param>
+    /// <exception cref="FormatException">The file isn't a WAV of 16-bit PCM in 1 or 2 channels.</exception>
     public static Sound FromWav(byte[] wav)
     {
         ReadOnlySpan<byte> data = wav;
@@ -114,7 +136,10 @@ public sealed unsafe class Sound
         return to;
     }
 
-    // Plays it, over whatever else plays. Returns at once.
+    /// <summary>
+    /// Plays the sound over whatever else plays, and returns at once. Nothing plays while adkmedia.dll is still loading,
+    /// or when <see cref="Available"/> is false.
+    /// </summary>
     public void Play()
     {
         if (!Available || pcm.Length == 0)
@@ -136,7 +161,9 @@ public sealed unsafe class Sound
 
     static int volume = 1000;
 
-    // The sounds' volume, 0 to 1, apart from a MediaPlayer's.
+    /// <summary>
+    /// The volume of every sound, 0 to 1 (1 by default), apart from a <see cref="MediaPlayer"/>'s.
+    /// </summary>
     public static double Volume
     {
         get => volume / 1000.0;
