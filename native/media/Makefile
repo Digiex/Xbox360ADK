@@ -12,6 +12,7 @@ CC := $(TOOLCHAIN)gcc
 BUILD := build
 # Free in an ADK app on the devkit, where pages are mapped at 0x8C000000, 0x8E000000 and 0x8F040000 (XBDM's walkmem,
 # docs/media.md), clear of a host image of up to 96 MB from 0x82000000; the image, about 10 MB, ends at 0x88A40000.
+# adk360 moves it elsewhere when an app's own DLLs or its host need the range, with adkmedia.relocs (relocs.py).
 BASE := 88000000
 
 FFMPEG_LIBS := $(FFMPEG_OUT)/lib/libavformat.a $(FFMPEG_OUT)/lib/libavcodec.a $(FFMPEG_OUT)/lib/libswscale.a \
@@ -21,18 +22,23 @@ OBJECTS := $(BUILD)/runtime.o $(BUILD)/adk_media.o
 CFLAGS := -mcpu=cell -fno-pic -O2 -g -std=gnu17 -Wall -Wextra -Werror -I$(XSDK)/include -I$(FFMPEG_OUT)/include
 LIBS := -Wl,--start-group $(FFMPEG_LIBS) $(XSDK)/build/libxsdk.a -lc -lm -lgcc -Wl,--end-group
 
-all: $(OUT)/adkmedia.dll $(OUT)/COPYING.LGPLv2.1
+all: $(OUT)/adkmedia.dll $(OUT)/adkmedia.relocs $(OUT)/COPYING.LGPLv2.1
 
 $(OUT)/adkmedia.dll: $(BUILD)/adkmedia.elf | $(OUT)
 	@grep -q -e '--title-dll' $(ELF2XEX) || { echo "$(ELF2XEX) has no --title-dll: use an xsdk with title DLLs"; exit 1; }
 	python3 $(ELF2XEX) --title-dll $< $@
 
+# What adk360 needs to move the DLL to another base: the relocations -Wl,-q keeps in the ELF.
+$(OUT)/adkmedia.relocs: $(BUILD)/adkmedia.elf relocs.py | $(OUT)
+	python3 relocs.py $< $@
+
 $(OUT)/COPYING.LGPLv2.1: $(FFMPEG_OUT)/COPYING.LGPLv2.1 | $(OUT)
 	cp $< $@
 
-# BASE reaches adkmedia.ld, and through the ELF elf2xex, as the symbol xsdk_dll_base.
+# BASE reaches adkmedia.ld, and through the ELF elf2xex, as the symbol xsdk_dll_base. -q keeps the relocations in the
+# ELF (relocs.py); elf2xex leaves them out of the DLL.
 $(BUILD)/adkmedia.elf: $(OBJECTS) $(FFMPEG_LIBS) adkmedia.ld $(XSDK)/build/libxsdk.a
-	$(CC) -static -nostdlib -T adkmedia.ld -Wl,--defsym=xsdk_dll_base=0x$(BASE) -Wl,--gc-sections \
+	$(CC) -static -nostdlib -T adkmedia.ld -Wl,--defsym=xsdk_dll_base=0x$(BASE) -Wl,--gc-sections -Wl,-q \
 		-Wl,-Map,$(BUILD)/adkmedia.map -o $@ $(OBJECTS) $(LIBS)
 
 $(BUILD)/adk_media.o: | ffmpeg-check
