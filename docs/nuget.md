@@ -14,7 +14,7 @@ dotnet new xbox360app -o MyApp
 makes `MyApp`, HelloApp's code on the SDK at the templates' version. Or by hand, the whole project file is:
 
 ```xml
-<Project Sdk="Adk360.Sdk/1.0.0">
+<Project Sdk="Adk360.Sdk/1.0.1">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
@@ -76,7 +76,7 @@ runtime, which needs WSL or Linux ([Building from source](building-from-source.m
 | `Adk360.Templates` | `dotnet new xbox360app`: HelloApp's code (`samples\ui\HelloApp`) with a project on the SDK | The kit's |
 | `Adk360.Tool` | The `adk360` command (`dotnet tool install -g Adk360.Tool`): the same tool as the SDK's, from `msbuild\Adk360.Build` | The kit's |
 
-The SDK references the others at its own version exactly (`[1.0.0]`), and Avalonia at the version the runtime is
+The SDK references the others at its own version exactly (`[1.0.1]`), and Avalonia at the version the runtime is
 tested with, 12.2.1, exactly too: `Adk360.Platform` is built against Avalonia's internals, and the libraries call
 into the host and `adkmedia.dll` as that version of the kit built them. `Adk360.Runtime.Xenon` and `Adk360.Media`
 aren't references: their files are copied into the app's package and nothing of them reaches the app's own
@@ -123,7 +123,7 @@ clone ([Third-party software](third-party.md)). The license texts that go with i
 
 ```powershell
 .\tools\New-RuntimeProfile.ps1 -Name release -Aot
-.\tools\New-Release.ps1 -Version 1.0.0
+.\tools\New-Release.ps1 -Version 1.0.1
 ```
 
 The runtime package needs an AOT profile (`-Aot`), whose `aot\compiler.xex` and `aot\host.xex` it ships;

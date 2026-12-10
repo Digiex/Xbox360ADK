@@ -29,7 +29,7 @@ Uses Runtime, Xsdk and WslDistro from tools\Configure.ps1; skia-xenon and vulkan
 
 .EXAMPLE
 .\tools\New-RuntimeProfile.ps1 -Name release -Aot
-.\tools\New-Release.ps1 -Version 1.0.0
+.\tools\New-Release.ps1 -Version 1.0.1
 #>
 param(
     [Parameter(Mandatory)][string]$Version,

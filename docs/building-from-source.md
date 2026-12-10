@@ -136,7 +136,7 @@ A release is the kit at a commit, plus a runtime profile and `adkmedia.dll`:
 
 ```powershell
 .\tools\New-RuntimeProfile.ps1 -Name release
-.\tools\New-Release.ps1 -Version 1.0.0
+.\tools\New-Release.ps1 -Version 1.0.1
 ```
 
 `dist\` then holds two zips and their SHA-256 files:

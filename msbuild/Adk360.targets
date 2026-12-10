@@ -12,7 +12,7 @@
 
     Or, with the kit as NuGet packages (docs/nuget.md), with no clone and no Import:
 
-      <Project Sdk="Adk360.Sdk/1.0.0">
+      <Project Sdk="Adk360.Sdk/1.0.1">
 
     Adk360.Sdk's Sdk.props sets Adk360FromPackage, and the libraries, the runtime profile (Adk360.Runtime.Xenon) and
     media playback (Adk360.Media) come as packages, all of Adk360Version, instead of from the kit's folders.
