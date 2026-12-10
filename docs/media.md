@@ -96,6 +96,19 @@ other. In xenia-edge loading the DLL and starting its runtime took 74 ms.
   the host's image (0x84350000 for VideoApp's) to 0x8C000000 nothing is mapped; 0x88000000 leaves the host's image
   room to grow to 96 MB, and is clear of `https360.dll` (0x8D000000) and unrar360 (0x8C000000), so an app can load all
   three. Which bases an RGH console's system takes is still to check.
+- **It moves when its range is taken.** The link keeps its relocations (`-Wl,-q`, which leaves the DLL as it was), and
+  `native\media\relocs.py` writes the 32,897 a move of whole 64 KB pages changes (addresses into the image, and their
+  high halves) to `adkmedia.relocs`, 80 KB, which ships beside the DLL. When an app's package is made, and again after
+  `adk360 aot` puts its host in, adk360 checks every native DLL beside `default.xex` (each `*.dll` that is a XEX)
+  against the host's image, the system's pages above and each other (`msbuild\Adk360.Build\NativeDlls.cs`). A DLL
+  whose range is taken and that has its `.relocs` moves to the highest free range below 0x8C000000, the AOT images
+  going around it; one without stops the build, naming both ranges. The move (`XexRebase.cs`) changes those words and
+  what elf2xex writes with the base in it (the entry point, the image base in the headers and the PE headers, the
+  export table and its address, the import records' addresses) and works out the digests again: a move of the DLL
+  from 0x88000000 to 0x84020000 and to 0x89350000, and back, gave the same file, byte for byte, as a link at that
+  base. `adk360 rebase <dll> <relocs> <base> <out>` moves one by hand. On the devkit (2026-12-10) VideoApp's 18 checks
+  passed both with the DLL at 0x88000000 and moved to 0x8B340000 by an AOT host with an 80 MB JIT pool, whose image
+  reached 0x884B0000.
 - **It stays loaded** until the app ends, as the runtime keeps every DLL a P/Invoke loads. xsdk's DLL notes say to
   unload a DLL before the title exits: one run on a console that exited with a DLL still loaded ended in System Error
   E71, cause unknown. The kit closes a player still open as the app ends (`XboxApp.Run`), so the DLL's threads have

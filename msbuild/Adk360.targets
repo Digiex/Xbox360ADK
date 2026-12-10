@@ -116,6 +116,10 @@
   <ItemGroup Condition="'$(Adk360Media)' == 'true'">
     <None Include="$(Adk360MediaDir)/adkmedia.dll;$(Adk360MediaDir)/COPYING.LGPLv2.1;$(Adk360MediaDir)/FFMPEG-NOTICE.txt"
           Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <!-- What adk360 moves the DLL with if its range is taken (msbuild/Adk360.Build/NativeDlls.cs); a build of the DLL
+         from before 0.2.1 has none, and stays where it is. -->
+    <None Include="$(Adk360MediaDir)/adkmedia.relocs" Condition="Exists('$(Adk360MediaDir)/adkmedia.relocs')"
+          Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
   <Target Name="Adk360CheckMedia" BeforeTargets="Build" Condition="'$(Adk360Media)' == 'true'">
     <Error Condition="!Exists('$(Adk360MediaDir)/adkmedia.dll')"

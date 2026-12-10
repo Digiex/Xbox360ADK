@@ -13,7 +13,7 @@
   </PropertyGroup>
   <ItemGroup>
     <None Include="LICENSE.md" Pack="true" PackagePath="LICENSE.md" />
-    <None Include="$(Adk360Stage)\media\adkmedia.dll;$(Adk360Stage)\media\COPYING.LGPLv2.1;$(Adk360Stage)\media\FFMPEG-NOTICE.txt"
+    <None Include="$(Adk360Stage)\media\adkmedia.dll;$(Adk360Stage)\media\adkmedia.relocs;$(Adk360Stage)\media\COPYING.LGPLv2.1;$(Adk360Stage)\media\FFMPEG-NOTICE.txt"
           Pack="true" PackagePath="media\" />
     <None Include="..\..\LICENSE.md" Pack="true" PackagePath="licenses\Xbox360ADK.md" />
   </ItemGroup>

@@ -41,11 +41,13 @@ try {
         $expected = Join-Path $work "$name.reference.dll"
         Invoke-Wsl $distro "set -e; XSDK=$xsdk bash '$reference' '$(ConvertTo-WslPath $expected)' $Base '$(ConvertTo-WslPath $image)'"
         $started = Get-Date
-        & dotnet $tool nidll $Base 90000000 $work "$name.dll=$image" | Out-Null
+        # A folder of its own: nidll lays images out around the XEX files in its folder, which the reference is.
+        $out = Join-Path $work "$name.nidll"
+        & dotnet $tool nidll $Base 90000000 $out "$name.dll=$image" | Out-Null
         if ($LASTEXITCODE) { throw "nidll failed on $image" }
         $seconds = ((Get-Date) - $started).TotalSeconds
         $a = [IO.File]::ReadAllBytes($expected)
-        $b = [IO.File]::ReadAllBytes((Join-Path $work "$name.dll"))
+        $b = [IO.File]::ReadAllBytes((Join-Path $out "$name.dll"))
         $at = -1
         for ($i = 0; $i -lt [Math]::Min($a.Length, $b.Length); $i++) { if ($a[$i] -ne $b[$i]) { $at = $i; break } }
         if ($at -lt 0 -and $a.Length -ne $b.Length) { $at = [Math]::Min($a.Length, $b.Length) }

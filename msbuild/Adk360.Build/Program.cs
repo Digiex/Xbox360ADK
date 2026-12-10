@@ -91,6 +91,15 @@ static class Program
                 case "xex-grow" when args.Length == 4:
                     File.WriteAllBytes(args[3], HostXex.Grow(File.ReadAllBytes(args[1]), Convert.ToUInt32(args[2], 16)));
                     return 0;
+                // rebase <dll> <dll.relocs> <base, hex> <out>: the title DLL moved to another base (XexRebase.cs).
+                case "rebase" when args.Length == 5:
+                    File.WriteAllBytes(args[4], XexRebase.Rebase(File.ReadAllBytes(args[1]), XexRebase.ReadRelocations(args[2]),
+                        Convert.ToUInt32(args[3], 16)));
+                    return 0;
+                // place <package>: the package's native DLLs clear of its host and each other (NativeDlls.cs).
+                case "place" when args.Length == 2:
+                    NativeDlls.Place(Path.GetFullPath(args[1]));
+                    return 0;
                 case "nidll" when args.Length >= 5:
                     return NiDll.Run(args.Skip(1).ToArray());
                 case "package" when args.Length >= 5:
@@ -234,6 +243,8 @@ static class Program
             WriteSplash(splash, Path.Combine(package, "splash.raw"));
         ShortenNames(package);
         WriteLines(Path.Combine(package, "app.txt"), new[] { appName }.Concat(arguments));
+        // Native DLLs clear of the host and of each other, adkmedia.dll moved if its range is taken (NativeDlls.cs).
+        NativeDlls.Place(package);
         int assemblies = Directory.GetFiles(package, "*.dll").Length;
         Console.WriteLine($"Adk360.Build: {appName} packaged in {package} ({assemblies} assemblies)");
         return 0;

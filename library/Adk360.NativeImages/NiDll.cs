@@ -24,29 +24,88 @@ static class NiDll
     const uint HeaderBytes = 0x1000;
     const uint RegionStart = 0x80000000, RegionEnd = 0x90000000;
 
-    // What images keep clear of: the 64 KB at 0x84000000, where xenia-edge runs no code (the Xbox 360 ADK's
-    // docs/media.md), and adkmedia.dll's 0x88000000-0x89000000 (native/media/Makefile).
-    static readonly (uint Base, uint End)[] Kept = { (0x84000000, 0x84010000), (0x88000000, 0x89000000) };
+    // What images keep clear of besides the folder's native DLLs (NativeDllRanges): the 64 KB at 0x84000000, where
+    // xenia-edge runs no code (the Xbox 360 ADK's docs/media.md).
+    static readonly (uint Base, uint End)[] Kept = { (0x84000000, 0x84010000) };
 
     // Where an image may start at or after address: on 64 KB, past the kept ranges it would start in.
-    public static uint After(uint address)
+    public static uint After(uint address) => After(address, Kept);
+
+    static uint After(uint address, IReadOnlyList<(uint Base, uint End)> kept)
     {
         uint at = (address + PageBytes - 1) & ~(PageBytes - 1);
-        foreach (var kept in Kept)
-            if (at >= kept.Base && at < kept.End)
-                at = kept.End;
+        for (bool moved = true; moved;)
+        {
+            moved = false;
+            foreach (var range in kept)
+                if (at >= range.Base && at < range.End)
+                {
+                    at = (range.End + PageBytes - 1) & ~(PageBytes - 1);
+                    moved = true;
+                }
+        }
         return at;
     }
 
+    // The ranges of the folder's native DLLs: its *.dll files that are XEX files (adkmedia.dll, an app's own), not
+    // assemblies, and not the images this writes (*.ni.dll). Each from its headers alone.
+    public static List<(string File, uint Base, uint End)> NativeDllRanges(string folder)
+    {
+        var ranges = new List<(string, uint, uint)>();
+        foreach (string path in Directory.GetFiles(folder, "*.dll"))
+        {
+            if (path.EndsWith(".ni.dll", StringComparison.OrdinalIgnoreCase))
+                continue;
+            var range = XexRange(path);
+            if (range != null)
+                ranges.Add((Path.GetFileName(path), range.Value.Base, range.Value.End));
+        }
+        return ranges;
+    }
+
+    // An XEX's image range from its headers (the image base, optional header 0x10201, and the security info's image
+    // size), or null if the file isn't an XEX.
+    public static (uint Base, uint End)? XexRange(string path)
+    {
+        // The magic first, so that an assembly costs a read of 4 bytes.
+        var head = new byte[0x10000];
+        int read = 0;
+        using (var file = File.OpenRead(path))
+            for (int n, want = 4; read < want && (n = file.Read(head, read, want - read)) > 0;)
+            {
+                read += n;
+                if (read == 4)
+                {
+                    if (head[0] != 'X' || head[1] != 'E' || head[2] != 'X' || head[3] != '2')
+                        return null;
+                    want = head.Length;
+                }
+            }
+        if (read < 0x18)
+            return null;
+        uint Be(int at) => (uint)(head[at] << 24 | head[at + 1] << 16 | head[at + 2] << 8 | head[at + 3]);
+        uint security = Be(0x10), count = Be(0x14), imageBase = 0;
+        if (security + 8 > read || 0x18 + 8 * count > read)
+            throw new Exception($"nidll: {path}'s headers are past its first 64 KB");
+        for (int i = 0; i < (int)count; i++)
+            if (Be(0x18 + 8 * i) == 0x10201)
+                imageBase = Be(0x1C + 8 * i);
+        if (imageBase == 0)
+            throw new Exception($"nidll: {path} has no image base");
+        return (imageBase, imageBase + Be((int)security + 4));
+    }
+
     // nidll <base> <limit> <out folder> <file>=<image.s>...: lays the images out one after another from base (hex; or
-    // "after" for after the folder's default.xex), each on its own 64 KB pages, none over a kept range, all ending at or
-    // below limit, and writes each to <out folder>\<file>; prints each file with its base and end.
+    // "after" for after the folder's default.xex), each on its own 64 KB pages, none over a kept range or the folder's
+    // native DLLs, all ending at or below limit, and writes each to <out folder>\<file>; prints each file with its base
+    // and end.
     public static int Run(string[] args)
     {
         string folder = args[2];
-        uint next = args[0] == "after" ? After(XexEnd(Path.Combine(folder, "default.xex"))) : After(Convert.ToUInt32(args[0], 16));
-        uint limit = Convert.ToUInt32(args[1], 16);
         Directory.CreateDirectory(folder);
+        var kept = Kept.Concat(NativeDllRanges(folder).Select(d => (d.Base, d.End))).ToList();
+        uint next = After(args[0] == "after" ? XexRange(Path.Combine(folder, "default.xex")).Value.End : Convert.ToUInt32(args[0], 16), kept);
+        uint limit = Convert.ToUInt32(args[1], 16);
         foreach (string item in args.Skip(3))
         {
             int equals = item.IndexOf('=');
@@ -54,12 +113,12 @@ static class NiDll
                 throw new Exception($"nidll: {item}: want <file>=<image.s>");
             string file = item.Substring(0, equals), source = item.Substring(equals + 1);
             byte[] xex = Build(source, next, out uint end);
-            foreach (var kept in Kept)
-                if (next < kept.End && end > kept.Base)
-                {
-                    next = After(kept.End);
-                    xex = Build(source, next, out end);
-                }
+            for (var clash = kept.FirstOrDefault(k => next < k.End && end > k.Base); clash != default;
+                clash = kept.FirstOrDefault(k => next < k.End && end > k.Base))
+            {
+                next = After(clash.End, kept);
+                xex = Build(source, next, out end);
+            }
             if (end > limit)
                 throw new Exception($"nidll: {file} at {next:X8} ends at {end:X8}, past {limit:X8}");
             File.WriteAllBytes(Path.Combine(folder, file), xex);
@@ -67,20 +126,6 @@ static class NiDll
             next = end;
         }
         return 0;
-    }
-
-    // Where an XEX's image ends: its base (optional header 0x10201) and its size (the security info's second word).
-    static uint XexEnd(string path)
-    {
-        byte[] xex = File.ReadAllBytes(path);
-        uint Be(int at) => (uint)(xex[at] << 24 | xex[at + 1] << 16 | xex[at + 2] << 8 | xex[at + 3]);
-        uint security = Be(0x10), imageBase = 0;
-        for (int i = 0; i < (int)Be(0x14); i++)
-            if (Be(0x18 + 8 * i) == 0x10201)
-                imageBase = Be(0x1C + 8 * i);
-        if (imageBase == 0)
-            throw new Exception($"nidll: {path} has no image base");
-        return imageBase + Be((int)security + 4);
     }
 
     public static byte[] Build(string source, uint imageBase, out uint end)

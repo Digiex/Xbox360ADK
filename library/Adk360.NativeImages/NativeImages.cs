@@ -122,8 +122,9 @@ namespace Adk360
 
         static string HashOf(string path) => Convert.ToHexString(Sha1.Hash(File.ReadAllBytes(path)));
 
-        // The ranges of the app's images (game:\ni.txt, from its build) and of the other plugins' (game:\aot\images.txt),
-        // each "<file> <base> <end>"; own, the range images.txt gives this file, if any.
+        // The ranges of the app's images (game:\ni.txt, from its build), of the other plugins' (game:\aot\images.txt),
+        // each "<file> <base> <end>", and of the native DLLs beside default.xex (adkmedia.dll, which the build may have
+        // moved); own, the range images.txt gives this file, if any.
         static List<(uint Base, uint End)> TakenRanges(string file, out (uint Base, uint End)? own)
         {
             var ranges = new List<(uint, uint)>();
@@ -143,6 +144,15 @@ namespace Adk360
                     else
                         ranges.Add(range);
                 }
+            }
+            try
+            {
+                foreach (var dll in NiDll.NativeDllRanges(Game))
+                    ranges.Add((dll.Base, dll.End));
+            }
+            catch (IOException)
+            {
+                // A folder that can't be listed leaves the images' ranges, as before the native DLLs were counted.
             }
             return ranges;
         }

@@ -180,6 +180,9 @@ Invoke-Wsl $distro ("set -e; cd '$runtimeWsl'; rm -f $elf; " +
     "tail -40 $($profileJson.AotOut)/link_check.log; exit 1; fi; " +
     "python3 $xsdk/tools/elf2xex.py $elf '$(ConvertTo-WslPath $Package)/default.xex' > /dev/null")
 if (-not $KeepNative) { Remove-Item -Recurse -Force $keepDir }
+# Native DLLs (adkmedia.dll) clear of the host just linked (msbuild\Adk360.Build\NativeDlls.cs).
+& dotnet $tool place $Package
+if ($LASTEXITCODE) { throw "Adk360.Build place failed" }
 # A previous build's image DLLs go, whichever way this one is built.
 Get-ChildItem $Package -Filter *.ni.dll | Remove-Item
 foreach ($file in 'aot.dll', 'ni.txt') { if (Test-Path (Join-Path $Package $file)) { Remove-Item (Join-Path $Package $file) } }

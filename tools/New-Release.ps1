@@ -69,7 +69,7 @@ if (-not $aot -and -not $NoNuGet) {
     throw "runtime\$Profile has no AOT hosts, which the NuGet packages need: make it with tools\New-RuntimeProfile.ps1 -Aot, or -NoNuGet"
 }
 $media = Join-Path $root 'runtime\media'
-foreach ($file in 'adkmedia.dll', 'COPYING.LGPLv2.1', 'FFMPEG-NOTICE.txt') {
+foreach ($file in 'adkmedia.dll', 'adkmedia.relocs', 'COPYING.LGPLv2.1', 'FFMPEG-NOTICE.txt') {
     if (-not (Test-Path (Join-Path $media $file))) { throw "runtime\media has no ${file}: build it with tools\Build-MediaDll.ps1" }
 }
 # The DLL's notice names the kit commit its source is from: the last one to change native\media.

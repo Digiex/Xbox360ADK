@@ -150,7 +150,9 @@ static class Aot
         else if (jitPool != null)
             throw new InvalidOperationException($"the runtime profile {runtimeProfile} has a host whose JIT pool can't be set: make it again " +
                 "with tools/New-RuntimeProfile.ps1 -Aot (a release from 0.2.1 on has one), or build without Adk360AotJitPool");
-        // The images from the host's end, past what the console and xenia-edge keep for themselves (NiDll.cs).
+        // Native DLLs clear of this host, which isn't the package's JIT host (NativeDlls.cs); then the images from the
+        // host's end, around them and past what xenia-edge keeps for itself (NiDll.cs).
+        NativeDlls.Place(package);
         dllBase ??= "after";
         // A previous build's image DLLs go.
         foreach (string old in Directory.GetFiles(package, "*.ni.dll"))

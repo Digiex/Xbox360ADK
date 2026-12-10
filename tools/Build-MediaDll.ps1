@@ -31,7 +31,7 @@ $outWsl = ConvertTo-WslPath $out.FullName
 "building adkmedia.dll in WSL ($distro)"
 Invoke-Wsl $distro ("set -e; cd '$sourceWsl'; make -s XSDK=$xsdk FFMPEG_OUT=$FfmpegOut BUILD=$BuildDir OUT='$outWsl'")
 $dll = Join-Path $out 'adkmedia.dll'
-if (-not (Test-Path $dll)) { throw 'building adkmedia.dll failed' }
+if (-not (Test-Path $dll) -or -not (Test-Path (Join-Path $out 'adkmedia.relocs'))) { throw 'building adkmedia.dll failed' }
 
 $ffmpegCommit = (Invoke-Wsl $distro "head -1 $FfmpegOut/ffmpeg-xenon.commit").Trim()
 # The commit that last changed the DLL's source, which the notice points at: a change not committed isn't in it.

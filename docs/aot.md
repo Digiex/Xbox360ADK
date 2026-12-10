@@ -219,9 +219,10 @@ sections, labels, and the few instructions of its PLT and GOT), lays each image 
 on 64 KB pages (read-only data, code with a `DllMain` that returns 1, data, bss, as `native\aot\aotdll.ld` does),
 and writes the XEX title DLL with ordinal 1 the image's info symbol. `adk360 aot` places the framework's images first
 from the host's end (or `-DllBase`) and the app's own last, so a rebuilt app moves no other while its pool stays the
-same size, ending below 0x8C000000, and lists the files in `ni.txt`. The images skip two ranges: the 64 KB at
-0x84000000, where xenia-edge runs no code, and 0x88000000 to 0x89000000, `adkmedia.dll`'s ([media.md](media.md)). Until
-0.2.1 they went from 0x89000000, which held only 48 MB. A host linked with no images reads `game:\ni.txt` before the runtime starts, loads each DLL and registers its image as it registers linked ones; a DLL that doesn't load is reported and
+same size, ending below 0x8C000000, and lists the files in `ni.txt`. The images skip the 64 KB at 0x84000000, where
+xenia-edge runs no code, and the native DLLs beside `default.xex` (`adkmedia.dll` at 0x88000000, or where the build
+moved it to: [media.md](media.md), "The DLL"); plugins' images do the same on the console. Until 0.2.1 they went from
+0x89000000, which held only 48 MB. A host linked with no images reads `game:\ni.txt` before the runtime starts, loads each DLL and registers its image as it registers linked ones; a DLL that doesn't load is reported and
 its assembly left to the JIT. The images need nothing of the host: each has no undefined symbols, and the JIT's calls
 into them are indirect (no branch-reach limit). The host needs the runtime built with AOT=1, which a profile's
 `package\default.xex` isn't: it is the profile's `aot\host.xex`, linked when the profile was made, its `.jit` pool grown to the app's size, and every Skia and
