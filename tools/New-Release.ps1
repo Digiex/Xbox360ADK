@@ -256,7 +256,8 @@ $notes = @(
         '`runtime/xenon/profile.json` in the zips says the same.'
 )
 $notesFile = Join-Path $Out "Xbox360ADK-$Version-sources.md"
-$notes | Set-Content $notesFile -Encoding utf8
+# Without a byte order mark (Windows PowerShell's utf8 writes one), as GitHub's release notes take it.
+[IO.File]::WriteAllLines($notesFile, [string[]]$notes, (New-Object Text.UTF8Encoding $false))
 
 Remove-Item -Recurse -Force $stage
 'release {0}: {1} ({2:N1} MB) and {3} ({4:N1} MB) in {5}' -f $Version, (Split-Path -Leaf $kitZip),
