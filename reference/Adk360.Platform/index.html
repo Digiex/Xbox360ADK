@@ -1,0 +1,3162 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="The Xbox 360 Homebrew App Development Kit. C# apps for the Xbox 360 on .NET 10, with Avalonia UI drawn on the console's GPU.">
+      
+      
+      
+        <link rel="canonical" href="https://digiex.github.io/Xbox360ADK/reference/Adk360.Platform/">
+      
+      
+        <link rel="prev" href="../">
+      
+      
+        <link rel="next" href="../Adk360.Input/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Adk360.Platform - Xbox 360 ADK</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/adk.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#43a6df">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1e7cb3">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Xbox 360 ADK">
+  <meta property="og:title" content="Adk360.Platform - Xbox 360 ADK">
+  <meta property="og:description" content="The Xbox 360 Homebrew App Development Kit. C# apps for the Xbox 360 on .NET 10, with Avalonia UI drawn on the console's GPU.">
+  <meta property="og:url" content="https://digiex.github.io/Xbox360ADK/reference/Adk360.Platform/">
+  <meta property="og:image" content="https://digiex.github.io/Xbox360ADK/images/hub.png">
+  <script>
+    // The theme picked with the toggle (light or dark), else the browser's.
+    try { var t = localStorage.getItem("digiex-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#adk360platform" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="https://digiex.github.io/" class="adk-digiex" aria-label="Digiex on GitHub: all the projects" title="Digiex on GitHub"></a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <a class="adk-site" href="../..">
+        <span class="adk-site__name">Xbox 360 ADK</span>
+        <span class="adk-site__tag">Homebrew App Development Kit</span>
+      </a>
+    </div>
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    <button class="md-header__button md-icon adk-theme" type="button" id="theme-toggle" hidden>
+      <svg class="adk-theme__auto" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2v16a8 8 0 0 1 0-16Z"/></svg>
+      <svg class="adk-theme__light" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0-5 1.2 3h-2.4L12 2Zm0 20-1.2-3h2.4L12 22ZM2 12l3-1.2v2.4L2 12Zm20 0-3 1.2v-2.4l3 1.2ZM4.9 4.9l3 1.3-1.7 1.7-1.3-3Zm14.2 14.2-3-1.3 1.7-1.7 1.3 3Zm0-14.2-1.3 3-1.7-1.7 3-1.3ZM4.9 19.1l1.3-3 1.7 1.7-3 1.3Z"/></svg>
+      <svg class="adk-theme__dark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 14.5A9 9 0 0 1 9.5 3a8 8 0 1 0 11.5 11.5Z"/></svg>
+    </button>
+    
+      <div class="md-header__source">
+        <a href="https://github.com/Digiex/Xbox360ADK" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Digiex/Xbox360ADK
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../getting-started/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Getting started
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../nuget/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  NuGet packages
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../building-from-source/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../controls/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  API reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../bench/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Performance
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../license/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Licences
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Xbox 360 ADK" class="md-nav__button md-logo" aria-label="Xbox 360 ADK" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Xbox 360 ADK
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Digiex/Xbox360ADK" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Digiex/Xbox360ADK
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../nuget/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NuGet packages
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../building-from-source/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building from source
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../aot/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ahead of time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../media/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Media playback
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../native-libraries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Native libraries
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../samples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Samples
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../xaml/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    XAML or code
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../controls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API reference
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Adk360.Platform
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Adk360.Platform
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#appfonts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AppFonts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#guide" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Guide
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#guidealreadyvisibleexception" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GuideAlreadyVisibleException
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mediaexception" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MediaException
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mediaplayer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MediaPlayer
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mediastats" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MediaStats
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#messageboxicon" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MessageBoxIcon
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sound" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sound
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#splashscreen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SplashScreen
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#videooutput" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        VideoOutput
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#videoplanes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        VideoPlanes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#xboxapp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        XboxApp
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#xsdkgpu" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        XsdkGpu
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#xsdkplatform" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        XsdkPlatform
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#xsdkplatform-renderthread" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        XsdkPlatform.RenderThread
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#xsdkwindowimpl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        XsdkWindowImpl
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Adk360.Input/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Adk360.Input
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Adk360.Controls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Adk360.Controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Adk360/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Adk360 (native images)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Performance
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AvaloniaBench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../console-runs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Console runs: Silverdash's controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Licences
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Licences
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../license/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Licence
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../third-party/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Third-party software
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#appfonts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AppFonts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#guide" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Guide
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#guidealreadyvisibleexception" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GuideAlreadyVisibleException
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mediaexception" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MediaException
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mediaplayer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MediaPlayer
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mediastats" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MediaStats
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#messageboxicon" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MessageBoxIcon
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sound" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sound
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#splashscreen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SplashScreen
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#videooutput" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        VideoOutput
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#videoplanes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        VideoPlanes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#xboxapp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        XboxApp
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#xsdkgpu" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        XsdkGpu
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#xsdkplatform" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        XsdkPlatform
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#xsdkplatform-renderthread" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        XsdkPlatform.RenderThread
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#xsdkwindowimpl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        XsdkWindowImpl
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/Digiex/Xbox360ADK/edit/main/docs/reference/Adk360.Platform.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="adk360platform">Adk360.Platform<a class="headerlink" href="#adk360platform" title="Permanent link">&para;</a></h1>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#appfonts"><code>AppFonts</code></a></td>
+<td>An app's own fonts, read from a folder beside default.xex, in place of the kit's default font, Inter (Latin, Greek and Cyrillic only). An app sets <code>Adk360InterFont</code> to false in its project, so Inter isn't packaged, puts its fonts in its output, and hands them to Avalonia with <a href="#appfonts"><code>AppFonts.Use</code></a> from <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>'s <code>configure</code>.</td>
+</tr>
+<tr>
+<td><a href="#guide"><code>Guide</code></a></td>
+<td>The console's own UI over the app: XAM's message box and on-screen keyboard, and whether the Guide or one of XAM's dialogs is up.</td>
+</tr>
+<tr>
+<td><a href="#guidealreadyvisibleexception"><code>GuideAlreadyVisibleException</code></a></td>
+<td>Thrown when the app asks for one of the console's dialogs while the Guide or another dialog is showing, or in the 0.3 to 0.4 s after one closes. The console shows nothing then; the app can ask again later.</td>
+</tr>
+<tr>
+<td><a href="#mediaexception"><code>MediaException</code></a></td>
+<td>Thrown when a <a href="#mediaplayer"><code>MediaPlayer</code></a> can't open, play or start: the message says what it was doing.</td>
+</tr>
+<tr>
+<td><a href="#mediaplayer"><code>MediaPlayer</code></a></td>
+<td>Plays a video or audio file, or an http:// URL: the sound through the console's audio, the pictures for a <code>VideoView</code> (Adk360.Controls) to show. adkmedia.dll, the kit's native playback over FFmpeg, goes beside default.xex (<code>Adk360Media</code> in the app's project) and is loaded the first time a player opens.<br><code>csharp var player = await MediaPlayer.OpenAsync("Assets/clip.mp4"); video.Player = player;          // a VideoView in the layout player.Ended += () =&gt; ...; player.Play(); ... player.Dispose();               // stops it; one player plays at a time</code><br>The player decodes on threads of its own. Its state is read on the UI thread once a frame (<a href="#xboxapp"><code>XboxApp.Frame</code></a>), and its events are raised there.</td>
+</tr>
+<tr>
+<td><a href="#mediastate"><code>MediaState</code></a></td>
+<td>Whether a <a href="#mediaplayer"><code>MediaPlayer</code></a> is playing, and how it stopped.</td>
+</tr>
+<tr>
+<td><a href="#mediastats"><code>MediaStats</code></a></td>
+<td>A <a href="#mediaplayer"><code>MediaPlayer</code></a>'s counts since it opened (<a href="#mediaplayer"><code>MediaPlayer.Stats</code></a>), for a check that playback keeps up.</td>
+</tr>
+<tr>
+<td><a href="#messageboxicon"><code>MessageBoxIcon</code></a></td>
+<td>The icon a message box shows (<a href="#guide"><code>Guide.ShowMessageBoxAsync</code></a>).</td>
+</tr>
+<tr>
+<td><a href="#sound"><code>Sound</code></a></td>
+<td>A short sound for a UI, such as a click or a swish, read from a WAV file and played over whatever else plays, a <a href="#mediaplayer"><code>MediaPlayer</code></a>'s sound included. Up to 8 sounds play at once.</td>
+</tr>
+<tr>
+<td><a href="#splashscreen"><code>SplashScreen</code></a></td>
+<td>The app's splash screen: the host shows the package's splash image (SplashScreenImage.png beside the project) as the app starts, and by default the app's first frame takes it down. An app with more to load holds the splash until it's ready.</td>
+</tr>
+<tr>
+<td><a href="#videooutput"><code>VideoOutput</code></a></td>
+<td>What a <a href="#mediaplayer"><code>MediaPlayer</code></a> makes of its video frames (<a href="#mediaplayer"><code>MediaPlayer.Output</code></a>).</td>
+</tr>
+<tr>
+<td><a href="#videoplanes"><code>VideoPlanes</code></a></td>
+<td>A video frame as 8-bit 4:2:0 planes, as <a href="#mediaplayer"><code>MediaPlayer.CopyPlanes</code></a> hands it out: Y at <code class="paramref">Width</code> x <code class="paramref">Height</code>, U (Cb) and V (Cr) at half that each way, rounded up. The pointers are good only while the copy callback runs.</td>
+</tr>
+<tr>
+<td><a href="#xboxapp"><code>XboxApp</code></a></td>
+<td>Runs an Avalonia app full screen on the console: one window, drawn by Skia on the GPU, with the controller's input as <a href="../Adk360.Input/#gamepad"><code>GamePad</code></a>'s routed events. An app's <code>Main</code> calls <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>, which returns when the app ends.</td>
+</tr>
+<tr>
+<td><a href="#xsdkgpu"><code>XsdkGpu</code></a></td>
+<td>The console's GPU, which Avalonia draws the app with: Skia draws each frame on the GPU into the screen's next image, which is then presented. <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> opens it and gives it to the platform; an app reads it as <a href="#xboxapp"><code>XboxApp.Gpu</code></a>, for its frame timings, display counts and frame captures.</td>
+</tr>
+<tr>
+<td><a href="#xsdkplatform"><code>XsdkPlatform</code></a></td>
+<td>The Avalonia platform the kit runs apps on: one full-screen window (<a href="#xsdkwindowimpl"><code>XsdkWindowImpl</code></a>), drawn by Skia on the GPU (<a href="#xsdkgpu"><code>XsdkGpu</code></a>) or on the CPU, and rendered only when the caller asks. <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> sets it up and runs its frames; an app uses it directly only with a frame loop of its own.</td>
+</tr>
+<tr>
+<td><a href="#xsdkplatform-renderthread"><code>XsdkPlatform.RenderThread</code></a></td>
+<td>Renders on a thread of its own, one frame at a time, as Avalonia's desktop platforms do: <a href="#xsdkplatform-renderthread"><code>XsdkPlatform.RenderThread.Begin</code></a> starts a render there and returns, <a href="#xsdkplatform-renderthread"><code>XsdkPlatform.RenderThread.End</code></a> waits for it. The caller runs the dispatcher's jobs for the next frame meanwhile: layout, animations and the next commit, which the compositor queues for the render after. <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> runs its frames on one.</td>
+</tr>
+<tr>
+<td><a href="#xsdkwindowimpl"><code>XsdkWindowImpl</code></a></td>
+<td>The platform's one window, full screen: the kit's implementation of Avalonia's window interface. Apps don't normally use it directly: <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> makes it, and <a href="#xsdkplatform"><code>XsdkPlatform.Window</code></a> is it.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="appfonts">AppFonts<a class="headerlink" href="#appfonts" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">AppFonts</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">FontCollectionBase</span><span class="p">,</span><span class="w"> </span><span class="n">IFontCollection</span><span class="p">,</span><span class="w"> </span><span class="n">IReadOnlyList</span><span class="o">&lt;</span><span class="n">FontFamily</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">IReadOnlyCollection</span><span class="o">&lt;</span><span class="n">FontFamily</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">IEnumerable</span><span class="o">&lt;</span><span class="n">FontFamily</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">IEnumerable</span><span class="p">,</span><span class="w"> </span><span class="n">IDisposable</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Platform</code> · inherits <code>FontCollectionBase</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/AppFonts.cs#L46">source</a></p>
+<p>An app's own fonts, read from a folder beside default.xex, in place of the kit's default font, Inter (Latin, Greek and Cyrillic only). An app sets <code>Adk360InterFont</code> to false in its project, so Inter isn't packaged, puts its fonts in its output, and hands them to Avalonia with <a href="#appfonts"><code>AppFonts.Use</code></a> from <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>'s <code>configure</code>.</p>
+<p>A control names a font as <code>fonts:&lt;name&gt;#&lt;family&gt;</code>. Reading a font costs at the start (a megabyte of Chinese about 0.15 s on the console), so the folder's fonts are read on a thread of their own while the app makes its content, and the families given in <code>later</code> are read only when a text first needs them.</p>
+<p><strong>Constructors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public AppFonts(string name, string folder, IReadOnlyDictionary&lt;string, string&gt; later = null)</code></td>
+<td>Makes the collection <code>fonts:&lt;name&gt;</code> of every .ttf and .otf file in <code class="paramref">folder</code>, and starts reading them on a thread of its own. Most apps call <a href="#appfonts"><code>AppFonts.Use</code></a> instead.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public override Uri Key { get; }</code></td>
+<td>The collection's key, <code>fonts:&lt;name&gt;</code>.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public override bool TryCreateSyntheticGlyphTypeface(GlyphTypeface glyphTypeface, FontStyle style, FontWeight weight, FontStretch stretch, out GlyphTypeface syntheticGlyphTypeface)</code></td>
+<td>Makes a typeface with simulated style or weight from <code class="paramref">glyphTypeface</code>, as the base collection does, once the folder's fonts are in.</td>
+</tr>
+<tr>
+<td><code>public override bool TryGetFamilyTypefaces(string familyName, out IReadOnlyList&lt;Typeface&gt; familyTypefaces)</code></td>
+<td>Tries to get a list of typefaces for the specified family name.</td>
+</tr>
+<tr>
+<td><code>public override bool TryGetGlyphTypeface(string familyName, FontStyle style, FontWeight weight, FontStretch stretch, out GlyphTypeface glyphTypeface)</code></td>
+<td>Try to get a glyph typeface for given parameters.</td>
+</tr>
+<tr>
+<td><code>public override bool TryMatchCharacter(int codepoint, FontStyle fontStyle, FontWeight fontWeight, FontStretch fontStretch, string familyName, CultureInfo culture, out Typeface typeface)</code></td>
+<td>Tries to match a specified character to a <code>Typeface</code> that supports specified font properties.</td>
+</tr>
+<tr>
+<td><code>public static AppBuilder Use(AppBuilder builder, string name, string folder, string family, string[] fallbacks, IReadOnlyDictionary&lt;string, string&gt; later = null)</code></td>
+<td>Adds the fonts in <code class="paramref">folder</code> to the app as the collection <code>fonts:&lt;name&gt;</code>, and makes <code class="paramref">family</code> every text's default font.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="guide">Guide<a class="headerlink" href="#guide" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Guide</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/Guide.cs#L80">source</a></p>
+<p>The console's own UI over the app: XAM's message box and on-screen keyboard, and whether the Guide or one of XAM's dialogs is up.</p>
+<p>The dialogs' tasks complete on the UI thread. While the Guide or a dialog is up, <a href="#xboxapp"><code>XboxApp</code></a> presents every frame so XAM's UI shows, and the controller's input goes to XAM, not the app: none reaches the app until every button is let go after it closes.</p>
+<p>Asking for a dialog while one is up, the Guide included, or just after one closes, throws <a href="#guidealreadyvisibleexception"><code>GuideAlreadyVisibleException</code></a>. Off the console the calls throw <a href="https://learn.microsoft.com/dotnet/api/system.platformnotsupportedexception"><code>PlatformNotSupportedException</code></a> (<a href="#guide"><code>Guide.IsAvailable</code></a> says so first).</p>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static bool IsAvailable { get; }</code></td>
+<td>Whether the console's dialogs can be shown: false off the console (a PC build of an app).</td>
+</tr>
+<tr>
+<td><code>public static bool IsSystemUiOpen { get; }</code></td>
+<td>Whether XAM says its UI is up: the Guide, or a dialog XAM has opened.</td>
+</tr>
+<tr>
+<td><code>public static bool IsVisible { get; }</code></td>
+<td>Whether the Guide or one of XAM's dialogs is showing, or a dialog the app asked for hasn't been answered yet.</td>
+</tr>
+<tr>
+<td><code>public static bool KeepsPresenting { get; }</code></td>
+<td>Whether XAM may be drawing over the app: while <a href="#guide"><code>Guide.IsVisible</code></a>, and for 8 s after the app starts and after any of XAM's notifications, when it may show a toast ("Player1 signed in"). A toast moves only as the app presents frames, so while this is true <a href="#xboxapp"><code>XboxApp</code></a> presents every frame, even when nothing changed.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static void Poll()</code></td>
+<td>Takes XAM's notifications and completes the dialogs that have been answered. <a href="#xboxapp"><code>XboxApp</code></a> calls it once a frame on the UI thread; an app calls it only from a frame loop of its own.</td>
+</tr>
+<tr>
+<td><code>public static Task&lt;string&gt; ShowKeyboardAsync(string title, string description, string defaultText = "", int maxLength = 256, int userIndex = -1)</code></td>
+<td>Shows the console's on-screen keyboard.</td>
+</tr>
+<tr>
+<td><code>public static Task&lt;int?&gt; ShowMessageBoxAsync(string title, string text, IReadOnlyList&lt;string&gt; buttons, int focusButton = 0, MessageBoxIcon icon = MessageBoxIcon.None, int userIndex = -1)</code></td>
+<td>Shows the console's message box.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fields</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public const int MaxButtons = 3</code></td>
+<td>The most buttons a message box takes: 3.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="guidealreadyvisibleexception">GuideAlreadyVisibleException<a class="headerlink" href="#guidealreadyvisibleexception" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">GuideAlreadyVisibleException</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">InvalidOperationException</span><span class="p">,</span><span class="w"> </span><span class="n">ISerializable</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Platform</code> · inherits <a href="https://learn.microsoft.com/dotnet/api/system.invalidoperationexception"><code>InvalidOperationException</code></a> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/Guide.cs#L47">source</a></p>
+<p>Thrown when the app asks for one of the console's dialogs while the Guide or another dialog is showing, or in the 0.3 to 0.4 s after one closes. The console shows nothing then; the app can ask again later.</p>
+<p><strong>Constructors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public GuideAlreadyVisibleException()</code></td>
+<td>Makes the exception with its standard message.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="mediaexception">MediaException<a class="headerlink" href="#mediaexception" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">MediaException</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Exception</span><span class="p">,</span><span class="w"> </span><span class="n">ISerializable</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Platform</code> · inherits <a href="https://learn.microsoft.com/dotnet/api/system.exception"><code>Exception</code></a> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L85">source</a></p>
+<p>Thrown when a <a href="#mediaplayer"><code>MediaPlayer</code></a> can't open, play or start: the message says what it was doing.</p>
+<p><strong>Constructors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public MediaException(string message, int error)</code></td>
+<td>Makes the exception, its message <code class="paramref">message</code> with the error code after it.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public int Error { get; }</code></td>
+<td>The error code, negative: FFmpeg's (an <code>AVERROR</code> code), -2 when adkmedia.dll can't be loaded, or -16 when another player is open.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="mediaplayer">MediaPlayer<a class="headerlink" href="#mediaplayer" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">MediaPlayer</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">IDisposable</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L115">source</a></p>
+<p>Plays a video or audio file, or an http:// URL: the sound through the console's audio, the pictures for a <code>VideoView</code> (Adk360.Controls) to show. adkmedia.dll, the kit's native playback over FFmpeg, goes beside default.xex (<code>Adk360Media</code> in the app's project) and is loaded the first time a player opens.</p>
+<p>```csharp var player = await MediaPlayer.OpenAsync("Assets/clip.mp4"); video.Player = player;          // a VideoView in the layout player.Ended += () =&gt; ...; player.Play(); ... player.Dispose();               // stops it; one player plays at a time
+<div class="highlight"><pre><span></span><code>The player decodes on threads of its own. Its state is read on the UI thread once a frame ([`XboxApp.Frame`](#xboxapp)), and its events are raised there.
+
+**Properties**
+
+| Member | Summary |
+|---|---|
+| `public int AudioChannels { get; }` | The audio's channels; 0 without audio. |
+| `public int AudioRate { get; }` | The audio's samples a second; 0 without audio. |
+| `public string Codecs { get; }` | The decoders' and the container's names, such as `"h264 aac mov,mp4,m4a,3gp,3g2,mj2"`. |
+| `public TimeSpan? Duration { get; }` | The media's length, or null when the file or stream doesn't say. |
+| `public double FrameRate { get; }` | The video's frames a second; 0 without video or when the file doesn't say. |
+| `public int Height { get; }` | The video's height in pixels; 0 without video. |
+| `public static int NativeHeapKB { get; }` | adkmedia.dll's heap in use, in KB (FFmpeg's memory, its frames among it), for a check that players give it back. Loads adkmedia.dll if no player has. |
+| `public VideoOutput Output { get; set; }` | What the player makes of its video frames from now on: [`VideoOutput.Bgra`](#videooutput) (the default) for [`MediaPlayer.CopyFrame`](#mediaplayer), converted on the CPU, or [`VideoOutput.Planes`](#videooutput) for [`MediaPlayer.CopyPlanes`](#mediaplayer), left for the GPU to convert (`VideoView` sets it when the app draws on the GPU). Frames made before stay as they were. |
+| `public TimeSpan Position { get; }` | Where it's playing: the audio's position where there is audio, else the clock the video goes by. Zero once disposed. |
+| `public MediaState State { get; }` | The player's state, as of the last frame: it changes on the UI thread, with [`MediaPlayer.StateChanged`](#mediaplayer). |
+| `public MediaStats Stats { get; }` | The player's counts now: frames decoded, shown and dropped, the audio's blocks queued, played and silent, and the packets queued. |
+| `public double Volume { get; set; }` | The sound's volume, 0 (silent) to 1 (as the file has it, the default). Values past either end are clamped. |
+| `public int Width { get; }` | The video's width in pixels; 0 without video. |
+
+**Methods**
+
+| Member | Summary |
+|---|---|
+| `public bool CopyFrame(int lastNumber, Action&lt;nint, int, int, int, int&gt; copy)` | Hands &lt;code class="paramref"&gt;copy&lt;/code&gt; the newest video frame as BGRA pixels (`Bgra8888`'s byte order), when [`MediaPlayer.Output`](#mediaplayer) is [`VideoOutput.Bgra`](#videooutput). The pixels are good only while &lt;code class="paramref"&gt;copy&lt;/code&gt; runs. |
+| `public bool CopyPlanes(int lastNumber, Action&lt;VideoPlanes&gt; copy)` | Hands &lt;code class="paramref"&gt;copy&lt;/code&gt; the newest video frame as Y, U and V planes, when [`MediaPlayer.Output`](#mediaplayer) is [`VideoOutput.Planes`](#videooutput). The planes are good only while &lt;code class="paramref"&gt;copy&lt;/code&gt; runs. |
+| `public Dictionary&lt;string, string&gt; Details()` | What a statistics overlay shows, by key: "video" and "audio" (FFmpeg's description of each stream, such as "Video: hevc (Main 10), yuv420p10le(tv), 1920x1080"), "container", "bitrate", "video_bitrate" and "audio_bitrate" (bits a second as the file gives them, 0 if not), "read_bytes" (read so far), "video_queue_bytes" and "audio_queue_bytes", "clock_ms" and "shown_ms" (the clock, and the time of the frame shown last), "decoder_threads", "threading" (frame, slice or none), "scale_threads" and "skip" (0 decoding everything, 1 skipping the loop filter, 2 and the frames nothing refers to, to keep up). Empty once disposed, and with an adkmedia.dll too old to give them. |
+| `public void Dispose()` | Stops the player and frees what it holds, so another can open. Disposing it again does nothing. |
+| `public static MediaPlayer Open(string pathOrUrl)` | Opens a file or an http:// URL, paused at its start. Reading the start of it can take seconds, over the network more: [`MediaPlayer.OpenAsync`](#mediaplayer) does it off the UI thread. |
+| `public static Task&lt;MediaPlayer&gt; OpenAsync(string pathOrUrl)` | [`MediaPlayer.Open`](#mediaplayer) on a thread-pool thread, so the UI keeps going while the start of the media is read. |
+| `public void Pause()` | Pauses where it is. |
+| `public void Play()` | Plays from where it is. |
+| `public void Seek(TimeSpan position)` | Moves to &lt;code class="paramref"&gt;position&lt;/code&gt;: decoding goes back to the key frame at or before it, and playback goes on from the time itself, playing or paused as it was. |
+
+**Events**
+
+| Member | Summary |
+|---|---|
+| `public event Action Ended` | Raised on the UI thread when every stream has played to its end, after [`MediaPlayer.StateChanged`](#mediaplayer). |
+| `public event Action Failed` | Raised on the UI thread when reading the file or the stream fails partway, after [`MediaPlayer.StateChanged`](#mediaplayer). |
+| `public event Action&lt;MediaState&gt; StateChanged` | Raised on the UI thread when the state changes, [`MediaPlayer.Play`](#mediaplayer) and [`MediaPlayer.Pause`](#mediaplayer) included. |
+
+## MediaState { #mediastate }
+
+```csharp
+public enum MediaState
+</code></pre></div></p>
+<p>Enum in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L25">source</a></p>
+<p>Whether a <a href="#mediaplayer"><code>MediaPlayer</code></a> is playing, and how it stopped.</p>
+<p><strong>Values</strong></p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Ended</code></td>
+<td>Every stream played to its end; <a href="#mediaplayer"><code>MediaPlayer.Seek</code></a> and <a href="#mediaplayer"><code>MediaPlayer.Play</code></a> play again.</td>
+</tr>
+<tr>
+<td><code>Failed</code></td>
+<td>Reading the file or the stream failed partway (a network error, a damaged file).</td>
+</tr>
+<tr>
+<td><code>Paused</code></td>
+<td>Paused: the state a player opens in, and the one <a href="#mediaplayer"><code>MediaPlayer.Pause</code></a> puts it in.</td>
+</tr>
+<tr>
+<td><code>Playing</code></td>
+<td>Playing.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="mediastats">MediaStats<a class="headerlink" href="#mediastats" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">readonly</span><span class="w"> </span><span class="k">record</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">MediaStats</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">IEquatable</span><span class="o">&lt;</span><span class="n">MediaStats</span><span class="o">&gt;</span>
+</code></pre></div>
+<p>Struct in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L79">source</a></p>
+<p>A <a href="#mediaplayer"><code>MediaPlayer</code></a>'s counts since it opened (<a href="#mediaplayer"><code>MediaPlayer.Stats</code></a>), for a check that playback keeps up.</p>
+<p><strong>Constructors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public MediaStats(int FramesDecoded, int FramesShown, int FramesDropped, int AudioFramesQueued, int AudioFramesPlayed, int AudioFramesSilent, int VideoPacketsQueued, int AudioPacketsQueued)</code></td>
+<td>A <a href="#mediaplayer"><code>MediaPlayer</code></a>'s counts since it opened (<a href="#mediaplayer"><code>MediaPlayer.Stats</code></a>), for a check that playback keeps up.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public int AudioFramesPlayed { get; init; }</code></td>
+<td>Blocks of audio the console has played.</td>
+</tr>
+<tr>
+<td><code>public int AudioFramesQueued { get; init; }</code></td>
+<td>Blocks of audio samples handed to the console's audio.</td>
+</tr>
+<tr>
+<td><code>public int AudioFramesSilent { get; init; }</code></td>
+<td>Blocks the console's audio played as silence, with nothing queued in time.</td>
+</tr>
+<tr>
+<td><code>public int AudioPacketsQueued { get; init; }</code></td>
+<td>Audio packets read from the file and waiting for the decoder now.</td>
+</tr>
+<tr>
+<td><code>public int FramesDecoded { get; init; }</code></td>
+<td>Video frames decoded.</td>
+</tr>
+<tr>
+<td><code>public int FramesDropped { get; init; }</code></td>
+<td>Video frames dropped, too late to show.</td>
+</tr>
+<tr>
+<td><code>public int FramesShown { get; init; }</code></td>
+<td>Video frames shown.</td>
+</tr>
+<tr>
+<td><code>public int VideoPacketsQueued { get; init; }</code></td>
+<td>Video packets read from the file and waiting for the decoder now.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="messageboxicon">MessageBoxIcon<a class="headerlink" href="#messageboxicon" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="n">MessageBoxIcon</span>
+</code></pre></div>
+<p>Enum in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/Guide.cs#L31">source</a></p>
+<p>The icon a message box shows (<a href="#guide"><code>Guide.ShowMessageBoxAsync</code></a>).</p>
+<p><strong>Values</strong></p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Alert</code></td>
+<td>An alert icon.</td>
+</tr>
+<tr>
+<td><code>Error</code></td>
+<td>An error icon.</td>
+</tr>
+<tr>
+<td><code>None</code></td>
+<td>No icon.</td>
+</tr>
+<tr>
+<td><code>Warning</code></td>
+<td>A warning icon.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sound">Sound<a class="headerlink" href="#sound" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Sound</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/Sound.cs#L24">source</a></p>
+<p>A short sound for a UI, such as a click or a swish, read from a WAV file and played over whatever else plays, a <a href="#mediaplayer"><code>MediaPlayer</code></a>'s sound included. Up to 8 sounds play at once.</p>
+<p>Sounds are played by adkmedia.dll, which is loaded on a thread of its own the first time a sound plays (<a href="#sound"><code>Sound.Preload</code></a> starts that early); a sound played before it's ready is dropped. Where the DLL is missing, or too old to play sounds, nothing plays and <a href="#sound"><code>Sound.Available</code></a> turns false (docs/media.md, "Sounds").</p>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static bool Available { get; }</code></td>
+<td>Whether sounds can play: false once a sound couldn't, because adkmedia.dll is missing or too old to play sounds.</td>
+</tr>
+<tr>
+<td><code>public TimeSpan Duration { get; }</code></td>
+<td>The sound's length.</td>
+</tr>
+<tr>
+<td><code>public static double Volume { get; set; }</code></td>
+<td>The volume of every sound, 0 to 1 (1 by default), apart from a <a href="#mediaplayer"><code>MediaPlayer</code></a>'s.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static Sound FromWav(byte[] wav)</code></td>
+<td>Reads a sound from a WAV file's bytes: 16-bit PCM, mono or stereo, at any rate (one not 48 kHz is resampled to 48 kHz here).</td>
+</tr>
+<tr>
+<td><code>public void Play()</code></td>
+<td>Plays the sound over whatever else plays, and returns at once. Nothing plays while adkmedia.dll is still loading, or when <a href="#sound"><code>Sound.Available</code></a> is false.</td>
+</tr>
+<tr>
+<td><code>public static void Preload()</code></td>
+<td>Starts loading adkmedia.dll on a thread of its own and returns at once, so the first sound isn't dropped while it loads. Call it as the app starts.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="splashscreen">SplashScreen<a class="headerlink" href="#splashscreen" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">SplashScreen</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/SplashScreen.cs#L51">source</a></p>
+<p>The app's splash screen: the host shows the package's splash image (SplashScreenImage.png beside the project) as the app starts, and by default the app's first frame takes it down. An app with more to load holds the splash until it's ready.</p>
+<p>While the splash is held, <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> keeps running the dispatcher's jobs (input, layout, the app's own work, timers) once a vblank, but presents nothing, so the console keeps showing the splash. Once the app's frames show, the splash fades out over <a href="#splashscreen"><code>SplashScreen.FadeOutMs</code></a>.</p>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static bool IsHeld { get; }</code></td>
+<td>Whether the splash is being held: the app renders nothing until <a href="#splashscreen"><code>SplashScreen.Dismiss</code></a>.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static void Dismiss()</code></td>
+<td>Lets the app's frames show: the next one replaces the splash. It can be called from any thread; calling it again does nothing.</td>
+</tr>
+<tr>
+<td><code>public static void Hold(double maxSeconds = 0)</code></td>
+<td>Keeps the splash up past the app's first frame, until <a href="#splashscreen"><code>SplashScreen.Dismiss</code></a>. Call it before <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>: once the app shows frames, the splash is gone.</td>
+</tr>
+<tr>
+<td><code>public static void Hold(Task loading, double maxSeconds = 0)</code></td>
+<td>Holds the splash until <code class="paramref">loading</code> ends, then dismisses it, whether the task succeeded or not (the app shows its error). Call it before <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Events</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static event Action Dismissed</code></td>
+<td>Raised on the UI thread when a held splash is dismissed, just before the app's first frame is rendered.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fields</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static double FadeOutMs</code></td>
+<td>How long the splash takes to fade out once the app's frames show, in milliseconds (400 by default); 0 takes it down at once. Set it before <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="videooutput">VideoOutput<a class="headerlink" href="#videooutput" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="n">VideoOutput</span>
+</code></pre></div>
+<p>Enum in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L40">source</a></p>
+<p>What a <a href="#mediaplayer"><code>MediaPlayer</code></a> makes of its video frames (<a href="#mediaplayer"><code>MediaPlayer.Output</code></a>).</p>
+<p><strong>Values</strong></p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Bgra</code></td>
+<td>BGRA pixels, converted on the CPU, for <a href="#mediaplayer"><code>MediaPlayer.CopyFrame</code></a>. The default.</td>
+</tr>
+<tr>
+<td><code>Planes</code></td>
+<td>The Y, U and V planes as decoded, for <a href="#mediaplayer"><code>MediaPlayer.CopyPlanes</code></a>, for a GPU to convert as it draws.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="videoplanes">VideoPlanes<a class="headerlink" href="#videoplanes" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">readonly</span><span class="w"> </span><span class="k">record</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">VideoPlanes</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">IEquatable</span><span class="o">&lt;</span><span class="n">VideoPlanes</span><span class="o">&gt;</span>
+</code></pre></div>
+<p>Struct in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L64">source</a></p>
+<p>A video frame as 8-bit 4:2:0 planes, as <a href="#mediaplayer"><code>MediaPlayer.CopyPlanes</code></a> hands it out: Y at <code class="paramref">Width</code> x <code class="paramref">Height</code>, U (Cb) and V (Cr) at half that each way, rounded up. The pointers are good only while the copy callback runs.</p>
+<p><strong>Constructors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public VideoPlanes(nint Y, nint U, nint V, int Width, int Height, int StrideY, int StrideU, int StrideV, int Number, int Matrix, bool FullRange)</code></td>
+<td>A video frame as 8-bit 4:2:0 planes, as <a href="#mediaplayer"><code>MediaPlayer.CopyPlanes</code></a> hands it out: Y at <code class="paramref">Width</code> x <code class="paramref">Height</code>, U (Cb) and V (Cr) at half that each way, rounded up. The pointers are good only while the copy callback runs.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public bool FullRange { get; init; }</code></td>
+<td>Whether the values are 0-255 rather than video range (Y 16-235, U and V 16-240).</td>
+</tr>
+<tr>
+<td><code>public int Height { get; init; }</code></td>
+<td>The frame's height in pixels.</td>
+</tr>
+<tr>
+<td><code>public int Matrix { get; init; }</code></td>
+<td>The colour matrix: 709 (BT.709) or 601 (BT.601).</td>
+</tr>
+<tr>
+<td><code>public int Number { get; init; }</code></td>
+<td>The frame's number: from 1, one more each frame shown.</td>
+</tr>
+<tr>
+<td><code>public int StrideU { get; init; }</code></td>
+<td>The bytes from one row of the U plane to the next.</td>
+</tr>
+<tr>
+<td><code>public int StrideV { get; init; }</code></td>
+<td>The bytes from one row of the V plane to the next.</td>
+</tr>
+<tr>
+<td><code>public int StrideY { get; init; }</code></td>
+<td>The bytes from one row of the Y plane to the next.</td>
+</tr>
+<tr>
+<td><code>public nint U { get; init; }</code></td>
+<td>The U (Cb) plane's first byte.</td>
+</tr>
+<tr>
+<td><code>public nint V { get; init; }</code></td>
+<td>The V (Cr) plane's first byte.</td>
+</tr>
+<tr>
+<td><code>public int Width { get; init; }</code></td>
+<td>The frame's width in pixels.</td>
+</tr>
+<tr>
+<td><code>public nint Y { get; init; }</code></td>
+<td>The Y (luma) plane's first byte.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="xboxapp">XboxApp<a class="headerlink" href="#xboxapp" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">XboxApp</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/XboxApp.cs#L52">source</a></p>
+<p>Runs an Avalonia app full screen on the console: one window, drawn by Skia on the GPU, with the controller's input as <a href="../Adk360.Input/#gamepad"><code>GamePad</code></a>'s routed events. An app's <code>Main</code> calls <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>, which returns when the app ends.</p>
+<p>Each frame, once a vblank, Run raises <a href="#xboxapp"><code>XboxApp.Frame</code></a>, turns the controller's state into events, runs the dispatcher's jobs (input, layout, animation, the app's own) and starts the render on a thread of its own, which draws while the next frame's jobs run. A frame where nothing changed draws and presents nothing.</p>
+<p>The splash screen stays up until the first frame, or longer while the app holds it (<a href="#splashscreen"><code>SplashScreen</code></a>). The app ends when it calls <a href="#xboxapp"><code>XboxApp.Exit</code></a>, or when BACK and START are held together for a second (<a href="#xboxapp"><code>XboxApp.ExitOnBackAndStart</code></a>).</p>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static long BeginMicroseconds { get; }</code></td>
+<td>Microseconds the UI thread has spent starting renders, until the render thread had taken each frame's batch, since <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> started.</td>
+</tr>
+<tr>
+<td><code>public static long Frames { get; }</code></td>
+<td>Frames rendered since <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> started, one a vblank, whether they drew anything or not. While the splash is held (<a href="#splashscreen"><code>SplashScreen.Hold</code></a>), frames are rendered only while XAM may be showing a toast.</td>
+</tr>
+<tr>
+<td><code>public static XsdkGpu Gpu { get; }</code></td>
+<td>The GPU the app draws with, once <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> has opened it: its display counts (<a href="#xsdkgpu"><code>XsdkGpu.DisplayStats</code></a>) for a check or a counter.</td>
+</tr>
+<tr>
+<td><code>public static bool Native1080p { get; set; }</code></td>
+<td>Whether to draw at 1920x1080 where the output is 1080p and widescreen: sharper text, at 2.25 times the pixels. On by default. Set it before <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>; the environment variable <code>ADK360_DISPLAY=720p</code> (an <code>env:</code> line in app.txt) turns it off too.</td>
+</tr>
+<tr>
+<td><code>public static double Now { get; }</code></td>
+<td>Milliseconds since <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> started, the clock the controller's repeats and the app's own timing use.</td>
+</tr>
+<tr>
+<td><code>public static Panel Overlay { get; }</code></td>
+<td>A panel over the app's content, the whole screen, for what shows above every page: the kit's <code>OverlayDialog</code> puts itself here. Empty, it takes no input.</td>
+</tr>
+<tr>
+<td><code>public static int Presented { get; }</code></td>
+<td>Frames that presented something new since <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> started. A frame where nothing changed presents nothing and isn't counted.</td>
+</tr>
+<tr>
+<td><code>public static long RenderMicroseconds { get; }</code></td>
+<td>Microseconds the render thread has spent drawing since <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> started, not counting its wait for the vblank.</td>
+</tr>
+<tr>
+<td><code>public static long UiMicroseconds { get; }</code></td>
+<td>Microseconds the UI thread has spent on its part of the frames since <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> started: the <a href="#xboxapp"><code>XboxApp.Frame</code></a> event, input and the dispatcher's jobs (layout, animation, the app's own). A counter takes the difference over a stretch.</td>
+</tr>
+<tr>
+<td><code>public static long WaitMicroseconds { get; }</code></td>
+<td>Microseconds the UI thread has spent waiting for the render thread to finish a frame, since <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> started.</td>
+</tr>
+<tr>
+<td><code>public static Window Window { get; }</code></td>
+<td>The app's window, once <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> has made it; null before.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static void Exit(int code = 0)</code></td>
+<td>Ends the app: once the frame in progress is done, <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> returns <code class="paramref">code</code> to the host, which goes back to the dashboard.</td>
+</tr>
+<tr>
+<td><code>public static void Mark(string what)</code></td>
+<td>Writes a step of the app's start to the log as <code>startup: &lt;what&gt; at &lt;ms&gt; ms</code>, in milliseconds on the clock the host's own marks read (<a href="https://learn.microsoft.com/dotnet/api/system.environment.tickcount64"><code>Environment.TickCount64</code></a>). The host marks when its <code>main</code> started, .NET's start and the app's assembly opening; the kit marks when Run starts, Avalonia is set up, the window's content is made and shown, and the first frames are drawn and presented. An app adds its own (docs/console-runs.md, "Startup").</td>
+</tr>
+<tr>
+<td><code>public static int Run&lt;TApp&gt;(Func&lt;Control&gt; content, Action&lt;AppBuilder&gt; configure = null) where TApp : Application, new()</code></td>
+<td>Runs the app full screen until it ends, and returns its exit code for <code>Main</code> to return to the host.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Events</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static event Action FirstPresented</code></td>
+<td>Raised on the UI thread once the first frame has been presented: the app is on screen.</td>
+</tr>
+<tr>
+<td><code>public static event Action Frame</code></td>
+<td>Raised on the UI thread once a frame, before the frame's jobs and render (as Silverlight's <code>CompositionTarget.Rendering</code>).</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fields</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static bool ExitOnBackAndStart</code></td>
+<td>Whether BACK and START held together for a second end the app. On by default.</td>
+</tr>
+<tr>
+<td><code>public const int Height = 720</code></td>
+<td>The screen's size in Avalonia's units: 1280x720. Where the console's output is 1080p and widescreen, the app draws at 1920x1080 by default, the layout scaled 1.5 (<a href="#xboxapp"><code>XboxApp.Native1080p</code></a>); elsewhere at 1280x720, which the console scales.</td>
+</tr>
+<tr>
+<td><code>public static int RenderHardwareThread</code></td>
+<td>The hardware thread (0-5) the render thread runs on; the UI thread runs on 0, and -1 keeps the render thread on the UI thread's hardware thread. The default, 2, gives the render a core of its own, which the runtime leaves out when it spreads the threads it starts. The environment variable <code>ADK360_RENDER_HW</code> sets another. Set it before <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>.</td>
+</tr>
+<tr>
+<td><code>public const int Width = 1280</code></td>
+<td>The screen's size in Avalonia's units: 1280x720. Where the console's output is 1080p and widescreen, the app draws at 1920x1080 by default, the layout scaled 1.5 (<a href="#xboxapp"><code>XboxApp.Native1080p</code></a>); elsewhere at 1280x720, which the console scales.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="xsdkgpu">XsdkGpu<a class="headerlink" href="#xsdkgpu" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">XsdkGpu</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ISkiaGpu</span><span class="p">,</span><span class="w"> </span><span class="n">IPlatformGraphicsContext</span><span class="p">,</span><span class="w"> </span><span class="n">IDisposable</span><span class="p">,</span><span class="w"> </span><span class="n">IOptionalFeatureProvider</span><span class="p">,</span><span class="w"> </span><span class="n">IPlatformGraphics</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/XsdkGpu.cs#L38">source</a></p>
+<p>The console's GPU, which Avalonia draws the app with: Skia draws each frame on the GPU into the screen's next image, which is then presented. <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> opens it and gives it to the platform; an app reads it as <a href="#xboxapp"><code>XboxApp.Gpu</code></a>, for its frame timings, display counts and frame captures.</p>
+<p>The class is the kit's implementation of Avalonia's GPU interfaces; apps don't call those members.</p>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public long AcquireUs { get; set; }</code></td>
+<td>The last frame's wait for the screen's next image, in microseconds.</td>
+</tr>
+<tr>
+<td><code>public bool CaptureDone { get; set; }</code></td>
+<td>Set once a frame has been read back into <a href="#xsdkgpu"><code>XsdkGpu.CaptureNext</code></a>'s array; the app clears it before the next capture.</td>
+</tr>
+<tr>
+<td><code>public byte[] CaptureNext { get; set; }</code></td>
+<td>Set to an array of <a href="#xsdkgpu"><code>XsdkGpu.Width</code></a> * <a href="#xsdkgpu"><code>XsdkGpu.Height</code></a> * 4 bytes to read the next frame back into it (B8G8R8A8 rows, tightly packed) before it's presented; cleared once read.</td>
+</tr>
+<tr>
+<td><code>public long FlushUs { get; set; }</code></td>
+<td>The last frame's flush and submit by Skia, in microseconds, with its read back when <a href="#xsdkgpu"><code>XsdkGpu.CaptureNext</code></a> asked for one.</td>
+</tr>
+<tr>
+<td><code>public GRContext GrContext { get; }</code></td>
+<td>Skia's context on the GPU. It's used on the render thread only, while <a href="#xsdkgpu"><code>XsdkGpu.EnsureCurrent</code></a> holds its lock.</td>
+</tr>
+<tr>
+<td><code>public bool HasDisplay { get; }</code></td>
+<td>Whether frames are shown: false where there's no display (Xenia), where frames are drawn but never shown.</td>
+</tr>
+<tr>
+<td><code>public int Height { get; }</code></td>
+<td>The height frames are drawn at, in pixels: 720, or 1080 when opened for 1080p on a 1080p widescreen output.</td>
+</tr>
+<tr>
+<td><code>public bool IsLost { get; }</code></td>
+<td>False: the context is never lost.</td>
+</tr>
+<tr>
+<td><code>public IPlatformGraphicsContext PlatformGraphicsContext { get; }</code></td>
+<td>The GPU as Avalonia's graphics context: this object.</td>
+</tr>
+<tr>
+<td><code>public long PresentUs { get; set; }</code></td>
+<td>The last frame's present, in microseconds.</td>
+</tr>
+<tr>
+<td><code>public bool UsesSharedContext { get; }</code></td>
+<td>True: every window shares one context (there is one window).</td>
+</tr>
+<tr>
+<td><code>public int Width { get; }</code></td>
+<td>The width frames are drawn at, in pixels: 1280, or 1920 when opened for 1080p on a 1080p widescreen output.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public IPlatformGraphicsContext CreateContext()</code></td>
+<td>Returns this object, the one context.</td>
+</tr>
+<tr>
+<td><code>public (uint Vblanks, uint Flips, uint Missed, uint SystemFrames, uint SystemDraws) DisplayStats()</code></td>
+<td>The display's counts since the start: vblanks, frames flipped onto the screen, vblanks that showed the last frame again, frames that showed XAM's surface in place of the app's (the Guide or one of XAM's dialogs over it), and frames XAM drew its UI in.</td>
+</tr>
+<tr>
+<td><code>public void Dispose()</code></td>
+<td>Does nothing: the GPU lives as long as the app.</td>
+</tr>
+<tr>
+<td><code>public IDisposable EnsureCurrent()</code></td>
+<td>Takes the lock Skia's context is used under, until the returned object is disposed.</td>
+</tr>
+<tr>
+<td><code>public IPlatformGraphicsContext GetSharedContext()</code></td>
+<td>Returns this object, the one context.</td>
+</tr>
+<tr>
+<td><code>public bool IsReadyToCreateRenderTarget(IEnumerable&lt;IPlatformRenderSurface&gt; surfaces)</code></td>
+<td>Always <code>true</code>: the screen can take a render target at any time.</td>
+</tr>
+<tr>
+<td><code>public static XsdkGpu Open(bool full = false)</code></td>
+<td>Opens the GPU and the display, and makes Skia's context on it. <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> calls it.</td>
+</tr>
+<tr>
+<td><code>public (uint Vblanks, uint Flips, uint Missed) PresentStats()</code></td>
+<td>The display's counts since the start: vblanks, frames flipped onto the screen, and vblanks that showed the last frame again.</td>
+</tr>
+<tr>
+<td><code>public (uint Compiled, uint Read) ShaderCounts()</code></td>
+<td>Shaders compiled since the start, and shaders read back from the shader cache (game:\shaders).</td>
+</tr>
+<tr>
+<td><code>public ISkiaGpuRenderTarget TryCreateRenderTarget(IEnumerable&lt;IPlatformRenderSurface&gt; surfaces)</code></td>
+<td>The render target Skia draws the window into, on the GPU; <code>null</code> for a surface that is not the window.</td>
+</tr>
+<tr>
+<td><code>public ISkiaSurface TryCreateSurface(PixelSize size, ISkiaGpuRenderSession session)</code></td>
+<td>Always <code>null</code>, so Avalonia makes the surface itself.</td>
+</tr>
+<tr>
+<td><code>public object TryGetFeature(Type featureType)</code></td>
+<td>Queries for an optional feature.</td>
+</tr>
+<tr>
+<td><code>public IScopedResource&lt;GRContext&gt; TryGetGrContext()</code></td>
+<td>Skia's GPU context, made current on this thread until the result is disposed.</td>
+</tr>
+<tr>
+<td><code>public void WaitForVblank()</code></td>
+<td>Waits for a vblank past the one the last call returned at. Called once a frame, it keeps frames at the display's pace, whether or not they drew anything.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="xsdkplatform">XsdkPlatform<a class="headerlink" href="#xsdkplatform" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">XsdkPlatform</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/XsdkPlatform.cs#L38">source</a></p>
+<p>The Avalonia platform the kit runs apps on: one full-screen window (<a href="#xsdkwindowimpl"><code>XsdkWindowImpl</code></a>), drawn by Skia on the GPU (<a href="#xsdkgpu"><code>XsdkGpu</code></a>) or on the CPU, and rendered only when the caller asks. <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> sets it up and runs its frames; an app uses it directly only with a frame loop of its own.</p>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static XsdkWindowImpl Window { get; }</code></td>
+<td>The one window: the first one the app creates. Windows made later are this one too.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static void Render()</code></td>
+<td>Renders what changed since the last frame, on the calling thread: into the window's framebuffer, or with a GPU, into the screen's next image, which it then presents.</td>
+</tr>
+<tr>
+<td><code>public static void RunJobs()</code></td>
+<td>Runs a frame's jobs on the UI thread: due timers and posted jobs (input, layout, animation, the app's own). An app with a frame loop of its own calls this in place of <code>Dispatcher.UIThread.RunJobs</code>, which alone never runs a timer that's due.</td>
+</tr>
+<tr>
+<td><code>public static AppBuilder UseXsdk(this AppBuilder builder, int screenWidth, int screenHeight, IPlatformGraphics gpu = null)</code></td>
+<td>Makes the app run on this platform. <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> calls it.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="xsdkplatform-renderthread">XsdkPlatform.RenderThread<a class="headerlink" href="#xsdkplatform-renderthread" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">XsdkPlatform</span><span class="p">.</span><span class="n">RenderThread</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/XsdkPlatform.cs#L131">source</a></p>
+<p>Renders on a thread of its own, one frame at a time, as Avalonia's desktop platforms do: <a href="#xsdkplatform-renderthread"><code>XsdkPlatform.RenderThread.Begin</code></a> starts a render there and returns, <a href="#xsdkplatform-renderthread"><code>XsdkPlatform.RenderThread.End</code></a> waits for it. The caller runs the dispatcher's jobs for the next frame meanwhile: layout, animations and the next commit, which the compositor queues for the render after. <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> runs its frames on one.</p>
+<p><strong>Constructors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public RenderThread(int hardwareThread = -1)</code></td>
+<td>Starts the render thread.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public void Begin(Action&lt;long&gt; after)</code></td>
+<td>Starts a render on the render thread. Returns once the render has taken the batch the UI thread committed last, so the next frame's jobs can commit the next one.</td>
+</tr>
+<tr>
+<td><code>public void End()</code></td>
+<td>Waits for the render <a href="#xsdkplatform-renderthread"><code>XsdkPlatform.RenderThread.Begin</code></a> started, and its <code>after</code>.</td>
+</tr>
+<tr>
+<td><code>public void Finish()</code></td>
+<td>Waits for the render <a href="#xsdkplatform-renderthread"><code>XsdkPlatform.RenderThread.Begin</code></a> started to finish, for a caller that wants the render done before it goes on. <a href="#xsdkplatform-renderthread"><code>XsdkPlatform.RenderThread.End</code></a> must still be called, and then returns at once.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="xsdkwindowimpl">XsdkWindowImpl<a class="headerlink" href="#xsdkwindowimpl" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">XsdkWindowImpl</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">IWindowImpl</span><span class="p">,</span><span class="w"> </span><span class="n">IWindowBaseImpl</span><span class="p">,</span><span class="w"> </span><span class="n">ITopLevelImpl</span><span class="p">,</span><span class="w"> </span><span class="n">IOptionalFeatureProvider</span><span class="p">,</span><span class="w"> </span><span class="n">IDisposable</span><span class="p">,</span><span class="w"> </span><span class="n">IFramebufferPlatformSurface</span><span class="p">,</span><span class="w"> </span><span class="n">IPlatformRenderSurface</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/XsdkPlatform.cs#L263">source</a></p>
+<p>The platform's one window, full screen: the kit's implementation of Avalonia's window interface. Apps don't normally use it directly: <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> makes it, and <a href="#xsdkplatform"><code>XsdkPlatform.Window</code></a> is it.</p>
+<p>Drawn on the CPU, the window keeps one framebuffer for its life, and the compositor draws into it only the parts that changed since the last frame. Drawn on the GPU (<a href="#xsdkgpu"><code>XsdkGpu</code></a>), the framebuffer isn't used.</p>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public AcrylicPlatformCompensationLevels AcrylicCompensationLevels { get; }</code></td>
+<td>Gets the <code>AcrylicPlatformCompensationLevels</code> for the platform.</td>
+</tr>
+<tr>
+<td><code>public Action Activated { get; set; }</code></td>
+<td>Gets or sets a method called when the window is activated (receives focus).</td>
+</tr>
+<tr>
+<td><code>public Size ClientSize { get; }</code></td>
+<td>The window's size in Avalonia's units: the layout's size given to <a href="#xsdkplatform"><code>XsdkPlatform.UseXsdk</code></a>. It's fixed: <a href="#xsdkwindowimpl"><code>XsdkWindowImpl.Resize</code></a> and the scaling never change it.</td>
+</tr>
+<tr>
+<td><code>public Action Closed { get; set; }</code></td>
+<td>Gets or sets a method called when the underlying implementation is destroyed.</td>
+</tr>
+<tr>
+<td><code>public Func&lt;WindowCloseReason, bool&gt; Closing { get; set; }</code></td>
+<td>Gets or sets a method called before the underlying implementation is destroyed. Return true to prevent the underlying implementation from closing.</td>
+</tr>
+<tr>
+<td><code>public Compositor Compositor { get; }</code></td>
+<td>Gets the compositor that's compatible with the toplevel</td>
+</tr>
+<tr>
+<td><code>public Action Deactivated { get; set; }</code></td>
+<td>Gets or sets a method called when the window is deactivated (loses focus).</td>
+</tr>
+<tr>
+<td><code>public double DesktopScaling { get; }</code></td>
+<td>Gets the scaling factor for Window positioning and sizing.</td>
+</tr>
+<tr>
+<td><code>public Action&lt;bool&gt; ExtendClientAreaToDecorationsChanged { get; set; }</code></td>
+<td>Gets or Sets an action that is called whenever one of the extend client area properties changed.</td>
+</tr>
+<tr>
+<td><code>public Thickness ExtendedMargins { get; }</code></td>
+<td>Gets a thickness that describes the amount each side of the non-client area extends into the client area. It includes the titlebar.</td>
+</tr>
+<tr>
+<td><code>public nint Framebuffer { get; }</code></td>
+<td>The address of the window's framebuffer in native memory, fixed for the window's life: Bgra8888, premultiplied, <a href="#xsdkwindowimpl"><code>XsdkWindowImpl.RowBytes</code></a> from one row to the next. Made when first read; drawing on the GPU never uses it.</td>
+</tr>
+<tr>
+<td><code>public int Frames { get; }</code></td>
+<td>How many renders have completed: frames that drew something.</td>
+</tr>
+<tr>
+<td><code>public Size? FrameSize { get; }</code></td>
+<td>Gets the total size of the toplevel, excluding shadows.</td>
+</tr>
+<tr>
+<td><code>public Action GotInputWhenDisabled { get; set; }</code></td>
+<td>Called when a disabled window received input. Can be used to activate child windows.</td>
+</tr>
+<tr>
+<td><code>public IPlatformHandle Handle { get; }</code></td>
+<td>Get the platform handle.</td>
+</tr>
+<tr>
+<td><code>public Action&lt;RawInputEventArgs&gt; Input { get; set; }</code></td>
+<td>Gets or sets a method called when the toplevel receives input.</td>
+</tr>
+<tr>
+<td><code>public IInputRoot InputRoot { get; }</code></td>
+<td>The window's input root, as Avalonia set it (<a href="#xsdkwindowimpl"><code>XsdkWindowImpl.SetInputRoot</code></a>).</td>
+</tr>
+<tr>
+<td><code>public bool IsClientAreaExtendedToDecorations { get; }</code></td>
+<td>Gets a value to indicate if the platform was able to extend client area to non-client area.</td>
+</tr>
+<tr>
+<td><code>public Action LostFocus { get; set; }</code></td>
+<td>Gets or sets a method called when the input focus is lost.</td>
+</tr>
+<tr>
+<td><code>public Size MaxAutoSizeHint { get; }</code></td>
+<td>Gets a maximum client size hint for an auto-sizing window, in device-independent pixels.</td>
+</tr>
+<tr>
+<td><code>public IMouseDevice MouseDevice { get; }</code></td>
+<td>A mouse device, as Avalonia asks of a window; the console has no mouse.</td>
+</tr>
+<tr>
+<td><code>public bool NeedsManagedDecorations { get; }</code></td>
+<td>Gets a flag that indicates if Managed decorations i.e. caption buttons are required. This property is used when <code>IWindowImpl.IsClientAreaExtendedToDecorations</code> is set.</td>
+</tr>
+<tr>
+<td><code>public Thickness OffScreenMargin { get; }</code></td>
+<td>Gets a thickness that describes the margin around the window that is offscreen. This may happen when a window is maximized and <code>IWindowImpl.IsClientAreaExtendedToDecorations</code> is set.</td>
+</tr>
+<tr>
+<td><code>public Action&lt;ITopLevelImpl.PaintOptions?&gt; Paint { get; set; }</code></td>
+<td>Gets or sets a method called when the toplevel requires painting.<br>Pass <code>null</code> for the default behavior.</td>
+</tr>
+<tr>
+<td><code>public PixelSize PixelSize { get; }</code></td>
+<td>The framebuffer's size in pixels: the size drawn at, the same as the layout's or larger.</td>
+</tr>
+<tr>
+<td><code>public PixelPoint Position { get; }</code></td>
+<td>Gets the position of the window in device pixels.</td>
+</tr>
+<tr>
+<td><code>public Action&lt;PixelPoint&gt; PositionChanged { get; set; }</code></td>
+<td>Gets or sets a method called when the window's position changes.</td>
+</tr>
+<tr>
+<td><code>public double RenderScaling { get; }</code></td>
+<td>Gets the scaling factor for the toplevel. This is used for rendering.</td>
+</tr>
+<tr>
+<td><code>public PlatformRequestedDrawnDecoration RequestedDrawnDecorations { get; }</code></td>
+<td>Gets flags indicating which drawn decoration parts the platform requires. For example, X11 needs shadow, border, and resize grips; Win32 only needs titlebar/buttons.</td>
+</tr>
+<tr>
+<td><code>public Action&lt;Size, WindowResizeReason&gt; Resized { get; set; }</code></td>
+<td>Gets or sets a method called when the toplevel is resized.</td>
+</tr>
+<tr>
+<td><code>public int RowBytes { get; }</code></td>
+<td>The bytes from one row of the framebuffer to the next: a multiple of 128.</td>
+</tr>
+<tr>
+<td><code>public Action&lt;double&gt; ScalingChanged { get; set; }</code></td>
+<td>Gets or sets a method called when the toplevel's scaling changes.</td>
+</tr>
+<tr>
+<td><code>public IPlatformRenderSurface[] Surfaces { get; }</code></td>
+<td>The list of native platform's surfaces that can be consumed by rendering subsystems.<br>Rendering platform will check that list and see if it can utilize one of them to output. It should be enough to expose a native window handle via IPlatformHandle and add support for framebuffer (even if it's emulated one) via IFramebufferPlatformSurface. If you have some rendering platform that's tied to your particular windowing platform, just expose some toolkit-specific object (e. g. Func&lt;Gdk.Drawable&gt; in case of GTK#+Cairo)</td>
+</tr>
+<tr>
+<td><code>public WindowTransparencyLevel TransparencyLevel { get; }</code></td>
+<td>Gets the current <code>WindowTransparencyLevel</code> of the TopLevel.</td>
+</tr>
+<tr>
+<td><code>public Action&lt;WindowTransparencyLevel&gt; TransparencyLevelChanged { get; set; }</code></td>
+<td>Gets or sets a method called when the toplevel's TransparencyLevel changes.</td>
+</tr>
+<tr>
+<td><code>public WindowState WindowState { get; set; }</code></td>
+<td>Gets or sets the minimized/maximized state of the window.</td>
+</tr>
+<tr>
+<td><code>public Action&lt;WindowState&gt; WindowStateChanged { get; set; }</code></td>
+<td>Gets or sets a method called when the minimized/maximized state of the window changes.</td>
+</tr>
+<tr>
+<td><code>public bool WindowStateGetterIsUsable { get; }</code></td>
+<td>Indicates if platform implementation has a working getter for <code>IWindowImpl.WindowState</code> that produces consistent results with WindowStateChanged callback. If false, Window will not call the getter and will only use the setter and <code>IWindowImpl.WindowStateChanged</code> callback to track window state.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public void Activate()</code></td>
+<td>Activates the window.</td>
+</tr>
+<tr>
+<td><code>public void BeginMoveDrag(PointerPressedEventArgs e)</code></td>
+<td>Starts moving a window with left button being held. Should be called from left mouse button press event handler.</td>
+</tr>
+<tr>
+<td><code>public void BeginResizeDrag(WindowEdge edge, PointerPressedEventArgs e)</code></td>
+<td>Starts resizing a window. This function is used if an application has window resizing controls. Should be called from left mouse button press event handler</td>
+</tr>
+<tr>
+<td><code>public void CanResize(bool value)</code></td>
+<td>Enables or disables resizing of the window</td>
+</tr>
+<tr>
+<td><code>public IFramebufferRenderTarget CreateFramebufferRenderTarget()</code></td>
+<td>Makes the render target for drawing on the CPU: the window's <a href="#xsdkwindowimpl"><code>XsdkWindowImpl.Framebuffer</code></a>, which keeps the last frame, so only what changed is drawn.</td>
+</tr>
+<tr>
+<td><code>public IPopupImpl CreatePopup()</code></td>
+<td>Returns null: popups are drawn in the window's overlay layer.</td>
+</tr>
+<tr>
+<td><code>public void Dispose()</code></td>
+<td>Performs application-defined tasks associated with freeing, releasing, or resetting unmanaged resources.</td>
+</tr>
+<tr>
+<td><code>public void Hide()</code></td>
+<td>Hides the window.</td>
+</tr>
+<tr>
+<td><code>public void KeyPress(Key key)</code></td>
+<td>Sends the window a key press, as from the app's own controller code.</td>
+</tr>
+<tr>
+<td><code>public void KeyRelease(Key key)</code></td>
+<td>Sends the window a key release, as from the app's own controller code.</td>
+</tr>
+<tr>
+<td><code>public void Move(PixelPoint point)</code></td>
+<td>Sets the client size of the top level.</td>
+</tr>
+<tr>
+<td><code>public Point PointToClient(PixelPoint point)</code></td>
+<td>Converts a point from screen to client coordinates.</td>
+</tr>
+<tr>
+<td><code>public PixelPoint PointToScreen(Point point)</code></td>
+<td>Converts a point from client to screen coordinates.</td>
+</tr>
+<tr>
+<td><code>public void Resize(Size clientSize, WindowResizeReason reason)</code></td>
+<td>Sets the client size of the top level.</td>
+</tr>
+<tr>
+<td><code>public void SetCanMaximize(bool value)</code></td>
+<td>Enables or disables maximizing the window.</td>
+</tr>
+<tr>
+<td><code>public void SetCanMinimize(bool value)</code></td>
+<td>Enables or disables minimizing the window.</td>
+</tr>
+<tr>
+<td><code>public void SetCursor(ICursorImpl cursor)</code></td>
+<td>Sets the cursor associated with the toplevel.</td>
+</tr>
+<tr>
+<td><code>public void SetEnabled(bool enable)</code></td>
+<td>Disables the window for example when a modal dialog is open.</td>
+</tr>
+<tr>
+<td><code>public void SetExtendClientAreaTitleBarHeightHint(double titleBarHeight)</code></td>
+<td>Sets how big the non-client titlebar area should be.</td>
+</tr>
+<tr>
+<td><code>public void SetExtendClientAreaToDecorationsHint(bool extendIntoClientAreaHint)</code></td>
+<td>Sets if the ClientArea is extended into the non-client area.</td>
+</tr>
+<tr>
+<td><code>public void SetFrameThemeVariant(PlatformThemeVariant? themeVariant)</code></td>
+<td>Sets the <code>PlatformThemeVariant</code> on the frame if it should be dark or light. Also applies for the mobile status bar.</td>
+</tr>
+<tr>
+<td><code>public void SetHitTestVisible(bool isHitTestVisible)</code></td>
+<td>Does nothing: there is no pointer to hit-test.</td>
+</tr>
+<tr>
+<td><code>public void SetIcon(IWindowIconImpl icon)</code></td>
+<td>Sets the icon of this window.</td>
+</tr>
+<tr>
+<td><code>public void SetInputRoot(IInputRoot inputRoot)</code></td>
+<td>Sets the <code>IInputRoot</code> for the toplevel.</td>
+</tr>
+<tr>
+<td><code>public void SetMinMaxSize(Size minSize, Size maxSize)</code></td>
+<td>Minimum width of the window.</td>
+</tr>
+<tr>
+<td><code>public void SetParent(IWindowImpl parent)</code></td>
+<td>Sets the parent of the window.</td>
+</tr>
+<tr>
+<td><code>public void SetSystemDecorations(bool enabled)</code></td>
+<td>Does nothing: the window is full screen, without decorations.</td>
+</tr>
+<tr>
+<td><code>public void SetTitle(string title)</code></td>
+<td>Sets the title of the window.</td>
+</tr>
+<tr>
+<td><code>public void SetTopmost(bool value)</code></td>
+<td>Sets whether this window appears on top of all other windows</td>
+</tr>
+<tr>
+<td><code>public void SetTransparencyLevelHint(IReadOnlyList&lt;WindowTransparencyLevel&gt; transparencyLevels)</code></td>
+<td>Sets the <code>WindowTransparencyLevel</code> hint of the TopLevel.</td>
+</tr>
+<tr>
+<td><code>public void SetWindowDecorations(WindowDecorations enabled)</code></td>
+<td>Enables or disables window decorations (title bar, buttons, etc)</td>
+</tr>
+<tr>
+<td><code>public void SetWindowManagerAddShadowHint(bool enabled)</code></td>
+<td>Does nothing: the window has no shadow.</td>
+</tr>
+<tr>
+<td><code>public void Show(bool activate, bool isDialog)</code></td>
+<td>Shows the window.</td>
+</tr>
+<tr>
+<td><code>public void ShowTaskbarIcon(bool value)</code></td>
+<td>Enables or disables the taskbar icon</td>
+</tr>
+<tr>
+<td><code>public void TakeFocus()</code></td>
+<td>Does nothing: the one window always has the focus.</td>
+</tr>
+<tr>
+<td><code>public object TryGetFeature(Type featureType)</code></td>
+<td>Queries for an optional feature.</td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../" class="md-footer__link md-footer__link--prev" aria-label="Previous: API reference">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                API reference
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../Adk360.Input/" class="md-footer__link md-footer__link--next" aria-label="Next: Adk360.Input">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Adk360.Input
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      The Xbox 360 Homebrew App Development Kit is licensed under the PolyForm Noncommercial License 1.0.0 with an additional condition. Not affiliated with or endorsed by Microsoft. Xbox and Xbox 360 are trademarks of Microsoft Corporation.
+    </div>
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.top", "navigation.footer", "navigation.indexes", "search.suggest", "search.highlight", "content.code.copy", "content.tabs.link", "content.action.edit", "toc.follow"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+  
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  <script>
+    // Theme toggle: automatic (the browser's), light, dark, in turn. The choice is remembered; automatic forgets it.
+    (function () {
+      var root = document.documentElement, button = document.getElementById("theme-toggle"),
+          names = { "": "Automatic", light: "Light", dark: "Dark" }, next = { "": "light", light: "dark", dark: "" };
+      if (!button) return;
+      function show() {
+        var now = root.dataset.theme || "";
+        button.dataset.mode = now || "auto";
+        button.title = names[now] + " theme";
+        button.setAttribute("aria-label", "Theme: " + names[now].toLowerCase() + ". Change to " + names[next[now]].toLowerCase());
+      }
+      button.addEventListener("click", function () {
+        var theme = next[root.dataset.theme || ""];
+        if (theme) { root.dataset.theme = theme; } else { delete root.dataset.theme; }
+        try { if (theme) { localStorage.setItem("digiex-theme", theme); } else { localStorage.removeItem("digiex-theme"); } } catch (e) {}
+        show();
+      });
+      button.hidden = false;
+      show();
+    })();
+  </script>
+  </body>
+</html>

@@ -1,0 +1,4349 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="The Xbox 360 Homebrew App Development Kit. C# apps for the Xbox 360 on .NET 10, with Avalonia UI drawn on the console's GPU.">
+      
+      
+      
+        <link rel="canonical" href="https://digiex.github.io/Xbox360ADK/reference/Adk360.Controls/">
+      
+      
+        <link rel="prev" href="../Adk360.Input/">
+      
+      
+        <link rel="next" href="../Adk360/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Adk360.Controls - Xbox 360 ADK</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/adk.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#43a6df">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1e7cb3">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Xbox 360 ADK">
+  <meta property="og:title" content="Adk360.Controls - Xbox 360 ADK">
+  <meta property="og:description" content="The Xbox 360 Homebrew App Development Kit. C# apps for the Xbox 360 on .NET 10, with Avalonia UI drawn on the console's GPU.">
+  <meta property="og:url" content="https://digiex.github.io/Xbox360ADK/reference/Adk360.Controls/">
+  <meta property="og:image" content="https://digiex.github.io/Xbox360ADK/images/hub.png">
+  <script>
+    // The theme picked with the toggle (light or dark), else the browser's.
+    try { var t = localStorage.getItem("digiex-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#adk360controls" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="https://digiex.github.io/" class="adk-digiex" aria-label="Digiex on GitHub: all the projects" title="Digiex on GitHub"></a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <a class="adk-site" href="../..">
+        <span class="adk-site__name">Xbox 360 ADK</span>
+        <span class="adk-site__tag">Homebrew App Development Kit</span>
+      </a>
+    </div>
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    <button class="md-header__button md-icon adk-theme" type="button" id="theme-toggle" hidden>
+      <svg class="adk-theme__auto" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2v16a8 8 0 0 1 0-16Z"/></svg>
+      <svg class="adk-theme__light" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0-5 1.2 3h-2.4L12 2Zm0 20-1.2-3h2.4L12 22ZM2 12l3-1.2v2.4L2 12Zm20 0-3 1.2v-2.4l3 1.2ZM4.9 4.9l3 1.3-1.7 1.7-1.3-3Zm14.2 14.2-3-1.3 1.7-1.7 1.3 3Zm0-14.2-1.3 3-1.7-1.7 3-1.3ZM4.9 19.1l1.3-3 1.7 1.7-3 1.3Z"/></svg>
+      <svg class="adk-theme__dark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 14.5A9 9 0 0 1 9.5 3a8 8 0 1 0 11.5 11.5Z"/></svg>
+    </button>
+    
+      <div class="md-header__source">
+        <a href="https://github.com/Digiex/Xbox360ADK" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Digiex/Xbox360ADK
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../getting-started/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Getting started
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../nuget/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  NuGet packages
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../building-from-source/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../controls/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  API reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../bench/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Performance
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../license/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Licences
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Xbox 360 ADK" class="md-nav__button md-logo" aria-label="Xbox 360 ADK" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Xbox 360 ADK
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Digiex/Xbox360ADK" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Digiex/Xbox360ADK
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../nuget/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NuGet packages
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../building-from-source/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building from source
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../aot/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ahead of time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../media/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Media playback
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../native-libraries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Native libraries
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../samples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Samples
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../xaml/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    XAML or code
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../controls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API reference
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Adk360.Platform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Adk360.Platform
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Adk360.Input/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Adk360.Input
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Adk360.Controls
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Adk360.Controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#appframe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AppFrame
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#apppage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AppPage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#backselection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        BackSelection
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#buttonglyph" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ButtonGlyph
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#buttonlegend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ButtonLegend
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#edge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Edge
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#edgeeventargs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        EdgeEventArgs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exponentialeaseout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ExponentialEaseOut
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#focushelper" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FocusHelper
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#gradientfill" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GradientFill
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#gradients" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gradients
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#hub" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hub
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#hubsection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HubSection
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ireusabletiletemplate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        IReusableTileTemplate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#itemeventargs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ItemEventArgs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#itiletemplate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ITileTemplate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lettertiletemplate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LetterTileTemplate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#marquee" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Marquee
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#motion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Motion
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#navigationargs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NavigationArgs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#onscreenkeyboard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        OnScreenKeyboard
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#overlaydialog" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        OverlayDialog
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rowdata" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RowData
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rowtemplate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RowTemplate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#scrolldirection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ScrollDirection
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#textlabel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TextLabel
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tilegrid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TileGrid
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tiletemplatebase" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TileTemplateBase
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#uiidle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        UiIdle
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#videoview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        VideoView
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Adk360/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Adk360 (native images)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Performance
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AvaloniaBench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../console-runs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Console runs: Silverdash's controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Licences
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Licences
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../license/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Licence
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../third-party/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Third-party software
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#appframe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AppFrame
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#apppage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AppPage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#backselection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        BackSelection
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#buttonglyph" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ButtonGlyph
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#buttonlegend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ButtonLegend
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#edge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Edge
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#edgeeventargs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        EdgeEventArgs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exponentialeaseout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ExponentialEaseOut
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#focushelper" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FocusHelper
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#gradientfill" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GradientFill
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#gradients" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gradients
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#hub" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hub
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#hubsection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HubSection
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ireusabletiletemplate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        IReusableTileTemplate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#itemeventargs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ItemEventArgs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#itiletemplate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ITileTemplate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lettertiletemplate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LetterTileTemplate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#marquee" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Marquee
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#motion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Motion
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#navigationargs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NavigationArgs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#onscreenkeyboard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        OnScreenKeyboard
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#overlaydialog" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        OverlayDialog
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rowdata" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RowData
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rowtemplate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RowTemplate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#scrolldirection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ScrollDirection
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#textlabel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TextLabel
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tilegrid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TileGrid
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tiletemplatebase" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TileTemplateBase
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#uiidle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        UiIdle
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#videoview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        VideoView
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/Digiex/Xbox360ADK/edit/main/docs/reference/Adk360.Controls.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="adk360controls">Adk360.Controls<a class="headerlink" href="#adk360controls" title="Permanent link">&para;</a></h1>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#appframe"><code>AppFrame</code></a></td>
+<td>A frame of pages, navigated to by address. Register a factory for each page's path with <a href="#appframe"><code>AppFrame.Register</code></a>, then <a href="#appframe"><code>AppFrame.Navigate</code></a> to an address such as <code>"/Pages/TitlePage.xaml?id=1"</code>. The frame keeps a back stack of addresses: B, or <a href="#appframe"><code>AppFrame.GoBack</code></a>, goes back to the page before, made again by its factory. The first page stays. The page coming in slides from the side it comes from and fades in; the page left is taken away at once, or hidden if it is <a href="#apppage"><code>AppPage.KeepWhenLeft</code></a>.</td>
+</tr>
+<tr>
+<td><a href="#apppage"><code>AppPage</code></a></td>
+<td>A page of an <a href="#appframe"><code>AppFrame</code></a>. Derive from it and override <a href="#apppage"><code>AppPage.OnNavigatedTo</code></a> and <a href="#apppage"><code>AppPage.OnNavigatedFrom</code></a> to learn when the page is shown and left.</td>
+</tr>
+<tr>
+<td><a href="#backselection"><code>BackSelection</code></a></td>
+<td>Keeps the row a page's list had selected when the page was left, to select it again when B comes back to the page, as the Xbox Dashboard does; a page opened afresh starts at the top. Pages are made again on each visit, so the rows are kept here, by the page's address.</td>
+</tr>
+<tr>
+<td><a href="#buttonglyph"><code>ButtonGlyph</code></a></td>
+<td>Draws the controller's buttons: A, B, X and Y as their coloured faces, and the shoulders, triggers, START and BACK as labelled grey shapes. <a href="#buttonlegend"><code>ButtonLegend</code></a> uses it; an app can put a glyph anywhere.</td>
+</tr>
+<tr>
+<td><a href="#buttonlegend"><code>ButtonLegend</code></a></td>
+<td>A row of controller buttons and what they do, at the foot of a page. Set <a href="#buttonlegend"><code>ButtonLegend.Text</code></a> to items three spaces apart, each the buttons and then what they do: <code>"A play   START details   LB RB sections"</code>.</td>
+</tr>
+<tr>
+<td><a href="#edge"><code>Edge</code></a></td>
+<td>An edge of a <a href="#tilegrid"><code>TileGrid</code></a>, reached by moving past its first or last tile.</td>
+</tr>
+<tr>
+<td><a href="#edgeeventargs"><code>EdgeEventArgs</code></a></td>
+<td>The data of <a href="#tilegrid"><code>TileGrid.EdgeReached</code></a>: the selection was moved past an edge of the grid.</td>
+</tr>
+<tr>
+<td><a href="#exponentialeaseout"><code>ExponentialEaseOut</code></a></td>
+<td>An exponential ease-out, as Silverlight's <code>ExponentialEase</code> with <code>EaseOut</code>: the mirror of (e^(kt) - 1) / (e^k - 1). Avalonia's own <code>ExponentialEaseOut</code> is 1 - 2^(-10t), a different curve. <a href="#motion"><code>Motion.EaseOut</code></a> makes the kit's.</td>
+</tr>
+<tr>
+<td><a href="#focushelper"><code>FocusHelper</code></a></td>
+<td>Gives a control focus once it can take it. A control's <code>Focus()</code> fails while a control isn't attached or laid out yet, and the controller's input goes to the focused control only, so this tries again each frame for up to about a second. The latest request wins.</td>
+</tr>
+<tr>
+<td><a href="#gradientfill"><code>GradientFill</code></a></td>
+<td>A gradient's bitmap (<a href="#gradients"><code>Gradients.Vertical</code></a>) drawn stretched over the control's bounds, filtered. It asks for no size, so it fills its panel without sizing it, as a background would, and takes no hits.</td>
+</tr>
+<tr>
+<td><a href="#gradients"><code>Gradients</code></a></td>
+<td>Vertical gradients as bitmaps, in place of a <code>LinearGradientBrush</code>. Avalonia's Skia backend makes a gradient shader each time it draws a gradient brush, every frame the brush is redrawn; on the console that's slow. A vertical gradient is the same in every column, so it's made once here as a bitmap a pixel wide, cached by its colours, and drawn stretched by a <a href="#gradientfill"><code>GradientFill</code></a>.</td>
+</tr>
+<tr>
+<td><a href="#hub"><code>Hub</code></a></td>
+<td>The dashboard's hub: the sections' names along the top, one section shown at a time, and LB and RB, or a D-pad push past a section's left or right edge, moving to the next. The new section slides in from its side and fades in, and each section's wallpaper fades into the next one's (see <a href="#motion"><code>Motion</code></a> for the timings).</td>
+</tr>
+<tr>
+<td><a href="#hubsection"><code>HubSection</code></a></td>
+<td>One of a <a href="#hub"><code>Hub</code></a>'s sections: its name, and how to build its view. The hub builds it the first time the user stops on it, or ahead with <a href="#hub"><code>Hub.Prebuild</code></a>.</td>
+</tr>
+<tr>
+<td><a href="#ireusabletiletemplate"><code>IReusableTileTemplate</code></a></td>
+<td>A tile template whose tiles can show another item: a tile scrolled out of view is kept, hidden, and shown again for an item scrolled to, in place of a new one. Making a tile is most of a scroll's work on the UI thread, so a grid of many items scrolls faster with a template that reuses its tiles.</td>
+</tr>
+<tr>
+<td><a href="#itemeventargs"><code>ItemEventArgs</code></a></td>
+<td>The data of <a href="#tilegrid"><code>TileGrid.ItemInvoked</code></a> and <a href="#tilegrid"><code>TileGrid.ItemButton</code></a>: a button pressed on the selected item.</td>
+</tr>
+<tr>
+<td><a href="#itiletemplate"><code>ITileTemplate</code></a></td>
+<td>Makes the tiles for a <a href="#tilegrid"><code>TileGrid</code></a>'s items and shows the selection on them. Set a grid's <a href="#tilegrid"><code>TileGrid.TileTemplate</code></a> to one. The kit's templates derive from <a href="#tiletemplatebase"><code>TileTemplateBase</code></a>.</td>
+</tr>
+<tr>
+<td><a href="#lettertiletemplate"><code>LetterTileTemplate</code></a></td>
+<td>A tile template for a letter heading the items under it in a list sorted by name: the letter large, with a line of text under it, such as a count. Its tiles are reused.</td>
+</tr>
+<tr>
+<td><a href="#marquee"><code>Marquee</code></a></td>
+<td>Text that may not fit: cut short with "…" to the room it has, and while its tile is selected, after a moment, scrolled to show the rest, held at its end, and back to the start, again and again. The marquee goes in the layout in the <code>TextBlock</code>'s place, with its layout properties (column, margin, alignment), and stretches to the room it's given.<br><code>csharp var name = Palette.TextBlock(title, 20, Palette.Text); tile.Children.Add(Marquee.On(tile, name)); ... Marquee.Select(tile, selected);   // in the tile template's SetSelected</code></td>
+</tr>
+<tr>
+<td><a href="#mixedtiletemplate"><code>MixedTileTemplate</code></a></td>
+<td>A tile template for a grid of more than one kind of tile, such as letters heading rows: each tile is made by the template picked for its item, and reused when that template reuses its tiles.</td>
+</tr>
+<tr>
+<td><a href="#motion"><code>Motion</code></a></td>
+<td>The kit's timings and easing, shared by <a href="#tilegrid"><code>TileGrid</code></a>, <a href="#hub"><code>Hub</code></a> and the other controls, as the console's dashboard moves. Set them at startup to change how all the controls move.</td>
+</tr>
+<tr>
+<td><a href="#navigationargs"><code>NavigationArgs</code></a></td>
+<td>What <a href="#apppage"><code>AppPage.OnNavigatedTo</code></a> is told about a navigation to a page.</td>
+</tr>
+<tr>
+<td><a href="#onscreenkeyboard"><code>OnScreenKeyboard</code></a></td>
+<td>A grid of keys for typing with the controller. The D-pad moves over the keys, A types the selected one, X deletes the last character, and space, delete and clear are keys of their own. <a href="#onscreenkeyboard"><code>OnScreenKeyboard.TextChanged</code></a> is raised on every key, so a search can update as the user types. Y opens the console's own keyboard with the text so far (see <a href="#onscreenkeyboard"><code>OnScreenKeyboard.SystemKeyboard</code></a>).</td>
+</tr>
+<tr>
+<td><a href="#overlaydialog"><code>OverlayDialog</code></a></td>
+<td>A message with buttons over the page, drawn in the kit's look (<a href="#palette"><code>Palette</code></a>) and answered with the controller. The page goes dim under it; its buttons are a column the D-pad moves through, A picks one, and B, when the dialog allows it, answers nothing.<br><code>csharp int? answer = await OverlayDialog.ShowAsync("Delete this?", "It can't be brought back.", new[] { "Delete", "Keep" }, focusButton: 1);</code><br>While it's up it has the focus, so the page under it gets none of the controller's input; when it closes, focus goes back to what had it. For the console's own message box, with the system's look, use <a href="../Adk360.Platform/#guide"><code>Guide.ShowMessageBoxAsync</code></a>; use this one for more than three buttons, the app's theme, or a dialog that can't be cancelled.</td>
+</tr>
+<tr>
+<td><a href="#palette"><code>Palette</code></a></td>
+<td>The kit's colours and text: a dark panel, white text, grey secondary text, and a blue accent for what's selected. Change the brushes' colours to restyle the kit's controls; a control made already takes the new colour at once, as it holds the brush.</td>
+</tr>
+<tr>
+<td><a href="#rowdata"><code>RowData</code></a></td>
+<td>What a <a href="#rowtemplate"><code>RowTemplate</code></a> row shows for an item.</td>
+</tr>
+<tr>
+<td><a href="#rowtemplate"><code>RowTemplate</code></a></td>
+<td>A tile template for list rows: an icon (art, or the title's initials on a colour of its own), the title and subtitle, and a detail on the right of at most half the row. Text that doesn't fit is cut short and scrolls while the row is selected. The selected row doesn't grow; its background lightens.</td>
+</tr>
+<tr>
+<td><a href="#scrolldirection"><code>ScrollDirection</code></a></td>
+<td>The way a <a href="#tilegrid"><code>TileGrid</code></a> scrolls.</td>
+</tr>
+<tr>
+<td><a href="#textlabel"><code>TextLabel</code></a></td>
+<td>A <code>TextBlock</code> that lays its text out once per change rather than twice. Use it in place of <code>TextBlock</code> for text that changes often, such as the text of tiles in a scrolling grid: plain text on one line, aligned to the left, keeps the layout made when measured instead of making it again when arranged.</td>
+</tr>
+<tr>
+<td><a href="#tilegrid"><code>TileGrid</code></a></td>
+<td>A scrolling grid or list of tiles, moved through with the D-pad or the left stick, paging with the triggers; one line or many, horizontal or vertical. It takes focus as one control, draws the selection itself, and only makes tiles for the part on screen, so large libraries stay fast. A opens the selected item (<a href="#tilegrid"><code>TileGrid.ItemInvoked</code></a>); other buttons are offered to the page through <a href="#tilegrid"><code>TileGrid.ItemButton</code></a>. Moving past an edge raises <a href="#tilegrid"><code>TileGrid.EdgeReached</code></a>.</td>
+</tr>
+<tr>
+<td><a href="#tiletemplatebase"><code>TileTemplateBase</code></a></td>
+<td>A base for tile templates that shows the selection as the kit's templates do: an accent frame, and the tile a little larger; dimmer while the grid doesn't have focus. Its colours are <a href="#palette"><code>Palette</code></a>'s.</td>
+</tr>
+<tr>
+<td><a href="#uiidle"><code>UiIdle</code></a></td>
+<td>Runs work on the UI thread that gives way to the user: it runs between frames, up to 30 ms a frame, once the controller has been left alone a while. The kit's controls call <a href="#uiidle"><code>UiIdle.Input</code></a> on each move, and use it to make tiles ahead of a scroll while the user is still. Call it from the UI thread only, except <a href="#uiidle"><code>UiIdle.WaitWhileMoving</code></a>.</td>
+</tr>
+<tr>
+<td><a href="#videoview"><code>VideoView</code></a></td>
+<td>Shows a <a href="../Adk360.Platform/#mediaplayer"><code>MediaPlayer</code></a>'s video: each new frame, copied once a frame of the app's (<a href="../Adk360.Platform/#xboxapp"><code>XboxApp.Frame</code></a>), drawn at the video's shape, as large as the control's room allows, on black. Without a player, or before its first frame, it's black.<br><code>csharp var video = new VideoView { Player = await MediaPlayer.OpenAsync("Assets/clip.mp4") };</code><br>When the app draws on the GPU (<a href="../Adk360.Platform/#xboxapp"><code>XboxApp.Gpu</code></a>), the GPU converts the frames from YUV to RGB as it draws them; otherwise the player converts them on the CPU.</td>
+</tr>
+<tr>
+<td><a href="#xboxtheme"><code>XboxTheme</code></a></td>
+<td>A theme for apps that draw their own controls from panels, borders, text and images: templates for <code>Window</code>, <code>ContentControl</code> and <code>UserControl</code>, and nothing else. It starts faster than Avalonia's <code>SimpleTheme</code>, which makes a theme for each of its ninety controls when it's added (on the console, half a second of the start).<br><code>csharp public override void Initialize() =&gt; Styles.Add(new XboxTheme());</code><br>A <code>Button</code>, a <code>TextBox</code>, a <code>ScrollViewer</code> or any other templated control of Avalonia's has no template under it and draws nothing: an app that uses them adds <code>SimpleTheme</code> instead.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="appframe">AppFrame<a class="headerlink" href="#appframe" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">AppFrame</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ContentControl</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyPropertyChanged</span><span class="p">,</span><span class="w"> </span><span class="n">IDataContextProvider</span><span class="p">,</span><span class="w"> </span><span class="n">ILogical</span><span class="p">,</span><span class="w"> </span><span class="n">IThemeVariantHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceNode</span><span class="p">,</span><span class="w"> </span><span class="n">IStyleHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetLogicalParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISetInheritanceParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISupportInitialize</span><span class="p">,</span><span class="w"> </span><span class="n">INamed</span><span class="p">,</span><span class="w"> </span><span class="n">IInputElement</span><span class="p">,</span><span class="w"> </span><span class="n">IDataTemplateHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetterValue</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <code>ContentControl</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Pages.cs#L166">source</a></p>
+<p>A frame of pages, navigated to by address. Register a factory for each page's path with <a href="#appframe"><code>AppFrame.Register</code></a>, then <a href="#appframe"><code>AppFrame.Navigate</code></a> to an address such as <code>"/Pages/TitlePage.xaml?id=1"</code>. The frame keeps a back stack of addresses: B, or <a href="#appframe"><code>AppFrame.GoBack</code></a>, goes back to the page before, made again by its factory. The first page stays. The page coming in slides from the side it comes from and fades in; the page left is taken away at once, or hidden if it is <a href="#apppage"><code>AppPage.KeepWhenLeft</code></a>.</p>
+<p><strong>Constructors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public AppFrame()</code></td>
+<td>Creates an empty frame. B goes back when <a href="#appframe"><code>AppFrame.CanGoBack</code></a>.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public bool CanGoBack { get; }</code></td>
+<td>Whether there is a page to go back to: the back stack has more than the first page.</td>
+</tr>
+<tr>
+<td><code>public string NextAddress { get; }</code></td>
+<td>The address being gone to, set before the page left has <a href="#apppage"><code>AppPage.OnNavigatedFrom</code></a> called.</td>
+</tr>
+<tr>
+<td><code>public AppPage Page { get; }</code></td>
+<td>The page shown; <code>null</code> before the first navigation.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public void GoBack()</code></td>
+<td>Goes back to the page before, made again by its factory. Does nothing when <a href="#appframe"><code>AppFrame.CanGoBack</code></a> is <code>false</code>.</td>
+</tr>
+<tr>
+<td><code>public bool Has(string address)</code></td>
+<td>Whether a page is registered for an address (its path, before any query string).</td>
+</tr>
+<tr>
+<td><code>public void Navigate(string address)</code></td>
+<td>Goes to a page afresh, adding its address to the back stack; it starts at its top (see <a href="#backselection"><code>BackSelection</code></a>).</td>
+</tr>
+<tr>
+<td><code>public void Register(string path, Func&lt;AppPage&gt; make)</code></td>
+<td>Registers the factory that makes the page for a path. It is called on each visit; to keep a page, it returns the same one (see <a href="#apppage"><code>AppPage.KeepWhenLeft</code></a>). Registering a path again replaces its factory.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Events</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public event Action&lt;AppPage&gt; Entered</code></td>
+<td>Raised when a page has slid and faded in. Not raised if another navigation starts first.</td>
+</tr>
+<tr>
+<td><code>public event Action&lt;AppPage&gt; Navigated</code></td>
+<td>Raised when a page is shown, once its <a href="#apppage"><code>AppPage.OnNavigatedTo</code></a> is done.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fields</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public int Backs</code></td>
+<td>Counts for profiling: pages put in the frame (<code>PagesMade</code>; a kept page shown again isn't counted), navigations afresh (<code>Forwards</code>) and back (<code>Backs</code>).</td>
+</tr>
+<tr>
+<td><code>public int Forwards</code></td>
+<td>Counts for profiling: pages put in the frame (<code>PagesMade</code>; a kept page shown again isn't counted), navigations afresh (<code>Forwards</code>) and back (<code>Backs</code>).</td>
+</tr>
+<tr>
+<td><code>public static double PageDistance</code></td>
+<td>How far a page coming in slides, in pixels, for all frames. The default is 30.</td>
+</tr>
+<tr>
+<td><code>public static int PageInMs</code></td>
+<td>How long a page takes to slide and fade in, in milliseconds, for all frames. The default is 150; 0 shows it at once.</td>
+</tr>
+<tr>
+<td><code>public int PagesMade</code></td>
+<td>Counts for profiling: pages put in the frame (<code>PagesMade</code>; a kept page shown again isn't counted), navigations afresh (<code>Forwards</code>) and back (<code>Backs</code>).</td>
+</tr>
+</tbody>
+</table>
+<h2 id="apppage">AppPage<a class="headerlink" href="#apppage" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">AppPage</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">UserControl</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyPropertyChanged</span><span class="p">,</span><span class="w"> </span><span class="n">IDataContextProvider</span><span class="p">,</span><span class="w"> </span><span class="n">ILogical</span><span class="p">,</span><span class="w"> </span><span class="n">IThemeVariantHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceNode</span><span class="p">,</span><span class="w"> </span><span class="n">IStyleHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetLogicalParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISetInheritanceParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISupportInitialize</span><span class="p">,</span><span class="w"> </span><span class="n">INamed</span><span class="p">,</span><span class="w"> </span><span class="n">IInputElement</span><span class="p">,</span><span class="w"> </span><span class="n">IDataTemplateHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetterValue</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <code>UserControl</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Pages.cs#L129">source</a></p>
+<p>A page of an <a href="#appframe"><code>AppFrame</code></a>. Derive from it and override <a href="#apppage"><code>AppPage.OnNavigatedTo</code></a> and <a href="#apppage"><code>AppPage.OnNavigatedFrom</code></a> to learn when the page is shown and left.</p>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public string Address { get; }</code></td>
+<td>The address the page was last navigated to, with its query string.</td>
+</tr>
+<tr>
+<td><code>public AppFrame Frame { get; }</code></td>
+<td>The frame showing the page; <code>null</code> once the page has been left.</td>
+</tr>
+<tr>
+<td><code>public bool KeepWhenLeft { get; set; }</code></td>
+<td>Kept in the frame when left, hidden, instead of taken out of it, for a page that's costly to put in the tree and is come back to often. Its factory returns the same page to come back to it (a new one replaces it). It's attached once: it learns it's shown and left from OnNavigatedTo and OnNavigatedFrom.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>protected virtual void OnNavigatedFrom()</code></td>
+<td>Called when the page is left, before it is hidden or taken out of the frame. <a href="#appframe"><code>AppFrame.NextAddress</code></a> is the address being gone to.</td>
+</tr>
+<tr>
+<td><code>protected virtual void OnNavigatedTo(NavigationArgs e)</code></td>
+<td>Called when the page is shown, after it is put in the frame and before it slides in.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="backselection">BackSelection<a class="headerlink" href="#backselection" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">BackSelection</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Pages.cs#L37">source</a></p>
+<p>Keeps the row a page's list had selected when the page was left, to select it again when B comes back to the page, as the Xbox Dashboard does; a page opened afresh starts at the top. Pages are made again on each visit, so the rows are kept here, by the page's address.</p>
+<p><a href="#appframe"><code>AppFrame.Navigate</code></a> calls <a href="#backselection"><code>BackSelection.Opening</code></a> itself. A page calls <a href="#backselection"><code>BackSelection.Arrived</code></a> in <a href="#apppage"><code>AppPage.OnNavigatedTo</code></a>, <a href="#backselection"><code>BackSelection.Leaving</code></a> in <a href="#apppage"><code>AppPage.OnNavigatedFrom</code></a>, and <a href="#backselection"><code>BackSelection.Restore</code></a> each time its list gets items until it returns <code>true</code>.</p>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static int Arrived(string page)</code></td>
+<td>Gets the row to select on a page that has just been navigated to. Call it in the page's <a href="#apppage"><code>AppPage.OnNavigatedTo</code></a>.</td>
+</tr>
+<tr>
+<td><code>public static void Leaving(string page, TileGrid grid)</code></td>
+<td>Keeps the row a page's list has selected as the page is left. Call it in the page's <a href="#apppage"><code>AppPage.OnNavigatedFrom</code></a>. Nothing is kept when <code class="paramref">page</code> is <code>null</code> or no row is selected.</td>
+</tr>
+<tr>
+<td><code>public static void Opening(string page)</code></td>
+<td>Marks a page about to be navigated to as opened afresh, so <a href="#backselection"><code>BackSelection.Arrived</code></a> returns -1 for it. <a href="#appframe"><code>AppFrame.Navigate</code></a> calls it.</td>
+</tr>
+<tr>
+<td><code>public static bool Restore(TileGrid grid, ref int row)</code></td>
+<td>Selects the row to come back to once the list has its items. A row past the end selects the last one.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="buttonglyph">ButtonGlyph<a class="headerlink" href="#buttonglyph" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">ButtonGlyph</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/ButtonLegend.cs#L32">source</a></p>
+<p>Draws the controller's buttons: A, B, X and Y as their coloured faces, and the shoulders, triggers, START and BACK as labelled grey shapes. <a href="#buttonlegend"><code>ButtonLegend</code></a> uses it; an app can put a glyph anywhere.</p>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static bool IsButton(string word)</code></td>
+<td>Whether a word names a button the kit draws: A, B, X, Y, LB, RB, LT, RT, START or BACK.</td>
+</tr>
+<tr>
+<td><code>public static Control Make(GamePadButton button, double size = 22)</code></td>
+<td>Makes a button's glyph.</td>
+</tr>
+<tr>
+<td><code>public static Control Make(string button, double size = 22)</code></td>
+<td>Makes a button's glyph by the button's name (see <a href="#buttonglyph"><code>ButtonGlyph.IsButton</code></a>). Any other name is drawn as a grey shape with the name on it.</td>
+</tr>
+<tr>
+<td><code>public static string NameOf(GamePadButton button)</code></td>
+<td>Gets the name the kit draws a button by: "LB", "RB", "START" and "BACK" for the shoulders, START and BACK, and the <a href="../Adk360.Input/#gamepadbutton"><code>GamePadButton</code></a> value's name for the others ("A", "B" and so on).</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fields</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static readonly Color AColor</code></td>
+<td>The colour of the A button's face (green).</td>
+</tr>
+<tr>
+<td><code>public static readonly Color BColor</code></td>
+<td>The colour of the B button's face (red).</td>
+</tr>
+<tr>
+<td><code>public static readonly Color XColor</code></td>
+<td>The colour of the X button's face (blue).</td>
+</tr>
+<tr>
+<td><code>public static readonly Color YColor</code></td>
+<td>The colour of the Y button's face (yellow).</td>
+</tr>
+</tbody>
+</table>
+<h2 id="buttonlegend">ButtonLegend<a class="headerlink" href="#buttonlegend" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">ButtonLegend</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">StackPanel</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyPropertyChanged</span><span class="p">,</span><span class="w"> </span><span class="n">IDataContextProvider</span><span class="p">,</span><span class="w"> </span><span class="n">ILogical</span><span class="p">,</span><span class="w"> </span><span class="n">IThemeVariantHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceNode</span><span class="p">,</span><span class="w"> </span><span class="n">IStyleHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetLogicalParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISetInheritanceParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISupportInitialize</span><span class="p">,</span><span class="w"> </span><span class="n">INamed</span><span class="p">,</span><span class="w"> </span><span class="n">IInputElement</span><span class="p">,</span><span class="w"> </span><span class="n">IDataTemplateHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetterValue</span><span class="p">,</span><span class="w"> </span><span class="n">IChildIndexProvider</span><span class="p">,</span><span class="w"> </span><span class="n">INavigableContainer</span><span class="p">,</span><span class="w"> </span><span class="n">IScrollSnapPointsInfo</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <code>StackPanel</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/ButtonLegend.cs#L147">source</a></p>
+<p>A row of controller buttons and what they do, at the foot of a page. Set <a href="#buttonlegend"><code>ButtonLegend.Text</code></a> to items three spaces apart, each the buttons and then what they do: <code>"A play   START details   LB RB sections"</code>.</p>
+<p>With <a href="#buttonlegend"><code>ButtonLegend.FollowsFocus</code></a>, the legend shows what the focused control says instead: the <code>AButtonText</code>, <code>BButtonText</code>, <code>XButtonText</code> and <code>YButtonText</code> attached properties of the focused control, or of the nearest control above it that has them (they're inherited down the tree), and <code>MoreText</code> for other buttons in the <a href="#buttonlegend"><code>ButtonLegend.Text</code></a> form (<code>"LB RB sections"</code>). An empty or missing text hides that button. Any control can carry them.</p>
+<p><strong>Constructors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public ButtonLegend()</code></td>
+<td>Creates an empty legend.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public bool FollowsFocus { get; set; }</code></td>
+<td>Shows what the focused control's legend texts say, as they change and as focus moves.</td>
+</tr>
+<tr>
+<td><code>public double FontSize { get; set; }</code></td>
+<td>The size of the text saying what the buttons do, in pixels. The default is 18. Set it before <a href="#buttonlegend"><code>ButtonLegend.Text</code></a>.</td>
+</tr>
+<tr>
+<td><code>public IBrush Foreground { get; set; }</code></td>
+<td>The brush of the text saying what the buttons do. The default is <a href="#palette"><code>Palette.SubText</code></a>. Set it before <a href="#buttonlegend"><code>ButtonLegend.Text</code></a>.</td>
+</tr>
+<tr>
+<td><code>public double GlyphSize { get; set; }</code></td>
+<td>The buttons' height, in pixels; also the space between items. The default is 22. Set it before <a href="#buttonlegend"><code>ButtonLegend.Text</code></a>: items already made keep their size.</td>
+</tr>
+<tr>
+<td><code>public string Text { get; set; }</code></td>
+<td>What the legend shows: items three spaces apart, each the buttons (A, B, X, Y, LB, RB, LT, RT, START, BACK) and then what they do, such as <code>"A play   START details   LB RB sections"</code>. With <a href="#buttonlegend"><code>ButtonLegend.FollowsFocus</code></a> the legend sets it from the focused control.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static string GetAButtonText(Control c)</code></td>
+<td>Gets what A does on a control, set on it or on a control above it; <code>null</code> when none says.</td>
+</tr>
+<tr>
+<td><code>public static string GetBButtonText(Control c)</code></td>
+<td>Gets what B does on a control, set on it or on a control above it; <code>null</code> when none says.</td>
+</tr>
+<tr>
+<td><code>public static string GetMoreText(Control c)</code></td>
+<td>Gets what other buttons do on a control, set on it or on a control above it; <code>null</code> when none says.</td>
+</tr>
+<tr>
+<td><code>public static string GetXButtonText(Control c)</code></td>
+<td>Gets what X does on a control, set on it or on a control above it; <code>null</code> when none says.</td>
+</tr>
+<tr>
+<td><code>public static string GetYButtonText(Control c)</code></td>
+<td>Gets what Y does on a control, set on it or on a control above it; <code>null</code> when none says.</td>
+</tr>
+<tr>
+<td><code>protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)</code></td>
+<td>Called when the control is added to a rooted visual tree.</td>
+</tr>
+<tr>
+<td><code>protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)</code></td>
+<td>Called when the control is removed from a rooted visual tree.</td>
+</tr>
+<tr>
+<td><code>public static void SetAButtonText(Control c, string value)</code></td>
+<td>Sets what A does on a control and the controls in it; <code>null</code> or empty hides A in the legend.</td>
+</tr>
+<tr>
+<td><code>public static void SetBButtonText(Control c, string value)</code></td>
+<td>Sets what B does on a control and the controls in it; <code>null</code> or empty hides B in the legend.</td>
+</tr>
+<tr>
+<td><code>public static void SetMoreText(Control c, string value)</code></td>
+<td>Sets what other buttons do on a control and the controls in it, in the <a href="#buttonlegend"><code>ButtonLegend.Text</code></a> form (<code>"LB RB sections"</code>).</td>
+</tr>
+<tr>
+<td><code>public static void SetXButtonText(Control c, string value)</code></td>
+<td>Sets what X does on a control and the controls in it; <code>null</code> or empty hides X in the legend.</td>
+</tr>
+<tr>
+<td><code>public static void SetYButtonText(Control c, string value)</code></td>
+<td>Sets what Y does on a control and the controls in it; <code>null</code> or empty hides Y in the legend.</td>
+</tr>
+<tr>
+<td><code>public static string TextFor(Control control)</code></td>
+<td>Gets the <a href="#buttonlegend"><code>ButtonLegend.Text</code></a> a legend following focus shows for a control: its A, B, X and Y texts, then its <code>MoreText</code>. Empty for <code>null</code>.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fields</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static readonly AttachedProperty&lt;string&gt; AButtonTextProperty</code></td>
+<td>Defines the <code>AButtonText</code> attached property: what A does on a control and the controls in it.</td>
+</tr>
+<tr>
+<td><code>public static readonly AttachedProperty&lt;string&gt; BButtonTextProperty</code></td>
+<td>Defines the <code>BButtonText</code> attached property: what B does on a control and the controls in it.</td>
+</tr>
+<tr>
+<td><code>public static readonly AttachedProperty&lt;string&gt; MoreTextProperty</code></td>
+<td>Defines the <code>MoreText</code> attached property: what other buttons do on a control and the controls in it, in the <a href="#buttonlegend"><code>ButtonLegend.Text</code></a> form (<code>"LB RB sections"</code>).</td>
+</tr>
+<tr>
+<td><code>public static readonly AttachedProperty&lt;string&gt; XButtonTextProperty</code></td>
+<td>Defines the <code>XButtonText</code> attached property: what X does on a control and the controls in it.</td>
+</tr>
+<tr>
+<td><code>public static readonly AttachedProperty&lt;string&gt; YButtonTextProperty</code></td>
+<td>Defines the <code>YButtonText</code> attached property: what Y does on a control and the controls in it.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="edge">Edge<a class="headerlink" href="#edge" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="n">Edge</span>
+</code></pre></div>
+<p>Enum in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/TileGrid.cs#L282">source</a></p>
+<p>An edge of a <a href="#tilegrid"><code>TileGrid</code></a>, reached by moving past its first or last tile.</p>
+<p><strong>Values</strong></p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Bottom</code></td>
+<td>The bottom edge.</td>
+</tr>
+<tr>
+<td><code>Left</code></td>
+<td>The left edge.</td>
+</tr>
+<tr>
+<td><code>Right</code></td>
+<td>The right edge.</td>
+</tr>
+<tr>
+<td><code>Top</code></td>
+<td>The top edge.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="edgeeventargs">EdgeEventArgs<a class="headerlink" href="#edgeeventargs" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">EdgeEventArgs</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">EventArgs</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <a href="https://learn.microsoft.com/dotnet/api/system.eventargs"><code>EventArgs</code></a> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/TileGrid.cs#L297">source</a></p>
+<p>The data of <a href="#tilegrid"><code>TileGrid.EdgeReached</code></a>: the selection was moved past an edge of the grid.</p>
+<p><strong>Constructors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public EdgeEventArgs(Edge edge, int sincePreviousMove, bool held = false)</code></td>
+<td>Creates the data for a move past an edge.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public Edge Edge { get; }</code></td>
+<td>The edge moved past.</td>
+</tr>
+<tr>
+<td><code>public bool Handled { get; set; }</code></td>
+<td>Set it to <code>true</code> when the move was taken, such as by moving the focus to another control; the D-pad or stick event is then marked handled.</td>
+</tr>
+<tr>
+<td><code>public bool Held { get; }</code></td>
+<td>Reached by a held D-pad or stick moving on, not a new press: a hub stays on its section.</td>
+</tr>
+<tr>
+<td><code>public int SincePreviousMove { get; }</code></td>
+<td>The time since the move before this one, in any grid, in milliseconds.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="exponentialeaseout">ExponentialEaseOut<a class="headerlink" href="#exponentialeaseout" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">ExponentialEaseOut</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Easing</span><span class="p">,</span><span class="w"> </span><span class="n">IEasing</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <code>Easing</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/TileGrid.cs#L36">source</a></p>
+<p>An exponential ease-out, as Silverlight's <code>ExponentialEase</code> with <code>EaseOut</code>: the mirror of (e^(kt) - 1) / (e^k - 1). Avalonia's own <code>ExponentialEaseOut</code> is 1 - 2^(-10t), a different curve. <a href="#motion"><code>Motion.EaseOut</code></a> makes the kit's.</p>
+<p><strong>Constructors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public ExponentialEaseOut(double exponent = 5)</code></td>
+<td>Creates the easing.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public override double Ease(double progress)</code></td>
+<td>Returns the value of the transition for the specified progress.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="focushelper">FocusHelper<a class="headerlink" href="#focushelper" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">FocusHelper</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Hub.cs#L40">source</a></p>
+<p>Gives a control focus once it can take it. A control's <code>Focus()</code> fails while a control isn't attached or laid out yet, and the controller's input goes to the focused control only, so this tries again each frame for up to about a second. The latest request wins.</p>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static void Cancel()</code></td>
+<td>Drops a request not yet done, so it can't take focus from what has it now (a dialog that just opened).</td>
+</tr>
+<tr>
+<td><code>public static void Focus(Control control)</code></td>
+<td>Gives a control focus now, or as soon as it can take it, in place of any request not yet done. Does nothing for <code>null</code>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="gradientfill">GradientFill<a class="headerlink" href="#gradientfill" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">GradientFill</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Control</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyPropertyChanged</span><span class="p">,</span><span class="w"> </span><span class="n">IDataContextProvider</span><span class="p">,</span><span class="w"> </span><span class="n">ILogical</span><span class="p">,</span><span class="w"> </span><span class="n">IThemeVariantHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceNode</span><span class="p">,</span><span class="w"> </span><span class="n">IStyleHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetLogicalParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISetInheritanceParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISupportInitialize</span><span class="p">,</span><span class="w"> </span><span class="n">INamed</span><span class="p">,</span><span class="w"> </span><span class="n">IInputElement</span><span class="p">,</span><span class="w"> </span><span class="n">IDataTemplateHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetterValue</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <code>Control</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Gradients.cs#L79">source</a></p>
+<p>A gradient's bitmap (<a href="#gradients"><code>Gradients.Vertical</code></a>) drawn stretched over the control's bounds, filtered. It asks for no size, so it fills its panel without sizing it, as a background would, and takes no hits.</p>
+<p><strong>Constructors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public GradientFill()</code></td>
+<td>Makes an empty fill; set <a href="#gradientfill"><code>GradientFill.Bitmap</code></a>, or use <a href="#gradients"><code>Gradients.VerticalFill</code></a>.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public Bitmap Bitmap { get; set; }</code></td>
+<td>The bitmap drawn, or null for nothing.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>protected override Size MeasureOverride(Size availableSize)</code></td>
+<td>Asks for no size, so the fill doesn't size its panel.</td>
+</tr>
+<tr>
+<td><code>public override void Render(DrawingContext context)</code></td>
+<td>Renders the visual to a <code>DrawingContext</code>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="gradients">Gradients<a class="headerlink" href="#gradients" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Gradients</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Gradients.cs#L22">source</a></p>
+<p>Vertical gradients as bitmaps, in place of a <code>LinearGradientBrush</code>. Avalonia's Skia backend makes a gradient shader each time it draws a gradient brush, every frame the brush is redrawn; on the console that's slow. A vertical gradient is the same in every column, so it's made once here as a bitmap a pixel wide, cached by its colours, and drawn stretched by a <a href="#gradientfill"><code>GradientFill</code></a>.</p>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static Bitmap Vertical(Color top, Color bottom, double bottomOffset = 1)</code></td>
+<td>A bitmap a pixel wide, 128 rows high, going from <code class="paramref">top</code> at the top to <code class="paramref">bottom</code> at <code class="paramref">bottomOffset</code> (0 to 1) of its height, and <code class="paramref">bottom</code> past it: as a <code>LinearGradientBrush</code> from (0, 0) to (0, 1) with stops (top, 0) and (bottom, bottomOffset). The same colours and offset give the same bitmap, made once.</td>
+</tr>
+<tr>
+<td><code>public static GradientFill VerticalFill(Color top, Color bottom, double bottomOffset = 1)</code></td>
+<td>A <a href="#gradientfill"><code>GradientFill</code></a> of <a href="#gradients"><code>Gradients.Vertical</code></a>'s bitmap for the same colours and offset: a background to put first in a panel, in place of a <code>LinearGradientBrush</code> background.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="hub">Hub<a class="headerlink" href="#hub" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Hub</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">UserControl</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyPropertyChanged</span><span class="p">,</span><span class="w"> </span><span class="n">IDataContextProvider</span><span class="p">,</span><span class="w"> </span><span class="n">ILogical</span><span class="p">,</span><span class="w"> </span><span class="n">IThemeVariantHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceNode</span><span class="p">,</span><span class="w"> </span><span class="n">IStyleHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetLogicalParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISetInheritanceParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISupportInitialize</span><span class="p">,</span><span class="w"> </span><span class="n">INamed</span><span class="p">,</span><span class="w"> </span><span class="n">IInputElement</span><span class="p">,</span><span class="w"> </span><span class="n">IDataTemplateHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetterValue</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <code>UserControl</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Hub.cs#L161">source</a></p>
+<p>The dashboard's hub: the sections' names along the top, one section shown at a time, and LB and RB, or a D-pad push past a section's left or right edge, moving to the next. The new section slides in from its side and fades in, and each section's wallpaper fades into the next one's (see <a href="#motion"><code>Motion</code></a> for the timings).</p>
+<p>A section is any control with a <a href="#tilegrid"><code>TileGrid</code></a> to focus (<a href="#hubsection"><code>HubSection</code></a>). It's built the first time the user stops on it, 300 ms after the last move, and shown meanwhile as an empty view, then faded in; <a href="#hub"><code>Hub.Prebuild</code></a> builds one ahead, out of sight. A push past an edge moves to the next section only as a press of its own, at least 400 ms after the move before it, so a held D-pad or stick stops at the end of a section.</p>
+<p>The app fills in the rest: <a href="#hub"><code>Hub.TopRight</code></a>, <a href="#hub"><code>Hub.Footer</code></a>, <a href="#hub"><code>Hub.Logo</code></a>, the brushes, and <a href="#hub"><code>Hub.SectionShown</code></a> to follow the section. The section shown is kept for all hubs, so a hub page made again comes back to it (<a href="#hub"><code>Hub.Reset</code></a> goes back to the first).</p>
+<p><strong>Constructors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public Hub(IList&lt;HubSection&gt; sections, IList&lt;IImage&gt; wallpapers)</code></td>
+<td>Creates a hub of sections.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public int Current { get; }</code></td>
+<td>The index of the section shown. It's kept for all hubs, so a hub made again starts at it.</td>
+</tr>
+<tr>
+<td><code>public Panel Footer { get; }</code></td>
+<td>The app's part of the bottom bar, 34 pixels high, such as a status line and a <a href="#buttonlegend"><code>ButtonLegend</code></a>. It holds a plain legend of the hub's buttons until the app clears it.</td>
+</tr>
+<tr>
+<td><code>public IBrush HeaderBrush { get; set; }</code></td>
+<td>The brush of the names of the sections not shown. The default is a light grey.</td>
+</tr>
+<tr>
+<td><code>public StackPanel Headers { get; }</code></td>
+<td>The section names' panel, for an app that fits them to the room it has.</td>
+</tr>
+<tr>
+<td><code>public bool IsBuilding { get; }</code></td>
+<td>Whether the section shown is still being made, its waiting view shown meanwhile.</td>
+</tr>
+<tr>
+<td><code>public Control Logo { get; set; }</code></td>
+<td>The logo on the left of the section names; <code>null</code> for none. The default is the text "silverdash360".</td>
+</tr>
+<tr>
+<td><code>public IBrush PageBackground { get; set; }</code></td>
+<td>The brush behind the wallpaper; setting <code>null</code> restores the default dark grey.</td>
+</tr>
+<tr>
+<td><code>public IBrush SelectedHeaderBrush { get; set; }</code></td>
+<td>The brush of the name of the section shown, which is also bold. The default is white.</td>
+</tr>
+<tr>
+<td><code>public Panel TopRight { get; }</code></td>
+<td>The app's part of the top bar, on the right of the section names, such as a profile and a clock. Empty at first.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public void Leaving()</code></td>
+<td>Tells the hub its page is left, so its sections' grids stop moving it. For a hub on a page the frame keeps (<a href="#apppage"><code>AppPage.KeepWhenLeft</code></a>), which is left and shown again without being detached: call it from <a href="#apppage"><code>AppPage.OnNavigatedFrom</code></a>, and <a href="#hub"><code>Hub.Returning</code></a> from <a href="#apppage"><code>AppPage.OnNavigatedTo</code></a>. The sections stay in place meanwhile. A hub detached from the tree does this itself.</td>
+</tr>
+<tr>
+<td><code>public bool Prebuild(int index)</code></td>
+<td>Builds a section that isn't built yet out of sight, laid out, so it's ready to show, such as the next one while the user is still. If the section is shown and waiting to be built, it's shown and faded in.</td>
+</tr>
+<tr>
+<td><code>public bool Press(GamePadButton button)</code></td>
+<td>Does what a press of a button does: LB and RB move to the section before and after, wrapping round at the ends.</td>
+</tr>
+<tr>
+<td><code>public static void Reset()</code></td>
+<td>Goes back to the first section for the next hub shown, for a new run of the hub.</td>
+</tr>
+<tr>
+<td><code>public void Returning()</code></td>
+<td>Tells the hub its page is shown again after <a href="#hub"><code>Hub.Leaving</code></a>: its sections' grids move it again, and the current section is shown and focused. A hub attached to the tree does this itself.</td>
+</tr>
+<tr>
+<td><code>public void ShowSection(int index)</code></td>
+<td>Shows a section, sliding it in from the side it's on.</td>
+</tr>
+<tr>
+<td><code>public void ShowWallpaper(IImage source, bool fade)</code></td>
+<td>Shows a wallpaper, for an app that gave the hub no wallpapers. A fade under way ends at once.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Events</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public event Action&lt;int&gt; SectionShown</code></td>
+<td>Raised each time a section is shown, with its index.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fields</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public int Builds</code></td>
+<td>Counts for profiling: sections shown (<code>Shows</code>), slides (<code>Slides</code>), sections built (<code>Builds</code>), wallpaper fades begun (<code>Fades</code>), ended (<code>FadesDone</code>) and cut short (<code>FadesCut</code>), pushes past an edge that moved to another section (<code>EdgeMoves</code>), and those that didn't because they were held or too soon after the move before (<code>EdgesHeld</code>).</td>
+</tr>
+<tr>
+<td><code>public static bool CacheWhileFading</code></td>
+<td>Whether a section is kept as a bitmap while it fades in, for all hubs. Off by default: the bitmap ends at the section's edges, so a selected tile grown past them is cut off.</td>
+</tr>
+<tr>
+<td><code>public int EdgeMoves</code></td>
+<td>Counts for profiling: sections shown (<code>Shows</code>), slides (<code>Slides</code>), sections built (<code>Builds</code>), wallpaper fades begun (<code>Fades</code>), ended (<code>FadesDone</code>) and cut short (<code>FadesCut</code>), pushes past an edge that moved to another section (<code>EdgeMoves</code>), and those that didn't because they were held or too soon after the move before (<code>EdgesHeld</code>).</td>
+</tr>
+<tr>
+<td><code>public int EdgesHeld</code></td>
+<td>Counts for profiling: sections shown (<code>Shows</code>), slides (<code>Slides</code>), sections built (<code>Builds</code>), wallpaper fades begun (<code>Fades</code>), ended (<code>FadesDone</code>) and cut short (<code>FadesCut</code>), pushes past an edge that moved to another section (<code>EdgeMoves</code>), and those that didn't because they were held or too soon after the move before (<code>EdgesHeld</code>).</td>
+</tr>
+<tr>
+<td><code>public int Fades</code></td>
+<td>Counts for profiling: sections shown (<code>Shows</code>), slides (<code>Slides</code>), sections built (<code>Builds</code>), wallpaper fades begun (<code>Fades</code>), ended (<code>FadesDone</code>) and cut short (<code>FadesCut</code>), pushes past an edge that moved to another section (<code>EdgeMoves</code>), and those that didn't because they were held or too soon after the move before (<code>EdgesHeld</code>).</td>
+</tr>
+<tr>
+<td><code>public int FadesCut</code></td>
+<td>Counts for profiling: sections shown (<code>Shows</code>), slides (<code>Slides</code>), sections built (<code>Builds</code>), wallpaper fades begun (<code>Fades</code>), ended (<code>FadesDone</code>) and cut short (<code>FadesCut</code>), pushes past an edge that moved to another section (<code>EdgeMoves</code>), and those that didn't because they were held or too soon after the move before (<code>EdgesHeld</code>).</td>
+</tr>
+<tr>
+<td><code>public int FadesDone</code></td>
+<td>Counts for profiling: sections shown (<code>Shows</code>), slides (<code>Slides</code>), sections built (<code>Builds</code>), wallpaper fades begun (<code>Fades</code>), ended (<code>FadesDone</code>) and cut short (<code>FadesCut</code>), pushes past an edge that moved to another section (<code>EdgeMoves</code>), and those that didn't because they were held or too soon after the move before (<code>EdgesHeld</code>).</td>
+</tr>
+<tr>
+<td><code>public int Shows</code></td>
+<td>Counts for profiling: sections shown (<code>Shows</code>), slides (<code>Slides</code>), sections built (<code>Builds</code>), wallpaper fades begun (<code>Fades</code>), ended (<code>FadesDone</code>) and cut short (<code>FadesCut</code>), pushes past an edge that moved to another section (<code>EdgeMoves</code>), and those that didn't because they were held or too soon after the move before (<code>EdgesHeld</code>).</td>
+</tr>
+<tr>
+<td><code>public int Slides</code></td>
+<td>Counts for profiling: sections shown (<code>Shows</code>), slides (<code>Slides</code>), sections built (<code>Builds</code>), wallpaper fades begun (<code>Fades</code>), ended (<code>FadesDone</code>) and cut short (<code>FadesCut</code>), pushes past an edge that moved to another section (<code>EdgeMoves</code>), and those that didn't because they were held or too soon after the move before (<code>EdgesHeld</code>).</td>
+</tr>
+</tbody>
+</table>
+<h2 id="hubsection">HubSection<a class="headerlink" href="#hubsection" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">HubSection</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Hub.cs#L87">source</a></p>
+<p>One of a <a href="#hub"><code>Hub</code></a>'s sections: its name, and how to build its view. The hub builds it the first time the user stops on it, or ahead with <a href="#hub"><code>Hub.Prebuild</code></a>.</p>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public IEnumerable&lt;TileGrid&gt; EdgeGrids()</code></td>
+<td>Gets <a href="#hubsection"><code>HubSection.Grid</code></a> and <a href="#hubsection"><code>HubSection.MoreGrids</code></a>, the grids whose edges move the hub.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fields</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public Action Activate</code></td>
+<td>Gives the section focus when it's shown, in place of focusing <a href="#hubsection"><code>HubSection.Grid</code></a> (a section that picks one of its rows); <code>null</code> to focus <a href="#hubsection"><code>HubSection.Grid</code></a>.</td>
+</tr>
+<tr>
+<td><code>public Func&lt;HubSection, Control&gt; Build</code></td>
+<td>Makes the section's view and sets <a href="#hubsection"><code>HubSection.Grid</code></a>, the control in it that takes focus, and <a href="#hubsection"><code>HubSection.MoreGrids</code></a> if there are more.</td>
+</tr>
+<tr>
+<td><code>public TileGrid Grid</code></td>
+<td>The grid that takes focus when the section is shown; its left and right edges move the hub to the next section. Set by <a href="#hubsection"><code>HubSection.Build</code></a>.</td>
+</tr>
+<tr>
+<td><code>public string Header</code></td>
+<td>The section's name, shown along the top. Set it before the hub is made.</td>
+</tr>
+<tr>
+<td><code>public string Id</code></td>
+<td>The section's id. With wallpapers, it picks the section's wallpaper: "home", "me" and "apps" show the first, "games" the second, "media" the third and "settings" the fourth; any other id the one at the section's index.</td>
+</tr>
+<tr>
+<td><code>public TileGrid[] MoreGrids</code></td>
+<td>More grids in the section whose left and right edges move the hub too (a section of two rows); set by <a href="#hubsection"><code>HubSection.Build</code></a> with <a href="#hubsection"><code>HubSection.Grid</code></a>.</td>
+</tr>
+<tr>
+<td><code>public Control View</code></td>
+<td>The section's view, set by the hub from <a href="#hubsection"><code>HubSection.Build</code></a>; <code>null</code> until it's built. The view outlives the hub: a hub made again with the same sections shows it as it was.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="ireusabletiletemplate">IReusableTileTemplate<a class="headerlink" href="#ireusabletiletemplate" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">interface</span><span class="w"> </span><span class="n">IReusableTileTemplate</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ITileTemplate</span>
+</code></pre></div>
+<p>Interface in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/TileGrid.cs#L246">source</a></p>
+<p>A tile template whose tiles can show another item: a tile scrolled out of view is kept, hidden, and shown again for an item scrolled to, in place of a new one. Making a tile is most of a scroll's work on the UI thread, so a grid of many items scrolls faster with a template that reuses its tiles.</p>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>object Kind(object item)</code></td>
+<td>Gets the kind of an item's tile. Tiles of the same kind (by <a href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object)"><code>object.Equals</code></a>) can show each other's items.</td>
+</tr>
+<tr>
+<td><code>void Reuse(Control tile, object item)</code></td>
+<td>Makes a tile of the item's kind show the item. Called only with tiles this template made.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="itemeventargs">ItemEventArgs<a class="headerlink" href="#itemeventargs" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">ItemEventArgs</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">EventArgs</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <a href="https://learn.microsoft.com/dotnet/api/system.eventargs"><code>EventArgs</code></a> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/TileGrid.cs#L338">source</a></p>
+<p>The data of <a href="#tilegrid"><code>TileGrid.ItemInvoked</code></a> and <a href="#tilegrid"><code>TileGrid.ItemButton</code></a>: a button pressed on the selected item.</p>
+<p><strong>Constructors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public ItemEventArgs(object item, GamePadButton button)</code></td>
+<td>Creates the data for a button pressed on an item.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public GamePadButton Button { get; }</code></td>
+<td>The button pressed.</td>
+</tr>
+<tr>
+<td><code>public bool Handled { get; set; }</code></td>
+<td>Set it to <code>true</code> in <a href="#tilegrid"><code>TileGrid.ItemButton</code></a> when the button was taken; the button event is then marked handled. <a href="#tilegrid"><code>TileGrid.ItemInvoked</code></a> is always taken.</td>
+</tr>
+<tr>
+<td><code>public object Item { get; }</code></td>
+<td>The selected item; <code>null</code> for <a href="#tilegrid"><code>TileGrid.ItemButton</code></a> when the grid has no items.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="itiletemplate">ITileTemplate<a class="headerlink" href="#itiletemplate" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">interface</span><span class="w"> </span><span class="n">ITileTemplate</span>
+</code></pre></div>
+<p>Interface in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/TileGrid.cs#L223">source</a></p>
+<p>Makes the tiles for a <a href="#tilegrid"><code>TileGrid</code></a>'s items and shows the selection on them. Set a grid's <a href="#tilegrid"><code>TileGrid.TileTemplate</code></a> to one. The kit's templates derive from <a href="#tiletemplatebase"><code>TileTemplateBase</code></a>.</p>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Control Create(object item)</code></td>
+<td>Makes the tile for an item. The grid sizes and places it.</td>
+</tr>
+<tr>
+<td><code>void SetSelected(Control tile, bool selected, bool focused)</code></td>
+<td>Shows or hides the selection on a tile made by <a href="#itiletemplate"><code>ITileTemplate.Create</code></a>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="lettertiletemplate">LetterTileTemplate<a class="headerlink" href="#lettertiletemplate" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">LetterTileTemplate</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">TileTemplateBase</span><span class="p">,</span><span class="w"> </span><span class="n">IReusableTileTemplate</span><span class="p">,</span><span class="w"> </span><span class="n">ITileTemplate</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <a href="#tiletemplatebase"><code>TileTemplateBase</code></a> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Tiles.cs#L107">source</a></p>
+<p>A tile template for a letter heading the items under it in a list sorted by name: the letter large, with a line of text under it, such as a count. Its tiles are reused.</p>
+<p><strong>Constructors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public LetterTileTemplate(Func&lt;object, string&gt; letter, Func&lt;object, string&gt; detail)</code></td>
+<td>Creates the template.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public override Control Create(object item)</code></td>
+<td>Makes the tile for an item. The grid sizes and places it.</td>
+</tr>
+<tr>
+<td><code>public object Kind(object item)</code></td>
+<td>Gets the kind of an item's tile: the template itself, so all its tiles can show each other's items.</td>
+</tr>
+<tr>
+<td><code>public void Reuse(Control tile, object item)</code></td>
+<td>Makes a tile of the item's kind show the item. Called only with tiles this template made.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="marquee">Marquee<a class="headerlink" href="#marquee" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Marquee</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Border</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyPropertyChanged</span><span class="p">,</span><span class="w"> </span><span class="n">IDataContextProvider</span><span class="p">,</span><span class="w"> </span><span class="n">ILogical</span><span class="p">,</span><span class="w"> </span><span class="n">IThemeVariantHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceNode</span><span class="p">,</span><span class="w"> </span><span class="n">IStyleHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetLogicalParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISetInheritanceParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISupportInitialize</span><span class="p">,</span><span class="w"> </span><span class="n">INamed</span><span class="p">,</span><span class="w"> </span><span class="n">IInputElement</span><span class="p">,</span><span class="w"> </span><span class="n">IDataTemplateHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetterValue</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <code>Border</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Marquee.cs#L37">source</a></p>
+<p>Text that may not fit: cut short with "…" to the room it has, and while its tile is selected, after a moment, scrolled to show the rest, held at its end, and back to the start, again and again. The marquee goes in the layout in the <code>TextBlock</code>'s place, with its layout properties (column, margin, alignment), and stretches to the room it's given.</p>
+<p>```csharp var name = Palette.TextBlock(title, 20, Palette.Text); tile.Children.Add(Marquee.On(tile, name)); ... Marquee.Select(tile, selected);   // in the tile template's SetSelected
+<div class="highlight"><pre><span></span><code>**Constructors**
+
+| Member | Summary |
+|---|---|
+| `public Marquee(TextBlock text)` | Makes a marquee for &lt;code class="paramref"&gt;text&lt;/code&gt;, which it sets to cut short with "…". Start and stop it with [`Marquee.SetSelected`](#marquee); [`Marquee.On`](#marquee) makes one that [`Marquee.Select`](#marquee) starts and stops with its tile. |
+
+**Properties**
+
+| Member | Summary |
+|---|---|
+| `public bool IsScrolling { get; }` | Whether the text is scrolling now: the marquee is selected, settled, and its text doesn't fit. |
+| `public double Offset { get; }` | How far the text has moved left, in pixels: 0 or less. |
+
+**Methods**
+
+| Member | Summary |
+|---|---|
+| `protected override Size ArrangeOverride(Size finalSize)` | Arranges the control's child. |
+| `public static Marquee On(Control tile, TextBlock text)` | Makes a marquee for a tile's text, which [`Marquee.Select`](#marquee) starts and stops with &lt;code class="paramref"&gt;tile&lt;/code&gt;. |
+| `public static void Select(Control tile, bool selected)` | Starts the marquees made with [`Marquee.On`](#marquee) for &lt;code class="paramref"&gt;tile&lt;/code&gt; when it's selected, and stops them when it isn't. Does nothing for a tile with none. |
+| `public void SetSelected(bool value)` | Starts the marquee, after [`Marquee.Settle`](#marquee), when &lt;code class="paramref"&gt;value&lt;/code&gt; is true and the text doesn't fit; stops it, the text back at its start and cut short, when false. |
+
+**Fields**
+
+| Member | Summary |
+|---|---|
+| `public static bool Enabled` | Whether marquees scroll; false keeps every text still and cut short, for captures that want it still. |
+| `public static TimeSpan Hold` | How long the text holds at its end before it goes back to the start. |
+| `public static double PixelsPerSecond` | How fast the text scrolls, in pixels a second. |
+| `public static TimeSpan Settle` | How long the selection stays on the tile before its marquee starts (and then waits [`Marquee.Wait`](#marquee)), so a held D-pad moving the selection along doesn't start and stop a marquee on every tile it passes. |
+| `public static TimeSpan Wait` | How long the selected text waits at its start before it scrolls, after [`Marquee.Settle`](#marquee), and again at the start of each pass. |
+
+## MixedTileTemplate { #mixedtiletemplate }
+
+```csharp
+public sealed class MixedTileTemplate : IReusableTileTemplate, ITileTemplate
+</code></pre></div></p>
+<p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Tiles.cs#L160">source</a></p>
+<p>A tile template for a grid of more than one kind of tile, such as letters heading rows: each tile is made by the template picked for its item, and reused when that template reuses its tiles.</p>
+<p><strong>Constructors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public MixedTileTemplate(Func&lt;object, ITileTemplate&gt; pick)</code></td>
+<td>Creates the template.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public Control Create(object item)</code></td>
+<td>Makes the tile for an item with the template picked for it. The tile's <code>Control.Tag</code> is set to that template.</td>
+</tr>
+<tr>
+<td><code>public object Kind(object item)</code></td>
+<td>Gets the kind of an item's tile: the picked template with that template's kind, or <code>null</code> when the picked template doesn't reuse tiles.</td>
+</tr>
+<tr>
+<td><code>public void Reuse(Control tile, object item)</code></td>
+<td>Makes a tile of the item's kind show the item. Called only with tiles this template made.</td>
+</tr>
+<tr>
+<td><code>public void SetSelected(Control tile, bool selected, bool focused)</code></td>
+<td>Shows or hides the selection on a tile made by <a href="#itiletemplate"><code>ITileTemplate.Create</code></a>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="motion">Motion<a class="headerlink" href="#motion" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Motion</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/TileGrid.cs#L57">source</a></p>
+<p>The kit's timings and easing, shared by <a href="#tilegrid"><code>TileGrid</code></a>, <a href="#hub"><code>Hub</code></a> and the other controls, as the console's dashboard moves. Set them at startup to change how all the controls move.</p>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static Easing EaseOut()</code></td>
+<td>Makes the easing for things coming to rest: quick at first, then settling. An <a href="#exponentialeaseout"><code>ExponentialEaseOut</code></a> with an exponent of 5.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fields</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static bool CacheWhileScrolling</code></td>
+<td>Whether a grid keeps its tiles, and the surface they're on, as bitmaps while it scrolls. Off by default: on the console's GPU it draws slower (48 ms a frame against 33 without, scrolling a shelf of covers) and torn, tiles showing strips of others.</td>
+</tr>
+<tr>
+<td><code>public static int RearrangeMs</code></td>
+<td>How long a grid's tiles take to move to their places when it shows other items (<a href="#tilegrid"><code>TileGrid.ShowItems</code></a>), in milliseconds. The default is 350; 0 puts them there at once.</td>
+</tr>
+<tr>
+<td><code>public static int ScrollMs</code></td>
+<td>How long a grid's scroll to keep the selection in view takes, in milliseconds. The default is 150.</td>
+</tr>
+<tr>
+<td><code>public static double SectionDistance</code></td>
+<td>How far a hub section slides in, in pixels. The default is 40.</td>
+</tr>
+<tr>
+<td><code>public static bool SectionFade</code></td>
+<td>Whether a hub section fades in as it slides, and when it's first built. On by default.</td>
+</tr>
+<tr>
+<td><code>public static int SectionFadeMs</code></td>
+<td>How long a hub section takes to fade in, in milliseconds. The default is 300.</td>
+</tr>
+<tr>
+<td><code>public static int SectionMs</code></td>
+<td>How long a hub section takes to slide in, in milliseconds. The default is 160.</td>
+</tr>
+<tr>
+<td><code>public static int WallpaperFadeMs</code></td>
+<td>How long a hub section's wallpaper takes to fade into the next one's, in milliseconds. The default is 300; 0 swaps at once.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="navigationargs">NavigationArgs<a class="headerlink" href="#navigationargs" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">NavigationArgs</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Pages.cs#L108">source</a></p>
+<p>What <a href="#apppage"><code>AppPage.OnNavigatedTo</code></a> is told about a navigation to a page.</p>
+<p><strong>Fields</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public string Address</code></td>
+<td>The address navigated to, with its query string if it has one.</td>
+</tr>
+<tr>
+<td><code>public bool Back</code></td>
+<td>Whether B (or <a href="#appframe"><code>AppFrame.GoBack</code></a>) brought the page back.</td>
+</tr>
+<tr>
+<td><code>public IReadOnlyDictionary&lt;string, string&gt; Query</code></td>
+<td>The address's query string as names and values, unescaped; empty when there is none. A name without <code>=</code> has the value "".</td>
+</tr>
+</tbody>
+</table>
+<h2 id="onscreenkeyboard">OnScreenKeyboard<a class="headerlink" href="#onscreenkeyboard" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">OnScreenKeyboard</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">TileGrid</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyPropertyChanged</span><span class="p">,</span><span class="w"> </span><span class="n">IDataContextProvider</span><span class="p">,</span><span class="w"> </span><span class="n">ILogical</span><span class="p">,</span><span class="w"> </span><span class="n">IThemeVariantHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceNode</span><span class="p">,</span><span class="w"> </span><span class="n">IStyleHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetLogicalParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISetInheritanceParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISupportInitialize</span><span class="p">,</span><span class="w"> </span><span class="n">INamed</span><span class="p">,</span><span class="w"> </span><span class="n">IInputElement</span><span class="p">,</span><span class="w"> </span><span class="n">IDataTemplateHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetterValue</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <a href="#tilegrid"><code>TileGrid</code></a> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/OnScreenKeyboard.cs#L29">source</a></p>
+<p>A grid of keys for typing with the controller. The D-pad moves over the keys, A types the selected one, X deletes the last character, and space, delete and clear are keys of their own. <a href="#onscreenkeyboard"><code>OnScreenKeyboard.TextChanged</code></a> is raised on every key, so a search can update as the user types. Y opens the console's own keyboard with the text so far (see <a href="#onscreenkeyboard"><code>OnScreenKeyboard.SystemKeyboard</code></a>).</p>
+<p>The keyboard is a <a href="#tilegrid"><code>TileGrid</code></a> of 10 columns of 50 by 50 pixel keys; its items are the key names (each character, then <a href="#onscreenkeyboard"><code>OnScreenKeyboard.Space</code></a>, <a href="#onscreenkeyboard"><code>OnScreenKeyboard.Delete</code></a> and <a href="#onscreenkeyboard"><code>OnScreenKeyboard.Clear</code></a>). Set <a href="#onscreenkeyboard"><code>OnScreenKeyboard.Letters</code></a> to change the characters, for example for a language with letters of its own.</p>
+<p><strong>Constructors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public OnScreenKeyboard()</code></td>
+<td>Creates a keyboard with the keys A-Z and 0-9, and the legend texts "type" for A, "delete" for X and "keyboard" for Y.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public string ClearText { get; set; }</code></td>
+<td>What the clear key shows. The default is "clear". Set it before the keyboard is shown.</td>
+</tr>
+<tr>
+<td><code>public string DeleteText { get; set; }</code></td>
+<td>What the delete key shows. The default is "del". Set it before the keyboard is shown.</td>
+</tr>
+<tr>
+<td><code>public string Letters { get; set; }</code></td>
+<td>The keys' characters, in order. Each character makes one key; repeated characters and white space are skipped. The space, delete and clear keys follow them. The default is A-Z then 0-9.</td>
+</tr>
+<tr>
+<td><code>public int MaxLength { get; set; }</code></td>
+<td>The most characters the console's keyboard lets the user type. The default is 256. Keys typed on this keyboard aren't limited.</td>
+</tr>
+<tr>
+<td><code>public string SpaceText { get; set; }</code></td>
+<td>What the space key shows. The default is "space". Set it before the keyboard is shown.</td>
+</tr>
+<tr>
+<td><code>public bool SystemKeyboard { get; set; }</code></td>
+<td>Whether Y opens the console's keyboard (<a href="#onscreenkeyboard"><code>OnScreenKeyboard.OpenSystemKeyboard</code></a>). The default is <code>true</code>.</td>
+</tr>
+<tr>
+<td><code>public string SystemKeyboardDescription { get; set; }</code></td>
+<td>The description the console's keyboard shows over the text.</td>
+</tr>
+<tr>
+<td><code>public string SystemKeyboardTitle { get; set; }</code></td>
+<td>The title the console's keyboard shows over the text.</td>
+</tr>
+<tr>
+<td><code>public string Text { get; set; }</code></td>
+<td>The text typed so far; never <code>null</code> (setting <code>null</code> makes it empty). Setting it raises <a href="#onscreenkeyboard"><code>OnScreenKeyboard.TextChanged</code></a>.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public Task&lt;bool&gt; OpenSystemKeyboard()</code></td>
+<td>Opens the console's keyboard with the text so far. What the user types there replaces <a href="#onscreenkeyboard"><code>OnScreenKeyboard.Text</code></a>; cancelling it leaves the text as it was.</td>
+</tr>
+<tr>
+<td><code>public void Press(string key)</code></td>
+<td>Does what a key does, as if it had been pressed: adds a character or a space, deletes the last character, or clears the text.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Events</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public event EventHandler TextChanged</code></td>
+<td>Raised each time <a href="#onscreenkeyboard"><code>OnScreenKeyboard.Text</code></a> is set, by a key or by the app, even when the text is the same.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fields</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public const string Clear = "clear"</code></td>
+<td>The names of the space (<code>Space</code>), delete (<code>Delete</code>) and clear (<code>Clear</code>) keys, as items of the grid and as keys for <a href="#onscreenkeyboard"><code>OnScreenKeyboard.Press</code></a>.</td>
+</tr>
+<tr>
+<td><code>public const string Delete = "del"</code></td>
+<td>The names of the space (<code>Space</code>), delete (<code>Delete</code>) and clear (<code>Clear</code>) keys, as items of the grid and as keys for <a href="#onscreenkeyboard"><code>OnScreenKeyboard.Press</code></a>.</td>
+</tr>
+<tr>
+<td><code>public const string Space = "space"</code></td>
+<td>The names of the space (<code>Space</code>), delete (<code>Delete</code>) and clear (<code>Clear</code>) keys, as items of the grid and as keys for <a href="#onscreenkeyboard"><code>OnScreenKeyboard.Press</code></a>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="overlaydialog">OverlayDialog<a class="headerlink" href="#overlaydialog" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">OverlayDialog</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Panel</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyPropertyChanged</span><span class="p">,</span><span class="w"> </span><span class="n">IDataContextProvider</span><span class="p">,</span><span class="w"> </span><span class="n">ILogical</span><span class="p">,</span><span class="w"> </span><span class="n">IThemeVariantHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceNode</span><span class="p">,</span><span class="w"> </span><span class="n">IStyleHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetLogicalParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISetInheritanceParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISupportInitialize</span><span class="p">,</span><span class="w"> </span><span class="n">INamed</span><span class="p">,</span><span class="w"> </span><span class="n">IInputElement</span><span class="p">,</span><span class="w"> </span><span class="n">IDataTemplateHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetterValue</span><span class="p">,</span><span class="w"> </span><span class="n">IChildIndexProvider</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <code>Panel</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/OverlayDialog.cs#L41">source</a></p>
+<p>A message with buttons over the page, drawn in the kit's look (<a href="#palette"><code>Palette</code></a>) and answered with the controller. The page goes dim under it; its buttons are a column the D-pad moves through, A picks one, and B, when the dialog allows it, answers nothing.</p>
+<p>```csharp int? answer = await OverlayDialog.ShowAsync("Delete this?", "It can't be brought back.", new[] { "Delete", "Keep" }, focusButton: 1);
+<div class="highlight"><pre><span></span><code>While it's up it has the focus, so the page under it gets none of the controller's input; when it closes, focus goes back to what had it. For the console's own message box, with the system's look, use [`Guide.ShowMessageBoxAsync`](Adk360.Platform.md#guide); use this one for more than three buttons, the app's theme, or a dialog that can't be cancelled.
+
+**Properties**
+
+| Member | Summary |
+|---|---|
+| `public int ButtonCount { get; }` | The number of buttons. |
+| `public static OverlayDialog Current { get; }` | The dialog showing now, if any (the latest, when one opens over another). |
+| `public int Selected { get; }` | The index of the button that has the selection. |
+
+**Methods**
+
+| Member | Summary |
+|---|---|
+| `public static void CloseCurrent()` | Closes the dialog showing now, if any, as if B had been pressed (or with its selected button, if it can't be cancelled): for an app that has to take the screen back. |
+| `public static Task&lt;int?&gt; ShowAsync(string title, string text, IReadOnlyList&lt;string&gt; buttons, int focusButton = 0, bool cancelable = true, Panel host = null)` | Shows a dialog and waits for its answer. |
+
+**Fields**
+
+| Member | Summary |
+|---|---|
+| `public static int FadeInMs` | How long a dialog takes to fade in as it opens, in milliseconds; 0 shows it at once. |
+
+## Palette { #palette }
+
+```csharp
+public static class Palette
+</code></pre></div></p>
+<p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Palette.cs#L16">source</a></p>
+<p>The kit's colours and text: a dark panel, white text, grey secondary text, and a blue accent for what's selected. Change the brushes' colours to restyle the kit's controls; a control made already takes the new colour at once, as it holds the brush.</p>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static Color FromHsv(double h, double s, double v)</code></td>
+<td>An opaque colour from a hue, saturation and value.</td>
+</tr>
+<tr>
+<td><code>public static string Initials(string name)</code></td>
+<td>Up to two initials of a name, upper case, for placeholder art: the first letter or digit of each of its first words, split at spaces, hyphens, colons and full stops. Empty for a null or empty name.</td>
+</tr>
+<tr>
+<td><code>public static IBrush PlaceholderBrush(uint seed)</code></td>
+<td>A brush for an item's missing art: a diagonal gradient, its hue from <code class="paramref">seed</code> (such as the item's ID), so each item keeps a colour of its own.</td>
+</tr>
+<tr>
+<td><code>public static TextBlock TextBlock(string text, double size, IBrush brush)</code></td>
+<td>A <code>TextBlock</code> in the kit's font: one line, cut short with "…" if it doesn't fit.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fields</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static readonly SolidColorBrush Accent</code></td>
+<td>What's selected: the focused tile's frame, a dialog's selected button. Blue, #3FA9F5.</td>
+</tr>
+<tr>
+<td><code>public static readonly SolidColorBrush Panel</code></td>
+<td>A panel's or a tile's background, such as a dialog's: dark blue-grey, #1A222C.</td>
+</tr>
+<tr>
+<td><code>public static readonly SolidColorBrush PanelHighlight</code></td>
+<td>A lighter panel: a selected tile, a dialog's buttons that aren't selected, a progress bar's track. Blue-grey, #24303E.</td>
+</tr>
+<tr>
+<td><code>public static readonly SolidColorBrush Scrim</code></td>
+<td>What dims the page under a dialog: black, 69% opaque.</td>
+</tr>
+<tr>
+<td><code>public static readonly SolidColorBrush SubText</code></td>
+<td>Secondary text, such as a dialog's message: grey, #9AA8B6.</td>
+</tr>
+<tr>
+<td><code>public static readonly SolidColorBrush Success</code></td>
+<td>Done, earned, on: a progress bar's fill. Green, #6CC04A.</td>
+</tr>
+<tr>
+<td><code>public static readonly SolidColorBrush Text</code></td>
+<td>Text: white.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="rowdata">RowData<a class="headerlink" href="#rowdata" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">RowData</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Tiles.cs#L205">source</a></p>
+<p>What a <a href="#rowtemplate"><code>RowTemplate</code></a> row shows for an item.</p>
+<p><strong>Fields</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public Action&lt;Action&lt;IImage&gt;&gt; Art</code></td>
+<td>Loads the icon's art and calls back with it, on the UI thread; <code>null</code> for none. Called once, when the row is made.</td>
+</tr>
+<tr>
+<td><code>public uint ArtSeed</code></td>
+<td>Picks the icon's colour while there's no art (<a href="#palette"><code>Palette.PlaceholderBrush</code></a>).</td>
+</tr>
+<tr>
+<td><code>public string Detail</code></td>
+<td>Text on the right of the row, at most half its width; <code>null</code> or empty for none.</td>
+</tr>
+<tr>
+<td><code>public bool Dimmed</code></td>
+<td>Whether the row is drawn dimmer (at 60% opacity), such as for something not available.</td>
+</tr>
+<tr>
+<td><code>public bool Locked</code></td>
+<td>Whether the icon shows a padlock in place of the initials, for something still locked.</td>
+</tr>
+<tr>
+<td><code>public string NewMark</code></td>
+<td>The text of a mark in the accent colour beside the title, such as "new"; <code>null</code> for none.</td>
+</tr>
+<tr>
+<td><code>public double? Progress</code></td>
+<td>0 to 1 for a progress bar under the text, or <code>null</code> for none.</td>
+</tr>
+<tr>
+<td><code>public string Subtitle</code></td>
+<td>The second line, smaller; <code>null</code> or empty for none.</td>
+</tr>
+<tr>
+<td><code>public string Title</code></td>
+<td>The first line, and the icon's initials while there's no art. Too long, it's cut short and scrolls while the row is selected (when there's no <a href="#rowdata"><code>RowData.NewMark</code></a>).</td>
+</tr>
+</tbody>
+</table>
+<h2 id="rowtemplate">RowTemplate<a class="headerlink" href="#rowtemplate" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">RowTemplate</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">TileTemplateBase</span><span class="p">,</span><span class="w"> </span><span class="n">ITileTemplate</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <a href="#tiletemplatebase"><code>TileTemplateBase</code></a> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Tiles.cs#L257">source</a></p>
+<p>A tile template for list rows: an icon (art, or the title's initials on a colour of its own), the title and subtitle, and a detail on the right of at most half the row. Text that doesn't fit is cut short and scrolls while the row is selected. The selected row doesn't grow; its background lightens.</p>
+<p><strong>Constructors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public RowTemplate(Func&lt;object, RowData&gt; describe)</code></td>
+<td>Creates the template.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public override Control Create(object item)</code></td>
+<td>Makes the tile for an item. The grid sizes and places it.</td>
+</tr>
+<tr>
+<td><code>protected override void OnSelected(Control tile, bool selected)</code></td>
+<td>Lightens the selected row's background.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fields</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public double IconSize</code></td>
+<td>The icon's width and height, in pixels; 0 leaves it out. The default is 64.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="scrolldirection">ScrollDirection<a class="headerlink" href="#scrolldirection" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="n">ScrollDirection</span>
+</code></pre></div>
+<p>Enum in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/TileGrid.cs#L267">source</a></p>
+<p>The way a <a href="#tilegrid"><code>TileGrid</code></a> scrolls.</p>
+<p><strong>Values</strong></p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Horizontal</code></td>
+<td>Rows of tiles that scroll sideways, like a shelf of covers.</td>
+</tr>
+<tr>
+<td><code>Vertical</code></td>
+<td>Columns of tiles that scroll down, like a list.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="textlabel">TextLabel<a class="headerlink" href="#textlabel" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">TextLabel</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">TextBlock</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyPropertyChanged</span><span class="p">,</span><span class="w"> </span><span class="n">IDataContextProvider</span><span class="p">,</span><span class="w"> </span><span class="n">IThemeVariantHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceNode</span><span class="p">,</span><span class="w"> </span><span class="n">IStyleHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetLogicalParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISetInheritanceParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISupportInitialize</span><span class="p">,</span><span class="w"> </span><span class="n">INamed</span><span class="p">,</span><span class="w"> </span><span class="n">IInputElement</span><span class="p">,</span><span class="w"> </span><span class="n">IDataTemplateHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetterValue</span><span class="p">,</span><span class="w"> </span><span class="n">ILogical</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <code>TextBlock</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/TextLabel.cs#L22">source</a></p>
+<p>A <code>TextBlock</code> that lays its text out once per change rather than twice. Use it in place of <code>TextBlock</code> for text that changes often, such as the text of tiles in a scrolling grid: plain text on one line, aligned to the left, keeps the layout made when measured instead of making it again when arranged.</p>
+<p>It is styled as a <code>TextBlock</code>, so themes and styles that select <code>TextBlock</code> apply to it.</p>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>protected override Type StyleKeyOverride { get; }</code></td>
+<td>Gets the type by which the element is styled.<br>Usually controls are styled by their own type, but there are instances where you want an element to be styled by its base type, e.g. creating SpecialButton that derives from Button and adds extra functionality but is still styled as a regular Button. Override this property to change the style for a control class, returning the type that you wish the elements to be styled as.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>protected override Size ArrangeOverride(Size finalSize)</code></td>
+<td>Positions child elements as part of a layout pass.</td>
+</tr>
+<tr>
+<td><code>protected override TextLayout CreateTextLayout(string text)</code></td>
+<td>Creates the <code>TextBlock.TextLayout</code> used to render the text.</td>
+</tr>
+<tr>
+<td><code>protected override Size MeasureOverride(Size availableSize)</code></td>
+<td>Measures the control and its child elements as part of a layout pass.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fields</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static int Arranges</code></td>
+<td>The number of measures (<code>Measures</code>) and arranges (<code>Arranges</code>) of all text labels since the app started, for profiling.</td>
+</tr>
+<tr>
+<td><code>public static long ArrangeTicks</code></td>
+<td>The time spent in all text labels' measures (<code>MeasureTicks</code>) and arranges (<code>ArrangeTicks</code>) since the app started, in <a href="https://learn.microsoft.com/dotnet/api/system.diagnostics.stopwatch"><code>Stopwatch</code></a> ticks, for profiling.</td>
+</tr>
+<tr>
+<td><code>public static int Creates</code></td>
+<td>The number of text layouts made by all text labels since the app started, for profiling.</td>
+</tr>
+<tr>
+<td><code>public static long CreateTicks</code></td>
+<td>The time spent making text layouts in all text labels since the app started (<code>CreateTicks</code>), and the longest a single layout took (<code>SlowestTicks</code>), in <a href="https://learn.microsoft.com/dotnet/api/system.diagnostics.stopwatch"><code>Stopwatch</code></a> ticks, for profiling.</td>
+</tr>
+<tr>
+<td><code>public static int Measures</code></td>
+<td>The number of measures (<code>Measures</code>) and arranges (<code>Arranges</code>) of all text labels since the app started, for profiling.</td>
+</tr>
+<tr>
+<td><code>public static long MeasureTicks</code></td>
+<td>The time spent in all text labels' measures (<code>MeasureTicks</code>) and arranges (<code>ArrangeTicks</code>) since the app started, in <a href="https://learn.microsoft.com/dotnet/api/system.diagnostics.stopwatch"><code>Stopwatch</code></a> ticks, for profiling.</td>
+</tr>
+<tr>
+<td><code>public static string Slowest</code></td>
+<td>A description of the slowest text layout made so far: the text, its font, trimming, the width it was laid out in and the time it took in milliseconds; <code>null</code> until a layout is made. For profiling.</td>
+</tr>
+<tr>
+<td><code>public static long SlowestTicks</code></td>
+<td>The time spent making text layouts in all text labels since the app started (<code>CreateTicks</code>), and the longest a single layout took (<code>SlowestTicks</code>), in <a href="https://learn.microsoft.com/dotnet/api/system.diagnostics.stopwatch"><code>Stopwatch</code></a> ticks, for profiling.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="tilegrid">TileGrid<a class="headerlink" href="#tilegrid" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">TileGrid</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">UserControl</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyPropertyChanged</span><span class="p">,</span><span class="w"> </span><span class="n">IDataContextProvider</span><span class="p">,</span><span class="w"> </span><span class="n">ILogical</span><span class="p">,</span><span class="w"> </span><span class="n">IThemeVariantHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceNode</span><span class="p">,</span><span class="w"> </span><span class="n">IStyleHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetLogicalParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISetInheritanceParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISupportInitialize</span><span class="p">,</span><span class="w"> </span><span class="n">INamed</span><span class="p">,</span><span class="w"> </span><span class="n">IInputElement</span><span class="p">,</span><span class="w"> </span><span class="n">IDataTemplateHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetterValue</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <code>UserControl</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/TileGrid.cs#L377">source</a></p>
+<p>A scrolling grid or list of tiles, moved through with the D-pad or the left stick, paging with the triggers; one line or many, horizontal or vertical. It takes focus as one control, draws the selection itself, and only makes tiles for the part on screen, so large libraries stay fast. A opens the selected item (<a href="#tilegrid"><code>TileGrid.ItemInvoked</code></a>); other buttons are offered to the page through <a href="#tilegrid"><code>TileGrid.ItemButton</code></a>. Moving past an edge raises <a href="#tilegrid"><code>TileGrid.EdgeReached</code></a>.</p>
+<p>Set <a href="#tilegrid"><code>TileGrid.TileTemplate</code></a> to make the tiles, then <a href="#tilegrid"><code>TileGrid.Items</code></a>. A held D-pad or stick speeds up the longer it's held; fast enough, the grid quick-scrolls (<a href="#tilegrid"><code>TileGrid.QuickScroll</code></a>).</p>
+<p><strong>Constructors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public TileGrid()</code></td>
+<td>Creates a grid of one row of 200 by 200 pixel tiles 16 pixels apart, scrolling sideways, keeping one tile visible past the selection.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public string AheadState { get; }</code></td>
+<td>A line describing the tiles made ahead of the view: whether it's waiting to make more, the spare tiles, the next item to make, and the tiles on screen. For debugging.</td>
+</tr>
+<tr>
+<td><code>public int CachedTiles { get; }</code></td>
+<td>The number of tiles on screen kept as bitmaps (<a href="#motion"><code>Motion.CacheWhileScrolling</code></a>), for debugging.</td>
+</tr>
+<tr>
+<td><code>public ScrollDirection Direction { get; set; }</code></td>
+<td>The way the grid scrolls. The default is <a href="#scrolldirection"><code>ScrollDirection.Horizontal</code></a>.</td>
+</tr>
+<tr>
+<td><code>public string EmptyText { get; set; }</code></td>
+<td>The text the grid shows, wrapped, while it has no items.</td>
+</tr>
+<tr>
+<td><code>public bool HasFocus { get; }</code></td>
+<td>Whether the grid has focus.</td>
+</tr>
+<tr>
+<td><code>public IList&lt;object&gt; Items { get; set; }</code></td>
+<td>The items the grid shows, a tile each; never <code>null</code> (setting <code>null</code> shows none). Setting it selects the first item and scrolls to the start, unless <a href="#tilegrid"><code>TileGrid.TileKey</code></a> finds the selected item among the new ones, which stays selected where it was. Replace the list to show changes; the grid doesn't watch it.</td>
+</tr>
+<tr>
+<td><code>public int ItemsOnScreen { get; }</code></td>
+<td>About how many tiles a screen of the grid shows: the whole lines that fit, times <a href="#tilegrid"><code>TileGrid.Lines</code></a>. Before the grid is laid out, a 1280 by 720 screen's.</td>
+</tr>
+<tr>
+<td><code>public int LeadTiles { get; set; }</code></td>
+<td>How many lines of tiles to keep visible past the selection when scrolling. The default is 1.</td>
+</tr>
+<tr>
+<td><code>public int Lines { get; set; }</code></td>
+<td>The number of rows when scrolling sideways, or columns when scrolling down. The default is 1.</td>
+</tr>
+<tr>
+<td><code>public double PadOutside { get; set; }</code></td>
+<td>Room around the grid, in pixels, that tiles are drawn into rather than clipped at the grid's edge, for a selected tile to grow into. The default is 0.</td>
+</tr>
+<tr>
+<td><code>public int RealizedTiles { get; }</code></td>
+<td>The number of tiles on screen and in the line around it, for debugging.</td>
+</tr>
+<tr>
+<td><code>public double RepeatSpeed { get; set; }</code></td>
+<td>The share of the console's repeat rate a held input starts at in this grid; <a href="https://learn.microsoft.com/dotnet/api/system.double.nan"><code>double.NaN</code></a> (the default) for <a href="#tilegrid"><code>TileGrid.ShelfSpeed</code></a> scrolling sideways and <a href="#tilegrid"><code>TileGrid.ListSpeed</code></a> scrolling down.</td>
+</tr>
+<tr>
+<td><code>public Point ScrolledTo { get; }</code></td>
+<td>The surface's translation now, in pixels: minus how far the grid is scrolled. For debugging.</td>
+</tr>
+<tr>
+<td><code>public int SelectedIndex { get; set; }</code></td>
+<td>The index of the selected item, or -1 when there are no items. Setting it selects the item without animating the scroll; an index past either end selects the first or last item.</td>
+</tr>
+<tr>
+<td><code>public object SelectedItem { get; }</code></td>
+<td>The selected item, or <code>null</code> when there is none.</td>
+</tr>
+<tr>
+<td><code>public Control SelectedTile { get; }</code></td>
+<td>The selected item's tile, or <code>null</code> while it isn't made (scrolled out of view, or no selection).</td>
+</tr>
+<tr>
+<td><code>public bool ShowsSelectionUnfocused { get; set; }</code></td>
+<td>Whether the selection shows, dimmed, while the grid doesn't have focus; on by default.</td>
+</tr>
+<tr>
+<td><code>public double Spacing { get; set; }</code></td>
+<td>The space between tiles, in pixels. The default is 16.</td>
+</tr>
+<tr>
+<td><code>public bool SurfaceCached { get; }</code></td>
+<td>Whether the surface the tiles are on is kept as a bitmap (<a href="#motion"><code>Motion.CacheWhileScrolling</code></a>), for debugging.</td>
+</tr>
+<tr>
+<td><code>public double TileHeight { get; set; }</code></td>
+<td>The tiles' height, in pixels. The default is 200.</td>
+</tr>
+<tr>
+<td><code>public Func&lt;object, string&gt; TileKey { get; set; }</code></td>
+<td>What an item's tile shows, as text. When it's set, new items whose tiles would look the same as ones on screen keep those tiles, so a refresh makes only the tiles that changed, and the selection stays on its item.</td>
+</tr>
+<tr>
+<td><code>public ITileTemplate TileTemplate { get; set; }</code></td>
+<td>The template that makes the tiles and shows the selection on them. Set it before <a href="#tilegrid"><code>TileGrid.Items</code></a>.</td>
+</tr>
+<tr>
+<td><code>public double TileWidth { get; set; }</code></td>
+<td>The tiles' width, in pixels; 0 makes tiles as wide as the grid, for a one-column list. The default is 200.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public bool Move(int dx, int dy)</code></td>
+<td>Moves the selection a tile left, right, up or down, as the D-pad does; along the scroll a step is a whole line of tiles. Past an edge it raises <a href="#tilegrid"><code>TileGrid.EdgeReached</code></a>.</td>
+</tr>
+<tr>
+<td><code>public bool Move(int dx, int dy, int lines)</code></td>
+<td>Moves the selection as <a href="#tilegrid"><code>TileGrid.Move</code></a> does, by <code class="paramref">lines</code> lines along the scroll, as a held input does. A move of many lines stops at the last line; only a move from the last line raises <a href="#tilegrid"><code>TileGrid.EdgeReached</code></a>.</td>
+</tr>
+<tr>
+<td><code>protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)</code></td>
+<td>Called when a avalonia property changes on the object.</td>
+</tr>
+<tr>
+<td><code>public bool Page(int direction)</code></td>
+<td>Moves the selection a screen of lines back or forward, staying in its row or column, as LT and RT do.</td>
+</tr>
+<tr>
+<td><code>public double PlaceOf(int index)</code></td>
+<td>Gets how far an item's line is from the start of the view, along the scroll, in pixels.</td>
+</tr>
+<tr>
+<td><code>public bool Press(GamePadButton button)</code></td>
+<td>Does what a press of a button does: the D-pad moves the selection, A raises <a href="#tilegrid"><code>TileGrid.ItemInvoked</code></a>, and other buttons raise <a href="#tilegrid"><code>TileGrid.ItemButton</code></a>.</td>
+</tr>
+<tr>
+<td><code>public void SelectItem(object item)</code></td>
+<td>Selects an item without animating the scroll, such as when coming back to a page. Does nothing when the item isn't one of <a href="#tilegrid"><code>TileGrid.Items</code></a>.</td>
+</tr>
+<tr>
+<td><code>public void ShowItems(IList&lt;object&gt; value, int select, double place)</code></td>
+<td>Shows other items with one selected, scrolled so its line is <code class="paramref">place</code> pixels from the start of the view, as far as the ends allow. All the tiles are made again.</td>
+</tr>
+<tr>
+<td><code>public void ShowItems(IList&lt;object&gt; value, int select, double place, Func&lt;object, object&gt; match)</code></td>
+<td>Shows other items as <a href="#tilegrid"><code>TileGrid.ShowItems</code></a> does, with the tiles of items that match ones shown before moving from where those were to their places, as if the grid closed up or opened out around them, over <a href="#motion"><code>Motion.RearrangeMs</code></a>; the other tiles fade in.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Events</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public event EventHandler&lt;EdgeEventArgs&gt; EdgeReached</code></td>
+<td>Raised when the D-pad or the stick moves the selection past an edge, for moving to another control. Set <a href="#edgeeventargs"><code>EdgeEventArgs.Handled</code></a> when the move was taken.</td>
+</tr>
+<tr>
+<td><code>public event EventHandler&lt;ItemEventArgs&gt; ItemButton</code></td>
+<td>Raised when a button other than A or the D-pad is pressed on the grid, with the selected item. Set <a href="#itemeventargs"><code>ItemEventArgs.Handled</code></a> when the button was taken.</td>
+</tr>
+<tr>
+<td><code>public event EventHandler&lt;ItemEventArgs&gt; ItemInvoked</code></td>
+<td>Raised when A is pressed on the selected item.</td>
+</tr>
+<tr>
+<td><code>public event EventHandler SelectionChanged</code></td>
+<td>Raised when another item is selected.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fields</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static int AheadLines</code></td>
+<td>How many lines of tiles a grid makes ahead of the view, on either side, while the user is still, for all grids: hidden, as spares for their items, ready for the first steps of a scroll. Only for an <a href="#ireusabletiletemplate"><code>IReusableTileTemplate</code></a>. The default is 10; 0 makes none.</td>
+</tr>
+<tr>
+<td><code>public static int GlideRampFromMs</code></td>
+<td>How long a D-pad direction or stick is held in a grid scrolling sideways before it speeds up (<code>GlideRampFromMs</code>, default 1000), and how long it then takes to reach <a href="#tilegrid"><code>TileGrid.TopSpeed</code></a> (<code>GlideRampMs</code>, default 1500), in milliseconds, for all grids.</td>
+</tr>
+<tr>
+<td><code>public static int GlideRampMs</code></td>
+<td>How long a D-pad direction or stick is held in a grid scrolling sideways before it speeds up (<code>GlideRampFromMs</code>, default 1000), and how long it then takes to reach <a href="#tilegrid"><code>TileGrid.TopSpeed</code></a> (<code>GlideRampMs</code>, default 1500), in milliseconds, for all grids.</td>
+</tr>
+<tr>
+<td><code>public static int KeepDistance</code></td>
+<td>How far, in items, a spare tile's item is to be from an item for the spare to be reused for it, for all grids. Nearer spares are kept for their own items, so that a scroll back finds its tiles as they were, and a new tile is made instead. The default is 64.</td>
+</tr>
+<tr>
+<td><code>public static int ListRampFromMs</code></td>
+<td>How long a D-pad direction or stick is held in a grid scrolling down before it speeds up, in milliseconds, for all grids: a list starts slower, so it speeds up sooner. The default is 500.</td>
+</tr>
+<tr>
+<td><code>public static double ListSpeed</code></td>
+<td>How fast a held D-pad direction or stick moves the selection in all grids, in tiles a second (a line of a grid of two rows is two tiles, so it goes half as many lines). At first a held input repeats at a share of the console's repeat rate (1000 / (375 - 345 x how far it's pushed) a second, 33 a second pushed all the way): <code>ShelfSpeed</code> (default 0.5) for a grid scrolling sideways, <code>ListSpeed</code> (default 0.25) for one scrolling down, read item by item. After <a href="#tilegrid"><code>TileGrid.GlideRampFromMs</code></a> it speeds up, reaching <code>TopSpeed</code> (default 40) <a href="#tilegrid"><code>TileGrid.GlideRampMs</code></a> later, up to the share of <code>TopSpeed</code> the stick is pushed. <a href="#tilegrid"><code>TileGrid.RepeatSpeed</code></a> sets the starting share for one grid.</td>
+</tr>
+<tr>
+<td><code>public static double QuickLinesPerSecond</code></td>
+<td>How fast a held input is to move, in lines a second, before a grid quick-scrolls (see <a href="#tilegrid"><code>TileGrid.QuickScroll</code></a>), for all grids. The default is 8.</td>
+</tr>
+<tr>
+<td><code>public static int QuickMovesTimes</code></td>
+<td>When a held input starts a quick scroll, for all grids: once it has made <code>QuickMovesTimes</code> (default 2) times the moves it took the selection to reach the edge of the page, and at least a page of moves; in a grid scrolling sideways, <code>QuickShelfMovesTimes</code> (default 3) times, and at least <code>QuickShelfPages</code> (default 2) pages.</td>
+</tr>
+<tr>
+<td><code>public static bool QuickScroll</code></td>
+<td>Whether grids quick-scroll, for all grids; on by default. A D-pad or stick held long enough, fast enough (<a href="#tilegrid"><code>TileGrid.QuickLinesPerSecond</code></a>), with the selection at the edge of the page and at least a page still to go, quick-scrolls: a frame takes the selection's place at that edge and the tiles glide under it at the held input's speed. Let go, or at the end, the frame slows into the tile ahead, which is then selected.</td>
+</tr>
+<tr>
+<td><code>public static int QuickShelfMovesTimes</code></td>
+<td>When a held input starts a quick scroll, for all grids: once it has made <code>QuickMovesTimes</code> (default 2) times the moves it took the selection to reach the edge of the page, and at least a page of moves; in a grid scrolling sideways, <code>QuickShelfMovesTimes</code> (default 3) times, and at least <code>QuickShelfPages</code> (default 2) pages.</td>
+</tr>
+<tr>
+<td><code>public static int QuickShelfPages</code></td>
+<td>When a held input starts a quick scroll, for all grids: once it has made <code>QuickMovesTimes</code> (default 2) times the moves it took the selection to reach the edge of the page, and at least a page of moves; in a grid scrolling sideways, <code>QuickShelfMovesTimes</code> (default 3) times, and at least <code>QuickShelfPages</code> (default 2) pages.</td>
+</tr>
+<tr>
+<td><code>public int Scrolls</code></td>
+<td>The number of animated scrolls this grid has begun, for profiling.</td>
+</tr>
+<tr>
+<td><code>public static double ShelfSpeed</code></td>
+<td>How fast a held D-pad direction or stick moves the selection in all grids, in tiles a second (a line of a grid of two rows is two tiles, so it goes half as many lines). At first a held input repeats at a share of the console's repeat rate (1000 / (375 - 345 x how far it's pushed) a second, 33 a second pushed all the way): <code>ShelfSpeed</code> (default 0.5) for a grid scrolling sideways, <code>ListSpeed</code> (default 0.25) for one scrolling down, read item by item. After <a href="#tilegrid"><code>TileGrid.GlideRampFromMs</code></a> it speeds up, reaching <code>TopSpeed</code> (default 40) <a href="#tilegrid"><code>TileGrid.GlideRampMs</code></a> later, up to the share of <code>TopSpeed</code> the stick is pushed. <a href="#tilegrid"><code>TileGrid.RepeatSpeed</code></a> sets the starting share for one grid.</td>
+</tr>
+<tr>
+<td><code>public static int TileMakingMs</code></td>
+<td>The time all grids have spent making tiles and showing spare tiles again, in milliseconds, for profiling.</td>
+</tr>
+<tr>
+<td><code>public static int TilesKept</code></td>
+<td>The number of spare tiles shown again for the item they showed before, as they were, by all grids, for profiling.</td>
+</tr>
+<tr>
+<td><code>public static int TilesMade</code></td>
+<td>The number of tiles made by all grids since the app started, for profiling.</td>
+</tr>
+<tr>
+<td><code>public static int TilesMadeAhead</code></td>
+<td>The number of tiles made ahead of the view (<a href="#tilegrid"><code>TileGrid.AheadLines</code></a>) by all grids, for profiling.</td>
+</tr>
+<tr>
+<td><code>public static int TilesReused</code></td>
+<td>The number of spare tiles shown again for another item (<a href="#ireusabletiletemplate"><code>IReusableTileTemplate.Reuse</code></a>) by all grids, for profiling.</td>
+</tr>
+<tr>
+<td><code>public static double TopSpeed</code></td>
+<td>How fast a held D-pad direction or stick moves the selection in all grids, in tiles a second (a line of a grid of two rows is two tiles, so it goes half as many lines). At first a held input repeats at a share of the console's repeat rate (1000 / (375 - 345 x how far it's pushed) a second, 33 a second pushed all the way): <code>ShelfSpeed</code> (default 0.5) for a grid scrolling sideways, <code>ListSpeed</code> (default 0.25) for one scrolling down, read item by item. After <a href="#tilegrid"><code>TileGrid.GlideRampFromMs</code></a> it speeds up, reaching <code>TopSpeed</code> (default 40) <a href="#tilegrid"><code>TileGrid.GlideRampMs</code></a> later, up to the share of <code>TopSpeed</code> the stick is pushed. <a href="#tilegrid"><code>TileGrid.RepeatSpeed</code></a> sets the starting share for one grid.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="tiletemplatebase">TileTemplateBase<a class="headerlink" href="#tiletemplatebase" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">abstract</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">TileTemplateBase</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ITileTemplate</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Tiles.cs#L25">source</a></p>
+<p>A base for tile templates that shows the selection as the kit's templates do: an accent frame, and the tile a little larger; dimmer while the grid doesn't have focus. Its colours are <a href="#palette"><code>Palette</code></a>'s.</p>
+<p>In <a href="#tiletemplatebase"><code>TileTemplateBase.Create</code></a>, make the tile with <a href="#tiletemplatebase"><code>TileTemplateBase.NewTile</code></a>, add its content, and return it through <a href="#tiletemplatebase"><code>TileTemplateBase.Finish</code></a>, which adds the frame. Override <a href="#tiletemplatebase"><code>TileTemplateBase.OnSelected</code></a> to change more of the tile when it's selected.</p>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public double SelectedGrow { get; }</code></td>
+<td>How much the selected tile grows (<a href="#tiletemplatebase"><code>TileTemplateBase.Grow</code></a>), for a grid drawing a selection of its own in the same style, as <a href="#tilegrid"><code>TileGrid</code></a> does while it quick-scrolls.</td>
+</tr>
+<tr>
+<td><code>public RelativePoint SelectedGrowOrigin { get; }</code></td>
+<td>The point the selected tile grows from (<a href="#tiletemplatebase"><code>TileTemplateBase.GrowOrigin</code></a>), for a grid drawing a selection of its own in the same style.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public abstract Control Create(object item)</code></td>
+<td>Makes the tile for an item. The grid sizes and places it.</td>
+</tr>
+<tr>
+<td><code>protected static Grid Finish(Grid tile)</code></td>
+<td>Adds the selection's frame over a tile's content. Call it last.</td>
+</tr>
+<tr>
+<td><code>protected static Grid NewTile(IBrush background)</code></td>
+<td>Makes a tile's root, to add content to and then pass to <a href="#tiletemplatebase"><code>TileTemplateBase.Finish</code></a>.</td>
+</tr>
+<tr>
+<td><code>protected virtual void OnSelected(Control tile, bool selected)</code></td>
+<td>Called when a tile's selection changes, to change more of the tile. Does nothing by default.</td>
+</tr>
+<tr>
+<td><code>public void SetSelected(Control tile, bool selected, bool focused)</code></td>
+<td>Shows or hides the selection on a tile: the frame at full strength while the grid has focus, faint while it doesn't, and the tile grown by <a href="#tiletemplatebase"><code>TileTemplateBase.Grow</code></a> while it has focus. Then calls <a href="#tiletemplatebase"><code>TileTemplateBase.OnSelected</code></a>.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fields</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>protected double Grow</code></td>
+<td>How much the selected tile grows while the grid has focus: 1 for not at all. The default is 1.06.</td>
+</tr>
+<tr>
+<td><code>protected RelativePoint GrowOrigin</code></td>
+<td>The point of the tile the selected tile grows from. The default is its centre.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="uiidle">UiIdle<a class="headerlink" href="#uiidle" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">UiIdle</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/TileGrid.cs#L115">source</a></p>
+<p>Runs work on the UI thread that gives way to the user: it runs between frames, up to 30 ms a frame, once the controller has been left alone a while. The kit's controls call <a href="#uiidle"><code>UiIdle.Input</code></a> on each move, and use it to make tiles ahead of a scroll while the user is still. Call it from the UI thread only, except <a href="#uiidle"><code>UiIdle.WaitWhileMoving</code></a>.</p>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static bool HasTime { get; }</code></td>
+<td>Whether the idle work of this frame is still within its 30 ms. A step that does a little at a time can check it to do more in the same frame.</td>
+</tr>
+<tr>
+<td><code>public static int SinceInput { get; }</code></td>
+<td>The time since the last <a href="#uiidle"><code>UiIdle.Input</code></a>, in milliseconds.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static void Input()</code></td>
+<td>Marks that the user has just moved, so idle work waits. Controls that move on input call it.</td>
+</tr>
+<tr>
+<td><code>public static void Post(Action action)</code></td>
+<td>Runs an action once, on the UI thread, once the user has been still for <a href="#uiidle"><code>UiIdle.QuietMs</code></a>.</td>
+</tr>
+<tr>
+<td><code>public static void Run(Func&lt;bool&gt; step, int quietMs)</code></td>
+<td>Calls a step once the user has been still for <code class="paramref">quietMs</code>, and again each frame for as long as it returns <code>true</code>. A step that throws is logged to the console and not called again.</td>
+</tr>
+<tr>
+<td><code>public static void WaitWhileMoving(int quietMs)</code></td>
+<td>Blocks the calling thread until the user has been still for <code class="paramref">quietMs</code> milliseconds. For work on another thread; don't call it on the UI thread.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fields</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public const int BackgroundQuietMs = 500</code></td>
+<td>A longer quiet time, in milliseconds, for less urgent work, such as work off the UI thread that waits with <a href="#uiidle"><code>UiIdle.WaitWhileMoving</code></a>: 500.</td>
+</tr>
+<tr>
+<td><code>public const int QuietMs = 250</code></td>
+<td>How long the user is to be still before <a href="#uiidle"><code>UiIdle.Post</code></a>'s work runs, in milliseconds: 250.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="videoview">VideoView<a class="headerlink" href="#videoview" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">VideoView</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Control</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyPropertyChanged</span><span class="p">,</span><span class="w"> </span><span class="n">IDataContextProvider</span><span class="p">,</span><span class="w"> </span><span class="n">ILogical</span><span class="p">,</span><span class="w"> </span><span class="n">IThemeVariantHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceNode</span><span class="p">,</span><span class="w"> </span><span class="n">IStyleHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetLogicalParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISetInheritanceParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISupportInitialize</span><span class="p">,</span><span class="w"> </span><span class="n">INamed</span><span class="p">,</span><span class="w"> </span><span class="n">IInputElement</span><span class="p">,</span><span class="w"> </span><span class="n">IDataTemplateHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetterValue</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <code>Control</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/VideoView.cs#L37">source</a></p>
+<p>Shows a <a href="../Adk360.Platform/#mediaplayer"><code>MediaPlayer</code></a>'s video: each new frame, copied once a frame of the app's (<a href="../Adk360.Platform/#xboxapp"><code>XboxApp.Frame</code></a>), drawn at the video's shape, as large as the control's room allows, on black. Without a player, or before its first frame, it's black.</p>
+<p>```csharp var video = new VideoView { Player = await MediaPlayer.OpenAsync("Assets/clip.mp4") };
+<div class="highlight"><pre><span></span><code>When the app draws on the GPU ([`XboxApp.Gpu`](Adk360.Platform.md#xboxapp)), the GPU converts the frames from YUV to RGB as it draws them; otherwise the player converts them on the CPU.
+
+**Properties**
+
+| Member | Summary |
+|---|---|
+| `public bool ConvertsOnGpu { get; }` | Whether the frames come as Y, U and V planes and the GPU converts them, rather than BGRA converted by the player on the CPU. |
+| `public int FramesCopied { get; }` | The frames copied from the player so far, for a check or a counter. |
+| `public MediaPlayer Player { get; set; }` | The player whose video it shows, or null for black. Setting it on an app that draws on the GPU sets the player's [`MediaPlayer.Output`](Adk360.Platform.md#mediaplayer) to [`VideoOutput.Planes`](Adk360.Platform.md#videooutput). The view doesn't dispose the player. |
+
+**Methods**
+
+| Member | Summary |
+|---|---|
+| `protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)` | Called when the control is added to a rooted visual tree. |
+| `protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)` | Called when the control is removed from a rooted visual tree. |
+| `public override void Render(DrawingContext context)` | Renders the visual to a `DrawingContext`. |
+
+## XboxTheme { #xboxtheme }
+
+```csharp
+public sealed class XboxTheme : Styles, IAvaloniaList&lt;IStyle&gt;, IList&lt;IStyle&gt;, ICollection&lt;IStyle&gt;, IAvaloniaReadOnlyList&lt;IStyle&gt;, IReadOnlyList&lt;IStyle&gt;, IReadOnlyCollection&lt;IStyle&gt;, IEnumerable&lt;IStyle&gt;, IEnumerable, INotifyCollectionChanged, INotifyPropertyChanged, IStyle, IResourceProvider, IResourceNode
+</code></pre></div></p>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <code>Styles</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/XboxTheme.cs#L35">source</a></p>
+<p>A theme for apps that draw their own controls from panels, borders, text and images: templates for <code>Window</code>, <code>ContentControl</code> and <code>UserControl</code>, and nothing else. It starts faster than Avalonia's <code>SimpleTheme</code>, which makes a theme for each of its ninety controls when it's added (on the console, half a second of the start).</p>
+<p><code>csharp public override void Initialize() =&gt; Styles.Add(new XboxTheme());</code></p>
+<p>A <code>Button</code>, a <code>TextBox</code>, a <code>ScrollViewer</code> or any other templated control of Avalonia's has no template under it and draws nothing: an app that uses them adds <code>SimpleTheme</code> instead.</p>
+<p><strong>Constructors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public XboxTheme()</code></td>
+<td>Makes the theme, with its three control themes in its resources.</td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../Adk360.Input/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Adk360.Input">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Adk360.Input
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../Adk360/" class="md-footer__link md-footer__link--next" aria-label="Next: Adk360 (native images)">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Adk360 (native images)
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      The Xbox 360 Homebrew App Development Kit is licensed under the PolyForm Noncommercial License 1.0.0 with an additional condition. Not affiliated with or endorsed by Microsoft. Xbox and Xbox 360 are trademarks of Microsoft Corporation.
+    </div>
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.top", "navigation.footer", "navigation.indexes", "search.suggest", "search.highlight", "content.code.copy", "content.tabs.link", "content.action.edit", "toc.follow"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+  
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  <script>
+    // Theme toggle: automatic (the browser's), light, dark, in turn. The choice is remembered; automatic forgets it.
+    (function () {
+      var root = document.documentElement, button = document.getElementById("theme-toggle"),
+          names = { "": "Automatic", light: "Light", dark: "Dark" }, next = { "": "light", light: "dark", dark: "" };
+      if (!button) return;
+      function show() {
+        var now = root.dataset.theme || "";
+        button.dataset.mode = now || "auto";
+        button.title = names[now] + " theme";
+        button.setAttribute("aria-label", "Theme: " + names[now].toLowerCase() + ". Change to " + names[next[now]].toLowerCase());
+      }
+      button.addEventListener("click", function () {
+        var theme = next[root.dataset.theme || ""];
+        if (theme) { root.dataset.theme = theme; } else { delete root.dataset.theme; }
+        try { if (theme) { localStorage.setItem("digiex-theme", theme); } else { localStorage.removeItem("digiex-theme"); } } catch (e) {}
+        show();
+      });
+      button.hidden = false;
+      show();
+    })();
+  </script>
+  </body>
+</html>
