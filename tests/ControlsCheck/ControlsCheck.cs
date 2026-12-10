@@ -3,7 +3,8 @@
 //
 // 1. DllImport by ordinal, as Silverlight titles had it: xboxkrnl.exe's XexGetModuleHandle (#405), XAM there
 //    (Guide.IsAvailable), a module that isn't there and an ordinal nothing exports (each an exception, not a crash),
-//    and a DLL beside the title loaded on first use (https360.dll's #1, its version).
+//    and a DLL beside the title loaded on first use (adkmedia.dll, the kit's FFmpeg DLL:
+//    #1 starts its runtime, #15 its heap's use).
 // 2. ButtonLegend following the focus between two grids with their own texts.
 // 3. OverlayDialog answered by scripted controller events: D-pad down then A, and B.
 // 4. OnScreenKeyboard: keys pressed, and X deleting.
@@ -57,8 +58,12 @@ public static class Program
     [DllImport("xam.xex", EntryPoint = "#65000")]
     static extern int NoSuchExport();
 
-    [DllImport("https360.dll", EntryPoint = "#1")]
-    static extern uint https360_version();
+    // The kit's FFmpeg DLL (Adk360Media), by the ordinals native\media\adk_media.c gives them.
+    [DllImport("adkmedia.dll", EntryPoint = "#1")]
+    static extern int adk_media_init(int heapMB, nint logSink);
+
+    [DllImport("adkmedia.dll", EntryPoint = "#15")]
+    static extern int adk_media_heap_kb();
 
     static int passed, checks;
     static double dialogSeconds = 20;
@@ -159,12 +164,15 @@ public static class Program
         Check("an ordinal nothing exports throws", Throws<EntryPointNotFoundException>(() => NoSuchExport()));
         try
         {
-            uint version = https360_version();
-            Check("https360.dll loaded beside the title, #1", version != 0, $"version 0x{version:X8}");
+            // An 8 MB heap and no log sink: its lines go nowhere.
+            int started = adk_media_init(8, 0);
+            int heapKB = adk_media_heap_kb();
+            Check("adkmedia.dll loaded beside the title, #1 and #15", started == 0 && heapKB >= 0,
+                $"init {started}, heap {heapKB} KB");
         }
         catch (Exception e)
         {
-            Check("https360.dll loaded beside the title, #1", false, e.GetType().Name + ": " + e.Message);
+            Check("adkmedia.dll loaded beside the title, #1 and #15", false, e.GetType().Name + ": " + e.Message);
         }
 
         // 2. ButtonLegend follows the focus.

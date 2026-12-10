@@ -40,7 +40,8 @@ yet:
 - a grid losing focus mid-scroll.
 
 **ControlsCheck** (`tests\ControlsCheck`, an app on `XboxApp.Run`) checks these on the console and logs PASS or FAIL
-for each: `DllImport` by ordinal into xboxkrnl and XAM and into a DLL beside the app (Https360's), the legend
+for each: `DllImport` by ordinal into xboxkrnl and XAM and into a DLL beside the app (the kit's
+`adkmedia.dll`), the legend
 following the focus, the overlay dialog answered by scripted controller events, the keyboard's keys and X, the
 marquee scrolling, then XAM's message box and keyboard, which a person answers. On the devkit (2026-12-06) all but
 XAM's dialogs passed.
