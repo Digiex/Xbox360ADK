@@ -27,7 +27,11 @@ files, when there is one; otherwise the release says so and isn't made, unless -
 Uses Runtime, Xsdk and WslDistro from tools\Configure.ps1; skia-xenon and vulkan4xenon are looked for at
 ~/build/skia-xenon and ~/build/vulkan4xenon in WSL, where the runtime's build takes them from.
 
+The docs name the version too: python tools/set_version.py <version> sets it, and this stops until the commit
+names -Version.
+
 .EXAMPLE
+python tools/set_version.py 1.0.1   # then commit
 .\tools\New-RuntimeProfile.ps1 -Name release -Aot
 .\tools\New-Release.ps1 -Version 1.0.1
 #>
@@ -43,6 +47,13 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
+
+# The docs and examples name the version (mkdocs.yml's extra.release): tools/set_version.py sets it everywhere, and
+# the release's zip is made from the commit, so that commit has to name this version.
+$named = (Select-String -Path (Join-Path $root 'mkdocs.yml') -Pattern '^\s*release:\s*(\S+)').Matches[0].Groups[1].Value
+if ($named -ne $Version) {
+    throw "the docs name version $named, not ${Version}: run python tools/set_version.py $Version, commit, and run this again"
+}
 if (-not $Out) { $Out = Join-Path $root 'dist' }
 New-Item -ItemType Directory -Force $Out | Out-Null
 $Out = (Resolve-Path $Out).Path
