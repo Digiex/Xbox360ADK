@@ -1,0 +1,141 @@
+<!-- Starfall's view. The sky's stars and the falling things are made in code (MainView.axaml.cs) and moved by their
+     transforms each frame; the catcher, the HUD and the screens are here, the HUD and the screens bound to the game
+     (Game.cs), shown or hidden by its stage. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:StarfallApp"
+             x:Class="StarfallApp.MainView"
+             x:DataType="local:Game">
+  <UserControl.Styles>
+    <Style Selector="TextBlock">
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="TextBlock.title">
+      <Setter Property="FontSize" Value="96" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="LetterSpacing" Value="12" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.line">
+      <Setter Property="FontSize" Value="26" />
+      <Setter Property="Foreground" Value="#B8C7E8" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.prompt">
+      <Setter Property="FontSize" Value="30" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="#FFD45C" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.screen">
+      <Setter Property="Background" Value="#A0050816" />
+    </Style>
+    <!-- The prompt breathes: an animation that runs while it's shown. -->
+    <Style Selector="TextBlock.prompt">
+      <Style.Animations>
+        <Animation Duration="0:0:1.6" IterationCount="Infinite">
+          <KeyFrame Cue="0%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+          <KeyFrame Cue="50%"><Setter Property="Opacity" Value="0.35" /></KeyFrame>
+          <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+        </Animation>
+      </Style.Animations>
+    </Style>
+  </UserControl.Styles>
+
+  <Grid>
+    <Grid.Background>
+      <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Offset="0" Color="#03040E" />
+        <GradientStop Offset="0.6" Color="#0B1236" />
+        <GradientStop Offset="1" Color="#22184A" />
+      </LinearGradientBrush>
+    </Grid.Background>
+
+    <!-- The sky's stars, drifting down. -->
+    <Canvas x:Name="Sky" />
+
+    <!-- The play: what falls, the sparks and the points, and the catcher. It shakes when a rock hits. -->
+    <Canvas x:Name="World" ClipToBounds="True">
+      <Canvas.RenderTransform>
+        <TranslateTransform />
+      </Canvas.RenderTransform>
+      <Canvas x:Name="Things" />
+      <Canvas x:Name="Sparks" />
+      <Canvas x:Name="CatcherLayer" IsVisible="{Binding ShowsHud}">
+        <Canvas x:Name="Catcher">
+          <Canvas.RenderTransform>
+            <TranslateTransform />
+          </Canvas.RenderTransform>
+          <!-- The shield: a ring around the catcher while it lasts. -->
+          <Ellipse Canvas.Left="-96" Canvas.Top="-64" Width="192" Height="112" Stroke="#6FE3FF" StrokeThickness="3"
+                   Fill="#186FE3FF" IsVisible="{Binding HasShield}" />
+          <!-- A glowing bowl, 132 by 24, its middle at 0. -->
+          <Path Data="M-66,0 Q-66,-3 -62,-3 L62,-3 Q66,-3 66,0 L52,20 Q0,30 -52,20 Z" StrokeThickness="2" Stroke="#B8F4FF">
+            <Path.Fill>
+              <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                <GradientStop Offset="0" Color="#4FE0FF" />
+                <GradientStop Offset="1" Color="#1C5FD8" />
+              </LinearGradientBrush>
+            </Path.Fill>
+          </Path>
+          <Rectangle Canvas.Left="-58" Canvas.Top="-1" Width="116" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#E8FCFF" />
+        </Canvas>
+      </Canvas>
+    </Canvas>
+
+    <!-- The HUD: the score and its multiplier, the lives and the best. -->
+    <Grid Margin="48,28" IsVisible="{Binding ShowsHud}" ColumnDefinitions="*,Auto" VerticalAlignment="Top">
+      <StackPanel Orientation="Horizontal" Spacing="16">
+        <TextBlock x:Name="ScoreText" Text="{Binding ScoreText}" FontSize="52" FontWeight="Bold" />
+        <Border Background="#FFD45C" CornerRadius="14" Padding="12,2" VerticalAlignment="Center"
+                IsVisible="{Binding HasMultiplier}">
+          <TextBlock Text="{Binding MultiplierText}" FontSize="26" FontWeight="Bold" Foreground="#1A1030" />
+        </Border>
+      </StackPanel>
+      <StackPanel Grid.Column="1" HorizontalAlignment="Right" Spacing="6">
+        <ItemsControl x:Name="LifeRow" ItemsSource="{Binding LifeList}" HorizontalAlignment="Right">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Orientation="Horizontal" Spacing="10" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Path Data="M0,0 L44,0 L36,12 Q22,17 8,12 Z" Fill="#4FE0FF" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Text="{Binding BestText}" FontSize="20" Foreground="#B8C7E8" HorizontalAlignment="Right" />
+      </StackPanel>
+    </Grid>
+
+    <!-- The screens: the title, paused, game over. -->
+    <Border x:Name="TitleScreen" Classes="screen" Background="Transparent" IsVisible="{Binding IsTitle}">
+      <StackPanel VerticalAlignment="Center" Spacing="18">
+        <TextBlock Classes="title" Text="STARFALL" />
+        <TextBlock Classes="line" Text="Catch the stars. Dodge the rocks. Grab a blue orb for a shield." />
+        <TextBlock Classes="line" Text="Five stars in a row raise the multiplier; a star missed resets it." />
+        <TextBlock Classes="prompt" Text="Press A to play" Margin="0,40,0,0" />
+        <TextBlock Classes="line" FontSize="20" Text="{Binding BestText}" />
+        <TextBlock Classes="line" FontSize="18" Foreground="#7F8FB0"
+                   Text="Left stick or D-pad steers   ·   Start pauses   ·   Back and Start together quit" />
+      </StackPanel>
+    </Border>
+
+    <Border x:Name="PausedScreen" Classes="screen" IsVisible="{Binding IsPaused}">
+      <StackPanel VerticalAlignment="Center" Spacing="18">
+        <TextBlock Classes="title" FontSize="72" Text="PAUSED" />
+        <TextBlock Classes="prompt" Text="Press Start to go on" />
+      </StackPanel>
+    </Border>
+
+    <Border x:Name="OverScreen" Classes="screen" IsVisible="{Binding IsOver}">
+      <StackPanel VerticalAlignment="Center" Spacing="14">
+        <TextBlock Classes="title" FontSize="72" Text="GAME OVER" />
+        <TextBlock Classes="line" FontSize="34" Foreground="White" Text="{Binding ScoreText, StringFormat='Score {0}'}" />
+        <TextBlock Classes="line" FontSize="26" Foreground="#FFD45C" Text="A new best!" IsVisible="{Binding IsNewBest}" />
+        <TextBlock Classes="prompt" Text="Press A to play again" Margin="0,30,0,0" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</UserControl>

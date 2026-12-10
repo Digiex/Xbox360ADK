@@ -8,6 +8,9 @@
     <Project Path="msbuild/Adk360.Build/Adk360.Build.csproj" />
   </Folder>
   <Folder Name="/samples/" />
+  <Folder Name="/samples/game/">
+    <Project Path="samples/game/StarfallApp/StarfallApp.csproj" />
+  </Folder>
   <Folder Name="/samples/input/">
     <Project Path="samples/input/InputApp/InputApp.csproj" />
   </Folder>

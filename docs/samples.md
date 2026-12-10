@@ -28,6 +28,7 @@ dotnet run --project samples/input/InputApp/InputApp.csproj -c Release
 | [`xaml/HelloXaml`](#helloxaml) | HelloApp with its view in XAML |
 | [`xaml/BindingXaml`](#bindingxaml) | a XAML view bound to a view model, with styles and resources |
 | [`xaml/WeatherApp`](#weatherapp) | a whole app in XAML: a weather forecast from the web, bound lists, vector icons |
+| [`game/StarfallApp`](#starfallapp) | a game: shapes moved once a frame, the stick, sounds made in code, a HUD in XAML |
 
 **Layout and code.** The code-only samples keep a view's layout apart from what it does, as a XAML view and its
 code-behind are: `MainView.Layout.cs` holds the elements (the ones the code needs as fields) and `InitializeLayout()`,
@@ -216,6 +217,39 @@ dotnet run --project samples/xaml/WeatherApp/WeatherApp.csproj -c Release
 Its check (`-p:Adk360Arguments=45`) reads a known answer, then fetches live: 12 steps, all passing in xenia-edge and on
 the devkit (2026-12-10). The first run on the devkit straight after it booted timed out on its first fetch; A tries
 again, and the runs after passed.
+
+## StarfallApp
+
+[`samples/game/StarfallApp`](../samples/game/StarfallApp): Starfall, a small game. Stars fall to be caught for points,
+rocks to be dodged; five stars in a row raise the multiplier, up to ×5, and a star missed resets it. A blue orb is a
+shield that takes one rock. Three rocks end the game, and the best score is kept beside `default.xex`. It gets faster
+over the first two minutes.
+
+![StarfallApp: the catcher with its shield, a star in it, rocks falling, the score](images/starfall.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
+
+- **Buttons:** the left stick (by how far it's pushed) or the D-pad steers, A starts, Start pauses, Back and Start
+  together quit.
+- **The game apart from its drawing:** `Game.cs` holds the catcher, what falls, the score and the lives, moved on by
+  `Step` with the time since the last frame, in steps of at most 50 ms, so a slow frame moves it as far as quick ones
+  would. Its events (a star caught, a rock hit, game over) make the sparks, the points that float up, the shake and the
+  sounds.
+- **Drawing:** `MainView` makes a shape for each falling thing (a `Path`, a `Polygon`, `Ellipse`s) when it first falls,
+  and once a frame (`XboxApp.Frame`) sets its transform's matrix, its place and turn; the compositor moves it without
+  laying anything out again. The catcher, the HUD and the title, pause and game-over screens are in `MainView.axaml`,
+  bound to the game, with a style animation for the prompt.
+- **Sounds made in code:** `Sounds.cs` writes a few tones and a thud as WAV files in memory as the app starts and
+  reads them with `Sound.FromWav`; no sound files ship. `Adk360Media` in the project puts `adkmedia.dll`, which plays
+  them, beside `default.xex`.
+
+```sh
+dotnet run --project samples/game/StarfallApp/StarfallApp.csproj -c Release
+dotnet run --project samples/game/StarfallApp/StarfallApp.csproj -c Release -p:Adk360Arguments=demo
+```
+
+The second plays itself, starting again three seconds after each game over: an autopilot heads for the lowest star it
+can reach and steers around rocks. Its check (`-p:Adk360Arguments=40`) drops stars, an orb and rocks onto the catcher
+and goes through a game: 14 steps, all passing in xenia-edge and on the devkit (2026-12-10), where it played at about
+56 frames a second.
 
 ## Tests that are apps too
 

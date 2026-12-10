@@ -5,7 +5,7 @@ Takes the screenshots the documentation site shows, in xenia-edge, into docs\ima
 Builds each sample, runs its package in xenia-edge with its window (the screenshot is of the window: run it when the
 window popping up over other work is fine), waits for the app to draw, captures the window's picture, and stops that
 xenia. Each is saved as a 960x540 PNG, docs\images\<name>.png. The samples run without arguments, so each shows its
-first screen and stays on it.
+first screen and stays on it, except where $shots gives one after a '|' (StarfallApp's demo, which plays itself).
 
 xenia is an emulator: its pictures are the app as xenia draws it, which for these screens is the console's drawing.
 .EXAMPLE
@@ -23,7 +23,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $xenia = & (Join-Path $PSScriptRoot 'Config.ps1') Xenia
 
-# name = sample project, under samples\.
+# name = sample project, under samples\, and after a '|' the argument it's built to start with (Adk360Arguments).
 $shots = [ordered]@{
     hub = 'ui\HubApp\HubApp.csproj'
     hello = 'ui\HelloApp\HelloApp.csproj'
@@ -39,6 +39,7 @@ $shots = [ordered]@{
     helloxaml = 'xaml\HelloXaml\HelloXaml.csproj'
     binding = 'xaml\BindingXaml\BindingXaml.csproj'
     weather = 'xaml\WeatherApp\WeatherApp.csproj'
+    starfall = 'game\StarfallApp\StarfallApp.csproj|demo'
 }
 
 Add-Type -AssemblyName System.Drawing
@@ -100,9 +101,11 @@ function Save-Window([System.Diagnostics.Process]$p, [string]$file) {
 New-Item -ItemType Directory -Force $Out | Out-Null
 foreach ($name in $shots.Keys) {
     if ($Only -and $name -notin $Only) { continue }
-    $project = Join-Path $root "samples\$($shots[$name])"
+    $sample, $argument = $shots[$name] -split '\|', 2
+    $project = Join-Path $root "samples\$sample"
     "$name ($($shots[$name]))"
-    & { $ErrorActionPreference = 'Continue'; dotnet build $project -c Release -nologo -v:q } | Out-Null
+    $build = @($project, '-c', 'Release', '-nologo', '-v:q', "-p:Adk360Arguments=$argument")
+    & { $ErrorActionPreference = 'Continue'; dotnet build @build } | Out-Null
     if ($LASTEXITCODE) { throw "building $project failed" }
     $package = Join-Path (Split-Path $project) 'bin\Release\xbox'
     $xeniaLog = Join-Path $package 'xenia.log'
