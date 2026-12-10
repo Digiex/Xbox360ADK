@@ -1440,7 +1440,9 @@ compiler names a lambda after the method it's in and that method's place in the 
 renames it, and the profile no longer lists it.</p>
 <h2 id="laid-out-in-xaml">Laid out in XAML<a class="headerlink" href="#laid-out-in-xaml" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/xaml/HelloXaml"><code>samples/xaml/HelloXaml</code></a> is HelloApp with its view in <code>MainView.axaml</code>, and
-<a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/xaml/BindingXaml"><code>samples/xaml/BindingXaml</code></a> a XAML view bound to a view model, with styles and resources.
+<a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/xaml/BindingXaml"><code>samples/xaml/BindingXaml</code></a> a XAML view bound to a view model, with styles and resources,
+and <a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/xaml/WeatherApp"><code>samples/xaml/WeatherApp</code></a> a whole app in XAML: lists from data templates, vector
+icons, styles picked by bound classes (<a href="../samples/#weatherapp">Samples</a>).
 The project needs nothing more than any app:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">&lt;Project</span><span class="w"> </span><span class="na">Sdk=</span><span class="s">"Microsoft.NET.Sdk"</span><span class="nt">&gt;</span>
 <span class="w">  </span><span class="nt">&lt;PropertyGroup&gt;</span>
@@ -1473,8 +1475,9 @@ the app builds:</p>
 <span class="nt">&lt;/adk:TileGrid&gt;</span>
 </code></pre></div>
 <p><code>App.axaml</code> adds the theme as <code>&lt;adk:XboxTheme /&gt;</code> in <code>Application.Styles</code>. Under <code>XboxTheme</code> a XAML view has the same
-rule as one built in code: Avalonia's templated controls (<code>Button</code>, <code>TextBox</code>, <code>ItemsControl</code> and the rest) have no
-template and draw nothing; an app that wants them adds <code>SimpleTheme</code> (<a href="../getting-started/#your-own-app">Getting started</a>).</p>
+rule as one built in code: <code>ItemsControl</code> shows its items, laid out by its <code>ItemsPanel</code>, so lists bound to data work;
+Avalonia's templated controls with a look of their own (<code>Button</code>, <code>TextBox</code>, <code>ListBox</code> and the rest) have no template and
+draw nothing, and an app that wants them adds <code>SimpleTheme</code> (<a href="../getting-started/#your-own-app">Getting started</a>).</p>
 <p><code>Avalonia.Markup.Xaml.dll</code>, which compiled XAML calls into, is in every app's package already.</p>
 <h2 id="what-each-costs-at-the-start">What each costs at the start<a class="headerlink" href="#what-each-costs-at-the-start" title="Permanent link">&para;</a></h2>
 <p>HelloApp and HelloXaml show the same view, with the same splash screen. Both ran on the devkit (2026-12-08), three

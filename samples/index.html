@@ -863,6 +863,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#weatherapp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        WeatherApp
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tests-that-are-apps-too" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1606,6 +1617,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#weatherapp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        WeatherApp
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tests-that-are-apps-too" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1709,6 +1731,10 @@ dotnet<span class="w"> </span>run<span class="w"> </span>--project<span class="w
 <tr>
 <td><a href="#bindingxaml"><code>xaml/BindingXaml</code></a></td>
 <td>a XAML view bound to a view model, with styles and resources</td>
+</tr>
+<tr>
+<td><a href="#weatherapp"><code>xaml/WeatherApp</code></a></td>
+<td>a whole app in XAML: a weather forecast from the web, bound lists, vector icons</td>
 </tr>
 </tbody>
 </table>
@@ -1826,6 +1852,30 @@ compiled bindings (<code>x:DataType</code>, <code>AvaloniaUseCompiledBindingsByD
 button. Brushes are resources, the text's looks are styles picked by class, and a <code>Classes.full</code> binding switches the
 bar's style when the count is full. The button legend's texts are attached properties set in the XAML.</p>
 <p><img alt="BindingXaml: a count of 0 of 20, a bar and the last button pressed" class="adk-sample-shot" height="540" loading="lazy" src="../images/binding.png" width="960" /></p>
+<h2 id="weatherapp">WeatherApp<a class="headerlink" href="#weatherapp" title="Permanent link">&para;</a></h2>
+<p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/xaml/WeatherApp"><code>samples/xaml/WeatherApp</code></a>: a whole app, the weather in a few cities, with its view in
+XAML. The forecast comes from <a href="https://open-meteo.com/">Open-Meteo</a> (free for non-commercial use, no key; the app
+credits it), over plain HTTP so no certificate authorities are needed.</p>
+<p><img alt="WeatherApp: Tokyo's weather now, the next 24 hours and the week" class="adk-sample-shot" height="540" loading="lazy" src="../images/weather.png" width="960" /></p>
+<ul>
+<li><strong>What it shows:</strong> the weather now (an icon, the temperature, the words, feels-like, the day's high and low),
+    humidity, wind, sunrise and sunset, the next 24 hours every three, and seven days, each with a bar for its low and
+    high on the week's range.</li>
+<li><strong>Buttons:</strong> LB and RB (or the D-pad) go through the cities, A fetches again, Y finds a city by name with the
+    console's keyboard (<code>Guide.ShowKeyboardAsync</code>) and Open-Meteo's place search. A city's forecast is kept ten minutes,
+    so going back to one shows it at once.</li>
+<li><strong>The parts:</strong> <code>OpenMeteo.cs</code> fetches with <code>HttpClient</code> and reads the answer with <code>JsonDocument</code>, which needs no
+    reflection; <code>Forecast.cs</code> makes it into view models of ready-made text; <code>MainView.axaml</code> shows them through compiled
+    bindings, the hours and days as <code>ItemsControl</code>s with <code>DataTemplate</code>s.</li>
+<li><strong>XAML's tools:</strong> the icons are vector drawings in <code>Icons.axaml</code> (<code>DrawingImage</code>), found by name through a value
+    converter; the sky behind is a style picked by <code>Classes.night</code> and <code>Classes.grey</code>; the forecast fades in with a
+    transition. The hours and the days are <code>ItemsControl</code>s, whose template <code>XboxTheme</code> has.</li>
+</ul>
+<div class="highlight"><pre><span></span><code>dotnet<span class="w"> </span>run<span class="w"> </span>--project<span class="w"> </span>samples/xaml/WeatherApp/WeatherApp.csproj<span class="w"> </span>-c<span class="w"> </span>Release
+</code></pre></div>
+<p>Its check (<code>-p:Adk360Arguments=45</code>) reads a known answer, then fetches live: 12 steps, all passing in xenia-edge and on
+the devkit (2026-12-10). The first run on the devkit straight after it booted timed out on its first fetch; A tries
+again, and the runs after passed.</p>
 <h2 id="tests-that-are-apps-too">Tests that are apps too<a class="headerlink" href="#tests-that-are-apps-too" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/tests"><code>tests</code></a> holds apps that measure and check the kit on a console:</p>
 <ul>

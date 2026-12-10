@@ -1473,7 +1473,7 @@ controls, which were written to look and move like the console's dashboard.</p>
 </tr>
 <tr>
 <td><code>XboxTheme</code></td>
-<td>a theme with templates for the window, <code>ContentControl</code> and <code>UserControl</code> only, for apps drawn from panels, text and the kit's controls: 0.11 s to add on the console where <code>SimpleTheme</code> takes 0.49</td>
+<td>a theme with templates for the window, <code>ContentControl</code>, <code>UserControl</code> and <code>ItemsControl</code> only, for apps drawn from panels, text and the kit's controls: 0.11 s to add on the console where <code>SimpleTheme</code> takes 0.49</td>
 <td><code>XboxApplication</code>'s default styles</td>
 <td>Run on a console (Silverdash360, ControlsCheck, HelloApp)</td>
 </tr>
@@ -1512,7 +1512,8 @@ yet:</p>
 <li>a grid losing focus mid-scroll.</li>
 </ul>
 <p><strong>ControlsCheck</strong> (<code>tests\ControlsCheck</code>, an app on <code>XboxApp.Run</code>) checks these on the console and logs PASS or FAIL
-for each: <code>DllImport</code> by ordinal into xboxkrnl and XAM and into a DLL beside the app (Https360's), the legend
+for each: <code>DllImport</code> by ordinal into xboxkrnl and XAM and into a DLL beside the app (the kit's
+<code>adkmedia.dll</code>), the legend
 following the focus, the overlay dialog answered by scripted controller events, the keyboard's keys and X, the
 marquee scrolling, then XAM's message box and keyboard, which a person answers. On the devkit (2026-12-06) all but
 XAM's dialogs passed.</p>
