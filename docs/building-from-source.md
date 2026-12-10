@@ -132,12 +132,9 @@ XSDK=~/xsdk ~/build/ffmpeg-xenon/xsdk/build_ffmpeg.sh       # ~/build/ffmpeg-xsd
 
 ## Making a release
 
-A release is the kit at a commit, plus a runtime profile and `adkmedia.dll`. The docs and examples name the version
-(`mkdocs.yml`'s `extra.release`, the project files' `Adk360.Sdk/<version>`, the zip's download URL):
-`python tools/set_version.py <version>` changes them all, and `New-Release.ps1` stops until that's committed.
+A release is the kit at a commit, plus a runtime profile and `adkmedia.dll`:
 
 ```powershell
-python tools/set_version.py 1.0.1   # then commit
 .\tools\New-RuntimeProfile.ps1 -Name release
 .\tools\New-Release.ps1 -Version 1.0.1
 ```

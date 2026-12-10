@@ -122,7 +122,6 @@ clone ([Third-party software](third-party.md)). The license texts that go with i
 `tools\New-Release.ps1` makes them with a release's zips, into `dist\nuget`, at the release's version:
 
 ```powershell
-python tools/set_version.py 1.0.1   # the version the docs name; then commit
 .\tools\New-RuntimeProfile.ps1 -Name release -Aot
 .\tools\New-Release.ps1 -Version 1.0.1
 ```
