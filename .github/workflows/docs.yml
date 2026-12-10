@@ -46,11 +46,14 @@ on:
       - 'LICENSE.md'
       - 'THIRD-PARTY-NOTICES.md'
       - '.github/workflows/docs.yml'
+  # The site names the latest release's version (tools/mkdocs_hooks.py), so a new release rebuilds it.
+  release:
+    types: [published]
   workflow_dispatch:
 
 # One publish at a time; a newer push replaces one still waiting.
 concurrency:
-  group: docs-${{ github.ref }}
+  group: docs-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
   cancel-in-progress: true
 
 jobs:
@@ -61,8 +64,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # gh-deploy commits on top of gh-pages, so it needs that branch too.
+          # gh-deploy commits on top of gh-pages, so it needs that branch too, and the hook the tags.
           fetch-depth: 0
+          # For a release, main's docs, not the tag's, which may be older.
+          ref: ${{ github.event_name == 'release' && 'main' || '' }}
 
       - uses: actions/setup-python@v5
         with:

@@ -6,10 +6,17 @@ so this rewrites those links to the files on GitHub.
 
 The licence pages are LICENSE.md and THIRD-PARTY-NOTICES.md at the root,
 added to the site as they are, so there's one copy of each.
+
+The docs write the kit's version as VERSION (Adk360.Sdk/VERSION, the release
+zip's URL), so no file in the repository names it; the site has the latest
+release's in its place: the newest v<version> tag behind the commit built
+(the docs workflow runs again when a release is published). The home page's
+button reads it as config.extra.release.
 """
 import os
 import posixpath
 import re
+import subprocess
 
 from mkdocs.structure.files import File
 
@@ -26,6 +33,24 @@ ROOT_PAGES = {
 
 # [text](target) and [text](target#anchor), but not images or absolute URLs.
 LINK = re.compile(r"(?<!!)\[([^\]]*)\]\(([^)\s#]+)(#[^)\s]*)?\)")
+
+
+VERSION = re.compile(r"(?<![A-Z0-9_])VERSION(?![A-Za-z0-9_])")
+
+
+def latest_release():
+    """The newest release tag behind HEAD, without its v; None outside a clone or before the first."""
+    try:
+        tag = subprocess.run(["git", "describe", "--tags", "--match", "v[0-9]*", "--abbrev=0"], cwd=ROOT,
+                             capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return tag[1:] if tag else None
+
+
+def on_config(config):
+    config.extra["release"] = latest_release() or "0.0.0"
+    return config
 
 
 def on_files(files, config):
@@ -72,7 +97,7 @@ def github_lists(markdown):
 
 
 def on_page_markdown(markdown, page, config, files):
-    markdown = github_lists(markdown)
+    markdown = VERSION.sub(config.extra["release"], github_lists(markdown))
     src = page.file.src_uri
     if src in ROOT_PAGES:
         # "Edit on GitHub" edits the file at the root.

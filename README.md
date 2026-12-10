@@ -50,7 +50,7 @@ and the runtime built; a clone of the repository takes its runtime from a releas
 ([docs/getting-started.md](docs/getting-started.md#the-kit-as-a-download)). Changing the runtime needs it built from
 source ([docs/building-from-source.md](docs/building-from-source.md)).
 
-An app is an ordinary .NET 10 project on the kit's SDK (`<Project Sdk="Adk360.Sdk/1.0.1">`), with a `Main` like:
+An app is an ordinary .NET 10 project on the kit's SDK (`<Project Sdk="Adk360.Sdk/<version>">`, which `dotnet new xbox360app` writes), with a `Main` like:
 
 ```csharp
 public static int Main(string[] args) => XboxApp.Run<App>(() => new MainView());

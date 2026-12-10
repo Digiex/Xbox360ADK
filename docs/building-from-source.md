@@ -132,11 +132,14 @@ XSDK=~/xsdk ~/build/ffmpeg-xenon/xsdk/build_ffmpeg.sh       # ~/build/ffmpeg-xsd
 
 ## Making a release
 
-A release is the kit at a commit, plus a runtime profile and `adkmedia.dll`:
+A release is the kit at a commit, plus a runtime profile and `adkmedia.dll`. No file names the kit's version: the
+docs write a placeholder where it goes, which the website fills in with the latest release's tag
+(`tools/mkdocs_hooks.py`) and a package's readme with the package's version (`pack/Adk360.Pack.props`), so a
+release is the tag and `-Version` alone:
 
 ```powershell
 .\tools\New-RuntimeProfile.ps1 -Name release
-.\tools\New-Release.ps1 -Version 1.0.1
+.\tools\New-Release.ps1 -Version VERSION
 ```
 
 `dist\` then holds two zips and their SHA-256 files:

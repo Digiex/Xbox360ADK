@@ -6,7 +6,7 @@ Apps for the Xbox 360 in C# and [Avalonia](https://avaloniaui.net), run by .NET 
 ([dotnet-runtime-xenon](https://github.com/Digiex/dotnet-runtime-xenon)). `dotnet new install Adk360.Templates` and `dotnet new xbox360app` make an app; its project starts with the kit's SDK:
 
 ```xml
-<Project Sdk="Adk360.Sdk/1.0.1">
+<Project Sdk="Adk360.Sdk/VERSION">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>

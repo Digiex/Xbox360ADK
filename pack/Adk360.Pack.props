@@ -22,9 +22,20 @@
     <IncludeSymbols>false</IncludeSymbols>
   </PropertyGroup>
   <ItemGroup>
-    <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="README.md" Visible="false" />
     <None Include="$(MSBuildThisFileDirectory)icon.png" Pack="true" PackagePath="icon.png" Visible="false" />
     <None Include="$(MSBuildThisFileDirectory)..\LICENSE.md" Pack="true" PackagePath="LICENSE.md" Visible="false"
           Condition="'$(Adk360OwnLicense)' != 'true'" />
   </ItemGroup>
+  <!-- README.md writes the version as VERSION, so the repository doesn't name it: the package's copy has the
+       package's version in its place. -->
+  <Target Name="Adk360PackReadme" BeforeTargets="_GetPackageFiles">
+    <PropertyGroup>
+      <_Adk360Readme>$(IntermediateOutputPath)README.md</_Adk360Readme>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_Adk360Readme)" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="$([MSBuild]::Escape($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)README.md').Replace('VERSION', '$(Version)'))))" />
+    <ItemGroup>
+      <None Include="$(_Adk360Readme)" Pack="true" PackagePath="README.md" Visible="false" />
+    </ItemGroup>
+  </Target>
 </Project>

@@ -25,7 +25,7 @@ cd HelloApp
 ```
 
 `HelloApp` is the kit's HelloApp sample as a project of its own: a view with text, a list and the controller's
-buttons. Its project file starts `<Project Sdk="Adk360.Sdk/1.0.1">`, which brings the kit's build, its libraries and
+buttons. Its project file starts `<Project Sdk="Adk360.Sdk/VERSION">`, which brings the kit's build, its libraries and
 the runtime ([NuGet packages](nuget.md) lists them).
 
 ## 2. Build it
@@ -151,7 +151,7 @@ An app is a .NET 10 console project on the kit's SDK. `dotnet new xbox360app` ma
 file is:
 
 ```xml
-<Project Sdk="Adk360.Sdk/1.0.1">
+<Project Sdk="Adk360.Sdk/VERSION">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
@@ -225,9 +225,9 @@ The kit also comes as a zip, with its samples, tools and sources: download `Xbox
 === "Windows"
 
     ```powershell
-    curl.exe -LO https://github.com/Digiex/Xbox360ADK/releases/download/v1.0.1/Xbox360ADK-1.0.1.zip
-    tar -xf Xbox360ADK-1.0.1.zip
-    cd Xbox360ADK-1.0.1
+    curl.exe -LO https://github.com/Digiex/Xbox360ADK/releases/download/vVERSION/Xbox360ADK-VERSION.zip
+    tar -xf Xbox360ADK-VERSION.zip
+    cd Xbox360ADK-VERSION
     ```
 
     `curl.exe` and `tar` come with Windows 10 and 11, in PowerShell and in the command prompt.
@@ -235,12 +235,12 @@ The kit also comes as a zip, with its samples, tools and sources: download `Xbox
 === "Linux and macOS"
 
     ```sh
-    curl -LO https://github.com/Digiex/Xbox360ADK/releases/download/v1.0.1/Xbox360ADK-1.0.1.zip
-    unzip -q Xbox360ADK-1.0.1.zip
-    cd Xbox360ADK-1.0.1
+    curl -LO https://github.com/Digiex/Xbox360ADK/releases/download/vVERSION/Xbox360ADK-VERSION.zip
+    unzip -q Xbox360ADK-VERSION.zip
+    cd Xbox360ADK-VERSION
     ```
 
-    Without `unzip` (as on a fresh Ubuntu): `sudo apt install unzip`, or `python3 -m zipfile -e Xbox360ADK-1.0.1.zip .`.
+    Without `unzip` (as on a fresh Ubuntu): `sudo apt install unzip`, or `python3 -m zipfile -e Xbox360ADK-VERSION.zip .`.
 
 The commands below run in that folder, the same on every system: `dotnet` takes `/` in paths on Windows too. A sample
 builds and runs as in the steps above, with its project named:

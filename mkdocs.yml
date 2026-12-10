@@ -44,8 +44,6 @@ extra_css:
 
 extra:
   generator: false
-  # The release the home page's quick start downloads.
-  release: 1.0.1
 
 markdown_extensions:
   - toc:
