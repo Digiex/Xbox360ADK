@@ -4,7 +4,7 @@ From nothing to HelloApp on a console.
 
 ## What's needed
 
-- **A Windows 10 or 11 PC** with the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0): run its
+- **A Windows 10 or 11 PC** (these steps need Windows; the [NuGet packages](nuget.md) build on Linux and macOS too) with the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0): run its
   installer, or `winget install Microsoft.DotNet.SDK.10`. The kit's scripts run in the Windows PowerShell that comes
   with Windows, and in PowerShell 7.
 - **An internet connection** for the first build, which fetches Avalonia from NuGet.

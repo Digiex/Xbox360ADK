@@ -168,10 +168,15 @@ platform's (with XboxNGen's native images) in all six of XboxNGen's benchmark lo
 
 ## Requirements
 
-- An Xbox 360 that runs unsigned code (RGH or JTAG), or a devkit.
-- Windows 10 or 11 with the .NET 10 SDK. A release has everything else ([Getting started](getting-started.md)).
-- To compile apps ahead of time or change the runtime: WSL, with xsdk, vulkan4xenon, Skia and the runtime built from
-  source ([Building from source](building-from-source.md)).
+- **Windows 10 or 11 with the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)**, for
+  [Getting started](getting-started.md): a release and its PowerShell tools. A release has the runtime built: no WSL,
+  no toolchain. The [NuGet packages](nuget.md) build apps on Linux and macOS too.
+- **An Xbox 360 that runs unsigned code** (RGH or JTAG), or a devkit, to run apps on.
+  [xenia-edge](https://github.com/has207/xenia-edge) runs them on the PC too.
+- **Compiling ahead of time:** a release from 0.2.0 on, and xenia-edge or a devkit, where the images are compiled
+  ([Ahead of time](aot.md)). No WSL, unless the images are linked into `default.xex` (`Adk360AotDll=false`).
+- **Changing the runtime:** WSL, with xsdk, vulkan4xenon, Skia and the runtime built from source
+  ([Building from source](building-from-source.md)).
 
 ## Licence
 

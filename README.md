@@ -53,10 +53,15 @@ public static int Main(string[] args) => XboxApp.Run<App>(() => new MainView());
 
 ## Requirements
 
-- An Xbox 360 that runs unsigned code (RGH or JTAG), or a devkit.
-- Windows 10 or 11 with the .NET 10 SDK. A release has everything else.
-- To compile apps ahead of time or change the runtime: WSL, with xsdk, vulkan4xenon, Skia and the runtime built from
-  source ([docs/building-from-source.md](docs/building-from-source.md)).
+- **Windows 10 or 11 with the .NET 10 SDK**, for getting started: a release and its PowerShell tools. A release has
+  the runtime built: no WSL, no toolchain. The NuGet packages ([docs/nuget.md](docs/nuget.md)) build apps on Linux and
+  macOS too.
+- **An Xbox 360 that runs unsigned code** (RGH or JTAG), or a devkit, to run apps on. xenia-edge runs them on the PC
+  too.
+- **Compiling ahead of time:** a release from 0.2.0 on, and xenia-edge or a devkit, where the images are compiled
+  ([docs/aot.md](docs/aot.md)). No WSL, unless the images are linked into `default.xex` (`Adk360AotDll=false`).
+- **Changing the runtime:** WSL, with xsdk, vulkan4xenon, Skia and the runtime built from source
+  ([docs/building-from-source.md](docs/building-from-source.md)).
 
 ## License
 

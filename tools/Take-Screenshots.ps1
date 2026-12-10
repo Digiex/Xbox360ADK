@@ -32,6 +32,12 @@ $shots = [ordered]@{
     images = 'ui\ImagesApp\ImagesApp.csproj'
     input = 'input\InputApp\InputApp.csproj'
     video = 'media\VideoApp\VideoApp.csproj'
+    animation = 'ui\AnimationApp\AnimationApp.csproj'
+    guide = 'system\GuideApp\GuideApp.csproj'
+    storage = 'storage\StorageApp\StorageApp.csproj'
+    network = 'network\NetworkApp\NetworkApp.csproj'
+    helloxaml = 'xaml\HelloXaml\HelloXaml.csproj'
+    binding = 'xaml\BindingXaml\BindingXaml.csproj'
 }
 
 Add-Type -AssemblyName System.Drawing

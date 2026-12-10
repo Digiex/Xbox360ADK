@@ -42,6 +42,8 @@ ends after that long; those two just end.
 
 [`samples/ui/HelloApp`](../samples/ui/HelloApp): the smallest app on the kit.
 
+![HelloApp: a heading and a row of coloured tiles, the first selected](images/hello.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
+
 - **What it shows:** a heading, a row of tiles the controller moves through, and a line saying what the controller
   last did. A picks a tile.
 - **The splash:** it has a `SplashScreenImage.png` beside the project, and holds it until its view has been laid out
@@ -61,6 +63,8 @@ The app is [`App.cs`](../samples/ui/HelloApp/App.cs) (the application and `Main`
 
 [`samples/ui/HubApp`](../samples/ui/HubApp): a dashboard-shaped app, putting the kit's [controls](controls.md)
 together.
+
+![HubApp: the colours section of a hub, a grid of numbered tiles](images/hub.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
 
 - **A hub of three sections:** LB and RB, or the D-pad past a section's edge, move between them.
     - *colours*: a `TileGrid` of tiles, two lines. A opens a page about the tile (`/tile?n=7`).
@@ -88,11 +92,15 @@ lights while the button is held (`GamePad.ButtonDownEvent`, `ButtonUpEvent`), ea
 (`ThumbStickMovedEvent`, -1 to 1, up positive), and each trigger fills a bar (`TriggerMovedEvent`, 0 to 1). The events
 go to the focused element and bubble up, so the view, focused, takes them all with `AddHandler`.
 
+![InputApp: a key for each of the controller's buttons, two stick pads and two trigger bars](images/input.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
+
 ## ListApp
 
 [`samples/ui/ListApp`](../samples/ui/ListApp): a thousand rows in a vertical `TileGrid` with `RowTemplate`. The D-pad
 moves a row, LB and RB a page (`TileGrid.Page`), A marks a row, and the rows' longer subtitles scroll while the row is
 selected. The grid makes only the rows near the screen and reuses them as it scrolls; the check counts them.
+
+![ListApp: rows of a thousand-row list, the first selected](images/list.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
 
 ## TextApp
 
@@ -101,12 +109,16 @@ cut short with "…", and rows whose long lines scroll in a `Marquee` while the 
 `OnSelected` calls `Marquee.Select`). `TextLabel`, the kit's `TextBlock`, keeps its measure while its text and width
 stay the same.
 
+![TextApp: text in five sizes and weights, a wrapped paragraph and scrolling rows](images/text.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
+
 ## ImagesApp
 
 [`samples/ui/ImagesApp`](../samples/ui/ImagesApp): pictures. `Assets\picture.png` goes beside `default.xex` (the
 project's `None` item) and is read with `new Bitmap(path)` from `AppContext.BaseDirectory`, once on the UI thread and
 once on a thread of its own (`Task.Run`), so a large picture doesn't hold up the frames while it decodes. Beside them,
 a gradient made in code (`Gradients.VerticalFill`) and `Palette.PlaceholderBrush`'s colours.
+
+![ImagesApp: a PNG, generated gradients and placeholders](images/images.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
 
 ## AnimationApp
 
@@ -115,12 +127,16 @@ a gradient made in code (`Gradients.VerticalFill`) and `Palette.PlaceholderBrush
 keyframes pulses a bar's opacity for ever; and a handler of `XboxApp.Frame`, raised once a frame, turns a spinner by
 the clock and counts the frames drawn a second.
 
+![AnimationApp: a sliding square, a pulsing bar and a spinner](images/animation.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
+
 ## GuideApp
 
 [`samples/system/GuideApp`](../samples/system/GuideApp): the console's own dialogs. `Guide.ShowMessageBoxAsync` and
 `Guide.ShowKeyboardAsync` open XAM's message box and keyboard over the app, which goes on drawing underneath; each is a
 task answered when the dialog closes (null when it's cancelled). `OverlayDialog`, beside them, is drawn by the app
 itself. The check answers only the overlay: XAM's dialogs wait for a person.
+
+![GuideApp: tiles for the message box, the keyboard and the overlay dialog](images/guide.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
 
 ## StorageApp
 
@@ -130,12 +146,16 @@ its launches in `data\launches.txt`, A adds a line to `data\notes.txt`, and X de
 when the app runs from the hard drive or a USB stick; xenia-edge needs `--allow_game_relative_writes`, which
 `dotnet run` passes.
 
+![StorageApp: the app's folder, its launch count and its notes](images/storage.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
+
 ## NetworkApp
 
 [`samples/network/NetworkApp`](../samples/network/NetworkApp): an HTTP request with .NET's `HttpClient`, awaited so the
 frames go on while it waits. It fetches `http://example.com/` at the start and again on A, and shows the status, the
 size, the time and the first headers. HTTPS needs the certificate authorities where OpenSSL looks for them,
 `game:\ssl\cert.pem`, as Silverdash360 ships them.
+
+![NetworkApp: an HTTP request's status, size, time and headers](images/network.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
 
 ## VideoApp
 
@@ -146,12 +166,16 @@ sets `Adk360Media`, which puts `adkmedia.dll` beside `default.xex`, as `tools\Bu
 frame's colours, plays, pauses, seeks, plays to the end and again, closes and opens it five times with the native heap
 checked, and plays a clip without sound. In Xenia all 17 steps pass.
 
+![VideoApp: a video playing, with its format below](images/video.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
+
 ## HelloXaml
 
 [`samples/xaml/HelloXaml`](../samples/xaml/HelloXaml): HelloApp with its view in XAML. `App.axaml` adds the kit's
 theme, `MainView.axaml` lays out the heading, the `TileGrid` (its tile template an object made in the XAML) and the
 status line, and `MainView.axaml.cs` does what HelloApp's `MainView.cs` does. Avalonia's XAML compiler compiles both
 files when the app builds ([XAML or code](xaml.md)).
+
+![HelloXaml: HelloApp's view, laid out in XAML](images/helloxaml.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
 
 ## BindingXaml
 
@@ -160,6 +184,8 @@ away and X starts again; the code-behind only changes the model (`Counter.cs`, w
 compiled bindings (`x:DataType`, `AvaloniaUseCompiledBindingsByDefault`) show its count, a bar's width and the last
 button. Brushes are resources, the text's looks are styles picked by class, and a `Classes.full` binding switches the
 bar's style when the count is full. The button legend's texts are attached properties set in the XAML.
+
+![BindingXaml: a count of 0 of 20, a bar and the last button pressed](images/binding.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
 
 ## Tests that are apps too
 
