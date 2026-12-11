@@ -76,6 +76,11 @@ static struct {
 	bool open;
 	// Opened by xenon_gpu_open: Skia draws into the swapchain's images itself, and none of the quad's objects are made.
 	bool gpu;
+	// Opened by xenon_gpu_open on a display whose swapchain is neither 1280x720 nor 1920x1080 (the kernel's front buffer,
+	// 640x480 to 704x576, on an interlaced output, which xsdk doesn't scale to): Skia draws the 1280x720 frame into the texture, and each
+	// present draws the quad from it onto the swapchain image, across the screen where it's widescreen and between
+	// black bars where it's 4:3.
+	bool scaled;
 	// The vblank count xenon_gpu_wait_vblank last returned at.
 	uint32_t last_vblank;
 	uint32_t width;
@@ -732,6 +737,83 @@ static void copy_band(void *context, int y, int h)
 		memcpy(display.staging_bytes + (size_t)row * packed, job->pixels + (size_t)row * job->row_bytes, packed);
 }
 
+// The quad over the swapchain images in the scaled GPU mode: a 4:3 screen shows the 16:9 frame between bars, 3/4 of
+// its height; a widescreen one, across it.
+static void place_quad(float *vertices)
+{
+	VIDEO_MODE video;
+	VdQueryVideoMode(&video);
+	const float height = video.is_widescreen ? 1.0f : 0.75f;
+	memcpy(vertices, quad, sizeof quad);
+	for (int i = 0; i < QUAD_VERTICES; i++)
+		vertices[i * VERTEX_FLOATS + 1] *= height;
+	printf("xenon_gpu: the %ux%u frame drawn onto the %ux%u screen, %s\n", (unsigned)display.width,
+		(unsigned)display.height, (unsigned)display.screen_width, (unsigned)display.screen_height,
+		video.is_widescreen ? "across it" : "letterboxed (4:3)");
+}
+
+// For each swapchain image: the texture Skia drew into, as the quad over the image, and back to a colour attachment
+// for Skia's next frame.
+static VkResult record_scaled_frames(void)
+{
+	VkResult result = VK_SUCCESS;
+	for (uint32_t i = 0; i < display.image_count && result == VK_SUCCESS; i++) {
+		VkCommandBuffer commands = VK_NULL_HANDLE;
+		result = begin(&commands);
+		if (result != VK_SUCCESS)
+			break;
+		display.frames[i] = commands;
+		transition(commands, display.texture, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+			VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+		const VkClearValue black = { .color = { .float32 = { 0.0f, 0.0f, 0.0f, 1.0f } } };
+		const VkRenderPassBeginInfo pass = {
+			.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO,
+			.renderPass = display.render_pass,
+			.framebuffer = display.framebuffers[i],
+			.renderArea = { { 0, 0 }, { display.screen_width, display.screen_height } },
+			.clearValueCount = 1,
+			.pClearValues = &black,
+		};
+		const VkDeviceSize offset = 0;
+		vkCmdBeginRenderPass(commands, &pass, VK_SUBPASS_CONTENTS_INLINE);
+		vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, display.pipeline);
+		vkCmdBindVertexBuffers(commands, 0, 1, &display.vertices, &offset);
+		vkCmdBindDescriptorSets(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, display.layout, 0, 1, &display.set, 0, NULL);
+		vkCmdDraw(commands, QUAD_VERTICES, 1, 0, 0);
+		vkCmdEndRenderPass(commands);
+		transition(commands, display.texture, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+			VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+		result = vkEndCommandBuffer(commands);
+	}
+	return result;
+}
+
+// The scaled GPU mode's objects, on a swapchain already made: the 1280x720 texture Skia draws into, the quad and its
+// pipeline at the swapchain's size, and the frames' commands.
+static VkResult open_scaled(void)
+{
+	display.width = SCREEN_WIDTH;
+	display.height = SCREEN_HEIGHT;
+	uint8_t *vertex_bytes = NULL;
+	VkResult result = create_texture();
+	if (ok("texture", result))
+		result = create_descriptors();
+	if (ok("descriptors", result))
+		result = create_buffer(VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, sizeof quad, 0, &display.vertices,
+			&display.vertex_memory, &vertex_bytes);
+	if (ok("vertex buffer", result)) {
+		place_quad((float *)vertex_bytes);
+		result = create_pipeline();
+	}
+	if (ok("pipeline", result))
+		result = create_framebuffers();
+	if (ok("framebuffers", result))
+		result = record_scaled_frames();
+	if (ok("recording", result))
+		display.scaled = true;
+	return result;
+}
+
 // The frame into the staging buffer. One thread's memcpy runs at about 1 GB/s (4 ms a 1280x720 frame), so with
 // Skia linked the rows go in bands across the hardware threads.
 static void copy_rows(const uint8_t *pixels, int row_bytes)
@@ -917,6 +999,15 @@ int xenon_gpu_open(int full)
 	if (create_swapchain(full != 0) == VK_SUCCESS) {
 		display.width = display.screen_width;
 		display.height = display.screen_height;
+		const bool native = (display.screen_width == SCREEN_WIDTH && display.screen_height == SCREEN_HEIGHT) ||
+			(display.screen_width == FULL_WIDTH && display.screen_height == FULL_HEIGHT);
+		if (!native) {
+			result = open_scaled();
+			if (result != VK_SUCCESS) {
+				xenon_display_close();
+				return result;
+			}
+		}
 	} else {
 		printf("xenon_gpu: no display; frames are drawn into a texture alone\n");
 		display.image_count = 0;
@@ -973,7 +1064,7 @@ int xenon_gpu_acquire(uint64_t *image)
 			display.device, display.swapchain, ACQUIRE_TIMEOUT_NS, VK_NULL_HANDLE, VK_NULL_HANDLE, &index);
 		if (!ok("vkAcquireNextImageKHR", result))
 			return result;
-		*image = (uint64_t)display.images[index];
+		*image = (uint64_t)(display.scaled ? display.texture : display.images[index]);
 	} else {
 		*image = (uint64_t)display.texture;
 	}
@@ -990,6 +1081,14 @@ int xenon_gpu_present(int index)
 		return VK_SUCCESS;
 	uint64_t start = now_us();
 	const uint32_t image = (uint32_t)index;
+	if (display.scaled) {
+		// The fence is for one frame at a time: the last frame's quad is long done by now.
+		VkResult drawn = wait_pending();
+		if (ok("last frame", drawn))
+			drawn = submit(display.frames[image]);
+		if (!ok("scaled frame", drawn))
+			return drawn;
+	}
 	const VkPresentInfoKHR present = {
 		.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR,
 		.swapchainCount = 1,
