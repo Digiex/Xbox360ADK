@@ -58,7 +58,9 @@ const XsdkNetworkLimits xsdk_network_limits = { .stream_sockets = 128, .datagram
 
 // A network stream's receive buffer, its TCP window: the most SO_RCVBUF takes, 255 KB. From a server 15 ms away a
 // socket read 1.15 MB/s with 16 KB, 4.2 with 63 KB and 10.4 with this, the 100 Mbit/s link (dotnet-runtime-xenon's
-// CONSOLE.md, "Sockets"). FFmpeg's HLS demuxer doesn't pass it on to its segments, which get the 63 KB.
+// CONSOLE.md, "Sockets"). FFmpeg's HLS demuxer doesn't pass it on to its segments, which get the 63 KB. Not on
+// loopback: with it on the connection to an app's own relay (Silverdash's), the player never opened the HLS stream
+// and the relay's sends timed out.
 #define NETWORK_RECEIVE_BUFFER "261120"
 
 
@@ -1306,7 +1308,7 @@ int adk_media_open(const char *url)
 	}
 	p->format->interrupt_callback = (AVIOInterruptCB){ interrupted, p };
 	AVDictionary *options = NULL;
-	if (strstr(url, "://") && strncmp(url, "file:", 5))
+	if (strstr(url, "://") && strncmp(url, "file:", 5) && !strstr(url, "://127.0.0.1") && !strstr(url, "://localhost"))
 		av_dict_set(&options, "recv_buffer_size", NETWORK_RECEIVE_BUFFER, 0);
 	int r = avformat_open_input(&p->format, path, NULL, &options);
 	av_dict_free(&options);

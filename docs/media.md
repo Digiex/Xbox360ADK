@@ -38,7 +38,9 @@ Over `http://`, the player asks for a 255 KB receive buffer on its connection (F
 the console gives a socket): the TCP window, which bounds a download per round trip. From a server 15 ms away a socket
 read 1.15 MB/s with XAM's 16 KB, 4.2 with 63 KB and 10.4 with 255 KB, the 100 Mbit/s link (dotnet-runtime-xenon's
 `src/mono/xsdk/CONSOLE.md`, "Sockets"). FFmpeg's HLS demuxer doesn't pass the option on to its segments, which get the
-title's own buffer. The DLL starts XAM's network with the host's settings too, 128 stream sockets, 32 datagram and
+title's own buffer. A URL on the console itself (`127.0.0.1`, `localhost`) is left at the title's buffer: with 255 KB
+on the player's connection to an app's own server, the player never opened an HLS stream relayed through it, and the
+server's sends to it timed out. The DLL starts XAM's network with the host's settings too, 128 stream sockets, 32 datagram and
 63 KB receive buffers, as it has its own xsdk and either of the two may start it first.
 
 ## Setting it up
