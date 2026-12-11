@@ -48,7 +48,18 @@
 #include "xsdk/audio.h"
 #include "xsdk/export.h"
 #include "xsdk/log.h"
+#include "xsdk/net.h"
 #include "xsdk/thread.h"
+
+// The DLL has its own xsdk, which starts XAM's network for FFmpeg's sockets with its own settings: the host's
+// (dotnet-runtime-xenon's tests/host.c), so whichever of the two starts it, the title gets 128 stream sockets, 32
+// datagram and 63 KB receive buffers, not XAM's 32, 8 and 16 KB.
+const XsdkNetworkLimits xsdk_network_limits = { .stream_sockets = 128, .datagram_sockets = 32, .receive_kb = 63 };
+
+// A network stream's receive buffer, its TCP window: the most SO_RCVBUF takes, 255 KB. From a server 15 ms away a
+// socket read 1.15 MB/s with 16 KB, 4.2 with 63 KB and 10.4 with this, the 100 Mbit/s link (dotnet-runtime-xenon's
+// CONSOLE.md, "Sockets"). FFmpeg's HLS demuxer doesn't pass it on to its segments, which get the 63 KB.
+#define NETWORK_RECEIVE_BUFFER "261120"
 
 
 enum {
@@ -1294,7 +1305,11 @@ int adk_media_open(const char *url)
 		return AVERROR(ENOMEM);
 	}
 	p->format->interrupt_callback = (AVIOInterruptCB){ interrupted, p };
-	int r = avformat_open_input(&p->format, path, NULL, NULL);
+	AVDictionary *options = NULL;
+	if (strstr(url, "://") && strncmp(url, "file:", 5))
+		av_dict_set(&options, "recv_buffer_size", NETWORK_RECEIVE_BUFFER, 0);
+	int r = avformat_open_input(&p->format, path, NULL, &options);
+	av_dict_free(&options);
 	if (r >= 0)
 		r = avformat_find_stream_info(p->format, NULL);
 	if (r >= 0) {

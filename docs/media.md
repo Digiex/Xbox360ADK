@@ -34,6 +34,13 @@ decoders decode bit-exactly as FFmpeg does on a PC, in Xenia (FFmpeg-xenon's `xs
 speeds). In Xenia, H.264 decoded 854x480 at about 450 frames a second and 1920x1080 at about 105 with 6 threads; the
 console's speed is still to be measured.
 
+Over `http://`, the player asks for a 255 KB receive buffer on its connection (FFmpeg's `recv_buffer_size`, the most
+the console gives a socket): the TCP window, which bounds a download per round trip. From a server 15 ms away a socket
+read 1.15 MB/s with XAM's 16 KB, 4.2 with 63 KB and 10.4 with 255 KB, the 100 Mbit/s link (dotnet-runtime-xenon's
+`src/mono/xsdk/CONSOLE.md`, "Sockets"). FFmpeg's HLS demuxer doesn't pass the option on to its segments, which get the
+title's own buffer. The DLL starts XAM's network with the host's settings too, 128 stream sockets, 32 datagram and
+63 KB receive buffers, as it has its own xsdk and either of the two may start it first.
+
 ## Setting it up
 
 The app's runtime profile is the usual one (`runtime\xenon`); what plays media is the DLL. A release has it, built,
