@@ -233,9 +233,10 @@ a server on the LAN, each reader pausing 20 ms after each read as a slow disk wo
 | 4 | one 128 or 255 KB, three 63 KB | none stalled or reset; all kept their readers' pace, the 255 KB one waiting up to 0.9 s for a read |
 | 4 | 255 KB, read without pauses | all finished, 11.3 MB/s together |
 
-So keep the title's 63 KB on every socket but one: one socket with a larger buffer, read steadily, goes faster (one
-HttpClient download read 3.2 MB/s with 63 KB and 11.3 with 255 KB from the LAN), but several stall each other as soon
-as their readers fall behind. That was also why a server on loopback stalled: an app
+So keep the title's 63 KB on every socket but one: one socket with a larger buffer, read steadily, goes faster from a
+far server (a window per round trip), but several stall each other as soon as their readers fall behind. From the LAN
+63 KB is enough: since the runtime's event port wakes on a re-armed socket (2026-12-12), one HttpClient download reads
+7 to 11 MB/s with it, a blocking `Socket` 11.3, the link. That was also why a server on loopback stalled: an app
 that relayed a stream to the player held the upstream data it hadn't passed on yet, and the player's segments on
 loopback found no room. Serve the player through callback I/O instead (below).
 
