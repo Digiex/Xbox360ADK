@@ -32,7 +32,9 @@ dotnet build -c Release
 
 makes `bin\Release\xbox`, the package `default.xex` starts from, as in a clone. `dotnet publish` makes it in the
 publish folder, and `dotnet publish -c Release -p:Adk360Aot=true` compiles it ahead of time ([Ahead of
-time](aot.md)), on xenia by default, with no WSL.
+time](aot.md)), on xenia by default, with no WSL. `-p:Adk360Store=true` also writes a release for the Silverdash360
+store, and the template's `.github/workflows/release.yml` publishes one from a tag ([The Silverdash360
+store](store.md)).
 
 `dotnet run` runs the app in xenia. The rest is the `adk360` command, the `Adk360.Tool` .NET tool:
 

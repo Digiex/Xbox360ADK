@@ -79,6 +79,7 @@ nav:
       - Media playback: media.md
       - Native libraries: native-libraries.md
       - Samples: samples.md
+      - The Silverdash360 store: store.md
       - XAML or code: xaml.md
   - Reference:
       - Controls: controls.md

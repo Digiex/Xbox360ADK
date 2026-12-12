@@ -37,6 +37,10 @@
 //   splash <png> <out>
 //       Writes a splash screen image as splash.raw, as package --splash does.
 //
+//   store <package> <out folder> --manifest <silverdash-app.json> [--version <version>]
+//       Writes an app's release for the Silverdash360 store: the package as a zip, the manifest and its pictures
+//       (Store.cs).
+//
 //   package <runtime profile> <app output> <package> <app name> [--splash <image>] [argument...]
 //       Lays out an app's package: the runtime profile's package folder (the host default.xex and CoreLib), the app's
 //       output (its assemblies, the libraries it uses and its files, without the PC's native libraries under
@@ -80,6 +84,8 @@ static class Program
                     return Xbdm.Run(args.Skip(1).ToArray());
                 case "aot":
                     return Aot.Run(args.Skip(1).ToArray());
+                case "store":
+                    return Store.Run(args.Skip(1).ToArray());
                 case "aot-cache" when args.Length == 2:
                     Console.WriteLine(Aot.CacheFolder(Path.GetFullPath(args[1])));
                     return 0;
@@ -115,6 +121,7 @@ static class Program
                 }
                 default:
                     Console.Error.WriteLine("usage: adk360 configure | run <package> | devkit <package> | aot <package> --runtime-profile <profile> " +
+                        "| store <package> <out folder> --manifest <silverdash-app.json> [--version <version>] " +
                         "| package <profile> <app output> <package> <app name> [--splash <png>] [argument...] | splash <png> <out> " +
                         "| place <package> | rebase <dll> <relocs> <base> <out> | nidll ... | nativecalls ... | publicize ... | mvid <assembly>... (Program.cs says what each does)");
                     return 2;

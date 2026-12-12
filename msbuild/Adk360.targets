@@ -237,6 +237,22 @@
     <CallTarget Targets="Adk360PublishAot" Condition="'$(Adk360Aot)' == 'true'" />
   </Target>
 
+  <!-- Adk360Store: dotnet publish -p:Adk360Store=true also writes the app's release for the Silverdash360 store
+       (docs/store.md), from the published package and silverdash-app.json beside the project (or Adk360StoreManifest),
+       in bin\<Configuration>\store (or Adk360StoreDir): <name>-<version>.zip, the manifest, its icon and screenshots.
+       The version is the project's, $(Version): a release workflow passes its tag's. -->
+  <Target Name="Adk360StorePackage" AfterTargets="Adk360PublishPackage" Condition="'$(Adk360Package)' == 'true' and '$(Adk360Store)' == 'true'"
+          DependsOnTargets="Adk360BuildTool">
+    <PropertyGroup>
+      <Adk360StoreManifest Condition="'$(Adk360StoreManifest)' == ''">$(MSBuildProjectDirectory)/silverdash-app.json</Adk360StoreManifest>
+      <Adk360StoreDir Condition="'$(Adk360StoreDir)' == ''">$(MSBuildProjectDirectory)/bin/$(Configuration)/store</Adk360StoreDir>
+      <_Adk360StorePackage>$([System.IO.Path]::TrimEndingDirectorySeparator($([System.IO.Path]::GetFullPath('$(PublishDir)'))))</_Adk360StorePackage>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(Adk360StoreManifest)')"
+           Text="Adk360Store: there's no $(Adk360StoreManifest). Write the app's silverdash-app.json beside the project (docs/store.md)." />
+    <Exec Command="dotnet &quot;$(Adk360BuildTool)&quot; store &quot;$(_Adk360StorePackage)&quot; &quot;$(Adk360StoreDir)&quot; --manifest &quot;$(Adk360StoreManifest)&quot; --version &quot;$(Version)&quot;" />
+  </Target>
+
   <!-- Adk360Aot: adk360 aot (msbuild/Adk360.Build/Aot.cs) over the published package, with aot-assemblies.txt and
        app.aotprofile beside the project, as tools\Build-XboxApp.ps1 -Aot runs it. Adk360AotJitPool grows the host's
        pool (msbuild/Adk360.Build/HostXex.cs). Adk360AotDll=false links the host in WSL (tools\Aot-XboxApp.ps1, in a
