@@ -1586,9 +1586,10 @@ on Windows, <code>~/.local/share/Adk360/config.json</code> on Linux, <code>~/Lib
 </code></pre></div>
 <p>It does the following, over XBDM:</p>
 <ol>
-<li>sends the package to <code>HDD:\Apps\HelloApp</code>, as it is: the <code>default.xex</code>, the <code>.ni.dll</code> images and title DLLs such
-   as <code>adkmedia.dll</code> the build writes are unencrypted and unsigned, and a devkit's kernel (RGLoader's) loads them
-   with no conversion, as an RGH console does;</li>
+<li>sends the package to <code>HDD:\DEVKIT\HelloApp</code>, where a devkit keeps its titles (<code>-p:Adk360RunFolder=HDD:\Apps</code>
+   sends it to <code>HDD:\Apps\HelloApp</code> instead, on an RGH console with XBDM, say), as it is: the <code>default.xex</code>, the
+   <code>.ni.dll</code> images and title DLLs such as <code>adkmedia.dll</code> the build writes are unencrypted and unsigned, and a
+   devkit's kernel (RGLoader's) loads them with no conversion, as an RGH console does;</li>
 <li>starts it;</li>
 <li>copies the app's log (<code>default.log</code>) and the console's debug output back when the app ends, into
    <code>devkit-HelloApp</code> beside the project.</li>
