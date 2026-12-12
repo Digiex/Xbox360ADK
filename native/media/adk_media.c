@@ -66,8 +66,8 @@ const XsdkNetworkLimits xsdk_network_limits = { .stream_sockets = 128, .datagram
 // what finds no room (xsdk's docs/HARDWARE.md, "XAM's network memory"): a player that stops reading while its queues
 // are full would leave 255 KB there, and the title's other connections, the ACKs they send among it, would stall.
 // 128 KB is a window per round trip, about 1.3 MB/s from a server 100 ms away; on the devkit one socket of 128 or
-// 255 KB among three of 63 KB, all read with pauses, finished, where four of 128 KB starved two of them (docs/media.md,
-// "Network memory"). FFmpeg's HLS demuxer doesn't pass it on to its segments, which get the title's 63 KB. Not on
+// 255 KB among three of 63 KB, all read with pauses, ran without stalling, where four of 128 KB read with long pauses
+// starved two of them (docs/media.md, "Network memory"). FFmpeg's HLS demuxer doesn't pass it on to its segments, which get the title's 63 KB. Not on
 // loopback, nor with callback I/O, whose sockets are the app's.
 #define NETWORK_RECEIVE_BUFFER "131072"
 
@@ -1581,7 +1581,8 @@ static int io_open(AVFormatContext *format, AVIOContext **pb, const char *url, i
 	struct timespec deadline;
 	io_timeout(&deadline, IO_OPEN_TIMEOUT_MS);
 	int r = 0;
-	while (!s->started && !s->error) {
+	// An empty answer (adk_media_io_end without a start) opens too, and reads as the end.
+	while (!s->started && !s->error && !s->eof) {
 		if (io_quitting()) {
 			r = AVERROR_EXIT;
 			break;

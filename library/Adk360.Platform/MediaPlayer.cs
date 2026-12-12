@@ -221,6 +221,9 @@ public sealed unsafe class MediaPlayer : IDisposable
     {
         ArgumentNullException.ThrowIfNull(fetch);
         Start();
+        // The fetch is the one player's: another open, refused below, mustn't take its place.
+        if (open != null)
+            throw new MediaException("another MediaPlayer is open: dispose it first", -16);
         MediaIo.Use(fetch);
         int id;
         try

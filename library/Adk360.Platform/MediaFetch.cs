@@ -23,6 +23,9 @@ public sealed unsafe class MediaFetch
     readonly int stream, generation;
     bool started;
 
+    // The player refused a start or write: it no longer wants these bytes.
+    internal bool Stale { get; private set; }
+
     internal MediaFetch(int stream, int generation, string url, long offset, long end, CancellationToken cancelled)
     {
         this.stream = stream;
@@ -57,7 +60,10 @@ public sealed unsafe class MediaFetch
             return;
         started = true;
         if (MediaIo.adk_media_io_start(stream, generation, size, 0) < 0)
+        {
+            Stale = true;
             throw new OperationCanceledException(Cancelled);
+        }
     }
 
     /// <summary>
@@ -74,7 +80,10 @@ public sealed unsafe class MediaFetch
             {
                 int taken = MediaIo.adk_media_io_write(stream, generation, bytes + at, data.Length - at, MediaIo.WriteWaitMs);
                 if (taken < 0)
+                {
+                    Stale = true;
                     throw new OperationCanceledException(Cancelled);
+                }
                 at += taken;
             }
         }
@@ -160,9 +169,9 @@ static unsafe class MediaIo
                 throw new InvalidOperationException("no fetch for the player's URLs");
             source(request);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (request.Stale || request.Cancelled.IsCancellationRequested)
         {
-            // The player no longer wants it, or stopped taking it.
+            // The player no longer wants it.
         }
         catch (Exception e)
         {

@@ -221,20 +221,21 @@ XAM keeps what a title's sockets have received and not yet read in one pool for 
 connections included, and drops a segment that finds no room; the acknowledgements a socket sends come from the same
 pool (xsdk's `docs/HARDWARE.md`, "XAM's network memory"). A socket's receive buffer is how much the sender may have in
 flight to it, so a socket that isn't read fills the pool up to its buffer. On the devkit, with downloads at once from
-a server on the LAN, each reader pausing after each read as a slow disk would (Silverdash's `net.download`,
-2026-12-12):
+a server on the LAN, each reader pausing 20 ms after each read as a slow disk would, for up to a minute (Silverdash's
+`net.download`, 2026-12-12):
 
 | Downloads | Receive buffer each | Result |
 |---|---|---|
-| 8 | 63 KB, the title's | all finished, each at its reader's pace |
-| 4 | 128 KB | two of four starved: 0.04 MB/s against 1 MB/s |
-| 8 | 128 KB | all reset by XAM within 20 s, 1.4 MB read each |
+| 8 | 63 KB, the title's | all kept their readers' pace to the end of the minute; none stalled |
+| 4 | 128 KB | all finished; with 60 ms pauses two of four starved, 0.04 MB/s against 1 MB/s |
+| 8 | 128 KB | all reset within 20 s, 1.4 MB read each |
 | 4 | 255 KB | all reset within 19 s, 0.3 MB read each |
-| 4 | one 128 or 255 KB, three 63 KB | all finished |
+| 4 | one 128 or 255 KB, three 63 KB | none stalled or reset; all kept their readers' pace, the 255 KB one waiting up to 0.9 s for a read |
 | 4 | 255 KB, read without pauses | all finished, 11.3 MB/s together |
 
-So keep the title's 63 KB on every socket but one: one socket with a larger buffer, read steadily, goes faster, but
-several stall each other as soon as their readers fall behind. That was also why a server on loopback stalled: an app
+So keep the title's 63 KB on every socket but one: one socket with a larger buffer, read steadily, goes faster (one
+HttpClient download read 3.2 MB/s with 63 KB and 11.3 with 255 KB from the LAN), but several stall each other as soon
+as their readers fall behind. That was also why a server on loopback stalled: an app
 that relayed a stream to the player held the upstream data it hadn't passed on yet, and the player's segments on
 loopback found no room. Serve the player through callback I/O instead (below).
 
@@ -262,11 +263,12 @@ The player opens no socket, so nothing goes over loopback. It holds at most 256 
 `Write` waits for room, so the app reads its source only as fast as the player plays, and the upstream connection
 alone holds data in XAM's pool. `Write` throws `OperationCanceledException` once the player no longer wants the bytes
 (it seeks elsewhere, or closes); `Cancelled` is cancelled then too. Returning ends the stream; throwing fails it,
-`FileNotFoundException` as a missing file. A seek within what has come skips ahead; another seek asks for a new fetch from there. A
+`FileNotFoundException` as a missing file, and so does an `OperationCanceledException` of the app's own, such as an
+HTTP timeout. A seek within what has come skips ahead; another seek asks for a new fetch from there. A
 fetch that fails or ends early in a stream of known size is asked for again from where the player is, up to three
 times in a row: a server may drop a connection the player, paused, hasn't read from. AES-128 HLS segments (`crypto+`
-URLs) are decrypted by the player, so the fetch serves them as they are. Silverdash serves its relayed streams and its
-drives' files to the player this way (its `LocalMediaServer.Fetch`).
+URLs) are decrypted by the player, so the fetch serves them as they are. Silverdash serves the streams it relays for its
+plugins (https, HLS, request headers) to the player this way (its `LocalMediaServer.Fetch`).
 
 ## The API
 
