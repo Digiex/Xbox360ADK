@@ -40,7 +40,10 @@ read 1.15 MB/s with XAM's 16 KB, 4.2 with 63 KB and 10.4 with 255 KB, the 100 Mb
 `src/mono/xsdk/CONSOLE.md`, "Sockets"). FFmpeg's HLS demuxer doesn't pass the option on to its segments, which get the
 title's own buffer. A URL on the console itself (`127.0.0.1`, `localhost`) is left at the title's buffer: with 255 KB
 on the player's connection to an app's own server, the player never opened an HLS stream relayed through it, and the
-server's sends to it timed out. The DLL starts XAM's network with the host's settings too, 128 stream sockets, 32 datagram and
+server's sends to it timed out. An app that relays a stream to the player should keep the title's buffer on its own
+connections upstream too: Silverdash's relay with 255 KB on them froze the picture a second into each HLS segment, its
+sends to the player never acknowledged, and played with 63 KB (dotnet-runtime-xenon's `src/mono/xsdk/CONSOLE.md`,
+"Sockets"). The DLL starts XAM's network with the host's settings too, 128 stream sockets, 32 datagram and
 63 KB receive buffers, as it has its own xsdk and either of the two may start it first.
 
 ## Setting it up
