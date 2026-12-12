@@ -708,6 +708,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#network-memory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Network memory
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#callback-io" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Callback I/O
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-api" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1430,6 +1452,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#network-memory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Network memory
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#callback-io" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Callback I/O
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-api" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1512,10 +1556,18 @@ pass on the devkit.</p>
 Motion JPEG and Theora video; AAC, MP3, MP2, AC-3, E-AC-3, DTS, Vorbis, Opus, FLAC, WMA (1/2, Pro, Lossless), ALAC,
 ADPCM and PCM sound; in MP4/MOV, Matroska/WebM, AVI, ASF (.wmv, .wma), xWMA, FLV, MPEG-TS/PS, MP3, Ogg, WAV, AIFF, CAF
 and HLS playlists (no RealMedia), from a file (any drive:
-<code>Assets/clip.mp4</code> in the app's folder, <code>usb:/Videos/a.mkv</code>, <code>hdd:/...</code>) or over <code>http://</code> (no <code>https://</code>). Its
+<code>Assets/clip.mp4</code> in the app's folder, <code>usb:/Videos/a.mkv</code>, <code>hdd:/...</code>) or over <code>http://</code> (<code>https://</code> through callback I/O, below). Its
 decoders decode bit-exactly as FFmpeg does on a PC, in Xenia (FFmpeg-xenon's <code>xsdk/README.md</code> has the checks and their
 speeds). In Xenia, H.264 decoded 854x480 at about 450 frames a second and 1920x1080 at about 105 with 6 threads; the
 console's speed is still to be measured.</p>
+<p>Over <code>http://</code>, the player asks for a 128 KB receive buffer on its connection (FFmpeg's <code>recv_buffer_size</code>): the TCP
+window, which bounds a download per round trip. From a server 15 ms away a socket read 1.15 MB/s with XAM's 16 KB, 4.2
+with 63 KB and 10.4 with 255 KB, the most the console gives a socket (dotnet-runtime-xenon's <code>src/mono/xsdk/CONSOLE.md</code>,
+"Sockets"). It isn't 255 KB because of how XAM keeps what arrives: see "Network memory" below. FFmpeg's HLS demuxer
+doesn't pass the option on to its segments, which get the title's own buffer. A URL on the console itself
+(<code>127.0.0.1</code>, <code>localhost</code>) is left at the title's buffer. The DLL starts XAM's network with the host's settings too,
+128 stream sockets, 32 datagram and 63 KB receive buffers, as it has its own xsdk and either of the two may start it
+first.</p>
 <h2 id="setting-it-up">Setting it up<a class="headerlink" href="#setting-it-up" title="Permanent link">&para;</a></h2>
 <p>The app's runtime profile is the usual one (<code>runtime\xenon</code>); what plays media is the DLL. A release has it, built,
 in <code>runtime\media</code>, so only step 3 is needed there. From source:</p>
@@ -1672,6 +1724,86 @@ decoded ahead (up to 48 MB, the decoder's own frames, referenced); the packet
 queues, and FFmpeg's decoder with its reference frames for each decoding thread (FFmpeg-xenon's README has the peaks:
 H.264 at 1080p with 6 threads, 54 MB). Closing the player frees all of it: VideoApp opens and closes it five times
 and checks that the DLL's heap is back where it was (<code>MediaPlayer.NativeHeapKB</code>; in Xenia 15.9 MB with the 480p clip open, 0 KB after each close).</p>
+<h2 id="network-memory">Network memory<a class="headerlink" href="#network-memory" title="Permanent link">&para;</a></h2>
+<p>XAM keeps what a title's sockets have received and not yet read in one pool for all of them, about 270 KB, loopback
+connections included, and drops a segment that finds no room; the acknowledgements a socket sends come from the same
+pool (xsdk's <code>docs/HARDWARE.md</code>, "XAM's network memory"). A socket's receive buffer is how much the sender may have in
+flight to it, so a socket that isn't read fills the pool up to its buffer. On the devkit, with downloads at once from
+a server on the LAN, each reader pausing 20 ms after each read as a slow disk would, for up to a minute (Silverdash's
+<code>net.download</code>, 2026-12-12):</p>
+<table>
+<thead>
+<tr>
+<th>Downloads</th>
+<th>Receive buffer each</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>8</td>
+<td>63 KB, the title's</td>
+<td>all kept their readers' pace to the end of the minute; none stalled</td>
+</tr>
+<tr>
+<td>4</td>
+<td>128 KB</td>
+<td>all finished; with 60 ms pauses two of four starved, 0.04 MB/s against 1 MB/s</td>
+</tr>
+<tr>
+<td>8</td>
+<td>128 KB</td>
+<td>all reset within 20 s, 1.4 MB read each</td>
+</tr>
+<tr>
+<td>4</td>
+<td>255 KB</td>
+<td>all reset within 19 s, 0.3 MB read each</td>
+</tr>
+<tr>
+<td>4</td>
+<td>one 128 or 255 KB, three 63 KB</td>
+<td>none stalled or reset; all kept their readers' pace, the 255 KB one waiting up to 0.9 s for a read</td>
+</tr>
+<tr>
+<td>4</td>
+<td>255 KB, read without pauses</td>
+<td>all finished, 11.3 MB/s together</td>
+</tr>
+</tbody>
+</table>
+<p>So keep the title's 63 KB on every socket but one: one socket with a larger buffer, read steadily, goes faster from a
+far server (a window per round trip), but several stall each other as soon as their readers fall behind. From the LAN
+63 KB is enough: since the runtime's event port wakes on a re-armed socket (2026-12-12), one HttpClient download reads
+7 to 11 MB/s with it, a blocking <code>Socket</code> 11.3, the link. That was also why a server on loopback stalled: an app
+that relayed a stream to the player held the upstream data it hadn't passed on yet, and the player's segments on
+loopback found no room. Serve the player through callback I/O instead (below).</p>
+<h2 id="callback-io">Callback I/O<a class="headerlink" href="#callback-io" title="Permanent link">&para;</a></h2>
+<p><code>MediaPlayer.Open(url, fetch)</code> opens media whose bytes the app fetches itself: url, and every playlist, segment and
+key an HLS stream names, go to <code>fetch</code>, a <code>MediaFetch</code> each time the player opens one of them or seeks in it. The
+fetch runs on a thread of its own, may block, and writes the bytes from <code>Offset</code> on:</p>
+<div class="highlight"><pre><span></span><code><span class="kt">var</span><span class="w"> </span><span class="n">player</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MediaPlayer</span><span class="p">.</span><span class="n">Open</span><span class="p">(</span><span class="n">url</span><span class="p">,</span><span class="w"> </span><span class="n">request</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">using</span><span class="w"> </span><span class="nn">var</span><span class="w"> </span><span class="n">response</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">http</span><span class="p">.</span><span class="n">Send</span><span class="p">(</span><span class="n">RangeRequest</span><span class="p">(</span><span class="n">request</span><span class="p">.</span><span class="n">Url</span><span class="p">,</span><span class="w"> </span><span class="n">request</span><span class="p">.</span><span class="n">Offset</span><span class="p">,</span><span class="w"> </span><span class="n">request</span><span class="p">.</span><span class="n">End</span><span class="p">),</span>
+<span class="w">                                   </span><span class="n">HttpCompletionOption</span><span class="p">.</span><span class="n">ResponseHeadersRead</span><span class="p">,</span><span class="w"> </span><span class="n">request</span><span class="p">.</span><span class="n">Cancelled</span><span class="p">);</span>
+<span class="w">    </span><span class="n">request</span><span class="p">.</span><span class="n">Start</span><span class="p">(</span><span class="n">TotalSize</span><span class="p">(</span><span class="n">response</span><span class="p">));</span><span class="w">            </span><span class="c1">// -1 if not known: then the player can't seek in it</span>
+<span class="w">    </span><span class="k">using</span><span class="w"> </span><span class="nn">var</span><span class="w"> </span><span class="n">body</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">response</span><span class="p">.</span><span class="n">Content</span><span class="p">.</span><span class="n">ReadAsStream</span><span class="p">(</span><span class="n">request</span><span class="p">.</span><span class="n">Cancelled</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">var</span><span class="w"> </span><span class="n">block</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">byte</span><span class="p">[</span><span class="mi">65536</span><span class="p">];</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">read</span><span class="p">;</span>
+<span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">((</span><span class="n">read</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">body</span><span class="p">.</span><span class="n">Read</span><span class="p">(</span><span class="n">block</span><span class="p">))</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+<span class="w">        </span><span class="n">request</span><span class="p">.</span><span class="n">Write</span><span class="p">(</span><span class="n">block</span><span class="p">.</span><span class="n">AsSpan</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">read</span><span class="p">));</span><span class="w">       </span><span class="c1">// waits while the player's buffer is full</span>
+<span class="p">});</span>
+</code></pre></div>
+<p>The player opens no socket, so nothing goes over loopback. It holds at most 256 KB of a stream it hasn't read, and
+<code>Write</code> waits for room, so the app reads its source only as fast as the player plays, and the upstream connection
+alone holds data in XAM's pool. <code>Write</code> throws <code>OperationCanceledException</code> once the player no longer wants the bytes
+(it seeks elsewhere, or closes); <code>Cancelled</code> is cancelled then too. Returning ends the stream; throwing fails it,
+<code>FileNotFoundException</code> as a missing file, and so does an <code>OperationCanceledException</code> of the app's own, such as an
+HTTP timeout. A seek within what has come skips ahead; another seek asks for a new fetch from there. A
+fetch that fails or ends early in a stream of known size is asked for again from where the player is, up to three
+times in a row: a server may drop a connection the player, paused, hasn't read from. AES-128 HLS segments (<code>crypto+</code>
+URLs) are decrypted by the player, so the fetch serves them as they are. Silverdash serves the streams it relays for its
+plugins (https, HLS, request headers) to the player this way (its <code>LocalMediaServer.Fetch</code>).</p>
 <h2 id="the-api">The API<a class="headerlink" href="#the-api" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1684,6 +1816,10 @@ and checks that the DLL's heap is back where it was (<code>MediaPlayer.NativeHea
 <tr>
 <td><code>MediaPlayer.Open(path)</code>, <code>OpenAsync(path)</code></td>
 <td>opens a file or an <code>http://</code> URL, paused at its start; <code>MediaException</code> if it can't, or while another player is open</td>
+</tr>
+<tr>
+<td><code>MediaPlayer.Open(url, fetch)</code></td>
+<td>the same, with every byte fetched by the app (callback I/O, above)</td>
 </tr>
 <tr>
 <td><code>Width</code>, <code>Height</code>, <code>FrameRate</code>, <code>AudioChannels</code>, <code>AudioRate</code>, <code>Duration</code>, <code>Codecs</code></td>

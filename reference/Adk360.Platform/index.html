@@ -989,6 +989,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#mediafetch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MediaFetch
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#mediaplayer" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1540,6 +1551,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#mediafetch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MediaFetch
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#mediaplayer" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1731,6 +1753,10 @@
 <tr>
 <td><a href="#mediaexception"><code>MediaException</code></a></td>
 <td>Thrown when a <a href="#mediaplayer"><code>MediaPlayer</code></a> can't open, play or start: the message says what it was doing.</td>
+</tr>
+<tr>
+<td><a href="#mediafetch"><code>MediaFetch</code></a></td>
+<td>What the player asks of an app's source (<a href="#mediaplayer"><code>MediaPlayer.Open</code></a>): the bytes of <a href="#mediafetch"><code>MediaFetch.Url</code></a> from <a href="#mediafetch"><code>MediaFetch.Offset</code></a> on. The fetch calls <a href="#mediafetch"><code>MediaFetch.Start</code></a>, then <a href="#mediafetch"><code>MediaFetch.Write</code></a> as the bytes come, and returns at the end; throwing fails it (the player sees a read error). It runs on a thread of its own and may block.</td>
 </tr>
 <tr>
 <td><a href="#mediaplayer"><code>MediaPlayer</code></a></td>
@@ -1980,6 +2006,57 @@
 </tr>
 </tbody>
 </table>
+<h2 id="mediafetch">MediaFetch<a class="headerlink" href="#mediafetch" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">MediaFetch</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaFetch.cs#L21">source</a></p>
+<p>What the player asks of an app's source (<a href="#mediaplayer"><code>MediaPlayer.Open</code></a>): the bytes of <a href="#mediafetch"><code>MediaFetch.Url</code></a> from <a href="#mediafetch"><code>MediaFetch.Offset</code></a> on. The fetch calls <a href="#mediafetch"><code>MediaFetch.Start</code></a>, then <a href="#mediafetch"><code>MediaFetch.Write</code></a> as the bytes come, and returns at the end; throwing fails it (the player sees a read error). It runs on a thread of its own and may block.</p>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public CancellationToken Cancelled { get; }</code></td>
+<td>Cancelled once the player no longer wants these bytes: it closed the stream, or seeks elsewhere.</td>
+</tr>
+<tr>
+<td><code>public long End { get; }</code></td>
+<td>Where the bytes wanted end (exclusive), or -1 for the end of the resource.</td>
+</tr>
+<tr>
+<td><code>public long Offset { get; }</code></td>
+<td>The first byte wanted.</td>
+</tr>
+<tr>
+<td><code>public string Url { get; }</code></td>
+<td>The URL the player opened: the one given to Open, or one an HLS playlist names.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public void Start(long size)</code></td>
+<td>Says the fetch has begun: the whole resource's size in bytes (not what is left past <a href="#mediafetch"><code>MediaFetch.Offset</code></a>), or -1 if it isn't known, which leaves the player unable to seek in it. A first <a href="#mediafetch"><code>MediaFetch.Write</code></a> without it starts with -1.</td>
+</tr>
+<tr>
+<td><code>public void Write(ReadOnlySpan&lt;byte&gt; data)</code></td>
+<td>Hands data over, waiting while the player's buffer for the stream is full.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="mediaplayer">MediaPlayer<a class="headerlink" href="#mediaplayer" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">MediaPlayer</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">IDisposable</span>
 </code></pre></div>
@@ -2084,6 +2161,10 @@
 <tr>
 <td><code>public static MediaPlayer Open(string pathOrUrl)</code></td>
 <td>Opens a file or an http:// URL, paused at its start. Reading the start of it can take seconds, over the network more: <a href="#mediaplayer"><code>MediaPlayer.OpenAsync</code></a> does it off the UI thread.</td>
+</tr>
+<tr>
+<td><code>public static MediaPlayer Open(string url, Action&lt;MediaFetch&gt; fetch)</code></td>
+<td>Opens media whose bytes the app fetches itself, paused at its start: url, and each URL an HLS playlist names, go to <code>fetch</code>, on a thread of its own each time, for the bytes the player wants. The player opens no socket: an app with a source of its own (an HTTP client with its headers, HTTPS, a file in a package) serves it this way rather than through a server on loopback, which a title's sockets would have to share XAM's network memory with (docs/media.md, "Network memory").</td>
 </tr>
 <tr>
 <td><code>public static Task&lt;MediaPlayer&gt; OpenAsync(string pathOrUrl)</code></td>
