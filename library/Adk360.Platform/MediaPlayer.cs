@@ -201,9 +201,40 @@ public sealed unsafe class MediaPlayer : IDisposable
     }
 
     /// <summary>
-    /// <see cref="Open"/> on a thread-pool thread, so the UI keeps going while the start of the media is read.
+    /// <see cref="Open(string)"/> on a thread-pool thread, so the UI keeps going while the start of the media is read.
     /// </summary>
     public static Task<MediaPlayer> OpenAsync(string pathOrUrl) => Task.Run(() => Open(pathOrUrl));
+
+    /// <summary>
+    /// Opens media whose bytes the app fetches itself, paused at its start: url, and each URL an HLS playlist names,
+    /// go to <paramref name="fetch"/>, on a thread of its own each time, for the bytes the player wants. The player
+    /// opens no socket: an app with a source of its own (an HTTP client with its headers, HTTPS, a file in a package)
+    /// serves it this way rather than through a server on loopback, which a title's sockets would have to share XAM's
+    /// network memory with (docs/media.md, "Network memory").
+    /// </summary>
+    /// <param name="url">The media's URL as the app knows it; the player only passes it back, and resolves a
+    /// playlist's relative URLs against it.</param>
+    /// <param name="fetch">Writes the bytes a <see cref="MediaFetch"/> asks for.</param>
+    /// <exception cref="MediaException">It can't be played, another player is open, or adkmedia.dll is older than
+    /// callback I/O or isn't beside default.xex.</exception>
+    public static MediaPlayer Open(string url, Action<MediaFetch> fetch)
+    {
+        ArgumentNullException.ThrowIfNull(fetch);
+        Start();
+        MediaIo.Use(fetch);
+        int id;
+        try
+        {
+            id = MediaIo.adk_media_open_io(url);
+        }
+        catch (EntryPointNotFoundException)
+        {
+            throw new MediaException("adkmedia.dll is older than callback I/O", -38);
+        }
+        if (id <= 0)
+            throw new MediaException(id == -16 ? "another MediaPlayer is open: dispose it first" : $"can't play {url}", id);
+        return new MediaPlayer(id);
+    }
 
     // The heap adkmedia.dll's C runtime keeps for FFmpeg's small blocks; its frames are mapped apart.
     const int HeapMB = 64;

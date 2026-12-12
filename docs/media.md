@@ -29,22 +29,19 @@ FFmpeg-xenon's build: H.264, HEVC, MPEG-4 Part 2, MPEG-1/2, VP8, VP9, WMV 7/8/9 
 Motion JPEG and Theora video; AAC, MP3, MP2, AC-3, E-AC-3, DTS, Vorbis, Opus, FLAC, WMA (1/2, Pro, Lossless), ALAC,
 ADPCM and PCM sound; in MP4/MOV, Matroska/WebM, AVI, ASF (.wmv, .wma), xWMA, FLV, MPEG-TS/PS, MP3, Ogg, WAV, AIFF, CAF
 and HLS playlists (no RealMedia), from a file (any drive:
-`Assets/clip.mp4` in the app's folder, `usb:/Videos/a.mkv`, `hdd:/...`) or over `http://` (no `https://`). Its
+`Assets/clip.mp4` in the app's folder, `usb:/Videos/a.mkv`, `hdd:/...`) or over `http://` (`https://` through callback I/O, below). Its
 decoders decode bit-exactly as FFmpeg does on a PC, in Xenia (FFmpeg-xenon's `xsdk/README.md` has the checks and their
 speeds). In Xenia, H.264 decoded 854x480 at about 450 frames a second and 1920x1080 at about 105 with 6 threads; the
 console's speed is still to be measured.
 
-Over `http://`, the player asks for a 255 KB receive buffer on its connection (FFmpeg's `recv_buffer_size`, the most
-the console gives a socket): the TCP window, which bounds a download per round trip. From a server 15 ms away a socket
-read 1.15 MB/s with XAM's 16 KB, 4.2 with 63 KB and 10.4 with 255 KB, the 100 Mbit/s link (dotnet-runtime-xenon's
-`src/mono/xsdk/CONSOLE.md`, "Sockets"). FFmpeg's HLS demuxer doesn't pass the option on to its segments, which get the
-title's own buffer. A URL on the console itself (`127.0.0.1`, `localhost`) is left at the title's buffer: with 255 KB
-on the player's connection to an app's own server, the player never opened an HLS stream relayed through it, and the
-server's sends to it timed out. An app that relays a stream to the player should keep the title's buffer on its own
-connections upstream too: Silverdash's relay with 255 KB on them froze the picture a second into each HLS segment, its
-sends to the player never acknowledged, and played with 63 KB (dotnet-runtime-xenon's `src/mono/xsdk/CONSOLE.md`,
-"Sockets"). The DLL starts XAM's network with the host's settings too, 128 stream sockets, 32 datagram and
-63 KB receive buffers, as it has its own xsdk and either of the two may start it first.
+Over `http://`, the player asks for a 128 KB receive buffer on its connection (FFmpeg's `recv_buffer_size`): the TCP
+window, which bounds a download per round trip. From a server 15 ms away a socket read 1.15 MB/s with XAM's 16 KB, 4.2
+with 63 KB and 10.4 with 255 KB, the most the console gives a socket (dotnet-runtime-xenon's `src/mono/xsdk/CONSOLE.md`,
+"Sockets"). It isn't 255 KB because of how XAM keeps what arrives: see "Network memory" below. FFmpeg's HLS demuxer
+doesn't pass the option on to its segments, which get the title's own buffer. A URL on the console itself
+(`127.0.0.1`, `localhost`) is left at the title's buffer. The DLL starts XAM's network with the host's settings too,
+128 stream sockets, 32 datagram and 63 KB receive buffers, as it has its own xsdk and either of the two may start it
+first.
 
 ## Setting it up
 
@@ -218,11 +215,65 @@ queues, and FFmpeg's decoder with its reference frames for each decoding thread 
 H.264 at 1080p with 6 threads, 54 MB). Closing the player frees all of it: VideoApp opens and closes it five times
 and checks that the DLL's heap is back where it was (`MediaPlayer.NativeHeapKB`; in Xenia 15.9 MB with the 480p clip open, 0 KB after each close).
 
+## Network memory
+
+XAM keeps what a title's sockets have received and not yet read in one pool for all of them, about 270 KB, loopback
+connections included, and drops a segment that finds no room; the acknowledgements a socket sends come from the same
+pool (xsdk's `docs/HARDWARE.md`, "XAM's network memory"). A socket's receive buffer is how much the sender may have in
+flight to it, so a socket that isn't read fills the pool up to its buffer. On the devkit, with downloads at once from
+a server on the LAN, each reader pausing after each read as a slow disk would (Silverdash's `net.download`,
+2026-12-12):
+
+| Downloads | Receive buffer each | Result |
+|---|---|---|
+| 8 | 63 KB, the title's | all finished, each at its reader's pace |
+| 4 | 128 KB | two of four starved: 0.04 MB/s against 1 MB/s |
+| 8 | 128 KB | all reset by XAM within 20 s, 1.4 MB read each |
+| 4 | 255 KB | all reset within 19 s, 0.3 MB read each |
+| 4 | one 128 or 255 KB, three 63 KB | all finished |
+| 4 | 255 KB, read without pauses | all finished, 11.3 MB/s together |
+
+So keep the title's 63 KB on every socket but one: one socket with a larger buffer, read steadily, goes faster, but
+several stall each other as soon as their readers fall behind. That was also why a server on loopback stalled: an app
+that relayed a stream to the player held the upstream data it hadn't passed on yet, and the player's segments on
+loopback found no room. Serve the player through callback I/O instead (below).
+
+## Callback I/O
+
+`MediaPlayer.Open(url, fetch)` opens media whose bytes the app fetches itself: url, and every playlist, segment and
+key an HLS stream names, go to `fetch`, a `MediaFetch` each time the player opens one of them or seeks in it. The
+fetch runs on a thread of its own, may block, and writes the bytes from `Offset` on:
+
+```csharp
+var player = MediaPlayer.Open(url, request =>
+{
+    using var response = http.Send(RangeRequest(request.Url, request.Offset, request.End),
+                                   HttpCompletionOption.ResponseHeadersRead, request.Cancelled);
+    request.Start(TotalSize(response));            // -1 if not known: then the player can't seek in it
+    using var body = response.Content.ReadAsStream(request.Cancelled);
+    var block = new byte[65536];
+    int read;
+    while ((read = body.Read(block)) > 0)
+        request.Write(block.AsSpan(0, read));       // waits while the player's buffer is full
+});
+```
+
+The player opens no socket, so nothing goes over loopback. It holds at most 256 KB of a stream it hasn't read, and
+`Write` waits for room, so the app reads its source only as fast as the player plays, and the upstream connection
+alone holds data in XAM's pool. `Write` throws `OperationCanceledException` once the player no longer wants the bytes
+(it seeks elsewhere, or closes); `Cancelled` is cancelled then too. Returning ends the stream; throwing fails it,
+`FileNotFoundException` as a missing file. A seek within what has come skips ahead; another seek asks for a new fetch from there. A
+fetch that fails or ends early in a stream of known size is asked for again from where the player is, up to three
+times in a row: a server may drop a connection the player, paused, hasn't read from. AES-128 HLS segments (`crypto+`
+URLs) are decrypted by the player, so the fetch serves them as they are. Silverdash serves its relayed streams and its
+drives' files to the player this way (its `LocalMediaServer.Fetch`).
+
 ## The API
 
 | Member | Does |
 |---|---|
 | `MediaPlayer.Open(path)`, `OpenAsync(path)` | opens a file or an `http://` URL, paused at its start; `MediaException` if it can't, or while another player is open |
+| `MediaPlayer.Open(url, fetch)` | the same, with every byte fetched by the app (callback I/O, above) |
 | `Width`, `Height`, `FrameRate`, `AudioChannels`, `AudioRate`, `Duration`, `Codecs` | the streams (0 for a stream it hasn't) |
 | `Play()`, `Pause()`, `Seek(time)`, `Position`, `Volume` (0-1) | the usual |
 | `State` (`Paused`, `Playing`, `Ended`, `Failed`); `StateChanged`, `Ended`, `Failed` | read and raised on the UI thread, once a frame |

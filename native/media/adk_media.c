@@ -18,7 +18,8 @@
 // [DllImport("adkmedia.dll", EntryPoint = "#n")], take and return ints and pointers alone; times are in milliseconds.
 // Errors are FFmpeg's (negative AVERROR codes). adk_media_init (ordinal 1) comes first: it sets up the DLL's own C
 // runtime (runtime.c). native\media\Makefile builds the DLL; the runtime loads it the first time a P/Invoke needs it.
-// Nothing here calls into managed code: the app polls (adk_media_state, adk_media_lock_frame) once a frame.
+// Nothing here calls into managed code: the app polls (adk_media_state, adk_media_lock_frame) once a frame, and a
+// player of callback I/O (adk_media_open_io) has a thread of the app's wait for its fetches.
 
 #include <errno.h>
 #include <inttypes.h>
@@ -30,11 +31,14 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 
 #include <altivec.h>
 
 #include <libavcodec/avcodec.h>
+#include <libavformat/avio.h>
 #include <libavformat/avformat.h>
+#include <libavutil/aes.h>
 #include <libavutil/channel_layout.h>
 #include <libavutil/imgutils.h>
 #include <libavutil/opt.h>
@@ -56,12 +60,16 @@
 // datagram and 63 KB receive buffers, not XAM's 32, 8 and 16 KB.
 const XsdkNetworkLimits xsdk_network_limits = { .stream_sockets = 128, .datagram_sockets = 32, .receive_kb = 63 };
 
-// A network stream's receive buffer, its TCP window: the most SO_RCVBUF takes, 255 KB. From a server 15 ms away a
-// socket read 1.15 MB/s with 16 KB, 4.2 with 63 KB and 10.4 with this, the 100 Mbit/s link (dotnet-runtime-xenon's
-// CONSOLE.md, "Sockets"). FFmpeg's HLS demuxer doesn't pass it on to its segments, which get the 63 KB. Not on
-// loopback: with it on the connection to an app's own relay (Silverdash's), the player never opened the HLS stream
-// and the relay's sends timed out.
-#define NETWORK_RECEIVE_BUFFER "261120"
+// A network stream's receive buffer, its TCP window. From a server 15 ms away a socket read 1.15 MB/s with 16 KB, 4.2
+// with 63 KB and 10.4 with 255 KB, the most SO_RCVBUF takes (dotnet-runtime-xenon's CONSOLE.md, "Sockets"). But XAM
+// keeps whatever a title's sockets have received and not read in one pool of about 270 KB for all of them, and drops
+// what finds no room (xsdk's docs/HARDWARE.md, "XAM's network memory"): a player that stops reading while its queues
+// are full would leave 255 KB there, and the title's other connections, the ACKs they send among it, would stall.
+// 128 KB is a window per round trip, about 1.3 MB/s from a server 100 ms away; on the devkit one socket of 128 or
+// 255 KB among three of 63 KB, all read with pauses, finished, where four of 128 KB starved two of them (docs/media.md,
+// "Network memory"). FFmpeg's HLS demuxer doesn't pass it on to its segments, which get the title's 63 KB. Not on
+// loopback, nor with callback I/O, whose sockets are the app's.
+#define NETWORK_RECEIVE_BUFFER "131072"
 
 
 enum {
@@ -1121,6 +1129,10 @@ static int open_decoder(AVFormatContext *format, int index, bool video, AVCodecC
 	return 0;
 }
 
+// Callback I/O's lock and the closing flag of its player (below).
+static pthread_mutex_t io_lock;
+static volatile bool *io_quit;
+
 static void player_free(Player *p)
 {
 	pthread_mutex_lock(&p->lock);
@@ -1145,6 +1157,10 @@ static void player_free(Player *p)
 	avcodec_free_context(&p->video);
 	avcodec_free_context(&p->audio);
 	avformat_close_input(&p->format);
+	pthread_mutex_lock(&io_lock);
+	if (io_quit == (volatile bool *)&p->quit)
+		io_quit = NULL;
+	pthread_mutex_unlock(&io_lock);
 	for (int i = 0; i < VIDEO_BUFFERS; i++) {
 		av_free(p->buffers[i]);
 		av_frame_free(&p->planes[i]);
@@ -1256,6 +1272,496 @@ static void log_line(void *avcl, int level, const char *format, va_list args)
 		xsdk_log_write("ffmpeg: %s", line);
 }
 
+// Callback I/O (adk_media_open_io): FFmpeg reads the media, and every playlist, segment and key an HLS stream names,
+// from the app instead of the network. Each URL FFmpeg opens is a stream here; opening it, or seeking it, posts a fetch
+// that the app takes on a thread of its own (adk_media_io_next) and answers by writing the bytes from that offset on
+// (adk_media_io_start, adk_media_io_write, adk_media_io_end). Nothing calls into managed code: the app's thread waits
+// in adk_media_io_next. A stream holds at most IO_RING_BYTES the player hasn't read, and adk_media_io_write waits for
+// room, so the app reads its source no faster than the player plays: no socket on loopback, and nothing left unread
+// in XAM's network memory, one pool of about 270 KB for all the title's sockets (dotnet-runtime-xenon's CONSOLE.md,
+// "Sockets"), but what the app's own upstream connection holds. AES-128 segments (crypto+ URLs) are decrypted here.
+enum {
+	IO_RING_BYTES = 256 * 1024,
+	IO_BUFFER_BYTES = 32 * 1024,
+	IO_URL_BYTES = 4096,
+	IO_REQUESTS = 64,
+	IO_WAIT_MS = 50,
+	// Fetches again in a row from the same place before a read fails.
+	IO_RESUMES = 3,
+	// An open the app hasn't answered by then fails.
+	IO_OPEN_TIMEOUT_MS = 30000,
+	// adk_media_io_next's answers.
+	IO_NONE = 0,
+	IO_FETCH = 1,
+	IO_CANCEL = 2,
+	AES_BLOCK = 16,
+};
+
+typedef struct IoStream {
+	int id;
+	// Bumped by each seek: a write or start for an older one is refused, which tells the app to drop that fetch.
+	int generation;
+	char url[IO_URL_BYTES];
+	// Where the current fetch starts and where it should end (exclusive, -1 for the end), the offset of the next byte
+	// the player reads, and the whole size (-1 while not known).
+	int64_t start, end, pos, size;
+	bool started, eof, closed;
+	int error;
+	// Fetches again from where the player is, after one failed or ended short: a server drops a connection the
+	// player, paused, hasn't read from for a while.
+	int resumes;
+	uint8_t *ring;
+	int head, count;
+	// crypto+: AES-128-CBC, the key and IV as HLS gave them; the decrypted bytes not yet read.
+	struct AVAES *aes;
+	uint8_t iv[AES_BLOCK];
+	uint8_t plain[IO_BUFFER_BYTES];
+	int plain_at, plain_count;
+	struct IoStream *next;
+} IoStream;
+
+typedef struct {
+	int type, stream, generation;
+	int64_t offset, end;
+} IoRequest;
+
+static pthread_mutex_t io_lock = PTHREAD_MUTEX_INITIALIZER;
+// Waited on with the monotonic clock: the console's time of day jumps when an app sets it.
+static pthread_cond_t io_changed = PTHREAD_COND_INITIALIZER;
+static IoStream *io_streams;
+static int io_next_id = 1;
+static IoRequest io_requests[IO_REQUESTS];
+static int io_request_head, io_request_count;
+// Set while a player of callback I/O is open, and its reads end once it closes.
+static volatile bool *io_quit;
+
+static void io_timeout(struct timespec *at, int ms)
+{
+	clock_gettime(CLOCK_MONOTONIC, at);
+	// long is 32 bits: 30 s in nanoseconds doesn't fit.
+	at->tv_sec += ms / 1000;
+	at->tv_nsec += (long)(ms % 1000) * 1000000;
+	at->tv_sec += at->tv_nsec / 1000000000;
+	at->tv_nsec %= 1000000000;
+}
+
+static void io_wait(int ms)
+{
+	struct timespec at;
+	io_timeout(&at, ms);
+	pthread_cond_clockwait(&io_changed, &io_lock, CLOCK_MONOTONIC, &at);
+}
+
+static bool io_quitting(void)
+{
+	return io_quit && __atomic_load_n(io_quit, __ATOMIC_RELAXED);
+}
+
+static IoStream *io_find(int id)
+{
+	for (IoStream *s = io_streams; s; s = s->next)
+		if (s->id == id)
+			return s;
+	return NULL;
+}
+
+// Under io_lock. The oldest request goes if the queue is full: a fetch the app never saw just times out.
+static void io_post(int type, const IoStream *s)
+{
+	if (io_request_count == IO_REQUESTS) {
+		io_request_head = (io_request_head + 1) % IO_REQUESTS;
+		io_request_count--;
+	}
+	IoRequest *r = &io_requests[(io_request_head + io_request_count++) % IO_REQUESTS];
+	*r = (IoRequest){ type, s->id, s->generation, s->start, s->end };
+	pthread_cond_broadcast(&io_changed);
+}
+
+// Under io_lock: drops what the stream holds and asks for it again from offset.
+static void io_refetch(IoStream *s, int64_t offset)
+{
+	if (s->generation >= 0)
+		io_post(IO_CANCEL, s);
+	s->generation++;
+	s->start = s->pos = offset;
+	s->started = s->eof = false;
+	s->error = 0;
+	s->head = s->count = 0;
+	io_post(IO_FETCH, s);
+}
+
+// Under io_lock: moves up to bytes of what the ring holds to out.
+static int io_take(IoStream *s, uint8_t *out, int bytes)
+{
+	int n = FFMIN(bytes, s->count);
+	int first = FFMIN(n, IO_RING_BYTES - s->head);
+	memcpy(out, s->ring + s->head, first);
+	memcpy(out + first, s->ring, n - first);
+	s->head = (s->head + n) % IO_RING_BYTES;
+	s->count -= n;
+	if (n)
+		pthread_cond_broadcast(&io_changed);
+	return n;
+}
+
+// Under io_lock: waits until the stream has bytes, has ended or failed, or the player closes. 0 once there are bytes.
+static int io_wait_data(IoStream *s, int want)
+{
+	while (s->count < want) {
+		if (s->error)
+			return s->error;
+		if (s->eof)
+			return s->count ? 0 : AVERROR_EOF;
+		if (io_quitting())
+			return AVERROR_EXIT;
+		io_wait(IO_WAIT_MS);
+	}
+	return 0;
+}
+
+// Decrypts what has come, holding back the last block until the end, whose padding (PKCS#7) goes.
+static int io_read_crypto(IoStream *s, uint8_t *buf, int size)
+{
+	while (s->plain_count == 0) {
+		int r = io_wait_data(s, 2 * AES_BLOCK);
+		if (r < 0 && r != AVERROR_EOF)
+			return r;
+		int blocks = s->count / AES_BLOCK;
+		if (!s->eof && r == 0)
+			blocks--;
+		blocks = FFMIN(blocks, (int)sizeof(s->plain) / AES_BLOCK);
+		if (blocks <= 0)
+			return s->eof ? AVERROR_EOF : AVERROR(EIO);
+		uint8_t cipher[sizeof(s->plain)];
+		io_take(s, cipher, blocks * AES_BLOCK);
+		av_aes_crypt(s->aes, s->plain, cipher, blocks, s->iv, 1);
+		s->plain_at = 0;
+		s->plain_count = blocks * AES_BLOCK;
+		if (s->eof && s->count < AES_BLOCK) {
+			int pad = s->plain[s->plain_count - 1];
+			if (pad >= 1 && pad <= AES_BLOCK && pad <= s->plain_count)
+				s->plain_count -= pad;
+			if (s->plain_count == 0)
+				return AVERROR_EOF;
+		}
+	}
+	int n = FFMIN(size, s->plain_count);
+	memcpy(buf, s->plain + s->plain_at, n);
+	s->plain_at += n;
+	s->plain_count -= n;
+	return n;
+}
+
+static int io_read(void *opaque, uint8_t *buf, int size)
+{
+	int id = (int)(intptr_t)opaque;
+	pthread_mutex_lock(&io_lock);
+	IoStream *s = io_find(id);
+	int r = AVERROR(EINVAL);
+	if (s && s->aes) {
+		r = io_read_crypto(s, buf, size);
+	} else if (s) {
+		while ((r = io_wait_data(s, 1)) < 0 && r != AVERROR_EXIT && s->size > 0 && s->pos < s->size &&
+			   (s->end < 0 || s->pos < s->end) && s->resumes < IO_RESUMES) {
+			s->resumes++;
+			av_log(NULL, AV_LOG_WARNING, "adkmedia: %s ended at %lld of %lld (%s), fetching from there again\n",
+				   s->url, (long long)s->pos, (long long)s->size, av_err2str(r));
+			io_refetch(s, s->pos);
+		}
+		if (r == 0) {
+			r = io_take(s, buf, size);
+			s->pos += r;
+			if (r)
+				s->resumes = 0;
+		}
+	}
+	pthread_mutex_unlock(&io_lock);
+	return r;
+}
+
+static int64_t io_seek(void *opaque, int64_t offset, int whence)
+{
+	int id = (int)(intptr_t)opaque;
+	pthread_mutex_lock(&io_lock);
+	IoStream *s = io_find(id);
+	int64_t r = AVERROR(EINVAL);
+	if (s && (whence & AVSEEK_SIZE)) {
+		r = s->size >= 0 ? s->size : AVERROR(ENOSYS);
+	} else if (s && !s->aes) {
+		int64_t to = (whence & ~AVSEEK_FORCE) == SEEK_SET ? offset :
+			(whence & ~AVSEEK_FORCE) == SEEK_CUR ? s->pos + offset :
+			(whence & ~AVSEEK_FORCE) == SEEK_END && s->size >= 0 ? s->size + offset : -1;
+		if (to < 0) {
+			r = AVERROR(EINVAL);
+		} else if (to >= s->pos && to - s->pos <= s->count) {
+			// Ahead within what has come: skip to it.
+			int skip = (int)(to - s->pos);
+			s->head = (s->head + skip) % IO_RING_BYTES;
+			s->count -= skip;
+			s->pos = to;
+			pthread_cond_broadcast(&io_changed);
+			r = to;
+		} else {
+			io_refetch(s, to);
+			r = to;
+		}
+	} else if (s) {
+		r = AVERROR(ENOSYS);
+	}
+	pthread_mutex_unlock(&io_lock);
+	return r;
+}
+
+static int64_t io_option(AVDictionary *options, const char *key, int64_t fallback)
+{
+	AVDictionaryEntry *e = av_dict_get(options, key, NULL, 0);
+	return e ? strtoll(e->value, NULL, 10) : fallback;
+}
+
+static bool io_hex(const char *hex, uint8_t out[AES_BLOCK])
+{
+	if (!hex || strlen(hex) != 2 * AES_BLOCK)
+		return false;
+	for (int i = 0; i < AES_BLOCK; i++) {
+		unsigned v;
+		if (sscanf(hex + 2 * i, "%2x", &v) != 1)
+			return false;
+		out[i] = (uint8_t)v;
+	}
+	return true;
+}
+
+static void io_free(IoStream *s)
+{
+	av_free(s->aes);
+	av_free(s->ring);
+	av_free(s);
+}
+
+static int io_open(AVFormatContext *format, AVIOContext **pb, const char *url, int flags, AVDictionary **options)
+{
+	(void)format;
+	if (flags & AVIO_FLAG_WRITE)
+		return AVERROR(ENOSYS);
+	IoStream *s = av_mallocz(sizeof(*s));
+	if (!s)
+		return AVERROR(ENOMEM);
+	s->ring = av_malloc(IO_RING_BYTES);
+	// HLS's AES-128 segments: crypto+<url> or crypto:<url>, the key and IV in the options.
+	const char *inner = url;
+	if (!strncmp(url, "crypto+", 7) || !strncmp(url, "crypto:", 7)) {
+		uint8_t key[AES_BLOCK];
+		inner = url + 7;
+		s->aes = av_aes_alloc();
+		if (!options || !io_hex(av_dict_get(*options, "key", NULL, 0) ? av_dict_get(*options, "key", NULL, 0)->value : NULL, key) ||
+			!io_hex(av_dict_get(*options, "iv", NULL, 0) ? av_dict_get(*options, "iv", NULL, 0)->value : NULL, s->iv) ||
+			!s->aes || av_aes_init(s->aes, key, 128, 1) < 0) {
+			io_free(s);
+			return AVERROR(EINVAL);
+		}
+	}
+	if (!s->ring || strlen(inner) >= IO_URL_BYTES) {
+		io_free(s);
+		return AVERROR(ENOMEM);
+	}
+	strcpy(s->url, inner);
+	s->size = -1;
+	s->end = options ? io_option(*options, "end_offset", -1) : -1;
+	if (s->end == 0)
+		s->end = -1;
+	int64_t offset = options ? io_option(*options, "offset", 0) : 0;
+
+	pthread_mutex_lock(&io_lock);
+	s->id = io_next_id++;
+	s->next = io_streams;
+	io_streams = s;
+	s->generation = -1;
+	io_refetch(s, offset);
+	// Waits for the app to answer, so that a URL it can't fetch fails here, as FFmpeg's own would.
+	struct timespec deadline;
+	io_timeout(&deadline, IO_OPEN_TIMEOUT_MS);
+	int r = 0;
+	while (!s->started && !s->error) {
+		if (io_quitting()) {
+			r = AVERROR_EXIT;
+			break;
+		}
+		struct timespec now;
+		clock_gettime(CLOCK_MONOTONIC, &now);
+		if (now.tv_sec > deadline.tv_sec || (now.tv_sec == deadline.tv_sec && now.tv_nsec >= deadline.tv_nsec)) {
+			r = AVERROR(ETIMEDOUT);
+			break;
+		}
+		io_wait(IO_WAIT_MS);
+	}
+	if (!r && s->error && !s->started)
+		r = s->error;
+	int id = s->id;
+	bool seekable = s->size > 0 && !s->aes;
+	if (r < 0) {
+		io_post(IO_CANCEL, s);
+		IoStream **link = &io_streams;
+		while (*link != s)
+			link = &(*link)->next;
+		*link = s->next;
+		io_free(s);
+	}
+	pthread_mutex_unlock(&io_lock);
+	if (r < 0)
+		return r;
+	uint8_t *buffer = av_malloc(IO_BUFFER_BYTES);
+	*pb = buffer ? avio_alloc_context(buffer, IO_BUFFER_BYTES, 0, (void *)(intptr_t)id, io_read, NULL, io_seek) : NULL;
+	if (!*pb) {
+		av_free(buffer);
+		pthread_mutex_lock(&io_lock);
+		IoStream **link = &io_streams;
+		while (*link && (*link)->id != id)
+			link = &(*link)->next;
+		if (*link) {
+			IoStream *dead = *link;
+			io_post(IO_CANCEL, dead);
+			*link = dead->next;
+			io_free(dead);
+		}
+		pthread_mutex_unlock(&io_lock);
+		return AVERROR(ENOMEM);
+	}
+	(*pb)->seekable = seekable ? AVIO_SEEKABLE_NORMAL : 0;
+	return 0;
+}
+
+static int io_close(AVFormatContext *format, AVIOContext *pb)
+{
+	(void)format;
+	if (!pb)
+		return 0;
+	int id = (int)(intptr_t)pb->opaque;
+	pthread_mutex_lock(&io_lock);
+	IoStream **link = &io_streams;
+	while (*link && (*link)->id != id)
+		link = &(*link)->next;
+	if (*link) {
+		IoStream *s = *link;
+		io_post(IO_CANCEL, s);
+		*link = s->next;
+		io_free(s);
+	}
+	pthread_mutex_unlock(&io_lock);
+	av_freep(&pb->buffer);
+	avio_context_free(&pb);
+	return 0;
+}
+
+// The app's side. Waits up to timeout_ms for a request: IO_FETCH, the stream's bytes from out[0] on, to out[1]
+// (exclusive, -1 for the end), its URL from adk_media_io_url, answered with adk_media_io_start and then the bytes; or
+// IO_CANCEL, the fetch for that stream and generation no longer wanted. 0 for none yet.
+int adk_media_io_next(int timeout_ms, int32_t *stream_generation, int64_t *out)
+{
+	pthread_mutex_lock(&io_lock);
+	if (io_request_count == 0 && timeout_ms > 0)
+		io_wait(timeout_ms);
+	int type = IO_NONE;
+	if (io_request_count) {
+		IoRequest r = io_requests[io_request_head];
+		io_request_head = (io_request_head + 1) % IO_REQUESTS;
+		io_request_count--;
+		type = r.type;
+		stream_generation[0] = r.stream;
+		stream_generation[1] = r.generation;
+		out[0] = r.offset;
+		out[1] = r.end;
+	}
+	pthread_mutex_unlock(&io_lock);
+	return type;
+}
+
+// The URL of a stream, NUL-terminated, into buffer. 0, or AVERROR(ENOENT) for a stream closed since.
+int adk_media_io_url(int stream, char *buffer, int bytes)
+{
+	pthread_mutex_lock(&io_lock);
+	IoStream *s = io_find(stream);
+	int r = AVERROR(ENOENT);
+	if (s && bytes > 0) {
+		snprintf(buffer, bytes, "%s", s->url);
+		r = 0;
+	}
+	pthread_mutex_unlock(&io_lock);
+	return r;
+}
+
+// A fetch begins: size the stream's whole size (-1 if not known), or error (negative, an AVERROR) if it can't be
+// fetched. 0, or AVERROR(ESTALE) for a fetch no longer wanted.
+int adk_media_io_start(int stream, int generation, int64_t size, int error)
+{
+	pthread_mutex_lock(&io_lock);
+	IoStream *s = io_find(stream);
+	int r = AVERROR(ESTALE);
+	if (s && s->generation == generation) {
+		if (error < 0)
+			s->error = error;
+		else
+			s->started = true;
+		if (size >= 0)
+			s->size = size;
+		pthread_cond_broadcast(&io_changed);
+		r = 0;
+	}
+	pthread_mutex_unlock(&io_lock);
+	return r;
+}
+
+// Hands over up to bytes of the fetch's data, waiting up to timeout_ms for room: the count taken, 0 if none was free,
+// or AVERROR(ESTALE) once the fetch is no longer wanted (the stream closed or sought elsewhere): stop then.
+int adk_media_io_write(int stream, int generation, const uint8_t *data, int bytes, int timeout_ms)
+{
+	pthread_mutex_lock(&io_lock);
+	int r = AVERROR(ESTALE);
+	struct timespec deadline;
+	io_timeout(&deadline, timeout_ms);
+	for (;;) {
+		IoStream *s = io_find(stream);
+		if (!s || s->generation != generation || io_quitting()) {
+			r = AVERROR(ESTALE);
+			break;
+		}
+		int room = IO_RING_BYTES - s->count;
+		if (room > 0) {
+			int n = FFMIN(room, bytes);
+			int tail = (s->head + s->count) % IO_RING_BYTES;
+			int first = FFMIN(n, IO_RING_BYTES - tail);
+			memcpy(s->ring + tail, data, first);
+			memcpy(s->ring, data + first, n - first);
+			s->count += n;
+			pthread_cond_broadcast(&io_changed);
+			r = n;
+			break;
+		}
+		if (pthread_cond_clockwait(&io_changed, &io_lock, CLOCK_MONOTONIC, &deadline) == ETIMEDOUT) {
+			r = 0;
+			break;
+		}
+	}
+	pthread_mutex_unlock(&io_lock);
+	return r;
+}
+
+// The fetch is over: at the end (error 0) or failed (a negative AVERROR). 0, or AVERROR(ESTALE).
+int adk_media_io_end(int stream, int generation, int error)
+{
+	pthread_mutex_lock(&io_lock);
+	IoStream *s = io_find(stream);
+	int r = AVERROR(ESTALE);
+	if (s && s->generation == generation) {
+		if (error < 0)
+			s->error = error;
+		s->eof = true;
+		pthread_cond_broadcast(&io_changed);
+		r = 0;
+	}
+	pthread_mutex_unlock(&io_lock);
+	return r;
+}
+
 // Ends a read that waits (on the network) once the player is closing.
 static int interrupted(void *opaque)
 {
@@ -1271,7 +1777,7 @@ static Player *find(int id)
 // Opens url: a path (the runtime's form, /game:/dir/file, or a drive's, hdd:\dir\file) or an http:// URL. Reads its
 // header and the start of its streams, so it can take seconds over the network: call it off the UI thread. The
 // player's id (> 0), paused at the start; AVERROR(EBUSY) while another player is open.
-int adk_media_open(const char *url)
+static int open_player(const char *url, bool callback_io)
 {
 	static bool once;
 	pthread_mutex_lock(&players_lock);
@@ -1307,8 +1813,20 @@ int adk_media_open(const char *url)
 		return AVERROR(ENOMEM);
 	}
 	p->format->interrupt_callback = (AVIOInterruptCB){ interrupted, p };
+	if (callback_io) {
+		p->format->io_open = io_open;
+		p->format->io_close2 = io_close;
+		io_quit = (volatile bool *)&p->quit;
+		snprintf(path, sizeof(path), "%s", url);
+	}
 	AVDictionary *options = NULL;
-	if (strstr(url, "://") && strncmp(url, "file:", 5) && !strstr(url, "://127.0.0.1") && !strstr(url, "://localhost"))
+	if (callback_io) {
+		// The HLS demuxer's keep-alive reuses the HTTP connection behind a segment's AVIOContext for the next one,
+		// and asserts there is one: callback I/O has none. Each segment is a fetch of its own instead.
+		av_dict_set(&options, "http_persistent", "0", 0);
+		av_dict_set(&options, "http_multiple", "0", 0);
+	} else if (strstr(url, "://") && strncmp(url, "file:", 5) && !strstr(url, "://127.0.0.1") &&
+			   !strstr(url, "://localhost"))
 		av_dict_set(&options, "recv_buffer_size", NETWORK_RECEIVE_BUFFER, 0);
 	int r = avformat_open_input(&p->format, path, NULL, &options);
 	av_dict_free(&options);
@@ -1385,6 +1903,19 @@ int adk_media_open(const char *url)
 	player = p;
 	pthread_mutex_unlock(&players_lock);
 	return p->id;
+}
+
+// Opens a file or a URL, paused at its start: the player's id (from 1), or an AVERROR. A path without "://" is a file.
+int adk_media_open(const char *url)
+{
+	return open_player(url, false);
+}
+
+// Opens url as adk_media_open does, but with every byte of it, and of each URL an HLS playlist names, fetched by the
+// app (callback I/O, above): url is only a name to the player, which passes it back in adk_media_io_url.
+int adk_media_open_io(const char *url)
+{
+	return open_player(url, true);
 }
 
 // out[0] the duration (ms, -1 if not known), out[1] and out[2] the video's width and height (0 without video), out[3]
@@ -1764,3 +2295,9 @@ XSDK_EXPORT(17, adk_media_set_output);
 XSDK_EXPORT(18, adk_media_lock_planes);
 XSDK_EXPORT(19, adk_media_sound);
 XSDK_EXPORT(20, adk_media_sound_volume);
+XSDK_EXPORT(21, adk_media_open_io);
+XSDK_EXPORT(22, adk_media_io_next);
+XSDK_EXPORT(23, adk_media_io_url);
+XSDK_EXPORT(24, adk_media_io_start);
+XSDK_EXPORT(25, adk_media_io_write);
+XSDK_EXPORT(26, adk_media_io_end);
