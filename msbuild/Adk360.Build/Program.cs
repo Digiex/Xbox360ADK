@@ -8,7 +8,7 @@
 //   run <package> [--seconds <s>] [--headless]
 //       Runs an app's package in xenia-edge, printing its log as it's written (Xenia.cs).
 //
-//   devkit <package> [--name <name>] [--seconds <s>] [--out <folder>]
+//   devkit <package> [--name <name>] [--folder <console folder>] [--seconds <s>] [--out <folder>]
 //       Runs an app's package on a devkit or an XBDM console and brings back its log (Xbdm.cs).
 //
 //   aot-cache <profile>

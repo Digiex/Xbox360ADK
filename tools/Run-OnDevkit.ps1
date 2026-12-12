@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Runs an app's package on a devkit (or a console with XBDM): sends it to HDD:\Apps\<Name>, starts it and brings back
+Runs an app's package on a devkit (or a console with XBDM): sends it to HDD:\DEVKIT\<Name>, starts it and brings back
 its log.
 
 .DESCRIPTION
@@ -19,10 +19,12 @@ param(
     [Parameter(Mandatory)][string]$Package,
     [Parameter(Mandatory)][string]$Name,
     [int]$Seconds = 300,
+    # The console folder the app's folder goes in: HDD:\DEVKIT, where a devkit keeps its titles, by default.
+    [string]$Folder = 'HDD:\DEVKIT',
     [string]$Out = (Join-Path (Get-Location) "devkit-$Name")
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Tool.ps1')
-Invoke-Adk360 devkit $Package --name $Name --seconds $Seconds --out $Out
+Invoke-Adk360 devkit $Package --name $Name --folder $Folder --seconds $Seconds --out $Out
 $log = Join-Path $Out 'default.log'
 if (Test-Path $log) { Get-Content $log }

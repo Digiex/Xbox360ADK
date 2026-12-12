@@ -269,7 +269,7 @@ static class Aot
                 else
                 {
                     string fetched = Path.Combine(work, "devkit");
-                    Xbdm.RunPackage(host, work, @"HDD:\Apps\AdkAot", fetched, seconds, "out", _ => { });
+                    Xbdm.RunPackage(host, work, @"HDD:\DEVKIT\AdkAot", fetched, seconds, "out", _ => { });
                     string log = Path.Combine(fetched, "default.log");
                     if (File.Exists(log))
                         foreach (string line in File.ReadLines(log).Where(l => Progress.IsMatch(l)))

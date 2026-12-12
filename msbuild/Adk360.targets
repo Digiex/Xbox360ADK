@@ -39,6 +39,8 @@
       Adk360RunOn           Xenia (the default) or Devkit: where it runs (the settings' Xenia or Devkit)
       Adk360RunHeadless     true: in xenia without its window
       Adk360RunSeconds      how long to wait for the app to end before stopping (xenia) or leaving it (devkit)
+      Adk360RunFolder       on the devkit, the folder the app's folder goes in (default: HDD:\DEVKIT, where a devkit
+                            keeps its titles; HDD:\Apps, say, on an RGH console with XBDM)
 
     dotnet publish makes the same package in the publish folder (bin\<Configuration>\net10.0\publish, or -o), from
     what publish put there. Properties for it (dotnet publish -p:Adk360Aot=true):
@@ -199,12 +201,13 @@
   <!-- dotnet run: the app's package in xenia (adk360 run, Xenia from adk360 configure or tools\Configure.ps1), its log
        printed as it's written, until the app ends or xenia is closed; with -p:Adk360RunHeadless=true, without xenia's
        window. With -p:Adk360RunOn=Devkit, on the devkit instead (adk360 devkit, Devkit from the same settings): sent to
-       HDD:\Apps\<the app's name>, started, and its log brought back when it ends. -->
+       HDD:\DEVKIT\<the app's name> (or Adk360RunFolder's), started, and its log brought back when it ends. -->
   <PropertyGroup Condition="'$(Adk360Package)' == 'true'">
     <_Adk360RunCommand>run</_Adk360RunCommand>
     <_Adk360RunCommand Condition="'$(Adk360RunOn)' == 'Devkit'">devkit</_Adk360RunCommand>
     <_Adk360RunOptions Condition="'$(Adk360RunOn)' != 'Devkit' and '$(Adk360RunHeadless)' == 'true'"> --headless</_Adk360RunOptions>
     <_Adk360RunOptions Condition="'$(Adk360RunSeconds)' != ''">$(_Adk360RunOptions) --seconds $(Adk360RunSeconds)</_Adk360RunOptions>
+    <_Adk360RunOptions Condition="'$(Adk360RunOn)' == 'Devkit' and '$(Adk360RunFolder)' != ''">$(_Adk360RunOptions) --folder &quot;$(Adk360RunFolder)&quot;</_Adk360RunOptions>
     <RunCommand>dotnet</RunCommand>
     <RunArguments>&quot;$(Adk360BuildTool)&quot; $(_Adk360RunCommand) &quot;$(MSBuildProjectDirectory)/bin/$(Configuration)/xbox&quot;$(_Adk360RunOptions)</RunArguments>
     <RunWorkingDirectory>$(MSBuildProjectDirectory)</RunWorkingDirectory>

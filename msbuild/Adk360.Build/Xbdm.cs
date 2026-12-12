@@ -1,9 +1,11 @@
-// adk360 devkit <package> [--name <name>] [--seconds <s>] [--out <folder>] [--fetch <folder>]: runs an app's package
-// on a console with XBDM (a devkit, or an RGH console with DashLaunch's XBDM) and brings back its log and output.
+// adk360 devkit <package> [--name <name>] [--folder <console folder>] [--seconds <s>] [--out <folder>]
+//   [--fetch <folder>]: runs an app's package on a console with XBDM (a devkit, or an RGH console with DashLaunch's
+// XBDM) and brings back its log and output.
 //
 // The package goes as it is: the XEX files elf2xex.py and Adk360.Build nidll write (default.xex, the .ni.dll images,
 // adkmedia.dll), unencrypted and unsigned, load on the RGLoader devkit unconverted (docs/getting-started.md, "Run
-// it"). Every file but *.log is sent to HDD:\Apps\<name>; the --fetch folder (out) is emptied there. The console is
+// it"). Every file but *.log is sent to <console folder>\<name>: HDD:\DEVKIT, where a devkit keeps its titles, unless
+// --folder names another (HDD:\Apps on an RGH console, say). The --fetch folder (out) is emptied there. The console is
 // rebooted first (a running title holds its files) and again to start the app at once. The run ends when the app's
 // default.log holds an "exit: status" line (the host writes it as the app ends) or after --seconds (300). default.log,
 // the console's debug output (debug.txt) and the --fetch folder's files are copied to --out (devkit-<name> here).
@@ -223,13 +225,14 @@ sealed class Xbdm : IDisposable
 
     public static int Run(string[] args)
     {
-        string package = null, name = null, outDir = null, fetch = "out";
+        string package = null, name = null, folder = @"HDD:\DEVKIT", outDir = null, fetch = "out";
         double seconds = 300;
         for (int i = 0; i < args.Length; i++)
         {
             switch (args[i])
             {
                 case "--name" when i + 1 < args.Length: name = args[++i]; break;
+                case "--folder" when i + 1 < args.Length: folder = args[++i]; break;
                 case "--seconds" when i + 1 < args.Length: seconds = double.Parse(args[++i], System.Globalization.CultureInfo.InvariantCulture); break;
                 case "--out" when i + 1 < args.Length: outDir = args[++i]; break;
                 case "--fetch" when i + 1 < args.Length: fetch = args[++i]; break;
@@ -241,12 +244,16 @@ sealed class Xbdm : IDisposable
             }
         }
         if (package == null)
-            throw new ArgumentException("usage: devkit <package> [--name <name>] [--seconds <s>] [--out <folder>] [--fetch <folder>]");
+            throw new ArgumentException("usage: devkit <package> [--name <name>] [--folder <console folder>] [--seconds <s>] [--out <folder>] [--fetch <folder>]");
         package = Path.GetFullPath(package);
         // The app's name: app.txt's first line, the app's assembly.
         name ??= File.ReadLines(Path.Combine(package, "app.txt")).First().Trim();
         outDir = Path.GetFullPath(outDir ?? $"devkit-{name}");
-        return RunPackage(Settings.Require("Devkit"), package, $@"HDD:\Apps\{name}", outDir, seconds, fetch, Console.WriteLine) ? 0 : 1;
+        // A drive and its folders, such as HDD:\DEVKIT or Usb0:\Apps; the app goes in a folder of its name there.
+        folder = folder.Replace('/', '\\').TrimEnd('\\');
+        if (!Regex.IsMatch(folder, @"^[A-Za-z0-9]+:(\\[^\\:*?""<>|]+)*$"))
+            throw new ArgumentException($@"devkit: --folder {folder} isn't a console folder such as HDD:\DEVKIT");
+        return RunPackage(Settings.Require("Devkit"), package, $@"{folder}\{name}", outDir, seconds, fetch, Console.WriteLine) ? 0 : 1;
     }
 
     // Runs the package from remote and copies back what it wrote; false when no log came back.
