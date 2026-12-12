@@ -122,8 +122,15 @@ static class Store
         if (problems.Count > 0)
             throw new InvalidDataException("store: " + string.Join(Environment.NewLine + "store: ", problems));
 
-        if (Directory.Exists(output))
-            Directory.Delete(output, true);
+        // The out folder is new, empty, or a previous release's (its silverdash-app.json and files, no folders): only
+        // then are its files replaced, so a mistyped path can't lose anything else.
+        if (Directory.Exists(output) && Directory.EnumerateFileSystemEntries(output).Any())
+        {
+            if (!File.Exists(Path.Combine(output, "silverdash-app.json")) || Directory.EnumerateDirectories(output).Any())
+                throw new IOException($"store: {output} isn't empty and isn't a previous release's folder: give a new or empty one");
+            foreach (string old in Directory.GetFiles(output))
+                File.Delete(old);
+        }
         Directory.CreateDirectory(output);
         string zipPath = Path.Combine(output, zipName);
         using (ZipArchive zip = ZipFile.Open(zipPath, ZipArchiveMode.Create))

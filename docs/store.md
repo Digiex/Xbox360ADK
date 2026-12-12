@@ -46,12 +46,13 @@ publishes the app as usual, then writes `bin\Release\store`:
 
 The build stops with the problems it found, rather than making a release the store would refuse: the fields' lengths
 and values, file names the console's drives don't take, a package over 1 GB, a picture of the wrong kind or size.
-`Adk360StoreManifest` and `Adk360StoreDir` change where the manifest is read from and the assets go. `adk360 store
-<package> <out folder> --manifest <silverdash-app.json> [--version <version>]` does the same for a package made
-another way.
+`Adk360StoreManifest` and `Adk360StoreDir` change where the manifest is read from and the assets go; the store folder
+must be new, empty, or a previous release's. `adk360 store <package> <out folder> --manifest <silverdash-app.json>
+[--version <version>]` does the same for a package made another way.
 
-AOT works too (`-p:Adk360Aot=true`): the assets are made from the compiled package. The release workflow doesn't
-compile ahead of time, as AOT compiles on xenia or a devkit, which GitHub's runners don't have.
+With `-p:Adk360Aot=true` the assets are made after the package is compiled ahead of time, from the compiled package.
+The release workflow doesn't compile ahead of time, as AOT compiles on xenia or a devkit, which GitHub's runners
+don't have.
 
 ## The release workflow
 
@@ -78,6 +79,14 @@ own. Attestations need the repository to be public (or on GitHub Enterprise Clou
 Once the first release is out, register the repository with the store's "Add my app" issue
 ([the store's README](https://github.com/Digiex/Silverdash360-Store#listing-your-app)). New releases are listed
 within half an hour after that.
+
+The store lets the repository's owner register it, whoever published its latest release, or an account its manifest
+names in `maintainers`. The workflow's releases are published by `github-actions[bot]`, so for an organisation's
+repository, list in `maintainers` the GitHub accounts that may register it or take it off the store:
+
+```json
+"maintainers": ["your-login"]
+```
 
 Plugins and shells for Silverdash aren't built with the kit: they build against Silverdash's own assemblies, as its
 `PLUGINS.md` says.
