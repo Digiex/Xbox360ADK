@@ -192,7 +192,8 @@ namespace Adk360.Controls
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             VerticalContentAlignment = VerticalAlignment.Stretch,
         };
-        readonly StackPanel headersPanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(44, 0, 0, 0), VerticalAlignment = VerticalAlignment.Bottom };
+        // 44 px from the logo when there's one (Logo); otherwise the names start at the sections' left edge.
+        readonly StackPanel headersPanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Bottom };
         readonly List<TextBlock> headers = new();
         readonly ContentControl sectionHost = new ContentControl
         {
@@ -240,7 +241,8 @@ namespace Adk360.Controls
         public event Action<int> SectionShown;
 
         /// <summary>
-        /// The logo on the left of the section names; <c>null</c>, the default, for none.
+        /// The logo on the left of the section names, 44 pixels before them; <c>null</c>, the default, for none, the names
+        /// then starting at the sections' left edge.
         /// </summary>
         public Control Logo
         {
@@ -251,6 +253,7 @@ namespace Adk360.Controls
                 logo = value;
                 if (value != null)
                     logoPanel.Children.Insert(0, value);
+                headersPanel.Margin = new Thickness(value != null ? 44 : 0, 0, 0, 0);
             }
         }
 
