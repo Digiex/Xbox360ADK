@@ -55,7 +55,7 @@ public static class Program
     public static int Main(string[] args)
     {
         double seconds = args.Length > 0 ? double.Parse(args[0], CultureInfo.InvariantCulture) : 0;
-        // The splash (SplashScreenImage.png) stays up until MainView is ready, not just until the first frame.
+        // The splash stays up until MainView is ready, not just until the first frame.
         SplashScreen.Hold(maxSeconds: 60);
         return XboxApp.Run<App>(() => new MainView(seconds));
     }

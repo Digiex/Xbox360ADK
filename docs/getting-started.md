@@ -121,7 +121,8 @@ Avalonia started.
 - **How it's packaged:** the build converts the image to `splash.raw` in the package, so it can be replaced per app
   without rebuilding the host.
 - **Without one:** the app gets the kit's own, "Powered by" Digiex and the Xbox 360 Homebrew ADK
-  (`msbuild\DefaultSplashScreen.png`). `Adk360SplashScreen` set to `none` leaves the splash out, and the app shows
+  (`msbuild\DefaultSplashScreen.png`). An app made with `dotnet new xbox360app` starts with no image of its own, so
+  it shows the kit's until you add one. `Adk360SplashScreen` set to `none` leaves the splash out, and the app shows
   the vulkan4xenon logo once its GPU opens.
 
 **Keeping it up until the app is ready.** By default the splash goes as soon as the app draws its first frame. An app
