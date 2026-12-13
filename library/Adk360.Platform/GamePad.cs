@@ -576,7 +576,8 @@ public sealed class GamePadInputs
                 LastUserIndex = userIndex;
             input.Update(state, window, nowMs);
         }
-        if ((state.Buttons & Chord) != Chord)
+        // Not while the controller is XAM's: in its keyboard BACK and START are editing keys.
+        if (held[userIndex] || (state.Buttons & Chord) != Chord)
         {
             chordSince[userIndex] = -1;
             return false;

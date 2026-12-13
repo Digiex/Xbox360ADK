@@ -107,7 +107,7 @@ on Windows, `~/.local/share/Adk360/config.json` on Linux, `~/Library/Application
 These steps were run on 2026-12-10 on Windows, from nuget.org's 1.0.0 packages with an empty package cache: the app
 built, ran in xenia-edge, and was sent to a devkit and started there.
 
-To leave an app, hold BACK and START together for a second, or have the app call `XboxApp.Exit()`. The host then
+To leave an app, hold BACK and START together for a second (not counted while the Guide or one of XAM's dialogs is up; an app turns it off with `XboxApp.ExitOnBackAndStart = false`), or have the app call `XboxApp.Exit()`. The host then
 goes back to the dashboard.
 
 ## Unhandled exceptions

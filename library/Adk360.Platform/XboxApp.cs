@@ -96,7 +96,9 @@ public static class XboxApp
         int.TryParse(Environment.GetEnvironmentVariable("ADK360_RENDER_HW"), out int renderHardwareThread) ? renderHardwareThread : 2;
 
     /// <summary>
-    /// Whether BACK and START held together on one controller for a second end the app. On by default.
+    /// Whether BACK and START held together on one controller for a second end the app. On by default; not counted
+    /// while the Guide or one of XAM's dialogs has the controller (in XAM's keyboard they're editing keys). An app
+    /// whose own controls use BACK and START, such as a dashboard, turns it off.
     /// </summary>
     public static bool ExitOnBackAndStart = true;
 
