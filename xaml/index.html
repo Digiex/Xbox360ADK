@@ -1534,10 +1534,14 @@ the app builds:</p>
 <span class="w">  </span><span class="nt">&lt;/adk:TileGrid.TileTemplate&gt;</span>
 <span class="nt">&lt;/adk:TileGrid&gt;</span>
 </code></pre></div>
+<p>A grid scrolling sideways is as tall as its lines of tiles (<code>Lines</code> times <code>TileHeight</code>, with <code>Spacing</code> between) unless
+it's given a <code>Height</code>, so this one shows in a <code>StackPanel</code> as it is; across, it takes the width it's given.</p>
 <p><code>App.axaml</code> adds the theme as <code>&lt;adk:XboxTheme /&gt;</code> in <code>Application.Styles</code>. Under <code>XboxTheme</code> a XAML view has the same
 rule as one built in code: <code>ItemsControl</code> shows its items, laid out by its <code>ItemsPanel</code>, so lists bound to data work;
 Avalonia's templated controls with a look of their own (<code>Button</code>, <code>TextBox</code>, <code>ListBox</code> and the rest) have no template and
-draw nothing, and an app that wants them adds <code>SimpleTheme</code> (<a href="../getting-started/#your-own-app">Getting started</a>).</p>
+draw nothing, and an app that wants them adds <code>SimpleTheme</code> (<a href="../getting-started/#your-own-app">Getting started</a>).
+Text is <code>Palette.Text</code>, white, unless an element or a style gives it a colour: the window's <code>Foreground</code> is set by the
+theme and inherited, so a plain <code>&lt;TextBlock Text="Hello" /&gt;</code> shows on the black window.</p>
 <p><code>Avalonia.Markup.Xaml.dll</code>, which compiled XAML calls into, is in every app's package already.</p>
 <p><strong>Previews.</strong> Avalonia's XAML previewer (the VS Code and Visual Studio extensions) shows a view while it's written.
 It finds the project as the first <code>.csproj</code> above the <code>.axaml</code> file, and makes the view with a constructor without

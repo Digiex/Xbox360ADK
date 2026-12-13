@@ -1930,7 +1930,9 @@ layout in a <code>.Layout.cs</code> beside it.</p>
 <p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/input/InputApp"><code>samples/input/InputApp</code></a>: the controller as the kit gives it. A key for every button
 lights while the button is held (<code>GamePad.ButtonDownEvent</code>, <code>ButtonUpEvent</code>), each stick moves a dot in its pad
 (<code>ThumbStickMovedEvent</code>, -1 to 1, up positive), and each trigger fills a bar (<code>TriggerMovedEvent</code>, 0 to 1). The events
-go to the focused element and bubble up, so the view, focused, takes them all with <code>AddHandler</code>.</p>
+go to the focused element and bubble up, so the view, focused, takes them all with <code>AddHandler</code>. Any of the four
+controllers drives it, and the line under the keys says which one an event came from (<code>UserIndex</code>). Its check also
+logs which slots have a controller in them (<code>GamePadInput.ReadController</code>).</p>
 <p><img alt="InputApp: a key for each of the controller's buttons, two stick pads and two trigger bars" class="adk-sample-shot" height="540" loading="lazy" src="../images/input.png" width="960" /></p>
 <h2 id="listapp">ListApp<a class="headerlink" href="#listapp" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/ui/ListApp"><code>samples/ui/ListApp</code></a>: a thousand rows in a vertical <code>TileGrid</code> with <code>RowTemplate</code>. The D-pad
@@ -1941,7 +1943,7 @@ selected. The grid makes only the rows near the screen and reuses them as it scr
 <p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/ui/TextApp"><code>samples/ui/TextApp</code></a>: text. Five sizes and weights, a paragraph that wraps at its width, a line
 cut short with "…", and rows whose long lines scroll in a <code>Marquee</code> while the row is selected (a tile template's
 <code>OnSelected</code> calls <code>Marquee.Select</code>). <code>TextLabel</code>, the kit's <code>TextBlock</code>, keeps its measure while its text and width
-stay the same.</p>
+stay the same, and cuts text that doesn't fit short with "…" unless its <code>TextTrimming</code> says otherwise.</p>
 <p><img alt="TextApp: text in five sizes and weights, a wrapped paragraph and scrolling rows" class="adk-sample-shot" height="540" loading="lazy" src="../images/text.png" width="960" /></p>
 <h2 id="imagesapp">ImagesApp<a class="headerlink" href="#imagesapp" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/ui/ImagesApp"><code>samples/ui/ImagesApp</code></a>: pictures. <code>Assets\picture.png</code> goes beside <code>default.xex</code> (the

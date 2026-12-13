@@ -1077,6 +1077,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#gamepadinputs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GamePadInputs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#gamepadside" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1501,6 +1512,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#gamepadinputs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GamePadInputs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#gamepadside" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1592,7 +1614,11 @@
 </tr>
 <tr>
 <td><a href="#gamepadinput"><code>GamePadInput</code></a></td>
-<td>Turns a controller's states, read once a frame, into <a href="#gamepad"><code>GamePad</code></a>'s routed events on the window's focused element. <a href="../Adk360.Platform/#xboxapp"><code>XboxApp</code></a> runs one for controller 0 itself; an app makes its own only to raise events from states of its own, such as a bench's scripted input.</td>
+<td>Turns a controller's states, read once a frame, into <a href="#gamepad"><code>GamePad</code></a>'s routed events on the window's focused element. <a href="../Adk360.Platform/#xboxapp"><code>XboxApp</code></a> runs one for each of the four controllers itself (<a href="#gamepadinputs"><code>GamePadInputs</code></a>); an app makes its own only to raise events from states of its own, such as a bench's scripted input.</td>
+</tr>
+<tr>
+<td><a href="#gamepadinputs"><code>GamePadInputs</code></a></td>
+<td>The four controllers' input, as <a href="../Adk360.Platform/#xboxapp"><code>XboxApp</code></a> reads it once a frame: a <a href="#gamepadinput"><code>GamePadInput</code></a> for each, so any controller drives the app, as on the Silverlight runtime, and each event says which one it came from (<a href="#gamepadbuttoneventargs"><code>GamePadButtonEventArgs.UserIndex</code></a>). While the Guide or one of XAM's dialogs is up a controller's input is XAM's, and none of it reaches the app until every button on that controller is let go after it closes; BACK and START held together for a second on one controller ask the app to end.</td>
 </tr>
 <tr>
 <td><a href="#gamepadside"><code>GamePadSide</code></a></td>
@@ -1615,7 +1641,7 @@
 <h2 id="gamepad">GamePad<a class="headerlink" href="#gamepad" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">GamePad</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/GamePad.cs#L172">source</a></p>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/GamePad.cs#L189">source</a></p>
 <p>The controller's routed events, the Xbox Silverlight runtime's <code>GamePadButtonDown</code>, <code>GamePadButtonUp</code>, <code>GamePadThumbStickMoved</code> and <code>GamePadTriggerMoved</code>. They're raised on the focused element (the window when nothing has focus) and bubble up; an app takes them with <code>AddHandler</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="n">grid</span><span class="p">.</span><span class="n">AddHandler</span><span class="p">(</span><span class="n">GamePad</span><span class="p">.</span><span class="n">ButtonDownEvent</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">object</span><span class="w"> </span><span class="n">sender</span><span class="p">,</span><span class="w"> </span><span class="n">GamePadButtonEventArgs</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="n">Handled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">...);</span>
 </code></pre></div>
@@ -1649,7 +1675,7 @@
 <h2 id="gamepadbutton">GamePadButton<a class="headerlink" href="#gamepadbutton" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="n">GamePadButton</span>
 </code></pre></div>
-<p>Enum in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/GamePad.cs#L32">source</a></p>
+<p>Enum in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/GamePad.cs#L34">source</a></p>
 <p>A button on the controller, as <a href="#gamepadbuttoneventargs"><code>GamePadButtonEventArgs.Button</code></a> gives it.</p>
 <p><strong>Values</strong></p>
 <table>
@@ -1725,7 +1751,7 @@
 <h2 id="gamepadbuttoneventargs">GamePadButtonEventArgs<a class="headerlink" href="#gamepadbuttoneventargs" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">GamePadButtonEventArgs</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">RoutedEventArgs</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · inherits <code>RoutedEventArgs</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/GamePad.cs#L81">source</a></p>
+<p>Class in the package <code>Adk360.Platform</code> · inherits <code>RoutedEventArgs</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/GamePad.cs#L83">source</a></p>
 <p>The data of <a href="#gamepad"><code>GamePad.ButtonDownEvent</code></a> and <a href="#gamepad"><code>GamePad.ButtonUpEvent</code></a>: which button, and whether a down is a held D-pad direction's repeat.</p>
 <p><strong>Constructors</strong></p>
 <table>
@@ -1759,13 +1785,51 @@
 <td><code>public bool IsRepeat { get; }</code></td>
 <td>Whether this down is a held D-pad direction's repeat rather than a new press: first after 375 ms, then every 30 ms. Always false for an up and for the other buttons.</td>
 </tr>
+<tr>
+<td><code>public int UserIndex { get; init; }</code></td>
+<td>The controller the button is on, 0 to 3 (the quadrant of its ring of light, top left first), as the Silverlight runtime's <code>PlayerIndex</code> gave it; -1 for an event raised by code rather than read from a controller. It can be given to <a href="../Adk360.Platform/#guide"><code>Guide.ShowKeyboardAsync</code></a> as its <code>userIndex</code>, -1 meaning the first signed-in profile's controller there.</td>
+</tr>
 </tbody>
 </table>
 <h2 id="gamepadinput">GamePadInput<a class="headerlink" href="#gamepadinput" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">GamePadInput</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/GamePad.cs#L230">source</a></p>
-<p>Turns a controller's states, read once a frame, into <a href="#gamepad"><code>GamePad</code></a>'s routed events on the window's focused element. <a href="../Adk360.Platform/#xboxapp"><code>XboxApp</code></a> runs one for controller 0 itself; an app makes its own only to raise events from states of its own, such as a bench's scripted input.</p>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/GamePad.cs#L248">source</a></p>
+<p>Turns a controller's states, read once a frame, into <a href="#gamepad"><code>GamePad</code></a>'s routed events on the window's focused element. <a href="../Adk360.Platform/#xboxapp"><code>XboxApp</code></a> runs one for each of the four controllers itself (<a href="#gamepadinputs"><code>GamePadInputs</code></a>); an app makes its own only to raise events from states of its own, such as a bench's scripted input.</p>
+<p><strong>Constructors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public GamePadInput()</code></td>
+<td>Makes one for events raised by code: their <code>UserIndex</code> is -1.</td>
+</tr>
+<tr>
+<td><code>public GamePadInput(int userIndex)</code></td>
+<td>Makes one for a controller's states: the events it raises carry <code>userIndex</code> as their <code>UserIndex</code>.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public int UserIndex { get; }</code></td>
+<td>The controller whose states this is given, 0 to 3, which its events carry; -1 for states made by code.</td>
+</tr>
+</tbody>
+</table>
 <p><strong>Methods</strong></p>
 <table>
 <thead>
@@ -1780,8 +1844,12 @@
 <td>The time between repeats, in milliseconds, for a trigger pulled or a stick pushed <code>amount</code> far (0 to 1, past the dead zone), as the Silverlight runtime timed them: 375 ms barely, 30 ms all the way. A control that makes its own repeats from stick or trigger events works it out again for each repeat.</td>
 </tr>
 <tr>
+<td><code>public static bool ReadController(int userIndex, out GamePadState state)</code></td>
+<td>Reads a controller's state now.</td>
+</tr>
+<tr>
 <td><code>public static bool ReadController(out GamePadState state)</code></td>
-<td>Reads controller 0's state now.</td>
+<td>Reads controller 0's state now: <a href="#gamepadinput"><code>GamePadInput.ReadController</code></a> for the controller in the first slot.</td>
 </tr>
 <tr>
 <td><code>public static Interactive Target(TopLevel window)</code></td>
@@ -1789,7 +1857,7 @@
 </tr>
 <tr>
 <td><code>public void Update(in GamePadState state, TopLevel window, long nowMs)</code></td>
-<td>Raises the events for a new state, compared with the last one given, on the window's focused element: a down or an up for each button pressed or let go, a held D-pad direction's repeat when one is due, and the sticks' and triggers' moves. Call it once a frame.</td>
+<td>Raises the events for a new state, compared with the last one given, on the window's focused element: a down or an up for each button pressed or let go, a held D-pad direction's repeat when one is due, and the sticks' and triggers' moves. Call it once a frame.<br>An exception a handler throws doesn't leave Update: the state's other events are still raised, and the exception is rethrown in a dispatcher job of the highest priority, where Avalonia offers it to <code>Dispatcher.UnhandledException</code> (see the remarks on <a href="../Adk360.Platform/#xboxapp"><code>XboxApp</code></a>). A press whose handler threw isn't raised again on the next frame.</td>
 </tr>
 </tbody>
 </table>
@@ -1820,10 +1888,76 @@
 </tr>
 </tbody>
 </table>
+<h2 id="gamepadinputs">GamePadInputs<a class="headerlink" href="#gamepadinputs" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">GamePadInputs</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/GamePad.cs#L477">source</a></p>
+<p>The four controllers' input, as <a href="../Adk360.Platform/#xboxapp"><code>XboxApp</code></a> reads it once a frame: a <a href="#gamepadinput"><code>GamePadInput</code></a> for each, so any controller drives the app, as on the Silverlight runtime, and each event says which one it came from (<a href="#gamepadbuttoneventargs"><code>GamePadButtonEventArgs.UserIndex</code></a>). While the Guide or one of XAM's dialogs is up a controller's input is XAM's, and none of it reaches the app until every button on that controller is let go after it closes; BACK and START held together for a second on one controller ask the app to end.</p>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public int LastUserIndex { get; }</code></td>
+<td>The controller that last pressed a button the app was given, 0 to 3; -1 before the first press.</td>
+</tr>
+<tr>
+<td><code>public GamePadInput this[int userIndex] { get; }</code></td>
+<td>A controller's <a href="#gamepadinput"><code>GamePadInput</code></a>, for its counts.</td>
+</tr>
+<tr>
+<td><code>public int UserIndex { get; set; }</code></td>
+<td>Which controller drives the app: -1 (the default) any of the four, 0 to 3 only that one, the others not read. A controller left out while it holds a button, a stick or a trigger is let go: its ups and its sticks' and triggers' returns are raised at the next <a href="#gamepadinputs"><code>GamePadInputs.Poll</code></a>. <a href="../Adk360.Platform/#xboxapp"><code>XboxApp.GamePadUserIndex</code></a> sets it for the app's own.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public bool IsHeld(int userIndex)</code></td>
+<td>Whether a controller's input is XAM's: from the Guide opening until every button on it is let go after it closes.</td>
+</tr>
+<tr>
+<td><code>public bool Poll(TopLevel window, long nowMs, bool guideVisible)</code></td>
+<td>Reads the controllers <a href="#gamepadinputs"><code>GamePadInputs.UserIndex</code></a> picks (<a href="#gamepadinput"><code>GamePadInput.ReadController</code></a>) and raises their events on the window's focused element. Call it once a frame.</td>
+</tr>
+<tr>
+<td><code>public bool Update(int userIndex, bool connected, in GamePadState state, TopLevel window, long nowMs, bool guideVisible)</code></td>
+<td>Takes one controller's state for this frame, read or scripted, and raises its events on the window's focused element unless the controller's input is XAM's (<a href="#gamepadinputs"><code>GamePadInputs.IsHeld</code></a>). <a href="#gamepadinputs"><code>GamePadInputs.Poll</code></a> calls it for each controller it reads.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fields</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public const int Count = 4</code></td>
+<td>How many controllers the console takes: 4.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="gamepadside">GamePadSide<a class="headerlink" href="#gamepadside" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="n">GamePadSide</span>
 </code></pre></div>
-<p>Enum in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/GamePad.cs#L69">source</a></p>
+<p>Enum in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/GamePad.cs#L71">source</a></p>
 <p>Which of a controller's two sticks or two triggers moved.</p>
 <p><strong>Values</strong></p>
 <table>
@@ -1847,7 +1981,7 @@
 <h2 id="gamepadstate">GamePadState<a class="headerlink" href="#gamepadstate" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">GamePadState</span>
 </code></pre></div>
-<p>Struct in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/GamePad.cs#L200">source</a></p>
+<p>Struct in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/GamePad.cs#L217">source</a></p>
 <p>One controller's state as the console reads it: the buttons held, and the triggers' and sticks' raw positions. <a href="#gamepadinput"><code>GamePadInput.ReadController</code></a> fills it in; a bench or a test can make one to script input.</p>
 <p><strong>Fields</strong></p>
 <table>
@@ -1951,7 +2085,7 @@
 <h2 id="gamepadthumbstickmovedeventargs">GamePadThumbStickMovedEventArgs<a class="headerlink" href="#gamepadthumbstickmovedeventargs" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">GamePadThumbStickMovedEventArgs</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">RoutedEventArgs</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · inherits <code>RoutedEventArgs</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/GamePad.cs#L109">source</a></p>
+<p>Class in the package <code>Adk360.Platform</code> · inherits <code>RoutedEventArgs</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/GamePad.cs#L118">source</a></p>
 <p>The data of <a href="#gamepad"><code>GamePad.ThumbStickMovedEvent</code></a>: which stick, and where it is.</p>
 <p><strong>Constructors</strong></p>
 <table>
@@ -1982,6 +2116,10 @@
 <td>The stick that moved.</td>
 </tr>
 <tr>
+<td><code>public int UserIndex { get; init; }</code></td>
+<td>The controller the stick is on, 0 to 3; -1 for an event raised by code (<a href="#gamepadbuttoneventargs"><code>GamePadButtonEventArgs.UserIndex</code></a>).</td>
+</tr>
+<tr>
 <td><code>public double XPosition { get; }</code></td>
 <td>The stick's position left to right, -1 to 1, right positive; 0 when it's back inside the dead zone.</td>
 </tr>
@@ -1994,7 +2132,7 @@
 <h2 id="gamepadtriggermovedeventargs">GamePadTriggerMovedEventArgs<a class="headerlink" href="#gamepadtriggermovedeventargs" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">GamePadTriggerMovedEventArgs</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">RoutedEventArgs</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · inherits <code>RoutedEventArgs</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/GamePad.cs#L141">source</a></p>
+<p>Class in the package <code>Adk360.Platform</code> · inherits <code>RoutedEventArgs</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/GamePad.cs#L154">source</a></p>
 <p>The data of <a href="#gamepad"><code>GamePad.TriggerMovedEvent</code></a>: which trigger, and how far it's pulled.</p>
 <p><strong>Constructors</strong></p>
 <table>
@@ -2027,6 +2165,10 @@
 <tr>
 <td><code>public GamePadSide Side { get; }</code></td>
 <td>The trigger that moved.</td>
+</tr>
+<tr>
+<td><code>public int UserIndex { get; init; }</code></td>
+<td>The controller the trigger is on, 0 to 3; -1 for an event raised by code (<a href="#gamepadbuttoneventargs"><code>GamePadButtonEventArgs.UserIndex</code></a>).</td>
 </tr>
 </tbody>
 </table>

@@ -1852,7 +1852,7 @@
 </tr>
 <tr>
 <td><a href="#xboxapp"><code>XboxApp</code></a></td>
-<td>Runs an Avalonia app full screen on the console: one window, drawn by Skia on the GPU, with the controller's input as <a href="../Adk360.Input/#gamepad"><code>GamePad</code></a>'s routed events. An app's <code>Main</code> calls <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>, which returns when the app ends.</td>
+<td>Runs an Avalonia app full screen on the console: one window, drawn by Skia on the GPU, with the controllers' input as <a href="../Adk360.Input/#gamepad"><code>GamePad</code></a>'s routed events. An app's <code>Main</code> calls <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>, which returns when the app ends.</td>
 </tr>
 <tr>
 <td><a href="#xsdkgpu"><code>XsdkGpu</code></a></td>
@@ -1934,7 +1934,7 @@
 <td>Tries to match a specified character to a <code>Typeface</code> that supports specified font properties.</td>
 </tr>
 <tr>
-<td><code>public static AppBuilder Use(AppBuilder builder, string name, string folder, string family, string[] fallbacks, IReadOnlyDictionary&lt;string, string&gt; later = null)</code></td>
+<td><code>public static AppBuilder Use(AppBuilder builder, string name, string folder, string family, string[] fallbacks = null, IReadOnlyDictionary&lt;string, string&gt; later = null)</code></td>
 <td>Adds the fonts in <code>folder</code> to the app as the collection <code>fonts:&lt;name&gt;</code>, and makes <code>family</code> every text's default font.</td>
 </tr>
 </tbody>
@@ -1993,6 +1993,25 @@
 <tr>
 <td><code>public static Task&lt;int?&gt; ShowMessageBoxAsync(string title, string text, IReadOnlyList&lt;string&gt; buttons, int focusButton = 0, MessageBoxIcon icon = MessageBoxIcon.None, int userIndex = -1)</code></td>
 <td>Shows the console's message box.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Events</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static event Action&lt;uint, uint&gt; Notified</code></td>
+<td>Raised on the UI thread, from <a href="#guide"><code>Guide.Poll</code></a>, for each of XAM's notifications: its id and its parameter (such as 9, the Guide or a dialog opening or closing, and 0x0A, a sign-in changing). The kit reads XAM's one listener for every area, so an app that wants a notification takes it here rather than making a listener of its own.</td>
+</tr>
+<tr>
+<td><code>public static event Action&lt;uint&gt; SigninChanged</code></td>
+<td>Raised on the UI thread, from <a href="#guide"><code>Guide.Poll</code></a>, when a profile signs in or out, from the Guide, a sign-in dialog or the console signing one in at the start: its parameter has a bit for each controller (bit 0 the first) whose sign-in changed. XAM's sign-in reads after it see the new state.</td>
 </tr>
 </tbody>
 </table>
@@ -2397,9 +2416,9 @@
 <h2 id="sound">Sound<a class="headerlink" href="#sound" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Sound</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/Sound.cs#L24">source</a></p>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/Sound.cs#L25">source</a></p>
 <p>A short sound for a UI, such as a click or a swish, read from a WAV file and played over whatever else plays, a <a href="#mediaplayer"><code>MediaPlayer</code></a>'s sound included. Up to 8 sounds play at once.</p>
-<p>Sounds are played by adkmedia.dll, which is loaded on a thread of its own the first time a sound plays (<a href="#sound"><code>Sound.Preload</code></a> starts that early); a sound played before it's ready is dropped. Where the DLL is missing, or too old to play sounds, nothing plays and <a href="#sound"><code>Sound.Available</code></a> turns false (docs/media.md, "Sounds").</p>
+<p>Sounds are played by adkmedia.dll, which starts loading on a thread of its own when the first sound is made with <a href="#sound"><code>Sound.FromWav</code></a> (<a href="#sound"><code>Sound.Preload</code></a> starts that earlier still); a sound played before it's ready is dropped. Where the DLL is missing, or too old to play sounds, nothing plays and <a href="#sound"><code>Sound.Available</code></a> turns false (docs/media.md, "Sounds").</p>
 <p><strong>Properties</strong></p>
 <table>
 <thead>
@@ -2434,7 +2453,7 @@
 <tbody>
 <tr>
 <td><code>public static Sound FromWav(byte[] wav)</code></td>
-<td>Reads a sound from a WAV file's bytes: 16-bit PCM, mono or stereo, at any rate (one not 48 kHz is resampled to 48 kHz here).</td>
+<td>Reads a sound from a WAV file's bytes: 16-bit PCM, mono or stereo, at any rate (one not 48 kHz is resampled to 48 kHz here). The first sound made starts loading adkmedia.dll on a thread of its own, as <a href="#sound"><code>Sound.Preload</code></a> does, so a sound made as the app starts isn't dropped when it first plays.</td>
 </tr>
 <tr>
 <td><code>public void Play()</code></td>
@@ -2442,14 +2461,14 @@
 </tr>
 <tr>
 <td><code>public static void Preload()</code></td>
-<td>Starts loading adkmedia.dll on a thread of its own and returns at once, so the first sound isn't dropped while it loads. Call it as the app starts.</td>
+<td>Starts loading adkmedia.dll on a thread of its own and returns at once. <a href="#sound"><code>Sound.FromWav</code></a> starts it too, so this is only needed to load it earlier, as the app starts, when sounds are made just before they play.</td>
 </tr>
 </tbody>
 </table>
 <h2 id="splashscreen">SplashScreen<a class="headerlink" href="#splashscreen" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">SplashScreen</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/SplashScreen.cs#L51">source</a></p>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/SplashScreen.cs#L52">source</a></p>
 <p>The app's splash screen: the host shows the package's splash image (SplashScreenImage.png beside the project) as the app starts, and by default the app's first frame takes it down. An app with more to load holds the splash until it's ready.</p>
 <p>While the splash is held, <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> keeps running the dispatcher's jobs (input, layout, the app's own work, timers) once a vblank, but presents nothing, so the console keeps showing the splash. Once the app's frames show, the splash fades out over <a href="#splashscreen"><code>SplashScreen.FadeOutMs</code></a>.</p>
 <p><strong>Properties</strong></p>
@@ -2481,7 +2500,7 @@
 <td>Lets the app's frames show: the next one replaces the splash. It can be called from any thread; calling it again does nothing.</td>
 </tr>
 <tr>
-<td><code>public static void Hold(double maxSeconds = 0)</code></td>
+<td><code>public static void Hold(double maxSeconds = 60)</code></td>
 <td>Keeps the splash up past the app's first frame, until <a href="#splashscreen"><code>SplashScreen.Dismiss</code></a>. Call it before <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>: once the app shows frames, the splash is gone.</td>
 </tr>
 <tr>
@@ -2622,10 +2641,11 @@
 <h2 id="xboxapp">XboxApp<a class="headerlink" href="#xboxapp" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">XboxApp</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/XboxApp.cs#L52">source</a></p>
-<p>Runs an Avalonia app full screen on the console: one window, drawn by Skia on the GPU, with the controller's input as <a href="../Adk360.Input/#gamepad"><code>GamePad</code></a>'s routed events. An app's <code>Main</code> calls <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>, which returns when the app ends.</p>
-<p>Each frame, once a vblank, Run raises <a href="#xboxapp"><code>XboxApp.Frame</code></a>, turns the controller's state into events, runs the dispatcher's jobs (input, layout, animation, the app's own) and starts the render on a thread of its own, which draws while the next frame's jobs run. A frame where nothing changed draws and presents nothing.</p>
-<p>The splash screen stays up until the first frame, or longer while the app holds it (<a href="#splashscreen"><code>SplashScreen</code></a>). The app ends when it calls <a href="#xboxapp"><code>XboxApp.Exit</code></a>, or when BACK and START are held together for a second (<a href="#xboxapp"><code>XboxApp.ExitOnBackAndStart</code></a>).</p>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/XboxApp.cs#L72">source</a></p>
+<p>Runs an Avalonia app full screen on the console: one window, drawn by Skia on the GPU, with the controllers' input as <a href="../Adk360.Input/#gamepad"><code>GamePad</code></a>'s routed events. An app's <code>Main</code> calls <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>, which returns when the app ends.</p>
+<p>Each frame, once a vblank, Run raises <a href="#xboxapp"><code>XboxApp.Frame</code></a>, turns the four controllers' states into events (any of them drives the app unless <a href="#xboxapp"><code>XboxApp.GamePadUserIndex</code></a> picks one; each event's <code>UserIndex</code> says which), runs the dispatcher's jobs (input, layout, animation, the app's own) and starts the render on a thread of its own, which draws while the next frame's jobs run. A frame where nothing changed draws and presents nothing.</p>
+<p>The splash screen stays up until the first frame, or longer while the app holds it (<a href="#splashscreen"><code>SplashScreen</code></a>). The app ends when it calls <a href="#xboxapp"><code>XboxApp.Exit</code></a>, or when BACK and START are held together on one controller for a second (<a href="#xboxapp"><code>XboxApp.ExitOnBackAndStart</code></a>).</p>
+<p>An exception the app's code throws on the UI thread is offered to Avalonia's <code>Dispatcher.UnhandledException</code> on <code>Dispatcher.UIThread</code>: one thrown in a dispatcher job (a posted callback, layout, a pointer or key event) at once, and one thrown in a handler the frame loop calls itself (<a href="#xboxapp"><code>XboxApp.Frame</code></a>, <a href="#xboxapp"><code>XboxApp.FirstPresented</code></a>, <a href="../Adk360.Input/#gamepad"><code>GamePad</code></a>'s events) in a job of its own, which the next RunJobs runs before its other jobs (the same frame's; the next frame's for <a href="#xboxapp"><code>XboxApp.FirstPresented</code></a>, which is raised after the jobs). A handler that sets <code>DispatcherUnhandledExceptionEventArgs.Handled</code> keeps the app running; an exception no handler takes is written to the log and ends the app, and Run returns 1. Subscribe once Run has set Avalonia up: in the content function, say, not in <code>Main</code> before Run. A <code>DispatcherTimer</code>'s <code>Tick</code> handler is the exception: Avalonia keeps its exception in the tick's task, raises nothing, and stops the timer, so a handler that may throw catches its own exceptions.</p>
 <p><strong>Properties</strong></p>
 <table>
 <thead>
@@ -2642,6 +2662,14 @@
 <tr>
 <td><code>public static long Frames { get; }</code></td>
 <td>Frames rendered since <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> started, one a vblank, whether they drew anything or not. While the splash is held (<a href="#splashscreen"><code>SplashScreen.Hold</code></a>), frames are rendered only while XAM may be showing a toast.</td>
+</tr>
+<tr>
+<td><code>public static GamePadInputs GamePads { get; }</code></td>
+<td>The controllers' input <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> reads each frame, once it has started; null before. Its <a href="../Adk360.Input/#gamepadinputs"><code>GamePadInputs.LastUserIndex</code></a> is the controller that last pressed a button.</td>
+</tr>
+<tr>
+<td><code>public static int GamePadUserIndex { get; set; }</code></td>
+<td>Which controller drives the app: -1, the default, any of the four, as on the Silverlight runtime, each event saying which one it came from (<a href="../Adk360.Input/#gamepadbuttoneventargs"><code>GamePadButtonEventArgs.UserIndex</code></a>); 0 to 3 only that one, the others not read. It can be set before <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> or while the app runs, such as to give one player the controls; once Run has started it's <a href="#xboxapp"><code>XboxApp.GamePads</code></a>' <a href="../Adk360.Input/#gamepadinputs"><code>GamePadInputs.UserIndex</code></a>.</td>
 </tr>
 <tr>
 <td><code>public static XsdkGpu Gpu { get; }</code></td>
@@ -2715,11 +2743,11 @@
 <tbody>
 <tr>
 <td><code>public static event Action FirstPresented</code></td>
-<td>Raised on the UI thread once the first frame has been presented: the app is on screen.</td>
+<td>Raised on the UI thread once the first frame has been presented: the app is on screen. A handler's exception goes to <code>Dispatcher.UnhandledException</code>, as <a href="#xboxapp"><code>XboxApp.Frame</code></a>'s do.</td>
 </tr>
 <tr>
 <td><code>public static event Action Frame</code></td>
-<td>Raised on the UI thread once a frame, before the frame's jobs and render (as Silverlight's <code>CompositionTarget.Rendering</code>).</td>
+<td>Raised on the UI thread once a frame, before the frame's jobs and render (as Silverlight's <code>CompositionTarget.Rendering</code>). Each handler is called on its own: one that throws doesn't keep the others from running, and its exception goes to <code>Dispatcher.UnhandledException</code> (see the remarks on <a href="#xboxapp"><code>XboxApp</code></a>).</td>
 </tr>
 </tbody>
 </table>
@@ -2734,7 +2762,7 @@
 <tbody>
 <tr>
 <td><code>public static bool ExitOnBackAndStart</code></td>
-<td>Whether BACK and START held together for a second end the app. On by default.</td>
+<td>Whether BACK and START held together on one controller for a second end the app. On by default; not counted while the Guide or one of XAM's dialogs has the controller (in XAM's keyboard they're editing keys). An app whose own controls use BACK and START, such as a dashboard, turns it off.</td>
 </tr>
 <tr>
 <td><code>public const int Height = 720</code></td>

@@ -529,6 +529,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#unhandled-exceptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unhandled exceptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-splash-screen" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1502,6 +1513,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#unhandled-exceptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unhandled exceptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-splash-screen" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1658,13 +1680,54 @@ on Windows, <code>~/.local/share/Adk360/config.json</code> on Linux, <code>~/Lib
 <li>copies the app's log (<code>default.log</code>) and the console's debug output back when the app ends, into
    <code>devkit-HelloApp</code> beside the project.</li>
 </ol>
+<p>It waits up to 300 s for the app to end. After that the app is left running on the console, the debug output
+stops being recorded, and the log so far is copied back. <code>-p:Adk360RunSeconds=&lt;s&gt;</code> changes the wait. In xenia
+there's no limit by default: the run lasts until the app ends or xenia is closed, and with <code>Adk360RunSeconds</code> set
+xenia is stopped after that many seconds.</p>
 </li>
 </ul>
 <p><code>adk360 run</code> and <code>adk360 devkit</code> do the same for a package folder that's already built (<a href="../nuget/">NuGet packages</a>).
 These steps were run on 2026-12-10 on Windows, from nuget.org's 1.0.0 packages with an empty package cache: the app
 built, ran in xenia-edge, and was sent to a devkit and started there.</p>
-<p>To leave an app, hold BACK and START together for a second, or have the app call <code>XboxApp.Exit()</code>. The host then
+<p>To leave an app, hold BACK and START together for a second (not counted while the Guide or one of XAM's dialogs is up; an app turns it off with <code>XboxApp.ExitOnBackAndStart = false</code>), or have the app call <code>XboxApp.Exit()</code>. The host then
 goes back to the dashboard.</p>
+<h2 id="unhandled-exceptions">Unhandled exceptions<a class="headerlink" href="#unhandled-exceptions" title="Permanent link">&para;</a></h2>
+<p>An exception the app's code throws on the UI thread, and doesn't catch, ends the app by default: <code>XboxApp.Run</code> writes
+it to the log as <code>XboxApp: unhandled: ...</code>, finishes the frame in flight, closes a media player that's still open, and
+returns 1, and the host goes back to the dashboard.</p>
+<p>An app that should keep running handles such exceptions with Avalonia's <code>Dispatcher.UIThread.UnhandledException</code>
+and sets <code>e.Handled</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="k">static</span><span class="w"> </span><span class="n">Control</span><span class="w"> </span><span class="nf">Start</span><span class="p">()</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="c1">// Here, in the content function: Avalonia is set up by now, not yet in Main before XboxApp.Run.</span>
+<span class="w">    </span><span class="n">Dispatcher</span><span class="p">.</span><span class="n">UIThread</span><span class="p">.</span><span class="n">UnhandledException</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="p">(</span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">$"unhandled: {e.Exception}"</span><span class="p">);</span>
+<span class="w">        </span><span class="n">e</span><span class="p">.</span><span class="n">Handled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">true</span><span class="p">;</span>
+<span class="w">    </span><span class="p">};</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="nf">MainView</span><span class="p">();</span>
+<span class="p">}</span>
+
+<span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">Main</span><span class="p">(</span><span class="kt">string</span><span class="p">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">XboxApp</span><span class="p">.</span><span class="n">Run</span><span class="o">&lt;</span><span class="n">App</span><span class="o">&gt;</span><span class="p">(</span><span class="n">Start</span><span class="p">);</span>
+</code></pre></div>
+<p>The event sees every exception thrown on the UI thread:</p>
+<ul>
+<li><strong>In a dispatcher job:</strong> a callback given to <code>Dispatcher.UIThread.Post</code>, a continuation after an <code>await</code> on the UI
+    thread, and layout. Avalonia offers these to the event itself.</li>
+<li><strong>In a handler the frame loop calls:</strong> <code>XboxApp.Frame</code>, <code>XboxApp.FirstPresented</code>, and the controllers' routed events
+    (<code>GamePad.ButtonDown</code> and the others) that <code>XboxApp.Run</code> raises from the controllers' states. The kit catches these and
+    rethrows each, with its stack trace, in a dispatcher job of the highest priority, which runs before the frame's other
+    jobs (for <code>FirstPresented</code>, which is raised after them, in the next frame).
+    The handler that threw doesn't stop the others: the rest of the frame's <code>Frame</code> handlers and the rest of the
+    controller's events are still raised, and a press is raised once, not again every frame.</li>
+</ul>
+<p>The event doesn't see an exception thrown by a <code>DispatcherTimer</code>'s <code>Tick</code> handler. Avalonia (12.2.1) keeps it in the
+tick's task, which nothing awaits, and the timer stops for good. A <code>Tick</code> handler that may throw should catch its own
+exceptions. To send one to the event, rethrow it in a posted job:
+<code>Dispatcher.UIThread.Post(ExceptionDispatchInfo.Capture(e).Throw, DispatcherPriority.Send)</code>.</p>
+<p>The event doesn't see exceptions on other threads. .NET's <code>AppDomain.CurrentDomain.UnhandledException</code> reports those,
+but the process ends after them. <code>TaskScheduler.UnobservedTaskException</code> reports a failed task that nothing awaited.</p>
+<p>A failed render (an exception on the render thread) still ends the app, with <code>XboxApp: render failed: ...</code> in the log.</p>
 <h2 id="the-splash-screen">The splash screen<a class="headerlink" href="#the-splash-screen" title="Permanent link">&para;</a></h2>
 <p>As in a Silverlight app, put a <code>SplashScreenImage.png</code> beside the project. It has to be a PNG (a JPEG is refused: save it as a PNG first). It's shown from the moment
 the app starts until its first frame. On a devkit, HelloApp's was up for about 15 seconds while the runtime and
@@ -1675,18 +1738,21 @@ Avalonia started.</p>
 <li><strong>How it's packaged:</strong> the build converts the image to <code>splash.raw</code> in the package, so it can be replaced per app
     without rebuilding the host.</li>
 <li><strong>Without one:</strong> the app gets the kit's own, "Powered by" Digiex and the Xbox 360 Homebrew ADK
-    (<code>msbuild\DefaultSplashScreen.png</code>). <code>Adk360SplashScreen</code> set to <code>none</code> leaves the splash out, and the app shows
+    (<code>msbuild\DefaultSplashScreen.png</code>). An app made with <code>dotnet new xbox360app</code> starts with no image of its own, so
+    it shows the kit's until you add one. <code>Adk360SplashScreen</code> set to <code>none</code> leaves the splash out, and the app shows
     the vulkan4xenon logo once its GPU opens.</li>
 </ul>
 <p><strong>Keeping it up until the app is ready.</strong> By default the splash goes as soon as the app draws its first frame. An app
-with more to load can hold it, as Silverdash does:</p>
+with more to load can hold it, as HelloApp and HelloXaml do:</p>
 <div class="highlight"><pre><span></span><code><span class="n">SplashScreen</span><span class="p">.</span><span class="n">Hold</span><span class="p">();</span><span class="w">                 </span><span class="c1">// in Main, before XboxApp.Run</span>
 <span class="p">...</span>
 <span class="n">SplashScreen</span><span class="p">.</span><span class="n">Dismiss</span><span class="p">();</span><span class="w">              </span><span class="c1">// once the first screen has what it shows</span>
 </code></pre></div>
 <ul>
 <li><strong>Holding until a task ends:</strong> <code>SplashScreen.Hold(LoadAsync())</code> dismisses the splash when the task ends.</li>
-<li><strong>A time limit:</strong> <code>Hold(maxSeconds: 60)</code> dismisses it after that long, in case the app never does.</li>
+<li><strong>A time limit:</strong> <code>Hold()</code> dismisses it after 60 seconds, with a line in the log, in case the app never does.
+    <code>Hold(maxSeconds: 20)</code> sets another limit, and <code>Hold(0)</code> holds it until <code>Dismiss</code>, however long that takes.
+    <code>Hold(LoadAsync())</code> has no limit unless it's given one.</li>
 <li><strong>While it's held:</strong> <code>XboxApp.Run</code> keeps running the app's jobs, its timers and input once a vblank, but draws and
     presents nothing. The console keeps showing the splash itself, so the GPU isn't drawing it.</li>
 <li><strong>When it goes:</strong> the first frame after <code>Dismiss</code> replaces it. <code>SplashScreen.Dismissed</code> is raised just before.</li>
@@ -1729,10 +1795,18 @@ file is:</p>
 <p><code>SimpleTheme</code> gives every Avalonia control its template. An app that builds its screens from panels, borders,
 text, images and the kit's controls (<a href="../controls/">controls.md</a>) can add <code>Adk360.Controls.XboxTheme</code> in its place:
 it templates only the window, <code>ContentControl</code>, <code>UserControl</code> and <code>ItemsControl</code>, and the start is shorter: adding it takes 0.11 s on the console where SimpleTheme takes 0.49 s, and Silverdash360 reached its first frame 0.2–0.3 s sooner.
-Templated controls of Avalonia's (<code>Button</code>, <code>TextBox</code>, <code>ScrollViewer</code> and the rest) draw nothing under it.</p>
+Templated controls of Avalonia's (<code>Button</code>, <code>TextBox</code>, <code>ScrollViewer</code> and the rest) draw nothing under it. Its
+window's text is white (<code>Palette.Text</code>), so a <code>TextBlock</code> with no colour of its own shows on the black window.</p>
 <p>The screen is 1280x720 in Avalonia's units. On a 1080p widescreen TV the app draws at 1920x1080, the layout scaled 1.5, so text is as sharp as the console's own; elsewhere it draws at 1280x720 and the console scales it to the TV's mode, except on a standard-definition TV (480i, 576i), where the frame is drawn onto the console's own front buffer, across it on a widescreen setting and between black bars on 4:3. <code>XboxApp.Native1080p = false</code> before <code>XboxApp.Run</code>, or an <code>env:ADK360_DISPLAY=720p</code> line in <code>app.txt</code>, keeps it at 1280x720. The controller's buttons, sticks and triggers
 come as routed events on the focused control (<code>GamePad.ButtonDownEvent</code> and the others in <code>Adk360.Input</code>). They
 bubble up, so take them with <code>AddHandler</code>. <a href="../controls/">controls.md</a> lists the controls.</p>
+<p>All four controllers drive the app, as on the Silverlight runtime: whichever slot a controller took (the quadrant of
+its ring of light), its presses reach the focused control. Each event's <code>UserIndex</code> (0 to 3) says which controller it
+came from; <code>-1</code> marks an event raised by code. <code>XboxApp.GamePads.LastUserIndex</code> is the controller that last pressed a
+button. An app for one player at a time sets <code>XboxApp.GamePadUserIndex</code> to 0-3, and only that controller is read (one
+left out while it holds something is let go: its ups are raised, as they are for a controller unplugged or switched off); -1, the default, reads all four. Each controller keeps its own state: a D-pad direction held on one repeats while another
+presses, BACK and START end the app only when held together on the same controller, and after the Guide closes each
+controller's input comes back once every button on it is let go.</p>
 <p><a href="../samples/#hubapp">HubApp</a>, in the kit's samples, puts the kit's controls together the way a dashboard does: a <code>Hub</code> of three sections (a
 <code>TileGrid</code> of tiles, a list of <code>RowTemplate</code> rows, the <code>OnScreenKeyboard</code>), an <code>AppFrame</code> with a page for a tile (A
 opens it, B comes back), an <code>OverlayDialog</code> asking about a row, and a <code>ButtonLegend</code> that follows the focus. Given a
@@ -1750,8 +1824,9 @@ files into its output, in a <code>Fonts\</code> folder say, and hands them to Av
 <span class="w">    </span><span class="k">new</span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"Noto Sans JP"</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Dictionary</span><span class="o">&lt;</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="kt">string</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">[</span><span class="s">"Noto Sans JP"</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"NotoSansJP.ttf"</span><span class="w"> </span><span class="p">}));</span>
 </code></pre></div>
 <p>The first family is every text's default. The fallbacks, in order, are where a character the default lacks is
-looked for. Put the console language's own CJK font first, as Chinese, Japanese and Korean fonts draw the
-characters they share differently. A family in the last argument is read the first time a text needs it, not at the
+looked for. An app with one font leaves them out: <code>AppFonts.Use(builder, "MyApp", "Fonts", "Noto Sans")</code>. Put the
+console language's own CJK font first, as Chinese, Japanese and Korean fonts draw the characters they share
+differently. A family in the last argument is read the first time a text needs it, not at the
 start. Every other font in the folder is read at the start, and a megabyte of font costs about 0.15 s on the console.
 Cut big fonts down to the characters the app shows (Silverdash360's <code>tools/avalonia_fonts.py</code> is one way). Keep each
 font's license beside it in the package.</p>

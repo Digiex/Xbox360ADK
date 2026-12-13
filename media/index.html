@@ -1605,6 +1605,11 @@ An app that plays nothing doesn't carry it, and the host XEX is the same for eve
 <span class="p">...</span>
 <span class="n">player</span><span class="p">.</span><span class="n">Dispose</span><span class="p">();</span><span class="w">                                              </span><span class="c1">// one player at a time</span>
 </code></pre></div>
+<p>A <code>VideoView</code> without a <code>Width</code> and <code>Height</code> of its own asks for the video's size once its <code>Player</code> is set: no larger
+than the video down a <code>StackPanel</code> or in an <code>Auto</code> row, scaled to fit when its room is limited both ways. Without a
+player, or for sound alone, it asks for nothing. Stretched or given a size, it draws the video at its pixel shape
+inside, on black. Pixels are taken as square: a video whose sample aspect ratio isn't 1:1 (anamorphic DVD video,
+say) shows narrower or wider than meant.</p>
 <p>Status: VideoApp's 18 checks pass on the devkit (2026-12-08, the GPU conversion included) and in xenia-edge, with
 the DLL over FFmpeg-xenon e157248 (HEVC's faster motion compensation): the clip opens in 329 ms on the devkit, plays
 with its sound and no frame dropped, pauses, seeks, ends and plays again, and closing a player gives the DLL's heap
@@ -1913,17 +1918,19 @@ plugins (https, HLS, request headers) to the player this way (its <code>LocalMed
 </table>
 <h2 id="sounds">Sounds<a class="headerlink" href="#sounds" title="Permanent link">&para;</a></h2>
 <p><code>Sound</code> plays short sounds for a UI, a click or a swish, over whatever else plays, a player's sound included:</p>
-<div class="highlight"><pre><span></span><code><span class="n">Sound</span><span class="p">.</span><span class="n">Preload</span><span class="p">();</span><span class="w">                                   </span><span class="c1">// loads adkmedia.dll off the UI thread, early</span>
-<span class="n">Sound</span><span class="w"> </span><span class="n">click</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Sound</span><span class="p">.</span><span class="n">FromWav</span><span class="p">(</span><span class="n">File</span><span class="p">.</span><span class="n">ReadAllBytes</span><span class="p">(</span><span class="s">"Assets/click.wav"</span><span class="p">));</span>
-<span class="n">click</span><span class="p">.</span><span class="n">Play</span><span class="p">();</span><span class="w">                                      </span><span class="c1">// returns at once</span>
+<div class="highlight"><pre><span></span><code><span class="n">Sound</span><span class="w"> </span><span class="n">click</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Sound</span><span class="p">.</span><span class="n">FromWav</span><span class="p">(</span><span class="n">File</span><span class="p">.</span><span class="n">ReadAllBytes</span><span class="p">(</span><span class="s">"Assets/click.wav"</span><span class="p">));</span><span class="w">   </span><span class="c1">// starts loading adkmedia.dll</span>
+<span class="n">click</span><span class="p">.</span><span class="n">Play</span><span class="p">();</span><span class="w">                                                        </span><span class="c1">// returns at once</span>
 </code></pre></div>
 <p><code>FromWav</code> takes 16-bit PCM in one or two channels, at any rate (one not 48 kHz is resampled as it's read). Up to 8
 play at once. They're played by <code>adkmedia.dll</code> (<code>adk_media_sound</code>, ordinal 19, and <code>adk_media_sound_volume</code>, 20), as
 the title has one audio client and the DLL is it: while a player has the audio its audio thread mixes them in, and
 otherwise a thread of their own opens the audio for them and closes it 128 ms after the last. A player opening stops
 that thread and plays the rest of them. A player paused, or played to its end but not closed, holds the audio and
-queues nothing, so a sound made meanwhile waits till it plays again or closes. A sound played before the DLL is loaded
-is dropped; where the DLL is missing or older than the sounds, <code>Sound.Available</code> turns false and nothing plays.
+queues nothing, so a sound made meanwhile waits till it plays again or closes. The first <code>FromWav</code> starts loading the
+DLL on a thread of its own, so make the sounds as the app starts, not just before they play: a sound played before
+the DLL is loaded is dropped. <code>Sound.Preload()</code> starts loading it earlier still, before any sound is made. Making a
+sound loads the DLL, and its 64 MB heap, even if the sound never plays. Where the DLL is missing or older than the sounds,
+<code>Sound.Available</code> turns false and nothing plays.
 <code>Sound.Volume</code> (0 to 1) is theirs apart from a player's.</p>
 <p>Not checked yet beyond the DLL loading for them in Xenia: whether they're heard, in Xenia or on a console, is still to see.</p>
 <h2 id="licence">Licence<a class="headerlink" href="#licence" title="Permanent link">&para;</a></h2>

@@ -1553,7 +1553,10 @@ dark box below the middle, its dots counting: the compiler's host draws it when 
 <li><code>Avalonia.Base</code>, <code>Avalonia.Controls</code>, <code>Avalonia.Skia</code> and <code>SkiaSharp</code>;</li>
 <li><code>System.Private.CoreLib</code>, <code>System.Linq</code> and <code>System.Collections</code>.</li>
 </ul>
-<p>To choose others, list them in <code>aot-assemblies.txt</code> beside the project, one name a line. Assemblies without an image still run through the JIT, in the host's <code>.jit</code> pool (below):
+<p>To choose others, list them in <code>aot-assemblies.txt</code> beside the project, one name a line (<code>#</code> starts a comment line).
+The file replaces the default list rather than adding to it, so to add an assembly, list the defaults above too,
+with the app's own assembly by its name. Assemblies without an image still run through the JIT, in the host's <code>.jit</code>
+pool (below):
 code that generates a lot of it at run time, such as <code>dynamic</code> (<code>Microsoft.CSharp</code> and <code>System.Linq.Expressions</code>) or
 Deflate, GZip and Brotli (<code>System.IO.Compression</code>, <code>System.IO.Compression.Brotli</code>), does better with its assemblies
 compiled. A test app with all four of those added to the defaults (14 images, 0x83CB0000 to 0x86FB0000) passed on the

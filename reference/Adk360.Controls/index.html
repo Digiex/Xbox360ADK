@@ -2254,18 +2254,18 @@
 </tr>
 <tr>
 <td><a href="#videoview"><code>VideoView</code></a></td>
-<td>Shows a <a href="../Adk360.Platform/#mediaplayer"><code>MediaPlayer</code></a>'s video: each new frame, copied once a frame of the app's (<a href="../Adk360.Platform/#xboxapp"><code>XboxApp.Frame</code></a>), drawn at the video's shape, as large as the control's room allows, on black. Without a player, or before its first frame, it's black.<br><code>var video = new VideoView { Player = await MediaPlayer.OpenAsync("Assets/clip.mp4") };</code><br>When the app draws on the GPU (<a href="../Adk360.Platform/#xboxapp"><code>XboxApp.Gpu</code></a>), the GPU converts the frames from YUV to RGB as it draws them; otherwise the player converts them on the CPU.</td>
+<td>Shows a <a href="../Adk360.Platform/#mediaplayer"><code>MediaPlayer</code></a>'s video: each new frame, copied once a frame of the app's (<a href="../Adk360.Platform/#xboxapp"><code>XboxApp.Frame</code></a>), drawn at the video's pixel shape (square pixels: a sample aspect ratio isn't applied yet), as large as the control's room allows, on black. Without a player, or before its first frame, it's black. Without a Width and Height of its own it asks for the player's video size (<a href="../Adk360.Platform/#mediaplayer"><code>MediaPlayer.Width</code></a> by <a href="../Adk360.Platform/#mediaplayer"><code>MediaPlayer.Height</code></a>), scaled to fit its room (<a href="#videoview"><code>VideoView.MeasureOverride</code></a>), so it shows in a StackPanel or an Auto row too; without a player, or for sound alone, it asks for nothing.<br><code>var video = new VideoView { Player = await MediaPlayer.OpenAsync("Assets/clip.mp4") };</code><br>When the app draws on the GPU (<a href="../Adk360.Platform/#xboxapp"><code>XboxApp.Gpu</code></a>), the GPU converts the frames from YUV to RGB as it draws them; otherwise the player converts them on the CPU.</td>
 </tr>
 <tr>
 <td><a href="#xboxtheme"><code>XboxTheme</code></a></td>
-<td>A theme for apps that draw their own controls from panels, borders, text and images: templates for <code>Window</code>, <code>ContentControl</code>, <code>UserControl</code> and <code>ItemsControl</code>, and nothing else. It starts faster than Avalonia's <code>SimpleTheme</code>, which makes a theme for each of its ninety controls when it's added (on the console, half a second of the start).<br><code>public override void Initialize() =&gt; Styles.Add(new XboxTheme());</code><br>An <code>ItemsControl</code> shows its items, laid out by its <code>ItemsPanel</code>, and nothing else: lists bound to data work under it. A <code>Button</code>, a <code>TextBox</code>, a <code>ScrollViewer</code>, a <code>ListBox</code> or any other templated control of Avalonia's with a look of its own has no template under it and draws nothing: an app that uses them adds <code>SimpleTheme</code> instead.</td>
+<td>A theme for apps that draw their own controls from panels, borders, text and images: templates for <code>Window</code>, <code>ContentControl</code>, <code>UserControl</code> and <code>ItemsControl</code>, and nothing else. It starts faster than Avalonia's <code>SimpleTheme</code>, which makes a theme for each of its ninety controls when it's added (on the console, half a second of the start).<br><code>public override void Initialize() =&gt; Styles.Add(new XboxTheme());</code><br>An <code>ItemsControl</code> shows its items, laid out by its <code>ItemsPanel</code>, and nothing else: lists bound to data work under it. A <code>Button</code>, a <code>TextBox</code>, a <code>ScrollViewer</code>, a <code>ListBox</code> or any other templated control of Avalonia's with a look of its own has no template under it and draws nothing: an app that uses them adds <code>SimpleTheme</code> instead.<br>The window's <code>Foreground</code> is <a href="#palette"><code>Palette.Text</code></a>, so text that sets no colour of its own is white on the black window, and follows <a href="#palette"><code>Palette.Text</code></a> when the app changes its colour. A colour set on an element or by a style still wins.</td>
 </tr>
 </tbody>
 </table>
 <h2 id="appframe">AppFrame<a class="headerlink" href="#appframe" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">AppFrame</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ContentControl</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyPropertyChanged</span><span class="p">,</span><span class="w"> </span><span class="n">IDataContextProvider</span><span class="p">,</span><span class="w"> </span><span class="n">ILogical</span><span class="p">,</span><span class="w"> </span><span class="n">IThemeVariantHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceNode</span><span class="p">,</span><span class="w"> </span><span class="n">IStyleHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetLogicalParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISetInheritanceParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISupportInitialize</span><span class="p">,</span><span class="w"> </span><span class="n">INamed</span><span class="p">,</span><span class="w"> </span><span class="n">IInputElement</span><span class="p">,</span><span class="w"> </span><span class="n">IDataTemplateHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetterValue</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Controls</code> · inherits <code>ContentControl</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Pages.cs#L166">source</a></p>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <code>ContentControl</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Pages.cs#L173">source</a></p>
 <p>A frame of pages, navigated to by address. Register a factory for each page's path with <a href="#appframe"><code>AppFrame.Register</code></a>, then <a href="#appframe"><code>AppFrame.Navigate</code></a> to an address such as <code>"/Pages/TitlePage.xaml?id=1"</code>. The frame keeps a back stack of addresses: B, or <a href="#appframe"><code>AppFrame.GoBack</code></a>, goes back to the page before, made again by its factory. The first page stays. The page coming in slides from the side it comes from and fades in; the page left is taken away at once, or hidden if it is <a href="#apppage"><code>AppPage.KeepWhenLeft</code></a>.</p>
 <p><strong>Constructors</strong></p>
 <table>
@@ -2406,7 +2406,7 @@
 </tr>
 <tr>
 <td><code>public bool KeepWhenLeft { get; set; }</code></td>
-<td>Kept in the frame when left, hidden, instead of taken out of it, for a page that's costly to put in the tree and is come back to often. Its factory returns the same page to come back to it (a new one replaces it). It's attached once: it learns it's shown and left from OnNavigatedTo and OnNavigatedFrom.</td>
+<td>Kept in the frame when left, hidden, instead of taken out of it, for a page that's costly to put in the tree and is come back to often. Its factory returns the same page to come back to it (a new one replaces it). It's attached once: it learns it's shown and left from OnNavigatedTo and OnNavigatedFrom. A <a href="#hub"><code>Hub</code></a> on it is told by the frame (<a href="#hub"><code>Hub.Leaving</code></a>, <a href="#hub"><code>Hub.Returning</code></a>).</td>
 </tr>
 </tbody>
 </table>
@@ -2557,15 +2557,15 @@
 </tr>
 <tr>
 <td><code>public double FontSize { get; set; }</code></td>
-<td>The size of the text saying what the buttons do, in pixels. The default is 18. Set it before <a href="#buttonlegend"><code>ButtonLegend.Text</code></a>.</td>
+<td>The size of the text saying what the buttons do, in pixels. The default is 18. Changing it makes the legend's items again.</td>
 </tr>
 <tr>
 <td><code>public IBrush Foreground { get; set; }</code></td>
-<td>The brush of the text saying what the buttons do. The default is <a href="#palette"><code>Palette.SubText</code></a>. Set it before <a href="#buttonlegend"><code>ButtonLegend.Text</code></a>.</td>
+<td>The brush of the text saying what the buttons do. The default is <a href="#palette"><code>Palette.SubText</code></a>. Changing it makes the legend's items again.</td>
 </tr>
 <tr>
 <td><code>public double GlyphSize { get; set; }</code></td>
-<td>The buttons' height, in pixels; also the space between items. The default is 22. Set it before <a href="#buttonlegend"><code>ButtonLegend.Text</code></a>: items already made keep their size.</td>
+<td>The buttons' height, in pixels; also the space between items. The default is 22. Changing it makes the legend's items again.</td>
 </tr>
 <tr>
 <td><code>public string Text { get; set; }</code></td>
@@ -2784,7 +2784,7 @@
 <h2 id="focushelper">FocusHelper<a class="headerlink" href="#focushelper" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">FocusHelper</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Hub.cs#L40">source</a></p>
+<p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Hub.cs#L42">source</a></p>
 <p>Gives a control focus once it can take it. A control's <code>Focus()</code> fails while a control isn't attached or laid out yet, and the controller's input goes to the focused control only, so this tries again each frame for up to about a second. The latest request wins.</p>
 <p><strong>Methods</strong></p>
 <table>
@@ -2886,7 +2886,7 @@
 <h2 id="hub">Hub<a class="headerlink" href="#hub" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Hub</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">UserControl</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyPropertyChanged</span><span class="p">,</span><span class="w"> </span><span class="n">IDataContextProvider</span><span class="p">,</span><span class="w"> </span><span class="n">ILogical</span><span class="p">,</span><span class="w"> </span><span class="n">IThemeVariantHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceNode</span><span class="p">,</span><span class="w"> </span><span class="n">IStyleHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetLogicalParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISetInheritanceParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISupportInitialize</span><span class="p">,</span><span class="w"> </span><span class="n">INamed</span><span class="p">,</span><span class="w"> </span><span class="n">IInputElement</span><span class="p">,</span><span class="w"> </span><span class="n">IDataTemplateHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetterValue</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Controls</code> · inherits <code>UserControl</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Hub.cs#L161">source</a></p>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <code>UserControl</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Hub.cs#L163">source</a></p>
 <p>The dashboard's hub: the sections' names along the top, one section shown at a time, and LB and RB, or a D-pad push past a section's left or right edge, moving to the next. The new section slides in from its side and fades in, and each section's wallpaper fades into the next one's (see <a href="#motion"><code>Motion</code></a> for the timings).</p>
 <p>A section is any control with a <a href="#tilegrid"><code>TileGrid</code></a> to focus (<a href="#hubsection"><code>HubSection</code></a>). It's built the first time the user stops on it, 300 ms after the last move, and shown meanwhile as an empty view, then faded in; <a href="#hub"><code>Hub.Prebuild</code></a> builds one ahead, out of sight. A push past an edge moves to the next section only as a press of its own, at least 400 ms after the move before it, so a held D-pad or stick stops at the end of a section.</p>
 <p>The app fills in the rest: <a href="#hub"><code>Hub.TopRight</code></a>, <a href="#hub"><code>Hub.Footer</code></a>, <a href="#hub"><code>Hub.Logo</code></a>, the brushes, and <a href="#hub"><code>Hub.SectionShown</code></a> to follow the section. The section shown is kept for all hubs, so a hub page made again comes back to it (<a href="#hub"><code>Hub.Reset</code></a> goes back to the first).</p>
@@ -2920,11 +2920,11 @@
 </tr>
 <tr>
 <td><code>public Panel Footer { get; }</code></td>
-<td>The app's part of the bottom bar, 34 pixels high, such as a status line and a <a href="#buttonlegend"><code>ButtonLegend</code></a>. It holds a plain legend of the hub's buttons until the app clears it.</td>
+<td>The app's part of the bottom bar, 34 pixels high, such as a status line and a <a href="#buttonlegend"><code>ButtonLegend</code></a>. Until the app clears it, it holds a <a href="#buttonlegend"><code>ButtonLegend</code></a> on the right that follows the focus (<a href="#buttonlegend"><code>ButtonLegend.FollowsFocus</code></a>): what the focused tile's A, B, X and Y do, then "LB RB sections", the hub's own <code>MoreText</code>. An app with a legend of its own clears this and can set its own <code>MoreText</code> on the hub, or <code>null</code> for none. Set it on the hub, not on a control above it: the hub's own hides one set higher up.</td>
 </tr>
 <tr>
 <td><code>public IBrush HeaderBrush { get; set; }</code></td>
-<td>The brush of the names of the sections not shown. The default is a light grey.</td>
+<td>The brush of the names of the sections not shown. The default is <a href="#palette"><code>Palette.SubText</code></a>; setting <code>null</code> restores it.</td>
 </tr>
 <tr>
 <td><code>public StackPanel Headers { get; }</code></td>
@@ -2936,7 +2936,7 @@
 </tr>
 <tr>
 <td><code>public Control Logo { get; set; }</code></td>
-<td>The logo on the left of the section names; <code>null</code>, the default, for none.</td>
+<td>The logo on the left of the section names, 44 pixels before them; <code>null</code>, the default, for none, the names then starting at the sections' left edge.</td>
 </tr>
 <tr>
 <td><code>public IBrush PageBackground { get; set; }</code></td>
@@ -2944,7 +2944,7 @@
 </tr>
 <tr>
 <td><code>public IBrush SelectedHeaderBrush { get; set; }</code></td>
-<td>The brush of the name of the section shown, which is also bold. The default is white.</td>
+<td>The brush of the name of the section shown, which is also bold. The default is <a href="#palette"><code>Palette.Text</code></a>; setting <code>null</code> restores it.</td>
 </tr>
 <tr>
 <td><code>public Panel TopRight { get; }</code></td>
@@ -2963,7 +2963,7 @@
 <tbody>
 <tr>
 <td><code>public void Leaving()</code></td>
-<td>Tells the hub its page is left, so its sections' grids stop moving it. For a hub on a page the frame keeps (<a href="#apppage"><code>AppPage.KeepWhenLeft</code></a>), which is left and shown again without being detached: call it from <a href="#apppage"><code>AppPage.OnNavigatedFrom</code></a>, and <a href="#hub"><code>Hub.Returning</code></a> from <a href="#apppage"><code>AppPage.OnNavigatedTo</code></a>. The sections stay in place meanwhile. A hub detached from the tree does this itself.</td>
+<td>Tells the hub its page is left, so its sections' grids stop moving it. The sections stay in place meanwhile. A hub does this itself when it's detached from the tree, and when an <a href="#appframe"><code>AppFrame</code></a> hides its page (<a href="#apppage"><code>AppPage.KeepWhenLeft</code></a>), after the page's <a href="#apppage"><code>AppPage.OnNavigatedFrom</code></a>: call it only for a hub hidden some other way. Calling it again does nothing.</td>
 </tr>
 <tr>
 <td><code>public bool Prebuild(int index)</code></td>
@@ -2979,7 +2979,7 @@
 </tr>
 <tr>
 <td><code>public void Returning()</code></td>
-<td>Tells the hub its page is shown again after <a href="#hub"><code>Hub.Leaving</code></a>: its sections' grids move it again, and the current section is shown and focused. A hub attached to the tree does this itself.</td>
+<td>Tells the hub its page is shown again after <a href="#hub"><code>Hub.Leaving</code></a>: its sections' grids move it again, and the current section is shown and focused. A hub does this itself when it's attached to the tree, and when an <a href="#appframe"><code>AppFrame</code></a> shows its kept page again, after the page's <a href="#apppage"><code>AppPage.OnNavigatedTo</code></a>: call it only for a hub shown again some other way. Calling it again does nothing.</td>
 </tr>
 <tr>
 <td><code>public void ShowSection(int index)</code></td>
@@ -3056,7 +3056,7 @@
 <h2 id="hubsection">HubSection<a class="headerlink" href="#hubsection" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">HubSection</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Hub.cs#L87">source</a></p>
+<p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Hub.cs#L89">source</a></p>
 <p>One of a <a href="#hub"><code>Hub</code></a>'s sections: its name, and how to build its view. The hub builds it the first time the user stops on it, or ahead with <a href="#hub"><code>Hub.Prebuild</code></a>.</p>
 <p><strong>Methods</strong></p>
 <table>
@@ -3489,7 +3489,7 @@
 <h2 id="onscreenkeyboard">OnScreenKeyboard<a class="headerlink" href="#onscreenkeyboard" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">OnScreenKeyboard</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">TileGrid</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyPropertyChanged</span><span class="p">,</span><span class="w"> </span><span class="n">IDataContextProvider</span><span class="p">,</span><span class="w"> </span><span class="n">ILogical</span><span class="p">,</span><span class="w"> </span><span class="n">IThemeVariantHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceNode</span><span class="p">,</span><span class="w"> </span><span class="n">IStyleHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetLogicalParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISetInheritanceParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISupportInitialize</span><span class="p">,</span><span class="w"> </span><span class="n">INamed</span><span class="p">,</span><span class="w"> </span><span class="n">IInputElement</span><span class="p">,</span><span class="w"> </span><span class="n">IDataTemplateHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetterValue</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Controls</code> · inherits <a href="#tilegrid"><code>TileGrid</code></a> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/OnScreenKeyboard.cs#L29">source</a></p>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <a href="#tilegrid"><code>TileGrid</code></a> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/OnScreenKeyboard.cs#L30">source</a></p>
 <p>A grid of keys for typing with the controller. The D-pad moves over the keys, A types the selected one, X deletes the last character, and space, delete and clear are keys of their own. <a href="#onscreenkeyboard"><code>OnScreenKeyboard.TextChanged</code></a> is raised on every key, so a search can update as the user types. Y opens the console's own keyboard with the text so far (see <a href="#onscreenkeyboard"><code>OnScreenKeyboard.SystemKeyboard</code></a>).</p>
 <p>The keyboard is a <a href="#tilegrid"><code>TileGrid</code></a> of 10 columns of 50 by 50 pixel keys; its items are the key names (each character, then <a href="#onscreenkeyboard"><code>OnScreenKeyboard.Space</code></a>, <a href="#onscreenkeyboard"><code>OnScreenKeyboard.Delete</code></a> and <a href="#onscreenkeyboard"><code>OnScreenKeyboard.Clear</code></a>). Set <a href="#onscreenkeyboard"><code>OnScreenKeyboard.Letters</code></a> to change the characters, for example for a language with letters of its own.</p>
 <p><strong>Constructors</strong></p>
@@ -3503,7 +3503,7 @@
 <tbody>
 <tr>
 <td><code>public OnScreenKeyboard()</code></td>
-<td>Creates a keyboard with the keys A-Z and 0-9, and the legend texts "type" for A, "delete" for X and "keyboard" for Y.</td>
+<td>Creates a keyboard with the keys A-Z and 0-9, and the legend texts "type" for A, "delete" for X and "keyboard" for Y (Y's goes when <a href="#onscreenkeyboard"><code>OnScreenKeyboard.SystemKeyboard</code></a> is set to <code>false</code>).</td>
 </tr>
 </tbody>
 </table>
@@ -3538,7 +3538,7 @@
 </tr>
 <tr>
 <td><code>public bool SystemKeyboard { get; set; }</code></td>
-<td>Whether Y opens the console's keyboard (<a href="#onscreenkeyboard"><code>OnScreenKeyboard.OpenSystemKeyboard</code></a>). The default is <code>true</code>.</td>
+<td>Whether Y opens the console's keyboard (<a href="#onscreenkeyboard"><code>OnScreenKeyboard.OpenSystemKeyboard</code></a>). The default is <code>true</code>. Setting <code>false</code> takes "keyboard" off Y in the legend, if Y still says that, so a Y text from a control above shows instead; setting <code>true</code> again puts it back if the keyboard has no Y text of its own.</td>
 </tr>
 <tr>
 <td><code>public string SystemKeyboardDescription { get; set; }</code></td>
@@ -3671,8 +3671,16 @@
 </thead>
 <tbody>
 <tr>
+<td><code>public static string CancelText</code></td>
+<td>What B does in a dialog's legend when the dialog can be cancelled, for all dialogs: "cancel" by default. Set it for another language before a dialog opens; <code>null</code> or empty leaves B out of the legend.</td>
+</tr>
+<tr>
 <td><code>public static int FadeInMs</code></td>
 <td>How long a dialog takes to fade in as it opens, in milliseconds; 0 shows it at once.</td>
+</tr>
+<tr>
+<td><code>public static string SelectText</code></td>
+<td>What A does in a dialog's legend, for all dialogs: "select" by default. Set it for another language before a dialog opens; <code>null</code> or empty leaves A out of the legend.</td>
 </tr>
 </tbody>
 </table>
@@ -3700,7 +3708,11 @@
 </tr>
 <tr>
 <td><code>public static IBrush PlaceholderBrush(uint seed)</code></td>
-<td>A brush for an item's missing art: a diagonal gradient, its hue from <code>seed</code> (such as the item's ID), so each item keeps a colour of its own.</td>
+<td>A brush for an item's missing art: a diagonal gradient, its hue from <code>seed</code> (such as the item's ID), so each item keeps a colour of its own. Skia makes a gradient shader each time it draws the brush, so for art that's drawn often, such as a list's rows, <a href="#palette"><code>Palette.PlaceholderFill</code></a> is quicker.</td>
+</tr>
+<tr>
+<td><code>public static GradientFill PlaceholderFill(uint seed)</code></td>
+<td>A background for an item's missing art, to put first in its panel: <a href="#palette"><code>Palette.PlaceholderBrush</code></a>'s colours for the same <code>seed</code>, but top to bottom rather than corner to corner, drawn as a bitmap made once (<a href="#gradients"><code>Gradients.VerticalFill</code></a>), so drawing it needs no new gradient shader.</td>
 </tr>
 <tr>
 <td><code>public static TextBlock TextBlock(string text, double size, IBrush brush)</code></td>
@@ -3767,7 +3779,7 @@
 </tr>
 <tr>
 <td><code>public uint ArtSeed</code></td>
-<td>Picks the icon's colour while there's no art (<a href="#palette"><code>Palette.PlaceholderBrush</code></a>).</td>
+<td>Picks the icon's colour while there's no art (<a href="#palette"><code>Palette.PlaceholderFill</code></a>).</td>
 </tr>
 <tr>
 <td><code>public string Detail</code></td>
@@ -3880,9 +3892,9 @@
 <h2 id="textlabel">TextLabel<a class="headerlink" href="#textlabel" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">TextLabel</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">TextBlock</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyPropertyChanged</span><span class="p">,</span><span class="w"> </span><span class="n">IDataContextProvider</span><span class="p">,</span><span class="w"> </span><span class="n">IThemeVariantHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceNode</span><span class="p">,</span><span class="w"> </span><span class="n">IStyleHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetLogicalParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISetInheritanceParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISupportInitialize</span><span class="p">,</span><span class="w"> </span><span class="n">INamed</span><span class="p">,</span><span class="w"> </span><span class="n">IInputElement</span><span class="p">,</span><span class="w"> </span><span class="n">IDataTemplateHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetterValue</span><span class="p">,</span><span class="w"> </span><span class="n">ILogical</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Controls</code> · inherits <code>TextBlock</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/TextLabel.cs#L22">source</a></p>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <code>TextBlock</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/TextLabel.cs#L26">source</a></p>
 <p>A <code>TextBlock</code> that lays its text out once per change rather than twice. Use it in place of <code>TextBlock</code> for text that changes often, such as the text of tiles in a scrolling grid: plain text on one line, aligned to the left, keeps the layout made when measured instead of making it again when arranged.</p>
-<p>It is styled as a <code>TextBlock</code>, so themes and styles that select <code>TextBlock</code> apply to it.</p>
+<p>It is styled as a <code>TextBlock</code>, so themes and styles that select <code>TextBlock</code> apply to it. Text too long for its room is cut short with "…": <code>TextBlock.TextTrimming</code> defaults to <code>TextTrimming.CharacterEllipsis</code>, where a <code>TextBlock</code>'s is <code>None</code>. Wrapped text with a height too small for it ends its last line shown with "…". <code>TextTrimming="None"</code> brings back the <code>TextBlock</code>'s behaviour.</p>
 <p><strong>Properties</strong></p>
 <table>
 <thead>
@@ -3967,9 +3979,10 @@
 <h2 id="tilegrid">TileGrid<a class="headerlink" href="#tilegrid" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">TileGrid</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">UserControl</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyPropertyChanged</span><span class="p">,</span><span class="w"> </span><span class="n">IDataContextProvider</span><span class="p">,</span><span class="w"> </span><span class="n">ILogical</span><span class="p">,</span><span class="w"> </span><span class="n">IThemeVariantHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceNode</span><span class="p">,</span><span class="w"> </span><span class="n">IStyleHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetLogicalParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISetInheritanceParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISupportInitialize</span><span class="p">,</span><span class="w"> </span><span class="n">INamed</span><span class="p">,</span><span class="w"> </span><span class="n">IInputElement</span><span class="p">,</span><span class="w"> </span><span class="n">IDataTemplateHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetterValue</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Controls</code> · inherits <code>UserControl</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/TileGrid.cs#L377">source</a></p>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <code>UserControl</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/TileGrid.cs#L383">source</a></p>
 <p>A scrolling grid or list of tiles, moved through with the D-pad or the left stick, paging with the triggers; one line or many, horizontal or vertical. It takes focus as one control, draws the selection itself, and only makes tiles for the part on screen, so large libraries stay fast. A opens the selected item (<a href="#tilegrid"><code>TileGrid.ItemInvoked</code></a>); other buttons are offered to the page through <a href="#tilegrid"><code>TileGrid.ItemButton</code></a>. Moving past an edge raises <a href="#tilegrid"><code>TileGrid.EdgeReached</code></a>.</p>
 <p>Set <a href="#tilegrid"><code>TileGrid.TileTemplate</code></a> to make the tiles, then <a href="#tilegrid"><code>TileGrid.Items</code></a>. A held D-pad or stick speeds up the longer it's held; fast enough, the grid quick-scrolls (<a href="#tilegrid"><code>TileGrid.QuickScroll</code></a>).</p>
+<p>Across the scroll the grid asks for its lines' room: a grid scrolling sideways is as tall as <a href="#tilegrid"><code>TileGrid.Lines</code></a> tiles and the spaces between them unless it's given a height, and one scrolling down, with a <a href="#tilegrid"><code>TileGrid.TileWidth</code></a>, as wide. Along the scroll it asks for nothing and takes the room it's given, so give it that: a width or a stretched place sideways, a height or a star row down.</p>
 <p><strong>Constructors</strong></p>
 <table>
 <thead>
@@ -4008,7 +4021,7 @@
 </tr>
 <tr>
 <td><code>public string EmptyText { get; set; }</code></td>
-<td>The text the grid shows, wrapped, while it has no items.</td>
+<td>The text the grid shows, wrapped, while it has no items: 24 pixels, in <a href="#palette"><code>Palette.Text</code></a> at 70% opacity.</td>
 </tr>
 <tr>
 <td><code>public bool HasFocus { get; }</code></td>
@@ -4032,7 +4045,7 @@
 </tr>
 <tr>
 <td><code>public double PadOutside { get; set; }</code></td>
-<td>Room around the grid, in pixels, that tiles are drawn into rather than clipped at the grid's edge, for a selected tile to grow into. The default is 0.</td>
+<td>Room around the grid, in pixels, that tiles are drawn into rather than clipped at the grid's edge, for a selected tile to grow into. By default it's what the selected tile grows past its place: with a <a href="#tiletemplatebase"><code>TileTemplateBase</code></a>, the most its <a href="#tiletemplatebase"><code>TileTemplateBase.SelectedGrow</code></a> takes it past any edge, from its <a href="#tiletemplatebase"><code>TileTemplateBase.SelectedGrowOrigin</code></a> (6 pixels for a 200-pixel tile grown by 1.06 from its centre), from the start. With any other template, such as a <a href="#mixedtiletemplate"><code>MixedTileTemplate</code></a>, it's the most a selected tile's <code>ScaleTransform</code> has taken it past its place, from its <code>Visual.RenderTransformOrigin</code>, since the template was set: 0 until a tile grows. Setting it gives that room instead; <code>double.NaN</code> goes back to the default. Tiles part scrolled out of the grid show this far past its edge too.</td>
 </tr>
 <tr>
 <td><code>public int RealizedTiles { get; }</code></td>
@@ -4097,6 +4110,10 @@
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>protected override Size MeasureOverride(Size availableSize)</code></td>
+<td>Asks for the lines' room across the scroll: <a href="#tilegrid"><code>TileGrid.Lines</code></a> tiles and the spaces between them, the height of a grid scrolling sideways, or the width of one scrolling down when <a href="#tilegrid"><code>TileGrid.TileWidth</code></a> isn't 0 (0 otherwise, for tiles as wide as the room given). Along the scroll it asks for nothing and takes the room it's given. A Width or Height set on the grid still wins.</td>
+</tr>
 <tr>
 <td><code>public bool Move(int dx, int dy)</code></td>
 <td>Moves the selection a tile left, right, up or down, as the D-pad does; along the scroll a step is a whole line of tiles. Past an edge it raises <a href="#tilegrid"><code>TileGrid.EdgeReached</code></a>.</td>
@@ -4397,8 +4414,8 @@
 <h2 id="videoview">VideoView<a class="headerlink" href="#videoview" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">VideoView</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Control</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyPropertyChanged</span><span class="p">,</span><span class="w"> </span><span class="n">IDataContextProvider</span><span class="p">,</span><span class="w"> </span><span class="n">ILogical</span><span class="p">,</span><span class="w"> </span><span class="n">IThemeVariantHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceNode</span><span class="p">,</span><span class="w"> </span><span class="n">IStyleHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetLogicalParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISetInheritanceParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISupportInitialize</span><span class="p">,</span><span class="w"> </span><span class="n">INamed</span><span class="p">,</span><span class="w"> </span><span class="n">IInputElement</span><span class="p">,</span><span class="w"> </span><span class="n">IDataTemplateHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetterValue</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Controls</code> · inherits <code>Control</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/VideoView.cs#L37">source</a></p>
-<p>Shows a <a href="../Adk360.Platform/#mediaplayer"><code>MediaPlayer</code></a>'s video: each new frame, copied once a frame of the app's (<a href="../Adk360.Platform/#xboxapp"><code>XboxApp.Frame</code></a>), drawn at the video's shape, as large as the control's room allows, on black. Without a player, or before its first frame, it's black.</p>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <code>Control</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/VideoView.cs#L42">source</a></p>
+<p>Shows a <a href="../Adk360.Platform/#mediaplayer"><code>MediaPlayer</code></a>'s video: each new frame, copied once a frame of the app's (<a href="../Adk360.Platform/#xboxapp"><code>XboxApp.Frame</code></a>), drawn at the video's pixel shape (square pixels: a sample aspect ratio isn't applied yet), as large as the control's room allows, on black. Without a player, or before its first frame, it's black. Without a Width and Height of its own it asks for the player's video size (<a href="../Adk360.Platform/#mediaplayer"><code>MediaPlayer.Width</code></a> by <a href="../Adk360.Platform/#mediaplayer"><code>MediaPlayer.Height</code></a>), scaled to fit its room (<a href="#videoview"><code>VideoView.MeasureOverride</code></a>), so it shows in a StackPanel or an Auto row too; without a player, or for sound alone, it asks for nothing.</p>
 <div class="highlight"><pre><span></span><code><span class="kt">var</span><span class="w"> </span><span class="n">video</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">VideoView</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Player</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">MediaPlayer</span><span class="p">.</span><span class="n">OpenAsync</span><span class="p">(</span><span class="s">"Assets/clip.mp4"</span><span class="p">)</span><span class="w"> </span><span class="p">};</span>
 </code></pre></div>
 <p>When the app draws on the GPU (<a href="../Adk360.Platform/#xboxapp"><code>XboxApp.Gpu</code></a>), the GPU converts the frames from YUV to RGB as it draws them; otherwise the player converts them on the CPU.</p>
@@ -4421,7 +4438,7 @@
 </tr>
 <tr>
 <td><code>public MediaPlayer Player { get; set; }</code></td>
-<td>The player whose video it shows, or null for black. Setting it on an app that draws on the GPU sets the player's <a href="../Adk360.Platform/#mediaplayer"><code>MediaPlayer.Output</code></a> to <a href="../Adk360.Platform/#videooutput"><code>VideoOutput.Planes</code></a>. The view doesn't dispose the player.</td>
+<td>The player whose video it shows, or null for black. Setting it on an app that draws on the GPU sets the player's <a href="../Adk360.Platform/#mediaplayer"><code>MediaPlayer.Output</code></a> to <a href="../Adk360.Platform/#videooutput"><code>VideoOutput.Planes</code></a>. Setting it lays the view out again, for the new video's size. The view doesn't dispose the player.</td>
 </tr>
 </tbody>
 </table>
@@ -4434,6 +4451,10 @@
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>protected override Size MeasureOverride(Size availableSize)</code></td>
+<td>Asks for the player's video size, scaled uniformly to fit <code>availableSize</code>: when either direction has no limit, such as down a StackPanel, no larger than the video; when both have one, as large as fits. Nothing without a player or video. A Width or Height set on the view still wins.</td>
+</tr>
 <tr>
 <td><code>protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)</code></td>
 <td>Called when the control is added to a rooted visual tree.</td>
@@ -4451,11 +4472,12 @@
 <h2 id="xboxtheme">XboxTheme<a class="headerlink" href="#xboxtheme" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">XboxTheme</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Styles</span><span class="p">,</span><span class="w"> </span><span class="n">IAvaloniaList</span><span class="o">&lt;</span><span class="n">IStyle</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">IList</span><span class="o">&lt;</span><span class="n">IStyle</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">ICollection</span><span class="o">&lt;</span><span class="n">IStyle</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">IAvaloniaReadOnlyList</span><span class="o">&lt;</span><span class="n">IStyle</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">IReadOnlyList</span><span class="o">&lt;</span><span class="n">IStyle</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">IReadOnlyCollection</span><span class="o">&lt;</span><span class="n">IStyle</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">IEnumerable</span><span class="o">&lt;</span><span class="n">IStyle</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">IEnumerable</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyCollectionChanged</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyPropertyChanged</span><span class="p">,</span><span class="w"> </span><span class="n">IStyle</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceProvider</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceNode</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Controls</code> · inherits <code>Styles</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/XboxTheme.cs#L40">source</a></p>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <code>Styles</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/XboxTheme.cs#L46">source</a></p>
 <p>A theme for apps that draw their own controls from panels, borders, text and images: templates for <code>Window</code>, <code>ContentControl</code>, <code>UserControl</code> and <code>ItemsControl</code>, and nothing else. It starts faster than Avalonia's <code>SimpleTheme</code>, which makes a theme for each of its ninety controls when it's added (on the console, half a second of the start).</p>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">override</span><span class="w"> </span><span class="k">void</span><span class="w"> </span><span class="nf">Initialize</span><span class="p">()</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">Styles</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">XboxTheme</span><span class="p">());</span>
 </code></pre></div>
 <p>An <code>ItemsControl</code> shows its items, laid out by its <code>ItemsPanel</code>, and nothing else: lists bound to data work under it. A <code>Button</code>, a <code>TextBox</code>, a <code>ScrollViewer</code>, a <code>ListBox</code> or any other templated control of Avalonia's with a look of its own has no template under it and draws nothing: an app that uses them adds <code>SimpleTheme</code> instead.</p>
+<p>The window's <code>Foreground</code> is <a href="#palette"><code>Palette.Text</code></a>, so text that sets no colour of its own is white on the black window, and follows <a href="#palette"><code>Palette.Text</code></a> when the app changes its colour. A colour set on an element or by a style still wins.</p>
 <p><strong>Constructors</strong></p>
 <table>
 <thead>

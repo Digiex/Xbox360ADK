@@ -1622,8 +1622,10 @@ MainView [0,0 1280x720]
     the window's edge.</li>
 <li><strong>clipped</strong>: an element grown by a transform of its own, such as a grid's selected tile, that something around it cuts
     off. The line gives where it's drawn and the clip. A <code>TileGrid</code> draws a grown tile only as far as its <code>PadOutside</code>
-    past its edge, 0 unless set: GuideApp's, HubApp's and TextApp's selected tiles were cut off at the grid's edge, on
-    the console too, until their grids had room.</li>
+    past its edge. That was 0 unless set, and GuideApp's, HubApp's and TextApp's selected tiles were cut off at the
+    grid's edge, on the console too; it now fits the tile template's growth by default: from the start with the kit's
+    templates (<code>TileTemplateBase</code>), and with any other, a <code>MixedTileTemplate</code> too, from the most a selected tile has
+    grown so far.</li>
 <li><strong>hidden</strong>: <code>IsVisible</code> is false. Its children aren't listed.</li>
 </ul>
 <p>The tool's summary line counts the first four. The <code>overflows</code> above is a real finding: HelloXaml's title was wider

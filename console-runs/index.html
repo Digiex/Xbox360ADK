@@ -1560,6 +1560,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#all-four-controllers-2026-12-13" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        All four controllers (2026-12-13)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2074,6 +2085,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#all-four-controllers-2026-12-13" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        All four controllers (2026-12-13)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2493,12 +2515,13 @@ VdSwap, as it does the Guide. An Avalonia app presents nothing while nothing cha
 page the sign-in toast stayed up until something moved. <code>Guide.KeepsPresenting</code> is now true for 8 s after the app
 starts and after each of XAM's notifications (as well as while the Guide or a dialog is up), and XboxApp presents
 every frame while it is (a pixel of the overlay changes). On the devkit the toast then went as on other titles.</p>
-<p><strong>Still open: the held splash.</strong> While the app holds the splash (<code>SplashScreen.Hold</code>, as Silverdash does while it
-loads), nothing is rendered, so a toast shown then stays until the splash is dismissed. With a <code>splash.raw</code>, XboxApp
-now renders frames of the splash's image alone while <code>KeepsPresenting</code> (the app's content at opacity 0 under it), so
-the screen looks the same and the toast moves; untested on the console. Without one (Silverdash's case: the host's
-vulkan4xenon logo shows) there's nothing of the app's to draw that looks like the splash, and the toast still waits
-for the first frame. A fix would draw the host's logo too, or have the host present its splash itself.</p>
+<p><strong>Still open: the held splash.</strong> While the app holds the splash (<code>SplashScreen.Hold</code>, as Silverdash did then while it
+loaded; it no longer does, HelloApp and HelloXaml do), nothing is rendered, so a toast shown then stays until the
+splash is dismissed. With a <code>splash.raw</code>, XboxApp now renders frames of the splash's image alone while
+<code>KeepsPresenting</code> (the app's content at opacity 0 under it), so the screen looks the same and the toast moves;
+untested on the console. Without one (Silverdash's case then: the host's vulkan4xenon logo shows) there's nothing
+of the app's to draw that looks like the splash, and the toast still waits for the first frame. A fix would draw the
+host's logo too, or have the host present its splash itself.</p>
 <h2 id="the-selected-tile-cut-off-at-the-grids-top-2026-12-06">The selected tile cut off at the grid's top (2026-12-06)<a class="headerlink" href="#the-selected-tile-cut-off-at-the-grids-top-2026-12-06" title="Permanent link">&para;</a></h2>
 <p>On Silverdash's games shelf the selected cover, grown by 6%, was cut flat along the grid's top edge. <code>ui.clips</code> (the
 debug server's list of each ancestor's bounds and clips) showed it: Avalonia's <code>UserControl</code> and <code>ContentControl</code> clip
@@ -2616,8 +2639,11 @@ from about 1150 to 1070 ms, the UI from 7.4 to 6.1 ms a tick and the render from
 scroll back made every tile show its title again. Now a spare remembers the item it showed and a tile scrolled back
 to is that spare, shown as it was, without Reuse; a tile for another item takes the spare whose item is farthest
 away, and only when that is <code>KeepDistance</code> (64) items or more, or a new tile is made. Making a tile is about 10 ms on
-the console, four times showing a spare, so while the user is idle the grid makes the tiles <code>AheadLines</code> (3) lines
-past the view on either side, lays them out and parks them for their items, one a frame. Up to 128 spares are kept.</p>
+the console, four times showing a spare, so while the user is idle the grid makes the tiles <code>AheadLines</code> lines past
+the view on either side, lays them out and parks them for their items, one a frame. Up to 128 spares are kept, and
+making ahead stops at 128 less the grid's <code>Lines</code>. The table below was measured with <code>AheadLines</code> at 3. It is 10 now:
+Silverdash's first 40-step scroll of games then made 32 tiles on the way, not 47, and averaged 37 ms a frame, not 40,
+with the same memory free afterwards.</p>
 <p>Silverdash's shelves, the devkit, <code>ui.scroll 40 &lt;dir&gt; 0</code> (a step a frame), average ms between frames presented:</p>
 <table>
 <thead>
@@ -2883,6 +2909,9 @@ section on attach after clearing its panel on detach. An <code>AppPage</code> wi
 when left instead of taken out. The factory returns the same page to come back to it, and a different one replaces
 it. A kept page hears it's left and shown from <code>OnNavigatedFrom</code> and <code>OnNavigatedTo</code>, not from being attached. <code>Hub</code>
 has <code>Leaving</code> and <code>Returning</code> for its page to call. The frame's pages are now in a <code>Panel</code> (its <code>Content</code>).</p>
+<p>Later (2026-12-13), the frame tells a <code>Hub</code> on a kept page itself: <code>Leaving</code> after the page's <code>OnNavigatedFrom</code> when it
+hides it, <code>Returning</code> after its <code>OnNavigatedTo</code> when it shows it again. The page needn't call them. Calling them as
+well does nothing more, so Silverdash's calls stay.</p>
 <p>On the devkit, games shelf, five rounds each:</p>
 <table>
 <thead>
@@ -2965,6 +2994,25 @@ added an empty <code>XEX_HEADER_CHECKSUM_TIMESTAMP</code> header, set a fixed fi
 the header digest (SHA-1 over the headers, as elf2xex.py computes it). A file with the signature and key zeroed
 loaded too: the devkit's kernel doesn't check them. The earlier failure blamed on unconverted files was
 <code>adkmedia.dll</code>'s base address.</p>
+<h2 id="all-four-controllers-2026-12-13">All four controllers (2026-12-13)<a class="headerlink" href="#all-four-controllers-2026-12-13" title="Permanent link">&para;</a></h2>
+<p><code>XboxApp</code> read only the controller in the first slot (<code>xenon_pad_state</code>, <code>XamInputGetState(0, ...)</code>), so a controller
+in slots 2 to 4 did nothing. It now reads all four each frame through XAM's <code>XamInputGetState</code>, P/Invoked by ordinal
+(<code>xam.xex</code> #401) as <code>Guide</code>'s calls are, with no change to the host; <code>GamePadInputs</code> keeps a <code>GamePadInput</code>, the
+Guide's hold and the BACK and START timer for each controller.</p>
+<p>On the devkit, a probe app with a controller idle in slot 1 and XBDM's <code>autoinput</code> driving slots 2 and 4
+(<code>autoinput user=1 bind</code>, <code>connect</code>, then <code>setpacket</code> with a little-endian <code>XINPUT_GAMEPAD</code>):</p>
+<ul>
+<li>Slot 2's A, D-pad down, a held D-pad right (seven repeats), the left stick and the right trigger, and slot 4's B and Y,
+    each reached the focused element with its <code>UserIndex</code> (1 and 3), and <code>GamePadInputs.LastUserIndex</code> followed the
+    last press.</li>
+<li>BACK held on slot 2 and START on slot 4 together for 1.5 s didn't end the app; BACK and START on slot 2 for 1.6 s
+    did (status 0).</li>
+<li>Reading all four slots took 33 us a frame on average over the first 120 frames, the first calls' lookup included.</li>
+</ul>
+<p>That was the third run, its presses held 300 ms and sent 12 s after the app started. In the first two, presses of
+150 ms sent 4 s after the start mostly didn't reach the handler, and one run's first event was an up with no down
+before it; the probe also read the four slots itself each frame then. Not explained yet. In xenia-edge (20261129.1)
+slot 1 reads as connected and slots 2 to 4 as not, as InputApp's check logs.</p>
 
 
 

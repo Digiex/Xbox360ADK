@@ -1466,26 +1466,26 @@ controls, which were written to look and move like the console's dashboard.</p>
 <td>Run on a console (HelloApp)</td>
 </tr>
 <tr>
-<td><code>GamePad</code>, <code>GamePadInput</code> (<code>Adk360.Input</code>)</td>
-<td>the controller as routed events: buttons (D-pad repeating), sticks and triggers, on the focused control</td>
-<td><code>UIElement.GamePadButtonDown</code> and the others</td>
-<td>Run on a console</td>
+<td><code>GamePad</code>, <code>GamePadInput</code>, <code>GamePadInputs</code> (<code>Adk360.Input</code>)</td>
+<td>the controllers as routed events: buttons (D-pad repeating), sticks and triggers, on the focused control; all four drive the app, each event's <code>UserIndex</code> saying which (<code>XboxApp.GamePadUserIndex</code> picks one)</td>
+<td><code>UIElement.GamePadButtonDown</code> and the others, <code>PlayerIndex</code></td>
+<td>Run on a console (four slots: devkit, 2026-12-13)</td>
 </tr>
 <tr>
 <td><code>TileGrid</code></td>
-<td>a scrolling grid or list of tiles, moved through with the D-pad or stick, paging with the triggers, one line or many, horizontal or vertical</td>
+<td>a scrolling grid or list of tiles, moved through with the D-pad or stick, paging with the triggers, one line or many, horizontal or vertical; across the scroll as big as its lines unless given a size, along it as big as its place</td>
 <td><code>ContinuousList</code>, <code>VirtualizingGrid</code></td>
 <td>Run on a console</td>
 </tr>
 <tr>
 <td><code>Hub</code>, <code>HubSection</code></td>
-<td>the dashboard's hub: sections side by side, LB and RB or the D-pad at an edge to move, each section sliding in, wallpapers crossfading</td>
+<td>the dashboard's hub: sections side by side, LB and RB or the D-pad at an edge to move, each section sliding in, wallpapers crossfading; a <code>ButtonLegend</code> following the focus in its footer, with "LB RB sections", until the app clears it</td>
 <td><code>Pivot</code>, <code>PivotItem</code></td>
 <td>Run on a console</td>
 </tr>
 <tr>
 <td><code>AppFrame</code>, <code>AppPage</code></td>
-<td>pages by address with a query string, a back stack, B for back, the page sliding in; <code>Has</code> says whether an address has a page; <code>KeepWhenLeft</code> keeps a page hidden in the frame when left, for a costly one gone back to often (the factory returns it again)</td>
+<td>pages by address with a query string, a back stack, B for back, the page sliding in; <code>Has</code> says whether an address has a page; <code>KeepWhenLeft</code> keeps a page hidden in the frame when left, for a costly one gone back to often (the factory returns it again), a <code>Hub</code> on it told when it's left and shown again</td>
 <td><code>XboxApplicationFrame</code>, <code>XboxApplicationPage</code>, <code>TransitionService</code></td>
 <td>Run on a console</td>
 </tr>
@@ -1509,19 +1509,19 @@ controls, which were written to look and move like the console's dashboard.</p>
 </tr>
 <tr>
 <td><code>ButtonLegend</code>, <code>ButtonGlyph</code></td>
-<td>the row of controller buttons and what they do; each control says its own with attached <code>AButtonText</code>, <code>BButtonText</code>, <code>XButtonText</code>, <code>YButtonText</code> and <code>MoreText</code>, inherited, and a legend with <code>FollowsFocus</code> shows the focused control's</td>
+<td>the row of controller buttons and what they do; each control says its own with attached <code>AButtonText</code>, <code>BButtonText</code>, <code>XButtonText</code>, <code>YButtonText</code> and <code>MoreText</code>, inherited, and a legend with <code>FollowsFocus</code> shows the focused control's; <code>GlyphSize</code>, <code>FontSize</code> and <code>Foreground</code> can be set before or after the text</td>
 <td><code>Legend</code>, <code>LegendButton</code>, <code>GamePadButtonToImageSourceConverter</code></td>
 <td>Run on a console (ControlsCheck)</td>
 </tr>
 <tr>
 <td><code>OverlayDialog</code></td>
-<td>a message with buttons drawn by the app over every page (<code>XboxApp.Overlay</code>), the D-pad and A to pick, B to cancel when it can be; any number of buttons, the app's look</td>
+<td>a message with buttons drawn by the app over every page (<code>XboxApp.Overlay</code>), the D-pad and A to pick, B to cancel when it can be; any number of buttons, the app's look; the legend's words from <code>SelectText</code> and <code>CancelText</code> ("select", "cancel")</td>
 <td>— (the console's own is <code>Guide.ShowMessageBoxAsync</code>)</td>
 <td>Run on a console (ControlsCheck)</td>
 </tr>
 <tr>
 <td><code>OnScreenKeyboard</code></td>
-<td>a grid of keys typed with A, X deleting, space, delete and clear keys, <code>TextChanged</code> on every key; Y opens the console's keyboard with the text so far</td>
+<td>a grid of keys typed with A, X deleting, space, delete and clear keys, <code>TextChanged</code> on every key; Y opens the console's keyboard with the text so far, and says "keyboard" in the legend unless <code>SystemKeyboard</code> is off</td>
 <td><code>Rune</code></td>
 <td>Run on a console (ControlsCheck), Y not shown yet</td>
 </tr>
@@ -1533,7 +1533,7 @@ controls, which were written to look and move like the console's dashboard.</p>
 </tr>
 <tr>
 <td><code>XboxTheme</code></td>
-<td>a theme with templates for the window, <code>ContentControl</code>, <code>UserControl</code> and <code>ItemsControl</code> only, for apps drawn from panels, text and the kit's controls: 0.11 s to add on the console where <code>SimpleTheme</code> takes 0.49</td>
+<td>a theme with templates for the window, <code>ContentControl</code>, <code>UserControl</code> and <code>ItemsControl</code> only, for apps drawn from panels, text and the kit's controls, with white text (<code>Palette.Text</code>) unless set otherwise: 0.11 s to add on the console where <code>SimpleTheme</code> takes 0.49</td>
 <td><code>XboxApplication</code>'s default styles</td>
 <td>Run on a console (Silverdash360, ControlsCheck, HelloApp)</td>
 </tr>
@@ -1551,14 +1551,14 @@ controls, which were written to look and move like the console's dashboard.</p>
 </tr>
 <tr>
 <td><code>MediaPlayer</code> (<code>Adk360.Platform</code>), <code>VideoView</code></td>
-<td>video and sound from a file or an <code>http://</code> URL through FFmpeg: play, pause, seek, volume, the end; the video shown at its shape on black (<a href="../media/">Media playback</a>)</td>
+<td>video and sound from a file or an <code>http://</code> URL through FFmpeg: play, pause, seek, volume, the end; the video shown at its pixel shape (square pixels: a sample aspect ratio isn't applied yet) on black, the view sized from the video unless given a size (<a href="../media/">Media playback</a>)</td>
 <td><code>MediaElement</code></td>
 <td>Run in xenia (VideoApp)</td>
 </tr>
 <tr>
 <td><code>Guide</code> (<code>Adk360.Platform</code>)</td>
-<td>the console's own UI: XAM's message box (<code>ShowMessageBoxAsync</code>, up to three buttons, <code>int?</code> answer) and keyboard (<code>ShowKeyboardAsync</code>, <code>null</code> when cancelled), <code>IsVisible</code> for the Guide or a dialog of XAM's, <code>GuideAlreadyVisibleException</code></td>
-<td>XNA's <code>Guide.BeginShowMessageBox</code>, <code>Guide.BeginShowKeyboardInput</code> (<code>MessageBox</code>, <code>SoftwareKeyboardInput</code>)</td>
+<td>the console's own UI: XAM's message box (<code>ShowMessageBoxAsync</code>, up to three buttons, <code>int?</code> answer) and keyboard (<code>ShowKeyboardAsync</code>, <code>null</code> when cancelled), <code>IsVisible</code> for the Guide or a dialog of XAM's, <code>SigninChanged</code> when a profile signs in or out, <code>Notified</code> for each of XAM's notifications, <code>GuideAlreadyVisibleException</code></td>
+<td>XNA's <code>Guide.BeginShowMessageBox</code>, <code>Guide.BeginShowKeyboardInput</code> (<code>MessageBox</code>, <code>SoftwareKeyboardInput</code>), <code>SignedInGamer.SignedIn</code>/<code>SignedOut</code></td>
 <td>Partly: see below</td>
 </tr>
 </tbody>
@@ -1582,7 +1582,7 @@ surface every frame and <code>xsdk_present_end</code> shows that surface, but on
 ended, and the Guide button's own Guide stuck at its first frames, the app's frames moving under it. xsdk's own
 guide_check does the same there (2026-12-06), so it's in xsdk's present path or the devkit, not the kit: the Guide
 showed and closed in guide_check on a retail console on 2026-10-15. While XAM's UI is up, <code>XboxApp</code> presents every
-frame and keeps the controller's input from the app until every button is let go after it closes. No dialog of
+frame and keeps each controller's input from the app until every button on it is let go after it closes. No dialog of
 XAM's has been answered from an app yet, so the answers (<code>int?</code>, the keyboard's text, <code>null</code> for cancel) haven't run.</p>
 <h2 id="planned">Planned<a class="headerlink" href="#planned" title="Permanent link">&para;</a></h2>
 <p>From Silverdash360 (written for Silverlight; to port):</p>

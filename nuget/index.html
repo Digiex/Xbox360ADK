@@ -1636,9 +1636,13 @@ store</a>).</p>
     <code>%LOCALAPPDATA%\Adk360\config.json</code> on Windows, <code>~/.local/share/Adk360/config.json</code> on Linux,
     <code>~/Library/Application Support/Adk360/config.json</code> on macOS. A clone's tools read the kit's own <code>config.json</code>
     first, then that one.</li>
-<li><code>adk360 run &lt;package&gt; [--seconds &lt;s&gt;] [--headless]</code> runs a package in xenia, printing its log as it's written.</li>
+<li><code>adk360 run &lt;package&gt; [--seconds &lt;s&gt;] [--headless]</code> runs a package in xenia, printing its log as it's written,
+    until the app ends or xenia is closed. With <code>--seconds</code>, xenia is stopped after that many seconds.</li>
 <li><code>adk360 devkit &lt;package&gt; [--name &lt;name&gt;] [--folder &lt;console folder&gt;] [--seconds &lt;s&gt;] [--out &lt;folder&gt;]</code> sends it to
-    <code>HDD:\DEVKIT\&lt;name&gt;</code> on the console (or to <code>--folder</code>'s <code>&lt;name&gt;</code> folder), starts it and brings back its log (<code>default.log</code>), the console's debug output and its <code>out</code> folder.</li>
+    <code>HDD:\DEVKIT\&lt;name&gt;</code> on the console (or to <code>--folder</code>'s <code>&lt;name&gt;</code> folder), starts it and brings back its log
+    (<code>default.log</code>), the console's debug output and its <code>out</code> folder when it ends. It waits <code>--seconds</code> (300 by
+    default); after that the app is left running on the console, the debug output stops being recorded, and what the
+    log and the <code>out</code> folder hold so far is brought back.</li>
 <li><code>adk360 aot &lt;package&gt; --runtime-profile &lt;profile&gt;</code> compiles a package ahead of time, as <code>-p:Adk360Aot=true</code> does.</li>
 </ul>
 <p>The tool is .NET with no native code, and the SDK's build runs the same tool with <code>dotnet</code>: nothing in building,
