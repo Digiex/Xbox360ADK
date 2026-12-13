@@ -1,7 +1,8 @@
 // Silverdash360's hub (Silverdash360/src/Silverdash360/Pages/HubPage.xaml and .cs) ported to Avalonia: the part that
 // moves. That is the sections' names along the top, one section shown at a time, and LB and RB or a D-pad push past a
 // section's edge moving to the next. The new section slides 40 px in from its side in 160 ms, fading in over 300 ms
-// (drawn as one cached picture while it fades), and each section's wallpaper fades into the next one's over 300 ms.
+// (drawn as it is while it fades; as one cached picture only with CacheWhileFading), and each section's wallpaper fades
+// into the next one's over 300 ms.
 // Also FocusHelper, which the hub gives focus with.
 //
 // The app fills in the rest: TopRight (Silverdash's profile and clock), Footer (its status line, progress bar and
@@ -161,8 +162,8 @@ namespace Adk360.Controls
     /// </remarks>
     public sealed class Hub : UserControl
     {
-        // Silverdash's: a section is built this long after the last move, a wallpaper waits this long, and a push past
-        // an edge moves to the next section only as a press of its own this long after the move before it.
+        // Silverdash's: a section is built this long after the last move, and a push past an edge moves to the next
+        // section only as a press of its own this long after the move before it.
         const int BuildQuietMs = 300;
         const int EdgeCooldownMs = 400;
 
@@ -702,7 +703,7 @@ namespace Adk360.Controls
             });
         }
 
-        // The section fading in, drawn as a cached picture while it does.
+        // Fades the section in, drawn as a cached picture while it does only with CacheWhileFading.
         void Fade()
         {
             if (!Motion.SectionFade)
