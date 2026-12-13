@@ -323,8 +323,9 @@ static class Program
         {
             var outline = new Outline(window);
             File.WriteAllText(file + ".txt", outline.Text, new UTF8Encoding(false));
-            if (outline.Trimmed + outline.Overflowing + outline.Outside > 0)
-                notes = $"  ({outline.Trimmed} cut short, {outline.Overflowing} overflowing, {outline.Outside} outside the window: see {view.FileName}.txt)";
+            if (outline.Trimmed + outline.Overflowing + outline.Outside + outline.Cut > 0)
+                notes = $"  ({outline.Trimmed} cut short, {outline.Overflowing} overflowing, {outline.Outside} outside the window, " +
+                        $"{outline.Cut} clipped: see {view.FileName}.txt)";
         }
         Console.WriteLine($"OK   {view.Name} -> {view.FileName}.png{notes}");
     }
@@ -530,12 +531,13 @@ sealed class Outline
     public int Trimmed;
     public int Outside;
     public int Overflowing;
+    public int Cut;
 
     public Outline(Window window)
     {
         this.window = window;
         text.AppendLine($"# {window.Content?.GetType().FullName} in a {Num(window.Bounds.Width)}x{Num(window.Bounds.Height)} window");
-        text.AppendLine("# type #name [x,y widthxheight] \"text\"  (marks: cut-short, overflows, outside-window, hidden)");
+        text.AppendLine("# type #name [x,y widthxheight] \"text\"  (marks: cut-short, overflows, outside-window, clipped, hidden)");
         if (window.Content is Visual root)
             Add(root, 0);
     }
@@ -572,6 +574,19 @@ sealed class Outline
                 Outside++;
             }
         }
+        // Grown or moved by a transform of its own (the kit's selected tile) past what clips it: a part isn't drawn.
+        if (visual.IsEffectivelyVisible && visual.RenderTransform is { } transform && (transform.Value.M11 > 1.001 || transform.Value.M22 > 1.001)
+            && visual.TransformToVisual(window) is { } toWindow)
+        {
+            Rect drawn = new Rect(visual.Bounds.Size).TransformToAABB(toWindow);
+            Rect? clip = ClipOf(visual);
+            if (clip is { } c && drawn.Intersects(c) && !c.Inflate(0.5).Contains(drawn))
+            {
+                line.Append($"  clipped (drawn [{Num(drawn.X)},{Num(drawn.Y)} {Num(drawn.Width)}x{Num(drawn.Height)}], " +
+                            $"clip [{Num(c.X)},{Num(c.Y)} {Num(c.Width)}x{Num(c.Height)}])");
+                Cut++;
+            }
+        }
         if (!visual.IsVisible)
         {
             line.Append("  hidden");
@@ -581,6 +596,28 @@ sealed class Outline
         text.AppendLine(line.ToString());
         foreach (Visual child in visual.GetVisualChildren())
             Add(child, depth + 1);
+    }
+
+    // What the ancestors' clips leave of the window: ClipToBounds and Clip geometries, in the window's coordinates.
+    Rect? ClipOf(Visual visual)
+    {
+        Rect? clip = null;
+        for (Visual v = visual.GetVisualParent(); v != null && v != window; v = v.GetVisualParent())
+        {
+            if (v.TransformToVisual(window) is not { } toWindow)
+                continue;
+            Rect? own = null;
+            if (v.ClipToBounds)
+                own = new Rect(v.Bounds.Size).TransformToAABB(toWindow);
+            if (v.Clip is { } geometry)
+            {
+                Rect g = geometry.Bounds.TransformToAABB(toWindow);
+                own = own is { } o ? o.Intersect(g) : g;
+            }
+            if (own is { } r)
+                clip = clip is { } c ? c.Intersect(r) : r;
+        }
+        return clip;
     }
 
     // Inside something that clips it (a scrolled list, say), being outside the window is the list's business.

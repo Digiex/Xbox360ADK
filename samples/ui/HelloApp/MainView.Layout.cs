@@ -19,6 +19,8 @@ partial class MainView
         Lines = 1,
         Direction = ScrollDirection.Horizontal,
         TileTemplate = new ColourTiles(),
+        // Room past the grid's edge for the selected tile, which grows by 6% from its centre: 6 pixels each side.
+        PadOutside = 6,
     };
 
     void InitializeLayout()

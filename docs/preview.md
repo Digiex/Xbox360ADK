@@ -88,7 +88,7 @@ window, and text:
 
 ```text
 # HelloXaml.MainView in a 1280x720 window
-# type #name [x,y widthxheight] "text"  (marks: cut-short, overflows, outside-window, hidden)
+# type #name [x,y widthxheight] "text"  (marks: cut-short, overflows, outside-window, clipped, hidden)
 MainView [0,0 1280x720]
   ContentPresenter #PART_ContentPresenter [0,0 1280x720]
     StackPanel [80,60 1120x600]
@@ -104,9 +104,13 @@ The marks at the end of a line are what to look for:
 - **overflows**: a text wider than its place that neither wraps nor is cut short, so the end isn't seen.
 - **outside-window**: a text that is visible, isn't inside something that clips it (a scrolled list), and lies past
   the window's edge.
+- **clipped**: an element grown by a transform of its own, such as a grid's selected tile, that something around it cuts
+  off. The line gives where it's drawn and the clip. A `TileGrid` draws a grown tile only as far as its `PadOutside`
+  past its edge, 0 unless set: GuideApp's, HubApp's and TextApp's selected tiles were cut off at the grid's edge, on
+  the console too, until their grids had room.
 - **hidden**: `IsVisible` is false. Its children aren't listed.
 
-The tool's summary line counts the first three. The `overflows` above is a real finding: HelloXaml's title was wider
+The tool's summary line counts the first four. The `overflows` above is a real finding: HelloXaml's title was wider
 than the screen's safe area, and now wraps.
 
 ## For agents
@@ -118,7 +122,7 @@ adk360-preview <project folder> --tree --view <the view's class>
 ```
 
 1. Check that the exit code is 0. If it isn't, read the `FAIL` line: the view threw while it was being made or drawn.
-2. Read `preview/<view>.txt` and look for `cut-short`, `overflows` and `outside-window`. Then compare the bounds with
+2. Read `preview/<view>.txt` and look for `cut-short`, `overflows`, `outside-window` and `clipped`. Then compare the bounds with
    what the layout means: elements that overlap, a panel of zero size, a list with no rows.
 3. Look at `preview/<view>.png` when the agent can read images. It's drawn as the console draws it, at the console's
    size.

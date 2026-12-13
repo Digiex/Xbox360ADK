@@ -16,6 +16,8 @@ partial class MainView
         Lines = 1,
         Height = 130,
         Direction = ScrollDirection.Horizontal,
+        // Room past the grid's edge for the selected tile, which grows by 6% from its centre: 9 pixels each side.
+        PadOutside = 10,
     };
     readonly TextBlock answer = Palette.TextBlock("Pick one with A.", 24, Palette.SubText);
     readonly TextBlock available = Palette.TextBlock("", 18, Palette.SubText);

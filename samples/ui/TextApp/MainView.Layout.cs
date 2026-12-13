@@ -19,6 +19,8 @@ partial class MainView
         Lines = 1,
         Height = 290,
         Direction = ScrollDirection.Vertical,
+        // Room past the grid's edge for the selected row, which grows by 6% from its centre: 16 pixels each side.
+        PadOutside = 16,
     };
 
     static TextBlock Sample(string text, double size, FontWeight weight) =>
