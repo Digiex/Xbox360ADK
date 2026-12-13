@@ -241,20 +241,45 @@ namespace Adk360.Controls
         }
 
         /// <summary>
-        /// The buttons' height, in pixels; also the space between items. The default is 22. Set it before
-        /// <see cref="Text"/>: items already made keep their size.
+        /// The buttons' height, in pixels; also the space between items. The default is 22. Changing it makes the
+        /// legend's items again.
         /// </summary>
-        public double GlyphSize { get; set; } = 22;
+        public double GlyphSize
+        {
+            get => glyphSize;
+            set { if (glyphSize != value) { glyphSize = value; Rebuild(); } }
+        }
         /// <summary>
-        /// The size of the text saying what the buttons do, in pixels. The default is 18. Set it before
-        /// <see cref="Text"/>.
+        /// The size of the text saying what the buttons do, in pixels. The default is 18. Changing it makes the
+        /// legend's items again.
         /// </summary>
-        public double FontSize { get; set; } = 18;
+        public double FontSize
+        {
+            get => fontSize;
+            set { if (fontSize != value) { fontSize = value; Rebuild(); } }
+        }
         /// <summary>
-        /// The brush of the text saying what the buttons do. The default is <see cref="Palette.SubText"/>. Set it before
-        /// <see cref="Text"/>.
+        /// The brush of the text saying what the buttons do. The default is <see cref="Palette.SubText"/>. Changing it
+        /// makes the legend's items again.
         /// </summary>
-        public IBrush Foreground { get; set; } = Palette.SubText;
+        public IBrush Foreground
+        {
+            get => foreground;
+            set { if (foreground != value) { foreground = value; Rebuild(); } }
+        }
+
+        double glyphSize = 22, fontSize = 18;
+        IBrush foreground = Palette.SubText;
+
+        // The items made so far were made at the old size or brush: they're made again.
+        void Rebuild()
+        {
+            if (items.Count == 0)
+                return;
+            items.Clear();
+            Children.Clear();
+            Build();
+        }
 
         /// <summary>
         /// What the legend shows: items three spaces apart, each the buttons (A, B, X, Y, LB, RB, LT, RT, START, BACK)
