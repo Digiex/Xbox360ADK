@@ -5,11 +5,11 @@
 // Also FocusHelper, which the hub gives focus with.
 //
 // The app fills in the rest: TopRight (Silverdash's profile and clock), Footer (its status line, progress bar and
-// legend; a plain legend is there until the app clears it), Logo, the brushes, and SectionShown to follow the
-// section. A section is any control with a TileGrid to focus (HubSection). A section is built the first time the user
-// stops on it (300 ms quiet, Silverdash's BuildQuietMs), shown meanwhile as an empty view, then faded in; Prebuild
-// builds one ahead, out of sight, as Silverdash's PrepareNext does. Given wallpapers, the hub shows each section's;
-// given null, the app shows them with ShowWallpaper (Silverdash decodes them in idle time).
+// legend; a legend following focus, with LB RB for the sections, is there until the app clears it), Logo, the brushes,
+// and SectionShown to follow the section. A section is any control with a TileGrid to focus (HubSection). A section is
+// built the first time the user stops on it (300 ms quiet, Silverdash's BuildQuietMs), shown meanwhile as an empty
+// view, then faded in; Prebuild builds one ahead, out of sight, as Silverdash's PrepareNext does. Given wallpapers, the
+// hub shows each section's; given null, the app shows them with ShowWallpaper (Silverdash decodes them in idle time).
 //
 // Where Silverlight and Avalonia differ:
 // - Storyboards are Avalonia Animations, cancelled by the next. An animation's value goes away when it ends, so each
@@ -219,8 +219,6 @@ namespace Adk360.Controls
         int shownWallpaper = -1;
         bool buildWaiting;
 
-        // The plain legend's text, in Footer until the app clears it.
-        static readonly IBrush FooterText = new SolidColorBrush(Color.FromRgb(0xB8, 0xC0, 0xCC));
         IBrush headerBrush = Palette.SubText, selectedHeaderBrush = Palette.Text;
 
         /// <summary>
@@ -230,7 +228,11 @@ namespace Adk360.Controls
         public Panel TopRight { get; } = new Panel { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
         /// <summary>
         /// The app's part of the bottom bar, 34 pixels high, such as a status line and a <see cref="ButtonLegend"/>.
-        /// It holds a plain legend of the hub's buttons until the app clears it.
+        /// Until the app clears it, it holds a <see cref="ButtonLegend"/> on the right that follows the focus
+        /// (<see cref="ButtonLegend.FollowsFocus"/>): what the focused tile's A, B, X and Y do, then "LB RB sections",
+        /// the hub's own <c>MoreText</c>. An app with a legend of its own clears this and can set its own
+        /// <c>MoreText</c> on the hub, or <c>null</c> for none. Set it on the hub, not on a control above it: the
+        /// hub's own hides one set higher up.
         /// </summary>
         public Panel Footer { get; } = new Panel();
 
@@ -341,7 +343,9 @@ namespace Adk360.Controls
                 headers.Add(header);
                 headersPanel.Children.Add(header);
             }
-            Footer.Children.Add(new TextLabel { Text = "LB RB  sections     A  open", FontSize = 18, Foreground = FooterText, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center });
+            // What the focused control's buttons do, as each says, then the bumpers.
+            ButtonLegend.SetMoreText(this, "LB RB  sections");
+            Footer.Children.Add(new ButtonLegend { FollowsFocus = true, HorizontalAlignment = HorizontalAlignment.Right });
             logoPanel.Children.Add(headersPanel);
             Content = root = new Grid
             {
