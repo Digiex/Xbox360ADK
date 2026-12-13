@@ -10,7 +10,8 @@
 // them adds SimpleTheme instead.
 //
 // The window's template is SimpleTheme's (MIT, Avalonia 12.2.1): its background, and a VisualLayerManager over the
-// content, which adorners and overlays need.
+// content, which adorners and overlays need. The window's text is Palette.Text, so text that sets no colour of its own
+// is white on the black window rather than Avalonia's black.
 using System;
 using Avalonia;
 using Avalonia.Controls;
@@ -36,6 +37,11 @@ namespace Adk360.Controls
     /// work under it. A <c>Button</c>, a <c>TextBox</c>, a <c>ScrollViewer</c>, a <c>ListBox</c> or any other templated
     /// control of Avalonia's with a look of its own has no template under it and draws nothing: an app that uses them
     /// adds <c>SimpleTheme</c> instead.
+    /// <para>
+    /// The window's <c>Foreground</c> is <see cref="Palette.Text"/>, so text that sets no colour of its own is white on
+    /// the black window, and follows <see cref="Palette.Text"/> when the app changes its colour. A colour set on an
+    /// element or by a style still wins.
+    /// </para>
     /// </summary>
     public sealed class XboxTheme : Styles
     {
@@ -53,6 +59,8 @@ namespace Adk360.Controls
         static ControlTheme WindowTheme()
         {
             var theme = new ControlTheme(typeof(Window));
+            // Inherited by the window's text: without it, a TextBlock is Avalonia's black on the black window.
+            theme.Setters.Add(new Setter(TemplatedControl.ForegroundProperty, Palette.Text));
             theme.Setters.Add(new Setter(TemplatedControl.TemplateProperty, new FuncControlTemplate<Window>((window, scope) =>
             {
                 // TopLevel finds both parts in the template's name scope (OnApplyTemplate).

@@ -67,6 +67,8 @@ xmlns:adk="clr-namespace:Adk360.Controls;assembly=Adk360.Controls"
 rule as one built in code: `ItemsControl` shows its items, laid out by its `ItemsPanel`, so lists bound to data work;
 Avalonia's templated controls with a look of their own (`Button`, `TextBox`, `ListBox` and the rest) have no template and
 draw nothing, and an app that wants them adds `SimpleTheme` ([Getting started](getting-started.md#your-own-app)).
+Text is `Palette.Text`, white, unless an element or a style gives it a colour: the window's `Foreground` is set by the
+theme and inherited, so a plain `<TextBlock Text="Hello" />` shows on the black window.
 
 `Avalonia.Markup.Xaml.dll`, which compiled XAML calls into, is in every app's package already.
 
