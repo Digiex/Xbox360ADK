@@ -2,7 +2,7 @@
 // MeasureOverride and then throws it away and makes it again in ArrangeOverride, every time it's arranged; on the
 // console a layout of a title's name is a millisecond or two (Unicode line breaking, HarfBuzz shaping), and a shelf
 // scrolling a step a frame changes the text of a tile or two and the status line each step (docs/console-runs.md,
-// "Text laid out once").
+// "Text laid out once"). Unlike a TextBlock it cuts text short with "…" unless told otherwise, as Palette.TextBlock does.
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -18,12 +18,20 @@ namespace Adk360.Controls
     /// </summary>
     /// <remarks>
     /// It is styled as a <see cref="TextBlock"/>, so themes and styles that select <see cref="TextBlock"/> apply to it.
+    /// Text too long for its room is cut short with "…": <see cref="TextBlock.TextTrimming"/> defaults to
+    /// <see cref="TextTrimming.CharacterEllipsis"/>, where a <see cref="TextBlock"/>'s is <c>None</c>. Wrapped
+    /// text with a height too small for it ends its last line shown with "…". <c>TextTrimming="None"</c> brings back
+    /// the <see cref="TextBlock"/>'s behaviour.
     /// </remarks>
     public class TextLabel : TextBlock
     {
         // Styled as a TextBlock: themes and styles that select TextBlock apply.
         /// <inheritdoc/>
         protected override System.Type StyleKeyOverride => typeof(TextBlock);
+
+        // Cut short with "…" unless set otherwise, as Palette.TextBlock makes text: an ancestor's TextTrimming, a style
+        // or a local value still wins.
+        static TextLabel() => TextTrimmingProperty.OverrideDefaultValue<TextLabel>(TextTrimming.CharacterEllipsis);
 
         /// <summary>
         /// The time spent in all text labels' measures (<c>MeasureTicks</c>) and arranges (<c>ArrangeTicks</c>) since

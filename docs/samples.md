@@ -180,7 +180,7 @@ selected. The grid makes only the rows near the screen and reuses them as it scr
 [`samples/ui/TextApp`](../samples/ui/TextApp): text. Five sizes and weights, a paragraph that wraps at its width, a line
 cut short with "…", and rows whose long lines scroll in a `Marquee` while the row is selected (a tile template's
 `OnSelected` calls `Marquee.Select`). `TextLabel`, the kit's `TextBlock`, keeps its measure while its text and width
-stay the same.
+stay the same, and cuts text that doesn't fit short with "…" unless its `TextTrimming` says otherwise.
 
 ![TextApp: text in five sizes and weights, a wrapped paragraph and scrolling rows](images/text.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
 
