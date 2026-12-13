@@ -19,6 +19,10 @@
     <Adk360AvaloniaVersion>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../msbuild/Adk360.targets')), '&lt;Adk360AvaloniaVersion&gt;([^&lt;]+)&lt;').Groups[1].Value)</Adk360AvaloniaVersion>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Beside the kit's LICENSE.md: the licenses of Avalonia, Inter, SkiaSharp, Skia and HarfBuzz, which the package holds. -->
+    <None Include="THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="THIRD-PARTY-NOTICES.md" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Avalonia" Version="[$(Adk360AvaloniaVersion)]" />
     <PackageReference Include="Avalonia.Skia" Version="[$(Adk360AvaloniaVersion)]" />
     <PackageReference Include="Avalonia.HarfBuzz" Version="[$(Adk360AvaloniaVersion)]" />

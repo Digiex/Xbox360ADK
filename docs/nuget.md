@@ -77,7 +77,7 @@ runtime, which needs WSL or Linux ([Building from source](building-from-source.m
 | `Adk360.Media` | `media\adkmedia.dll`, with FFmpeg's license and notice | LGPL 2.1 or later for FFmpeg, the kit's for its player: its `LICENSE.md` |
 | `Adk360.Templates` | `dotnet new xbox360app`: HelloApp's code (`samples\ui\HelloApp`) with a project on the SDK | The kit's |
 | `Adk360.Tool` | The `adk360` command (`dotnet tool install -g Adk360.Tool`): the same tool as the SDK's, from `msbuild\Adk360.Build` | The kit's |
-| `Adk360.Preview` | The `adk360-preview` command (`dotnet tool install -g Adk360.Preview`): draws an app's views on the PC to PNG files and a text outline ([Previewing layouts](preview.md)) | The kit's |
+| `Adk360.Preview` | The `adk360-preview` command (`dotnet tool install -g Adk360.Preview`): draws an app's views on the PC to PNG files and a text outline ([Previewing layouts](preview.md)), with Avalonia, Inter, SkiaSharp, Skia and HarfBuzz for the PC | The kit's for its own code; the others' own, named in its `THIRD-PARTY-NOTICES.md` |
 
 The SDK references the others at its own version exactly (`[VERSION]`), and Avalonia at the version the runtime is
 tested with, 12.2.1, exactly too: `Adk360.Platform` is built against Avalonia's internals, and the libraries call

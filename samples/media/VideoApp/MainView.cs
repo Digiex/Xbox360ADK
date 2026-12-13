@@ -51,7 +51,14 @@ sealed partial class MainView : UserControl
             }
         });
 
-        if (seconds > 0)
+        // In the XAML previewer and adk360-preview: what the clip's line says once it's open, and nothing played (there's
+        // no MediaPlayer on the PC).
+        if (Design.IsDesignMode)
+        {
+            title.Text = "clip.mp4: 854x480, 30 fps, 2 channels at 48000 Hz (h264, aac)";
+            status.Text = "Playing  0:01.2 of 0:05.0    frames 36 shown, 0 late    audio 57 played, 0 silent";
+        }
+        else if (seconds > 0)
             Checks.Run(seconds, Check);
         else
             _ = Open(play: true);

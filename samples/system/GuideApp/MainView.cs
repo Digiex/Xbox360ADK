@@ -32,7 +32,8 @@ sealed partial class MainView : UserControl
     public MainView(double seconds)
     {
         InitializeLayout();
-        available.Text = Guide.IsAvailable ? "XAM's dialogs are there." : "XAM isn't there: Guide's calls fail.";
+        // In the XAML previewer and adk360-preview, as on the console: XAM isn't on the PC.
+        available.Text = Guide.IsAvailable || Design.IsDesignMode ? "XAM's dialogs are there." : "XAM isn't there: Guide's calls fail.";
         actions.TileTemplate = new ActionTiles();
         actions.Items = new List<object>
         {

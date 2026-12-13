@@ -125,7 +125,7 @@ static class Program
         {
             try
             {
-                Draw(view, options, outFolder, true);
+                Draw(view, options, outFolder);
             }
             catch (Exception e)
             {
@@ -266,28 +266,15 @@ static class Program
         set.Invoke(null, new object[] { on });
     }
 
-    static void Draw(View view, Options options, string outFolder, bool navigate)
+    static void Draw(View view, Options options, string outFolder)
     {
         Control control = view.Make();
-        // A page of the kit is shown in an AppFrame, navigated to (at "/" unless --navigate says), as the app shows it.
-        // A page that throws when navigated to without --navigate (one made for the previewer, with nothing of the app
-        // behind it) is drawn again on its own, as the previewer draws it.
+        // A page of the kit is shown in an AppFrame and navigated to (at "/" unless --navigate says), as the app shows
+        // it, so its OnNavigatedTo runs. A page made with a constructor for the previewer only is drawn on its own, as
+        // the previewer draws it, unless --navigate is given: it has nothing of the app behind it to navigate with.
         bool page = FindBase(control.GetType(), "Adk360.Controls.AppPage") != null;
-        if (page && navigate && options.Navigate == null)
-        {
-            try
-            {
-                Draw(control, InFrame(control, "/"), view, options, outFolder);
-            }
-            catch (Exception e)
-            {
-                Exception inner = e is TargetInvocationException && e.InnerException != null ? e.InnerException : e;
-                Draw(view, options, outFolder, false);
-                Console.WriteLine($"     (not navigated to: {inner.GetType().Name} in OnNavigatedTo or after it; drawn on its own)");
-            }
-            return;
-        }
-        Draw(control, options.Navigate != null ? InFrame(control, options.Navigate) : control, view, options, outFolder);
+        bool navigate = options.Navigate != null || (page && !view.PreviewOnly);
+        Draw(control, navigate ? InFrame(control, options.Navigate ?? "/") : control, view, options, outFolder);
     }
 
     static void Draw(Control control, Control content, View view, Options options, string outFolder)
@@ -409,6 +396,8 @@ sealed class View
     public string Name;
     public string FileName;
     public Func<Control> Make;
+    // Made with a constructor marked [Obsolete(..., true)]: one for the previewer only, with nothing of the app behind it.
+    public bool PreviewOnly;
 
     // Every class in the app that's a view and can be made.
     public static List<View> Found(Assembly app)
@@ -477,7 +466,8 @@ sealed class View
         }
         object[] values = constructor.GetParameters().Select(DefaultOf).ToArray();
         string shown = type.FullName + (values.Length > 0 ? "(" + string.Join(", ", values.Select(v => v == null ? "null" : Convert.ToString(v, CultureInfo.InvariantCulture))) + ")" : "");
-        return new View { Name = shown, FileName = Safe(type.FullName), Make = () => (Control)constructor.Invoke(values) };
+        bool previewOnly = constructor.GetCustomAttribute<ObsoleteAttribute>() is { IsError: true };
+        return new View { Name = shown, FileName = Safe(type.FullName), Make = () => (Control)constructor.Invoke(values), PreviewOnly = previewOnly };
     }
 
     static bool Defaultable(ParameterInfo p) =>

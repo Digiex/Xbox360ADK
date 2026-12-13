@@ -42,7 +42,7 @@ compares the two.
 dotnet run --project pack/Adk360.Preview -c Release -- samples/xaml/WeatherApp --tree
 ```
 
-WeatherApp, NetworkApp and StorageApp show sample content in design mode (`Design.IsDesignMode`) in place of what they
+WeatherApp, NetworkApp, StorageApp, VideoApp and GuideApp show sample content in design mode (`Design.IsDesignMode`) in place of what they
 fetch or read, so the preview and the XAML previewer show a full layout.
 
 **Checks.** Given a number of seconds (`-p:Adk360Arguments=20`), every sample but HelloApp and HelloXaml

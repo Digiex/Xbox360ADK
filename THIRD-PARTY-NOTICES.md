@@ -23,3 +23,7 @@ for `adkmedia.dll`); Avalonia's and SkiaSharp's come with their NuGet packages.
 
 Skia's own third-party code is linked into `default.xex` too, under its licenses: FreeType, libpng, zlib,
 libjpeg-turbo, libwebp and Wuffs (skia-xenon's `xsdk/build_skia.sh` builds Skia with these).
+
+The `Adk360.Preview` tool, which runs on the PC and isn't part of an app, holds Avalonia, Inter, SkiaSharp, Skia and
+HarfBuzz for Windows, Linux and macOS: its package's own `THIRD-PARTY-NOTICES.md`
+([`pack/Adk360.Preview`](pack/Adk360.Preview/THIRD-PARTY-NOTICES.md)) lists them.

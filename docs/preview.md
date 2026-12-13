@@ -54,9 +54,9 @@ it uses one whose parameters are all numbers, text or bools, or have defaults, e
 
 A page of the kit (an `AppPage`) is shown in an `AppFrame` and navigated to, as the app shows it, so its
 `OnNavigatedTo` runs. Its address is `/` unless `--navigate` gives one, with a query if the page reads one.
-Some pages throw when navigated to with nothing of the app behind them, such as one made with a constructor for the
-previewer only. Without `--navigate`, such a page is drawn again on its own, as the previewer draws it, and the tool
-says so:
+A page made with a constructor for the previewer only (one marked `[Obsolete(..., true)]`, below) has nothing of the
+app behind it to navigate with. It's drawn on its own, as the previewer draws it, unless `--navigate` is given. A page
+that throws when navigated to is a failure:
 
 ```powershell
 adk360-preview samples/ui/HubApp --view HubApp.TilePage --navigate "/tile?n=5"
@@ -120,8 +120,8 @@ adk360-preview <project folder> --tree --view <the view's class>
 1. Check that the exit code is 0. If it isn't, read the `FAIL` line: the view threw while it was being made or drawn.
 2. Read `preview/<view>.txt` and look for `cut-short`, `overflows` and `outside-window`. Then compare the bounds with
    what the layout means: elements that overlap, a panel of zero size, a list with no rows.
-3. Look at `preview/<view>.png` when the agent can read images. It's the same frame Skia draws on the console, at the
-   console's size.
+3. Look at `preview/<view>.png` when the agent can read images. It's drawn as the console draws it, at the console's
+   size.
 
 Name a `.axaml` file instead of the class to see a change before building. The code-behind is still the last build's.
 
@@ -134,6 +134,8 @@ be checked with real-looking content. The samples do this:
 - **WeatherApp** shows the forecast from its known answer (the JSON its check reads), and fetches nothing.
 - **NetworkApp** shows a made-up answer.
 - **StorageApp** shows sample notes and writes nothing.
+- **VideoApp** shows the clip's line and the player's status as they read while it plays, and plays nothing.
+- **GuideApp** shows XAM's dialogs as there, as on the console.
 
 ```csharp
 if (Design.IsDesignMode)
@@ -165,13 +167,19 @@ adk360-preview samples/xaml/WeatherApp --view samples/xaml/WeatherApp/Icons.axam
 
 ## What it doesn't show
 
-The picture is the PC's Skia, from the same Avalonia and the same fonts, so the layout matches the console's.
-Some things depend on the console itself:
+The picture is drawn by the PC's Skia, with the same Avalonia, the same theme and the same fonts as the console, so
+the layout is the console's: HelloXaml's title, cut short on the console before it wrapped, was cut at the same letter
+in the preview. The tool has been run on Windows. The package also carries Skia for Linux and macOS, where Skia needs
+fontconfig. Some things depend on the console itself:
 
-- The console's GPU and xenia differ from the PC in a few places. Gradients, rounded clips and image brushes are drawn
-  as the console's GPU path allows ([Controls](controls.md)).
-- Nothing that calls the console is there: the Guide, XAM's dialogs, `MediaPlayer` (VideoApp shows "Opening…"), the
+- The GPU is the PC's. xenia's emulation of the console's GPU draws a few things differently, such as rounded clips,
+  image brushes and gradients with many stops, so check those on a console.
+- Nothing that calls the console is there: the Guide, XAM's dialogs, `MediaPlayer` (VideoApp's video area is empty), the
   controller, storage devices.
 - Time-based motion is drawn at the frame it reached, not as motion.
+
+The tool runs the app's code: each view's constructor, its timers and its idle work, on the PC, with the app's folder
+as `AppContext.BaseDirectory`. A view that fetches from the web or writes files does so unless it checks
+`Design.IsDesignMode`, and with `--no-design` it does so anyway.
 
 Check timing, input and the console's own services on xenia or a devkit ([Getting started](getting-started.md)).
