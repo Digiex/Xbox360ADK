@@ -165,9 +165,9 @@ static class Aot
         var order = images.Where(i => i.Name != app).Concat(images.Where(i => i.Name == app)).ToList();
         var items = order.Select((image, index) =>
         {
-            // A file name the console takes: at most 42 characters.
+            // A file name the console takes: at most 42 characters, less the .new or .old an updater adds (Program.ShortenNames).
             string file = image.Name + ".ni.dll";
-            if (file.Length > 42)
+            if (file.Length > 38)
                 file = $"ni{index}.ni.dll";
             return $"{file}={image.Image}";
         });
