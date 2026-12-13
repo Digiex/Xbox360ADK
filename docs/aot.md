@@ -63,7 +63,10 @@ It takes files beside the project (`aot-assemblies.txt`, `app.aotprofile`, below
 - `Avalonia.Base`, `Avalonia.Controls`, `Avalonia.Skia` and `SkiaSharp`;
 - `System.Private.CoreLib`, `System.Linq` and `System.Collections`.
 
-To choose others, list them in `aot-assemblies.txt` beside the project, one name a line. Assemblies without an image still run through the JIT, in the host's `.jit` pool (below):
+To choose others, list them in `aot-assemblies.txt` beside the project, one name a line (`#` starts a comment line).
+The file replaces the default list rather than adding to it, so to add an assembly, list the defaults above too,
+with the app's own assembly by its name. Assemblies without an image still run through the JIT, in the host's `.jit`
+pool (below):
 code that generates a lot of it at run time, such as `dynamic` (`Microsoft.CSharp` and `System.Linq.Expressions`) or
 Deflate, GZip and Brotli (`System.IO.Compression`, `System.IO.Compression.Brotli`), does better with its assemblies
 compiled. A test app with all four of those added to the defaults (14 images, 0x83CB0000 to 0x86FB0000) passed on the
