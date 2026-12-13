@@ -493,7 +493,7 @@ namespace Adk360.Controls
             viewport.Children.Add(surface);
             emptyText.FontSize = 24;
             emptyText.Opacity = 0.7;
-            emptyText.Foreground = Brushes.White;
+            emptyText.Foreground = Palette.Text;
             emptyText.TextWrapping = TextWrapping.Wrap;
             emptyText.IsVisible = false;
             viewport.Children.Add(emptyText);
@@ -1089,7 +1089,8 @@ namespace Adk360.Controls
         public Func<object, string> TileKey { get; set; }
 
         /// <summary>
-        /// The text the grid shows, wrapped, while it has no items.
+        /// The text the grid shows, wrapped, while it has no items: 24 pixels, in <see cref="Palette.Text"/> at 70%
+        /// opacity.
         /// </summary>
         public string EmptyText
         {
