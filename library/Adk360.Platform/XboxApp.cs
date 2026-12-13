@@ -53,7 +53,8 @@ namespace Adk360.Platform;
 /// <see cref="Dispatcher.UnhandledException"/> on <see cref="Dispatcher.UIThread"/>: one thrown in a dispatcher job
 /// (a posted callback, layout, a pointer or key event) at once, and one thrown in a handler the frame
 /// loop calls itself (<see cref="Frame"/>, <see cref="FirstPresented"/>, <see cref="Adk360.Input.GamePad"/>'s events)
-/// in a job of its own, before the frame's other jobs. A handler that sets
+/// in a job of its own, which the next RunJobs runs before its other jobs (the same frame's; the next frame's for
+/// <see cref="FirstPresented"/>, which is raised after the jobs). A handler that sets
 /// <see cref="DispatcherUnhandledExceptionEventArgs.Handled"/> keeps the app running; an exception no handler takes
 /// is written to the log and ends the app, and Run returns 1. Subscribe once Run has set Avalonia up: in the content
 /// function, say, not in <c>Main</c> before Run. A <see cref="DispatcherTimer"/>'s <c>Tick</c> handler is the
@@ -422,7 +423,7 @@ public static class XboxApp
     /// <summary>
     /// Hands an exception caught on the UI thread outside a dispatcher job (a handler the frame loop calls) to
     /// Dispatcher.UIThread.UnhandledException: rethrown, its stack trace kept, in a job of the highest priority, which
-    /// the frame's RunJobs runs. A handler that sets Handled keeps the app running; otherwise RunJobs rethrows it and
+    /// the next RunJobs runs first. A handler that sets Handled keeps the app running; otherwise RunJobs rethrows it and
     /// Run ends the app.
     /// </summary>
     // The event's arguments can't be made outside Avalonia, so the exception goes through a job, as one thrown there
