@@ -39,7 +39,7 @@ namespace Adk360.Controls
 
         /// <summary>
         /// Creates a keyboard with the keys A-Z and 0-9, and the legend texts "type" for A, "delete" for X and
-        /// "keyboard" for Y.
+        /// "keyboard" for Y (Y's goes when <see cref="SystemKeyboard"/> is set to <c>false</c>).
         /// </summary>
         public OnScreenKeyboard()
         {
@@ -53,7 +53,7 @@ namespace Adk360.Controls
             Letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
             ButtonLegend.SetAButtonText(this, "type");
             ButtonLegend.SetXButtonText(this, "delete");
-            ButtonLegend.SetYButtonText(this, "keyboard");
+            ButtonLegend.SetYButtonText(this, KeyboardText);
             ItemInvoked += (_, e) => Press((string)e.Item);
             ItemButton += (_, e) =>
             {
@@ -77,8 +77,28 @@ namespace Adk360.Controls
 
         /// <summary>
         /// Whether Y opens the console's keyboard (<see cref="OpenSystemKeyboard"/>). The default is <c>true</c>.
+        /// Setting <c>false</c> takes "keyboard" off Y in the legend, if Y still says that, so a Y text from a control
+        /// above shows instead; setting <c>true</c> again puts it back if the keyboard has no Y text of its own.
         /// </summary>
-        public bool SystemKeyboard { get; set; } = true;
+        public bool SystemKeyboard
+        {
+            get => systemKeyboard;
+            set
+            {
+                if (systemKeyboard == value)
+                    return;
+                systemKeyboard = value;
+                bool own = IsSet(ButtonLegend.YButtonTextProperty);
+                string y = ButtonLegend.GetYButtonText(this);
+                if (!value && own && y == KeyboardText)
+                    ClearValue(ButtonLegend.YButtonTextProperty);
+                else if (value && (!own || string.IsNullOrEmpty(y)))
+                    ButtonLegend.SetYButtonText(this, KeyboardText);
+            }
+        }
+
+        const string KeyboardText = "keyboard";
+        bool systemKeyboard = true;
         /// <summary>
         /// The title the console's keyboard shows over the text.
         /// </summary>
