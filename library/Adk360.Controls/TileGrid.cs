@@ -460,6 +460,9 @@ namespace Adk360.Controls
         bool focused;
         bool marginWaiting;
         double padOutside = double.NaN;
+        // The most a selected tile has been seen to reach past its place, grown by its ScaleTransform, since the
+        // template was set (Raise): the default PadOutside for templates that aren't a TileTemplateBase.
+        double grownReach;
         ITileTemplate tileTemplate;
         double tileWidth, tileHeight, spacing;
         int lineTotal;
@@ -1001,8 +1004,11 @@ namespace Adk360.Controls
         /// selected tile to grow into. By default it's what the selected tile grows past its place: with a
         /// <see cref="TileTemplateBase"/>, the most its <see cref="TileTemplateBase.SelectedGrow"/> takes it past any
         /// edge, from its <see cref="TileTemplateBase.SelectedGrowOrigin"/> (6 pixels for a 200-pixel tile grown by
-        /// 1.06 from its centre), else 0. Setting it gives that room instead; <c>double.NaN</c> goes back to the default.
-        /// Tiles part scrolled out of the grid show this far past its edge too.
+        /// 1.06 from its centre), from the start. With any other template, such as a <see cref="MixedTileTemplate"/>,
+        /// it's the most a selected tile's <see cref="ScaleTransform"/> has taken it past its place, from its
+        /// <see cref="Visual.RenderTransformOrigin"/>, since the template was set: 0 until a tile grows. Setting it gives
+        /// that room instead; <c>double.NaN</c> goes back to the default. Tiles part scrolled out of the grid show this
+        /// far past its edge too.
         /// </summary>
         public double PadOutside
         {
@@ -1014,21 +1020,26 @@ namespace Adk360.Controls
             }
         }
 
-        // How far the selected tile, grown by its template, reaches past its place on its farthest side, rounded up.
+        // How far the selected tile, grown by its template, reaches past its place on its farthest side, rounded up:
+        // worked out from a TileTemplateBase's growth; for any other template, the most seen on a selected tile (Raise).
         double GrowRoom
         {
             get
             {
-                if (tileTemplate is not TileTemplateBase look || !(look.SelectedGrow > 1))
+                if (tileTemplate is not TileTemplateBase look)
+                    return grownReach;
+                if (!(look.SelectedGrow > 1))
                     return 0;
                 var size = new Size(Width0, TileHeight);
-                Point origin = look.SelectedGrowOrigin.ToPixels(size);
-                double grow = look.SelectedGrow - 1;
-                double reach = Math.Max(Math.Max(origin.X, size.Width - origin.X) * grow,
-                                        Math.Max(origin.Y, size.Height - origin.Y) * grow);
-                return Math.Ceiling(reach);
+                return Reach(size, look.SelectedGrowOrigin.ToPixels(size), look.SelectedGrow - 1, look.SelectedGrow - 1);
             }
         }
+
+        // How far a tile of this size, grown by 1 + x across and 1 + y down from origin, reaches past its place on its
+        // farthest side, rounded up.
+        static double Reach(Size size, Point origin, double x, double y) =>
+            Math.Ceiling(Math.Max(Math.Max(origin.X, size.Width - origin.X) * Math.Max(0, x),
+                                  Math.Max(origin.Y, size.Height - origin.Y) * Math.Max(0, y)));
 
         void UpdateClip()
         {
@@ -1131,7 +1142,8 @@ namespace Adk360.Controls
             set
             {
                 tileTemplate = value;
-                // The default PadOutside follows the template's growth.
+                // The default PadOutside follows the template's growth: the growth seen with the last one is forgotten.
+                grownReach = 0;
                 UpdateClip();
             }
         }
@@ -1650,6 +1662,14 @@ namespace Adk360.Controls
                 if (origin.X * x > room || (size.Width - origin.X) * x > room
                     || origin.Y * y > room || (size.Height - origin.Y) * y > room)
                     z = 1;
+                // The default PadOutside makes room for the most a selected tile has grown.
+                double reach = Reach(size, origin, x, y);
+                if (reach > grownReach)
+                {
+                    grownReach = reach;
+                    if (double.IsNaN(padOutside) && tileTemplate is not TileTemplateBase)
+                        UpdateClip();
+                }
             }
             if (tile.ZIndex != z)
                 tile.ZIndex = z;
