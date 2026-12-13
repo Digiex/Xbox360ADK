@@ -219,18 +219,18 @@ public sealed class AppFonts : FontCollectionBase
     /// <param name="name">The collection's name, as in <c>fonts:&lt;name&gt;#&lt;family&gt;</c>.</param>
     /// <param name="folder">The fonts' folder, relative to the app's own.</param>
     /// <param name="family">The default font family.</param>
-    /// <param name="fallbacks">Families where a character the default hasn't is looked for, in order. Put the console
-    /// language's own first, as CJK fonts draw the same characters differently.</param>
+    /// <param name="fallbacks">Families where a character the default hasn't is looked for, in order; none by default.
+    /// Put the console language's own first, as CJK fonts draw the same characters differently.</param>
     /// <param name="later">Families read only when a text first needs them: family name to file name in
     /// <paramref name="folder"/>.</param>
     /// <returns><paramref name="builder"/>.</returns>
-    public static AppBuilder Use(AppBuilder builder, string name, string folder, string family, string[] fallbacks,
+    public static AppBuilder Use(AppBuilder builder, string name, string folder, string family, string[] fallbacks = null,
                                  IReadOnlyDictionary<string, string> later = null)
     {
         string collection = "fonts:" + name + "#";
         return builder
             .ConfigureFonts(fonts => fonts.AddFontCollection(new AppFonts(name, folder, later)))
-            .With(new FontManagerOptions { DefaultFamilyName = collection + family, FontFallbacks = new Fallbacks(collection, fallbacks) });
+            .With(new FontManagerOptions { DefaultFamilyName = collection + family, FontFallbacks = new Fallbacks(collection, fallbacks ?? Array.Empty<string>()) });
     }
 
     // FontManagerOptions.FontFallbacks, made when first read.

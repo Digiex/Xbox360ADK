@@ -218,8 +218,9 @@ XboxApp.Run<App>(() => new MainView(), builder => AppFonts.Use(builder, "MyApp",
 ```
 
 The first family is every text's default. The fallbacks, in order, are where a character the default lacks is
-looked for. Put the console language's own CJK font first, as Chinese, Japanese and Korean fonts draw the
-characters they share differently. A family in the last argument is read the first time a text needs it, not at the
+looked for. An app with one font leaves them out: `AppFonts.Use(builder, "MyApp", "Fonts", "Noto Sans")`. Put the
+console language's own CJK font first, as Chinese, Japanese and Korean fonts draw the characters they share
+differently. A family in the last argument is read the first time a text needs it, not at the
 start. Every other font in the folder is read at the start, and a megabyte of font costs about 0.15 s on the console.
 Cut big fonts down to the characters the app shows (Silverdash360's `tools/avalonia_fonts.py` is one way). Keep each
 font's license beside it in the package.
