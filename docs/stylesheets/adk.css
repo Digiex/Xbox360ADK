@@ -244,6 +244,10 @@ html body {
 .adk-shot:hover img { opacity: .9; }
 .adk-shot__name { font-weight: 600; font-size: .86rem; color: var(--strong); padding: .6rem .8rem 0; }
 .adk-shot__desc { font-size: .7rem; color: var(--muted); padding: .15rem .8rem .75rem; }
+/* The most visual samples, first and larger: two to a row above the rest. */
+.adk-gallery--featured { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: .8rem; }
+.adk-gallery--featured .adk-shot__name { font-size: 1rem; padding: .75rem 1rem 0; }
+.adk-gallery--featured .adk-shot__desc { font-size: .76rem; padding: .2rem 1rem .9rem; }
 
 .adk-features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; margin: 1rem 0; }
 .md-typeset .adk-feature {
@@ -262,11 +266,11 @@ html body {
   .adk-first { grid-template-columns: minmax(0, 1fr); }
 }
 @media screen and (max-width: 59.984em) {
-  .adk-steps, .adk-gallery, .adk-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .adk-steps, .adk-gallery, .adk-gallery--featured, .adk-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .adk-steps { grid-template-columns: minmax(0, 1fr); }
 }
 @media screen and (max-width: 44.984em) {
-  .adk-gallery, .adk-features { grid-template-columns: minmax(0, 1fr); }
+  .adk-gallery, .adk-gallery--featured, .adk-features { grid-template-columns: minmax(0, 1fr); }
   .adk-hero__text { padding: 1.2rem 1.1rem 1.2rem 1.4rem; }
   .adk-status { grid-template-columns: minmax(0, 1fr); }
 }

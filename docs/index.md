@@ -102,8 +102,13 @@ samples, as it is in the kit:
 
 ## Samples
 
-Thirteen small apps, each about one thing: build one as HelloApp above. The screenshots are the samples in
+Fifteen sample apps: a whole weather app and a game, and small ones each about one thing. Build one as HelloApp above. The screenshots are the samples in
 xenia-edge (`tools\Take-Screenshots.ps1` takes them again). [Samples](samples.md) says what each shows and checks.
+
+<div class="adk-gallery adk-gallery--featured">
+<a class="adk-shot" href="samples/#weatherapp"><img src="images/weather.png" alt="WeatherApp: Tokyo's weather now, the next 24 hours and the week" width="960" height="540" loading="lazy"><span class="adk-shot__name">WeatherApp</span><span class="adk-shot__desc">A whole app in XAML: a forecast from the web, bound lists, vector icons</span></a>
+<a class="adk-shot" href="samples/#starfallapp"><img src="images/starfall.png" alt="StarfallApp: stars falling to be caught, the score at x2" width="960" height="540" loading="lazy"><span class="adk-shot__name">StarfallApp</span><span class="adk-shot__desc">A game: shapes moved once a frame, the stick, sounds made in code, a HUD in XAML</span></a>
+</div>
 
 <div class="adk-gallery">
 <a class="adk-shot" href="samples/#hubapp"><img src="images/hub.png" alt="HubApp: a hub of sections with tiles" width="960" height="540" loading="lazy"><span class="adk-shot__name">HubApp</span><span class="adk-shot__desc">A dashboard: a hub of sections, pages, a dialog, the keyboard</span></a>
