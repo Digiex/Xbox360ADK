@@ -126,7 +126,7 @@ Avalonia started.
   the vulkan4xenon logo once its GPU opens.
 
 **Keeping it up until the app is ready.** By default the splash goes as soon as the app draws its first frame. An app
-with more to load can hold it, as Silverdash does:
+with more to load can hold it, as HelloApp and HelloXaml do:
 
 ```csharp
 SplashScreen.Hold();                 // in Main, before XboxApp.Run
@@ -135,7 +135,9 @@ SplashScreen.Dismiss();              // once the first screen has what it shows
 ```
 
 - **Holding until a task ends:** `SplashScreen.Hold(LoadAsync())` dismisses the splash when the task ends.
-- **A time limit:** `Hold(maxSeconds: 60)` dismisses it after that long, in case the app never does.
+- **A time limit:** `Hold()` dismisses it after 60 seconds, with a line in the log, in case the app never does.
+  `Hold(maxSeconds: 20)` sets another limit, and `Hold(0)` holds it until `Dismiss`, however long that takes.
+  `Hold(LoadAsync())` has no limit unless it's given one.
 - **While it's held:** `XboxApp.Run` keeps running the app's jobs, its timers and input once a vblank, but draws and
   presents nothing. The console keeps showing the splash itself, so the GPU isn't drawing it.
 - **When it goes:** the first frame after `Dismiss` replaces it. `SplashScreen.Dismissed` is raised just before.

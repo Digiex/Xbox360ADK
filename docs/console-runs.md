@@ -244,8 +244,8 @@ page the sign-in toast stayed up until something moved. `Guide.KeepsPresenting` 
 starts and after each of XAM's notifications (as well as while the Guide or a dialog is up), and XboxApp presents
 every frame while it is (a pixel of the overlay changes). On the devkit the toast then went as on other titles.
 
-**Still open: the held splash.** While the app holds the splash (`SplashScreen.Hold`, as Silverdash does while it
-loads), nothing is rendered, so a toast shown then stays until the splash is dismissed. With a `splash.raw`, XboxApp
+**Still open: the held splash.** While the app holds the splash (`SplashScreen.Hold`, as Silverdash did then while it
+loaded), nothing is rendered, so a toast shown then stays until the splash is dismissed. With a `splash.raw`, XboxApp
 now renders frames of the splash's image alone while `KeepsPresenting` (the app's content at opacity 0 under it), so
 the screen looks the same and the toast moves; untested on the console. Without one (Silverdash's case: the host's
 vulkan4xenon logo shows) there's nothing of the app's to draw that looks like the splash, and the toast still waits
