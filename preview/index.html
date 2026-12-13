@@ -1,0 +1,1817 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="The Xbox 360 Homebrew App Development Kit. C# apps for the Xbox 360 on .NET 10, with Avalonia UI drawn on the console's GPU.">
+      
+      
+      
+        <link rel="canonical" href="https://digiex.github.io/Xbox360ADK/preview/">
+      
+      
+        <link rel="prev" href="../native-libraries/">
+      
+      
+        <link rel="next" href="../samples/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Previewing layouts - Xbox 360 ADK</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/adk.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#43a6df">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1e7cb3">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Xbox 360 ADK">
+  <meta property="og:title" content="Previewing layouts - Xbox 360 ADK">
+  <meta property="og:description" content="The Xbox 360 Homebrew App Development Kit. C# apps for the Xbox 360 on .NET 10, with Avalonia UI drawn on the console's GPU.">
+  <meta property="og:url" content="https://digiex.github.io/Xbox360ADK/preview/">
+  <meta property="og:image" content="https://digiex.github.io/Xbox360ADK/images/hub.png">
+  <script>
+    // The theme picked with the toggle (light or dark), else the browser's.
+    try { var t = localStorage.getItem("digiex-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#previewing-layouts" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="https://digiex.github.io/" class="adk-digiex" aria-label="Digiex on GitHub: all the projects" title="Digiex on GitHub"></a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <a class="adk-site" href="..">
+        <span class="adk-site__name">Xbox 360 ADK</span>
+        <span class="adk-site__tag">Homebrew App Development Kit</span>
+      </a>
+    </div>
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    <button class="md-header__button md-icon adk-theme" type="button" id="theme-toggle" hidden>
+      <svg class="adk-theme__auto" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2v16a8 8 0 0 1 0-16Z"/></svg>
+      <svg class="adk-theme__light" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0-5 1.2 3h-2.4L12 2Zm0 20-1.2-3h2.4L12 22ZM2 12l3-1.2v2.4L2 12Zm20 0-3 1.2v-2.4l3 1.2ZM4.9 4.9l3 1.3-1.7 1.7-1.3-3Zm14.2 14.2-3-1.3 1.7-1.7 1.3 3Zm0-14.2-1.3 3-1.7-1.7 3-1.3ZM4.9 19.1l1.3-3 1.7 1.7-3 1.3Z"/></svg>
+      <svg class="adk-theme__dark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 14.5A9 9 0 0 1 9.5 3a8 8 0 1 0 11.5 11.5Z"/></svg>
+    </button>
+    
+      <div class="md-header__source">
+        <a href="https://github.com/Digiex/Xbox360ADK" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Digiex/Xbox360ADK
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../getting-started/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Getting started
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../nuget/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  NuGet packages
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../building-from-source/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../controls/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../reference/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  API reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../bench/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Performance
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../license/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Licences
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Xbox 360 ADK" class="md-nav__button md-logo" aria-label="Xbox 360 ADK" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Xbox 360 ADK
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Digiex/Xbox360ADK" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Digiex/Xbox360ADK
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../nuget/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NuGet packages
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../building-from-source/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building from source
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../aot/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ahead of time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../media/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Media playback
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../native-libraries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Native libraries
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Previewing layouts
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Previewing layouts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-it-draws" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it draws
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-outline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The outline
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#for-agents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        For agents
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#showing-content-in-design-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Showing content in design mode
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-it-doesnt-show" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it doesn't show
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../samples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Samples
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Silverdash360 store
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../xaml/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    XAML or code
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../controls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../reference/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API reference
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/Adk360.Platform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Adk360.Platform
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/Adk360.Input/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Adk360.Input
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/Adk360.Controls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Adk360.Controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/Adk360/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Adk360 (native images)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Performance
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AvaloniaBench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../console-runs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Console runs: Silverdash's controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Licences
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Licences
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../license/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Licence
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../third-party/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Third-party software
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-it-draws" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it draws
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-outline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The outline
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#for-agents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        For agents
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#showing-content-in-design-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Showing content in design mode
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-it-doesnt-show" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it doesn't show
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/Digiex/Xbox360ADK/edit/main/docs/preview.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="previewing-layouts">Previewing layouts<a class="headerlink" href="#previewing-layouts" title="Permanent link">&para;</a></h1>
+<p><code>adk360-preview</code> draws an app's views on the PC, with no console and no xenia. Each view goes to a PNG file, and on
+request to a text outline that gives every element's place, size and text. It's quick enough to run after every change.</p>
+<p>Developers use it to see a view at the console's 1280 by 720 without starting the app. Agents (Claude Code, Copilot
+and the like) use it to check a layout they've written: they read the picture, or the outline when they can't see
+pictures.</p>
+<div class="highlight"><pre><span></span><code><span class="n">dotnet</span> <span class="n">tool</span> <span class="n">install</span> <span class="n">-g</span> <span class="n">Adk360</span><span class="p">.</span><span class="n">Preview</span>
+<span class="n">dotnet</span> <span class="n">build</span> <span class="n">-c</span> <span class="n">Release</span>
+<span class="n">adk360-preview</span> <span class="p">.</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>App: C:\src\MyApp\bin\Release\net10.0\MyApp.dll
+Avalonia: MyApp.App
+OK   MyApp.MainView -&gt; MyApp.MainView.png
+OK   MyApp.SettingsPage -&gt; MyApp.SettingsPage.png  (1 cut short, 0 overflowing, 0 outside the window: see MyApp.SettingsPage.txt)
+2 of 2 drawn, into C:\src\MyApp\preview
+</code></pre></div>
+<p>In a clone of the kit, run it from its project instead of installing it:</p>
+<div class="highlight"><pre><span></span><code><span class="n">dotnet</span> <span class="n">run</span> <span class="p">-</span><span class="n">-project</span> <span class="n">pack</span><span class="p">/</span><span class="n">Adk360</span><span class="p">.</span><span class="n">Preview</span> <span class="n">-c</span> <span class="n">Release</span> <span class="p">--</span> <span class="n">samples</span><span class="p">/</span><span class="n">xaml</span><span class="p">/</span><span class="n">WeatherApp</span> <span class="p">-</span><span class="n">-tree</span>
+</code></pre></div>
+<h2 id="what-it-draws">What it draws<a class="headerlink" href="#what-it-draws" title="Permanent link">&para;</a></h2>
+<p>The argument can be any of these:</p>
+<ul>
+<li>the app's project file;</li>
+<li>its folder, whose newest <code>bin/&lt;configuration&gt;/net10.0</code> build is used (<code>--build</code> builds it first);</li>
+<li>the app's assembly, as a <code>.dll</code>.</li>
+</ul>
+<p>The tool loads the assembly on the PC. An app's own code is ordinary .NET, so it runs there. Avalonia and Skia are
+the tool's own, at the kit's Avalonia version, so they match the version the app was built with.</p>
+<p>The app's <code>Application</code> is set up as the XAML previewer sets it up:</p>
+<ul>
+<li>from a static <code>BuildAvaloniaApp()</code> on the class with the app's <code>Main</code>, if it has one;</li>
+<li>otherwise from its <code>Application</code> class, with Inter as <code>XboxApp.Run</code> adds it.</li>
+</ul>
+<p>Then the tool's headless window and Skia replace the console's. <code>App.axaml</code>, the theme and the app's resources are in
+place as they are on the console, and <code>AppContext.BaseDirectory</code> is the app's build folder. So pictures and fonts
+read from beside <code>default.xex</code> are found, and <code>AppFonts</code> works.</p>
+<p>Without <code>--view</code>, it draws every view in the assembly that it can make: each <code>UserControl</code> or <code>Window</code>, or class with
+<code>InitializeComponent</code>, that isn't abstract. A view is made with its constructor without parameters. Without that,
+it uses one whose parameters are all numbers, text or bools, or have defaults, each given its default value: so
+<code>MainView(double seconds)</code>, the samples' constructor, gets <code>0</code>.</p>
+<p>A page of the kit (an <code>AppPage</code>) is shown in an <code>AppFrame</code> and navigated to, as the app shows it, so its
+<code>OnNavigatedTo</code> runs. Its address is <code>/</code> unless <code>--navigate</code> gives one, with a query if the page reads one.
+A page made with a constructor for the previewer only (one marked <code>[Obsolete(..., true)]</code>, below) has nothing of the
+app behind it to navigate with. It's drawn on its own, as the previewer draws it, unless <code>--navigate</code> is given. A page
+that throws when navigated to is a failure:</p>
+<div class="highlight"><pre><span></span><code><span class="n">adk360-preview</span> <span class="n">samples</span><span class="p">/</span><span class="n">ui</span><span class="p">/</span><span class="n">HubApp</span> <span class="p">-</span><span class="n">-view</span> <span class="n">HubApp</span><span class="p">.</span><span class="n">TilePage</span> <span class="p">-</span><span class="n">-navigate</span> <span class="s2">"/tile?n=5"</span>
+</code></pre></div>
+<p>Each view is drawn after 20 frames, 1/60 s apart. In that time the app's timers and the kit's idle work (<code>UiIdle</code>,
+which the hub's sections and the lists are built on) run as they would on the console. <code>--frames</code> gives more for a
+view that takes longer to settle.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--view &lt;view&gt;</code></td>
+<td>A view to draw; give it once for each view. It can be a class (<code>Namespace.Class</code>, or <code>Class</code> when the name is unique), <code>Class.Method</code> (a static method without parameters that returns the view), or a <code>.axaml</code> file, compiled when the tool runs as the previewer compiles it, so a change shows without a build</td>
+</tr>
+<tr>
+<td><code>--out &lt;folder&gt;</code></td>
+<td>Where the files go. The default is <code>preview</code>, beside the project, or beside the assembly when given a <code>.dll</code></td>
+</tr>
+<tr>
+<td><code>--size &lt;w&gt;x&lt;h&gt;</code></td>
+<td>The window. The default is <code>1280x720</code>, the console's. A view's <code>d:DesignWidth</code> and <code>d:DesignHeight</code> take its place</td>
+</tr>
+<tr>
+<td><code>--frames &lt;n&gt;</code></td>
+<td>Frames run before the picture is taken (20)</td>
+</tr>
+<tr>
+<td><code>--navigate &lt;address&gt;</code></td>
+<td>The address a page of the kit is navigated to (<code>/</code>)</td>
+</tr>
+<tr>
+<td><code>--tree</code></td>
+<td>Also writes <code>&lt;view&gt;.txt</code>: the outline</td>
+</tr>
+<tr>
+<td><code>--no-design</code></td>
+<td>Makes the views out of design mode</td>
+</tr>
+<tr>
+<td><code>--build</code></td>
+<td>Runs <code>dotnet build -c Release</code> on the project first</td>
+</tr>
+<tr>
+<td><code>--list</code></td>
+<td>Lists the views it would draw, and draws nothing</td>
+</tr>
+</tbody>
+</table>
+<p>The exit code is 0 when every view was drawn. Otherwise it's the number of views that failed, up to 100, and each
+failure is reported with the exception and where it was thrown. A wrong argument exits with 101.</p>
+<h2 id="the-outline">The outline<a class="headerlink" href="#the-outline" title="Permanent link">&para;</a></h2>
+<p><code>--tree</code> writes the visual tree as text. Each line is one element, with its type, <code>#name</code>, place and size in the
+window, and text:</p>
+<div class="highlight"><pre><span></span><code># HelloXaml.MainView in a 1280x720 window
+# type #name [x,y widthxheight] "text"  (marks: cut-short, overflows, outside-window, clipped, hidden)
+MainView [0,0 1280x720]
+  ContentPresenter #PART_ContentPresenter [0,0 1280x720]
+    StackPanel [80,60 1120x600]
+      TextBlock [80,60 1120x49] "Hello from the Xbox 360 Homebrew App Development Kit, in XAML"  overflows
+      TileGrid #Tiles [80,139 1120x220]
+      ...
+      TextBlock #Status [80,389 1120x27] "Move with the D-pad or the left stick; A picks a tile."
+</code></pre></div>
+<p>The marks at the end of a line are what to look for:</p>
+<ul>
+<li><strong>cut-short</strong>: a text that shows an ellipsis (<code>TextTrimming</code>).</li>
+<li><strong>overflows</strong>: a text wider than its place that neither wraps nor is cut short, so the end isn't seen.</li>
+<li><strong>outside-window</strong>: a text that is visible, isn't inside something that clips it (a scrolled list), and lies past
+    the window's edge.</li>
+<li><strong>clipped</strong>: an element grown by a transform of its own, such as a grid's selected tile, that something around it cuts
+    off. The line gives where it's drawn and the clip. A <code>TileGrid</code> draws a grown tile only as far as its <code>PadOutside</code>
+    past its edge, 0 unless set: GuideApp's, HubApp's and TextApp's selected tiles were cut off at the grid's edge, on
+    the console too, until their grids had room.</li>
+<li><strong>hidden</strong>: <code>IsVisible</code> is false. Its children aren't listed.</li>
+</ul>
+<p>The tool's summary line counts the first four. The <code>overflows</code> above is a real finding: HelloXaml's title was wider
+than the screen's safe area, and now wraps.</p>
+<h2 id="for-agents">For agents<a class="headerlink" href="#for-agents" title="Permanent link">&para;</a></h2>
+<p>To check a layout after changing a view, build the app, then run:</p>
+<div class="highlight"><pre><span></span><code><span class="n">adk360-preview</span> <span class="p">&lt;</span><span class="n">project</span> <span class="n">folder</span><span class="p">&gt;</span> <span class="p">-</span><span class="n">-tree</span> <span class="p">-</span><span class="n">-view</span> <span class="p">&lt;</span><span class="n">the</span> <span class="n">view</span><span class="err">'</span><span class="n">s</span> <span class="n">class</span><span class="p">&gt;</span>
+</code></pre></div>
+<ol>
+<li>Check that the exit code is 0. If it isn't, read the <code>FAIL</code> line: the view threw while it was being made or drawn.</li>
+<li>Read <code>preview/&lt;view&gt;.txt</code> and look for <code>cut-short</code>, <code>overflows</code>, <code>outside-window</code> and <code>clipped</code>. Then compare the bounds with
+      what the layout means: elements that overlap, a panel of zero size, a list with no rows.</li>
+<li>Look at <code>preview/&lt;view&gt;.png</code> when the agent can read images. It's drawn as the console draws it, at the console's
+      size.</li>
+</ol>
+<p>Name a <code>.axaml</code> file instead of the class to see a change before building. The code-behind is still the last build's.</p>
+<h2 id="showing-content-in-design-mode">Showing content in design mode<a class="headerlink" href="#showing-content-in-design-mode" title="Permanent link">&para;</a></h2>
+<p>The tool makes views in design mode, as the previewer does: <code>Design.IsDesignMode</code> is true. A view that fetches its
+content from the web, a file or the console at runtime shows sample content in design mode instead, so its layout can
+be checked with real-looking content. The samples do this:</p>
+<ul>
+<li><strong>WeatherApp</strong> shows the forecast from its known answer (the JSON its check reads), and fetches nothing.</li>
+<li><strong>NetworkApp</strong> shows a made-up answer.</li>
+<li><strong>StorageApp</strong> shows sample notes and writes nothing.</li>
+<li><strong>VideoApp</strong> shows the clip's line and the player's status as they read while it plays, and plays nothing.</li>
+<li><strong>GuideApp</strong> shows XAM's dialogs as there, as on the console.</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">Design</span><span class="p">.</span><span class="n">IsDesignMode</span><span class="p">)</span>
+<span class="w">    </span><span class="n">model</span><span class="p">.</span><span class="n">Forecast</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Forecast</span><span class="p">(</span><span class="n">OpenMeteo</span><span class="p">.</span><span class="n">Parse</span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">City</span><span class="p">,</span><span class="w"> </span><span class="n">JsonDocument</span><span class="p">.</span><span class="n">Parse</span><span class="p">(</span><span class="n">KnownAnswer</span><span class="p">).</span><span class="n">RootElement</span><span class="p">));</span>
+<span class="k">else</span>
+<span class="w">    </span><span class="n">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Fetch</span><span class="p">();</span>
+</code></pre></div>
+<p>A view that needs objects only the app has (a service, a data context) can keep a constructor without parameters for
+the previewer alone. Mark it obsolete as an error, so that code using it doesn't build:</p>
+<div class="highlight"><pre><span></span><code><span class="na">[Obsolete("For the XAML previewer only.", true)]</span>
+<span class="na">[EditorBrowsable(EditorBrowsableState.Never)]</span>
+<span class="k">public</span><span class="w"> </span><span class="nf">SettingsPage</span><span class="p">()</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">InitializeComponent</span><span class="p">();</span>
+<span class="w">    </span><span class="c1">// sample content</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>XAML's own design properties work too: <code>d:DesignWidth</code> and <code>d:DesignHeight</code> size the window, and <code>d:DataContext</code> gives
+a view model. A resource dictionary or a styles file is drawn on its <code>Design.PreviewWith</code> control, as the previewer
+draws it. WeatherApp's <code>Icons.axaml</code> shows every icon that way:</p>
+<div class="highlight"><pre><span></span><code><span class="n">adk360-preview</span> <span class="n">samples</span><span class="p">/</span><span class="n">xaml</span><span class="p">/</span><span class="n">WeatherApp</span> <span class="p">-</span><span class="n">-view</span> <span class="n">samples</span><span class="p">/</span><span class="n">xaml</span><span class="p">/</span><span class="n">WeatherApp</span><span class="p">/</span><span class="n">Icons</span><span class="p">.</span><span class="n">axaml</span> <span class="p">-</span><span class="n">-size</span> <span class="n">680x360</span>
+</code></pre></div>
+<h2 id="what-it-doesnt-show">What it doesn't show<a class="headerlink" href="#what-it-doesnt-show" title="Permanent link">&para;</a></h2>
+<p>The picture is drawn by the PC's Skia, with the same Avalonia, the same theme and the same fonts as the console, so
+the layout is the console's: HelloXaml's title, cut short on the console before it wrapped, was cut at the same letter
+in the preview. The tool has been run on Windows and on Linux (Ubuntu 24.04, with
+Ubuntu's <code>dotnet-sdk-10.0</code>): the outlines were the same on both, and the pictures differed only in how text is
+smoothed. The package carries Skia for macOS too, which hasn't been tried. On Linux, Skia needs fontconfig. Some things depend on the console itself:</p>
+<ul>
+<li>The GPU is the PC's. xenia's emulation of the console's GPU draws a few things differently, such as rounded clips,
+    image brushes and gradients with many stops, so check those on a console.</li>
+<li>Nothing that calls the console is there: the Guide, XAM's dialogs, <code>MediaPlayer</code> (VideoApp's video area is empty), the
+    controller, storage devices.</li>
+<li>Time-based motion is drawn at the frame it reached, not as motion.</li>
+</ul>
+<p>The tool runs the app's code: each view's constructor, its timers and its idle work, on the PC, with the app's folder
+as <code>AppContext.BaseDirectory</code>. A view that fetches from the web or writes files does so unless it checks
+<code>Design.IsDesignMode</code>, and with <code>--no-design</code> it does so anyway.</p>
+<p>Check timing, input and the console's own services on xenia or a devkit (<a href="../getting-started/">Getting started</a>).</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../native-libraries/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Native libraries">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Native libraries
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../samples/" class="md-footer__link md-footer__link--next" aria-label="Next: Samples">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Samples
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      The Xbox 360 Homebrew App Development Kit is licensed under the PolyForm Noncommercial License 1.0.0 with an additional condition. Not affiliated with or endorsed by Microsoft. Xbox and Xbox 360 are trademarks of Microsoft Corporation.
+    </div>
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.top", "navigation.footer", "navigation.indexes", "search.suggest", "search.highlight", "content.code.copy", "content.tabs.link", "content.action.edit", "toc.follow"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+  
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  <script>
+    // Theme toggle: automatic (the browser's), light, dark, in turn. The choice is remembered; automatic forgets it.
+    (function () {
+      var root = document.documentElement, button = document.getElementById("theme-toggle"),
+          names = { "": "Automatic", light: "Light", dark: "Dark" }, next = { "": "light", light: "dark", dark: "" };
+      if (!button) return;
+      function show() {
+        var now = root.dataset.theme || "";
+        button.dataset.mode = now || "auto";
+        button.title = names[now] + " theme";
+        button.setAttribute("aria-label", "Theme: " + names[now].toLowerCase() + ". Change to " + names[next[now]].toLowerCase());
+      }
+      button.addEventListener("click", function () {
+        var theme = next[root.dataset.theme || ""];
+        if (theme) { root.dataset.theme = theme; } else { delete root.dataset.theme; }
+        try { if (theme) { localStorage.setItem("digiex-theme", theme); } else { localStorage.removeItem("digiex-theme"); } } catch (e) {}
+        show();
+      });
+      button.hidden = false;
+      show();
+    })();
+  </script>
+  </body>
+</html>

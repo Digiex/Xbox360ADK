@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://digiex.github.io/Xbox360ADK/samples/">
       
       
-        <link rel="prev" href="../native-libraries/">
+        <link rel="prev" href="../preview/">
       
       
         <link rel="next" href="../store/">
@@ -497,6 +497,8 @@
       
         
       
+        
+      
     
     
     
@@ -659,6 +661,34 @@
                 
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../preview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Previewing layouts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
     
   
   
@@ -720,6 +750,28 @@
       Table of contents
     </label>
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#weatherapp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        WeatherApp
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#starfallapp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        StarfallApp
+      
+    </span>
+  </a>
+  
+</li>
       
         <li class="md-nav__item">
   <a href="#helloapp" class="md-nav__link">
@@ -858,28 +910,6 @@
     <span class="md-ellipsis">
       
         BindingXaml
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#weatherapp" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        WeatherApp
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#starfallapp" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        StarfallApp
       
     </span>
   </a>
@@ -1515,6 +1545,28 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#weatherapp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        WeatherApp
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#starfallapp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        StarfallApp
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#helloapp" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1658,28 +1710,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#weatherapp" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        WeatherApp
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#starfallapp" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        StarfallApp
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#tests-that-are-apps-too" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1716,9 +1746,9 @@
 
 
 <h1 id="samples">Samples<a class="headerlink" href="#samples" title="Permanent link">&para;</a></h1>
-<p>Sample apps in <a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples"><code>samples</code></a>, each an ordinary .NET 10 project that imports <code>msbuild\Adk360.targets</code>, each
-small and about one thing. Build one, then run it on a console, a devkit or xenia-edge as
-<a href="../getting-started/">Getting started</a> says:</p>
+<p>Sample apps in <a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples"><code>samples</code></a>, each an ordinary .NET 10 project that imports <code>msbuild\Adk360.targets</code>: first
+two whole apps, WeatherApp and Starfall, then small ones, each about one thing. Build one, then run it on a console, a
+devkit or xenia-edge as <a href="../getting-started/">Getting started</a> says:</p>
 <div class="highlight"><pre><span></span><code>dotnet<span class="w"> </span>build<span class="w"> </span>samples/input/InputApp/InputApp.csproj<span class="w"> </span>-c<span class="w"> </span>Release
 dotnet<span class="w"> </span>run<span class="w"> </span>--project<span class="w"> </span>samples/input/InputApp/InputApp.csproj<span class="w"> </span>-c<span class="w"> </span>Release
 </code></pre></div>
@@ -1732,6 +1762,14 @@ dotnet<span class="w"> </span>run<span class="w"> </span>--project<span class="w
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><a href="#weatherapp"><code>xaml/WeatherApp</code></a></td>
+<td>a whole app in XAML: a weather forecast from the web, bound lists, vector icons</td>
+</tr>
+<tr>
+<td><a href="#starfallapp"><code>game/StarfallApp</code></a></td>
+<td>a game: shapes moved once a frame, the stick, sounds made in code, a HUD in XAML</td>
+</tr>
 <tr>
 <td><a href="#helloapp"><code>ui/HelloApp</code></a></td>
 <td>the smallest app: a row of tiles</td>
@@ -1784,14 +1822,6 @@ dotnet<span class="w"> </span>run<span class="w"> </span>--project<span class="w
 <td><a href="#bindingxaml"><code>xaml/BindingXaml</code></a></td>
 <td>a XAML view bound to a view model, with styles and resources</td>
 </tr>
-<tr>
-<td><a href="#weatherapp"><code>xaml/WeatherApp</code></a></td>
-<td>a whole app in XAML: a weather forecast from the web, bound lists, vector icons</td>
-</tr>
-<tr>
-<td><a href="#starfallapp"><code>game/StarfallApp</code></a></td>
-<td>a game: shapes moved once a frame, the stick, sounds made in code, a HUD in XAML</td>
-</tr>
 </tbody>
 </table>
 <p><strong>Layout and code.</strong> The code-only samples keep a view's layout apart from what it does, as a XAML view and its
@@ -1799,9 +1829,66 @@ code-behind are: <code>MainView.Layout.cs</code> holds the elements (the ones th
 which builds the tree; <code>MainView.cs</code>, the other half of the <code>partial class</code>, makes the view's items and takes its
 events. The XAML samples have <code>MainView.axaml</code> and <code>MainView.axaml.cs</code> in their place. <a href="../xaml/">XAML or code</a>
 compares the two.</p>
+<p><strong>Previews.</strong> <code>adk360-preview</code> draws every sample's views on the PC (<a href="../preview/">Previewing layouts</a>):</p>
+<div class="highlight"><pre><span></span><code>dotnet<span class="w"> </span>run<span class="w"> </span>--project<span class="w"> </span>pack/Adk360.Preview<span class="w"> </span>-c<span class="w"> </span>Release<span class="w"> </span>--<span class="w"> </span>samples/xaml/WeatherApp<span class="w"> </span>--tree
+</code></pre></div>
+<p>WeatherApp, NetworkApp, StorageApp, VideoApp and GuideApp show sample content in design mode (<code>Design.IsDesignMode</code>) in place of what they
+fetch or read, so the preview and the XAML previewer show a full layout.</p>
 <p><strong>Checks.</strong> Given a number of seconds (<code>-p:Adk360Arguments=20</code>), every sample but HelloApp and HelloXaml
 runs a short check of what it shows, raising the controller's events itself, logs PASS or FAIL for each step, and
 ends after that long; those two just end.</p>
+<h2 id="weatherapp">WeatherApp<a class="headerlink" href="#weatherapp" title="Permanent link">&para;</a></h2>
+<p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/xaml/WeatherApp"><code>samples/xaml/WeatherApp</code></a>: a whole app, the weather in a few cities, with its view in
+XAML. The forecast comes from <a href="https://open-meteo.com/">Open-Meteo</a> (free for non-commercial use, no key; the app
+credits it), over plain HTTP so no certificate authorities are needed.</p>
+<p><img alt="WeatherApp: Tokyo's weather now, the next 24 hours and the week" class="adk-sample-shot" height="540" loading="lazy" src="../images/weather.png" width="960" /></p>
+<ul>
+<li><strong>What it shows:</strong> the weather now (an icon, the temperature, the words, feels-like, the day's high and low),
+    humidity, wind, sunrise and sunset, the next 24 hours every three, and seven days, each with a bar for its low and
+    high on the week's range.</li>
+<li><strong>Buttons:</strong> LB and RB (or the D-pad) go through the cities, A fetches again, Y finds a city by name with the
+    console's keyboard (<code>Guide.ShowKeyboardAsync</code>) and Open-Meteo's place search. A city's forecast is kept ten minutes,
+    so going back to one shows it at once.</li>
+<li><strong>The parts:</strong> <code>OpenMeteo.cs</code> fetches with <code>HttpClient</code> and reads the answer with <code>JsonDocument</code>, which needs no
+    reflection; <code>Forecast.cs</code> makes it into view models of ready-made text; <code>MainView.axaml</code> shows them through compiled
+    bindings, the hours and days as <code>ItemsControl</code>s with <code>DataTemplate</code>s.</li>
+<li><strong>XAML's tools:</strong> the icons are vector drawings in <code>Icons.axaml</code> (<code>DrawingImage</code>), found by name through a value
+    converter; the sky behind is a style picked by <code>Classes.night</code> and <code>Classes.grey</code>; the forecast fades in with a
+    transition. The hours and the days are <code>ItemsControl</code>s, whose template <code>XboxTheme</code> has.</li>
+</ul>
+<div class="highlight"><pre><span></span><code>dotnet<span class="w"> </span>run<span class="w"> </span>--project<span class="w"> </span>samples/xaml/WeatherApp/WeatherApp.csproj<span class="w"> </span>-c<span class="w"> </span>Release
+</code></pre></div>
+<p>Its check (<code>-p:Adk360Arguments=45</code>) reads a known answer, then fetches live: 12 steps, all passing in xenia-edge and on
+the devkit (2026-12-10). The first run on the devkit straight after it booted timed out on its first fetch; A tries
+again, and the runs after passed.</p>
+<h2 id="starfallapp">StarfallApp<a class="headerlink" href="#starfallapp" title="Permanent link">&para;</a></h2>
+<p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/game/StarfallApp"><code>samples/game/StarfallApp</code></a>: Starfall, a small game. Stars fall to be caught for points,
+rocks to be dodged; five stars in a row raise the multiplier, up to ×5, and a star missed resets it. A blue orb is a
+shield that takes one rock. Three rocks end the game, and the best score is kept beside <code>default.xex</code>. It gets faster
+over the first two minutes.</p>
+<p><img alt="StarfallApp: a star just caught, its sparks and +10, more stars falling, the score at ×2" class="adk-sample-shot" height="540" loading="lazy" src="../images/starfall.png" width="960" /></p>
+<ul>
+<li><strong>Buttons:</strong> the left stick (by how far it's pushed) or the D-pad steers, A starts, Start pauses, Back and Start
+    together quit.</li>
+<li><strong>The game apart from its drawing:</strong> <code>Game.cs</code> holds the catcher, what falls, the score and the lives, moved on by
+    <code>Step</code> with the time since the last frame, in steps of at most 50 ms, so a slow frame moves it as far as quick ones
+    would. Its events (a star caught, a rock hit, game over) make the sparks, the points that float up, the shake and the
+    sounds.</li>
+<li><strong>Drawing:</strong> <code>MainView</code> makes a shape for each falling thing (a <code>Path</code>, a <code>Polygon</code>, <code>Ellipse</code>s) when it first falls,
+    and once a frame (<code>XboxApp.Frame</code>) sets its transform's matrix, its place and turn; the compositor moves it without
+    laying anything out again. The catcher, the HUD and the title, pause and game-over screens are in <code>MainView.axaml</code>,
+    bound to the game, with a style animation for the prompt.</li>
+<li><strong>Sounds made in code:</strong> <code>Sounds.cs</code> writes a few tones and a thud as WAV files in memory as the app starts and
+    reads them with <code>Sound.FromWav</code>; no sound files ship. <code>Adk360Media</code> in the project puts <code>adkmedia.dll</code>, which plays
+    them, beside <code>default.xex</code>.</li>
+</ul>
+<div class="highlight"><pre><span></span><code>dotnet<span class="w"> </span>run<span class="w"> </span>--project<span class="w"> </span>samples/game/StarfallApp/StarfallApp.csproj<span class="w"> </span>-c<span class="w"> </span>Release
+dotnet<span class="w"> </span>run<span class="w"> </span>--project<span class="w"> </span>samples/game/StarfallApp/StarfallApp.csproj<span class="w"> </span>-c<span class="w"> </span>Release<span class="w"> </span>-p:Adk360Arguments<span class="o">=</span>demo
+</code></pre></div>
+<p>The second plays itself, starting again three seconds after each game over: an autopilot heads for the lowest star it
+can reach and steers around rocks. Its check (<code>-p:Adk360Arguments=40</code>) drops stars, an orb and rocks onto the catcher
+and goes through a game: 14 steps, all passing in xenia-edge and on the devkit (2026-12-10), where it played at about
+56 frames a second.</p>
 <h2 id="helloapp">HelloApp<a class="headerlink" href="#helloapp" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/ui/HelloApp"><code>samples/ui/HelloApp</code></a>: the smallest app on the kit.</p>
 <p><img alt="HelloApp: a heading and a row of coloured tiles, the first selected" class="adk-sample-shot" height="540" loading="lazy" src="../images/hello.png" width="960" /></p>
@@ -1908,58 +1995,6 @@ compiled bindings (<code>x:DataType</code>, <code>AvaloniaUseCompiledBindingsByD
 button. Brushes are resources, the text's looks are styles picked by class, and a <code>Classes.full</code> binding switches the
 bar's style when the count is full. The button legend's texts are attached properties set in the XAML.</p>
 <p><img alt="BindingXaml: a count of 0 of 20, a bar and the last button pressed" class="adk-sample-shot" height="540" loading="lazy" src="../images/binding.png" width="960" /></p>
-<h2 id="weatherapp">WeatherApp<a class="headerlink" href="#weatherapp" title="Permanent link">&para;</a></h2>
-<p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/xaml/WeatherApp"><code>samples/xaml/WeatherApp</code></a>: a whole app, the weather in a few cities, with its view in
-XAML. The forecast comes from <a href="https://open-meteo.com/">Open-Meteo</a> (free for non-commercial use, no key; the app
-credits it), over plain HTTP so no certificate authorities are needed.</p>
-<p><img alt="WeatherApp: Tokyo's weather now, the next 24 hours and the week" class="adk-sample-shot" height="540" loading="lazy" src="../images/weather.png" width="960" /></p>
-<ul>
-<li><strong>What it shows:</strong> the weather now (an icon, the temperature, the words, feels-like, the day's high and low),
-    humidity, wind, sunrise and sunset, the next 24 hours every three, and seven days, each with a bar for its low and
-    high on the week's range.</li>
-<li><strong>Buttons:</strong> LB and RB (or the D-pad) go through the cities, A fetches again, Y finds a city by name with the
-    console's keyboard (<code>Guide.ShowKeyboardAsync</code>) and Open-Meteo's place search. A city's forecast is kept ten minutes,
-    so going back to one shows it at once.</li>
-<li><strong>The parts:</strong> <code>OpenMeteo.cs</code> fetches with <code>HttpClient</code> and reads the answer with <code>JsonDocument</code>, which needs no
-    reflection; <code>Forecast.cs</code> makes it into view models of ready-made text; <code>MainView.axaml</code> shows them through compiled
-    bindings, the hours and days as <code>ItemsControl</code>s with <code>DataTemplate</code>s.</li>
-<li><strong>XAML's tools:</strong> the icons are vector drawings in <code>Icons.axaml</code> (<code>DrawingImage</code>), found by name through a value
-    converter; the sky behind is a style picked by <code>Classes.night</code> and <code>Classes.grey</code>; the forecast fades in with a
-    transition. The hours and the days are <code>ItemsControl</code>s, whose template <code>XboxTheme</code> has.</li>
-</ul>
-<div class="highlight"><pre><span></span><code>dotnet<span class="w"> </span>run<span class="w"> </span>--project<span class="w"> </span>samples/xaml/WeatherApp/WeatherApp.csproj<span class="w"> </span>-c<span class="w"> </span>Release
-</code></pre></div>
-<p>Its check (<code>-p:Adk360Arguments=45</code>) reads a known answer, then fetches live: 12 steps, all passing in xenia-edge and on
-the devkit (2026-12-10). The first run on the devkit straight after it booted timed out on its first fetch; A tries
-again, and the runs after passed.</p>
-<h2 id="starfallapp">StarfallApp<a class="headerlink" href="#starfallapp" title="Permanent link">&para;</a></h2>
-<p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/game/StarfallApp"><code>samples/game/StarfallApp</code></a>: Starfall, a small game. Stars fall to be caught for points,
-rocks to be dodged; five stars in a row raise the multiplier, up to ×5, and a star missed resets it. A blue orb is a
-shield that takes one rock. Three rocks end the game, and the best score is kept beside <code>default.xex</code>. It gets faster
-over the first two minutes.</p>
-<p><img alt="StarfallApp: a star just caught, its sparks and +10, more stars falling, the score at ×2" class="adk-sample-shot" height="540" loading="lazy" src="../images/starfall.png" width="960" /></p>
-<ul>
-<li><strong>Buttons:</strong> the left stick (by how far it's pushed) or the D-pad steers, A starts, Start pauses, Back and Start
-    together quit.</li>
-<li><strong>The game apart from its drawing:</strong> <code>Game.cs</code> holds the catcher, what falls, the score and the lives, moved on by
-    <code>Step</code> with the time since the last frame, in steps of at most 50 ms, so a slow frame moves it as far as quick ones
-    would. Its events (a star caught, a rock hit, game over) make the sparks, the points that float up, the shake and the
-    sounds.</li>
-<li><strong>Drawing:</strong> <code>MainView</code> makes a shape for each falling thing (a <code>Path</code>, a <code>Polygon</code>, <code>Ellipse</code>s) when it first falls,
-    and once a frame (<code>XboxApp.Frame</code>) sets its transform's matrix, its place and turn; the compositor moves it without
-    laying anything out again. The catcher, the HUD and the title, pause and game-over screens are in <code>MainView.axaml</code>,
-    bound to the game, with a style animation for the prompt.</li>
-<li><strong>Sounds made in code:</strong> <code>Sounds.cs</code> writes a few tones and a thud as WAV files in memory as the app starts and
-    reads them with <code>Sound.FromWav</code>; no sound files ship. <code>Adk360Media</code> in the project puts <code>adkmedia.dll</code>, which plays
-    them, beside <code>default.xex</code>.</li>
-</ul>
-<div class="highlight"><pre><span></span><code>dotnet<span class="w"> </span>run<span class="w"> </span>--project<span class="w"> </span>samples/game/StarfallApp/StarfallApp.csproj<span class="w"> </span>-c<span class="w"> </span>Release
-dotnet<span class="w"> </span>run<span class="w"> </span>--project<span class="w"> </span>samples/game/StarfallApp/StarfallApp.csproj<span class="w"> </span>-c<span class="w"> </span>Release<span class="w"> </span>-p:Adk360Arguments<span class="o">=</span>demo
-</code></pre></div>
-<p>The second plays itself, starting again three seconds after each game over: an autopilot heads for the lowest star it
-can reach and steers around rocks. Its check (<code>-p:Adk360Arguments=40</code>) drops stars, an orb and rocks onto the catcher
-and goes through a game: 14 steps, all passing in xenia-edge and on the devkit (2026-12-10), where it played at about
-56 frames a second.</p>
 <h2 id="tests-that-are-apps-too">Tests that are apps too<a class="headerlink" href="#tests-that-are-apps-too" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/tests"><code>tests</code></a> holds apps that measure and check the kit on a console:</p>
 <ul>
@@ -2007,7 +2042,7 @@ and goes through a game: 14 steps, all passing in xenia-edge and on the devkit (
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../native-libraries/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Native libraries">
+          <a href="../preview/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Previewing layouts">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -2017,7 +2052,7 @@ and goes through a game: 14 steps, all passing in xenia-edge and on the devkit (
                 Previous
               </span>
               <div class="md-ellipsis">
-                Native libraries
+                Previewing layouts
               </div>
             </div>
           </a>

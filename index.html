@@ -373,8 +373,8 @@
       </div>
       <figure class="adk-hero__shot">
         <img src="images/hub.png" width="960" height="540"
-             alt="HubApp, one of the samples: a hub of sections with tiles, as the console draws it">
-        <figcaption>HubApp, one of the samples (in xenia-edge)</figcaption>
+             alt="HubApp, one of the samples: a hub of sections with tiles">
+        <figcaption>HubApp, one of the samples (drawn by adk360-preview)</figcaption>
       </figure>
     </div>
   </section>
@@ -693,6 +693,8 @@
       
         
       
+        
+      
     
     
     
@@ -835,6 +837,34 @@
     
   
     Native libraries
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="preview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Previewing layouts
   
 
     
@@ -1676,8 +1706,9 @@ samples, as it is in the kit:</p>
 <span class="w">             </span><span class="na">xmlns:local=</span><span class="s">"clr-namespace:HelloXaml"</span>
 <span class="w">             </span><span class="na">x:Class=</span><span class="s">"HelloXaml.MainView"</span><span class="nt">&gt;</span>
 <span class="w">  </span><span class="nt">&lt;StackPanel</span><span class="w"> </span><span class="na">Margin=</span><span class="s">"80,60"</span><span class="w"> </span><span class="na">Spacing=</span><span class="s">"30"</span><span class="nt">&gt;</span>
-<span class="w">    </span><span class="nt">&lt;TextBlock</span><span class="w"> </span><span class="na">Text=</span><span class="s">"Hello from the Xbox 360 Homebrew App Development Kit, in XAML"</span><span class="w"> </span><span class="na">FontSize=</span><span class="s">"40"</span><span class="w"> </span><span class="na">Foreground=</span><span class="s">"White"</span><span class="w"> </span><span class="nt">/&gt;</span>
-<span class="w">    </span><span class="nt">&lt;adk:TileGrid</span><span class="w"> </span><span class="na">x:Name=</span><span class="s">"Tiles"</span><span class="w"> </span><span class="na">Height=</span><span class="s">"220"</span><span class="w"> </span><span class="na">TileWidth=</span><span class="s">"200"</span><span class="w"> </span><span class="na">TileHeight=</span><span class="s">"200"</span><span class="w"> </span><span class="na">Spacing=</span><span class="s">"20"</span><span class="w"> </span><span class="na">Lines=</span><span class="s">"1"</span>
+<span class="w">    </span><span class="nt">&lt;TextBlock</span><span class="w"> </span><span class="na">Text=</span><span class="s">"Hello from the Xbox 360 Homebrew App Development Kit, in XAML"</span><span class="w"> </span><span class="na">FontSize=</span><span class="s">"40"</span><span class="w"> </span><span class="na">Foreground=</span><span class="s">"White"</span>
+<span class="w">               </span><span class="na">TextWrapping=</span><span class="s">"Wrap"</span><span class="w"> </span><span class="nt">/&gt;</span>
+<span class="w">    </span><span class="nt">&lt;adk:TileGrid</span><span class="w"> </span><span class="na">x:Name=</span><span class="s">"Tiles"</span><span class="w"> </span><span class="na">Height=</span><span class="s">"220"</span><span class="w"> </span><span class="na">TileWidth=</span><span class="s">"200"</span><span class="w"> </span><span class="na">TileHeight=</span><span class="s">"200"</span><span class="w"> </span><span class="na">Spacing=</span><span class="s">"20"</span><span class="w"> </span><span class="na">Lines=</span><span class="s">"1"</span><span class="w"> </span><span class="na">PadOutside=</span><span class="s">"6"</span>
 <span class="w">                  </span><span class="na">Direction=</span><span class="s">"Horizontal"</span><span class="nt">&gt;</span>
 <span class="w">      </span><span class="nt">&lt;adk:TileGrid.TileTemplate&gt;</span>
 <span class="w">        </span><span class="nt">&lt;local:ColourTiles</span><span class="w"> </span><span class="nt">/&gt;</span>
@@ -1712,6 +1743,8 @@ samples, as it is in the kit:</p>
 <span class="w">        </span><span class="n">Lines</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
 <span class="w">        </span><span class="n">Direction</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ScrollDirection</span><span class="p">.</span><span class="n">Horizontal</span><span class="p">,</span>
 <span class="w">        </span><span class="n">TileTemplate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ColourTiles</span><span class="p">(),</span>
+<span class="w">        </span><span class="c1">// Room past the grid's edge for the selected tile, which grows by 6% from its centre: 6 pixels each side.</span>
+<span class="w">        </span><span class="n">PadOutside</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span>
 <span class="w">    </span><span class="p">};</span>
 
 <span class="w">    </span><span class="k">void</span><span class="w"> </span><span class="nf">InitializeLayout</span><span class="p">()</span>
@@ -1816,8 +1849,14 @@ samples, as it is in the kit:</p>
 </figure>
 </div>
 <h2 id="samples">Samples<a class="headerlink" href="#samples" title="Permanent link">&para;</a></h2>
-<p>Thirteen small apps, each about one thing: build one as HelloApp above. The screenshots are the samples in
-xenia-edge (<code>tools\Take-Screenshots.ps1</code> takes them again). <a href="samples/">Samples</a> says what each shows and checks.</p>
+<p>Fifteen sample apps: a whole weather app and a game, and small ones each about one thing. Build one as HelloApp above. The screenshots are the samples in
+xenia-edge, and some as <a href="preview/">adk360-preview</a> draws them (<code>tools\Take-Screenshots.ps1</code> takes
+them again). <a href="samples/">Samples</a> says what each shows and checks.</p>
+<div class="adk-gallery adk-gallery--featured">
+<a class="adk-shot" href="samples/#weatherapp"><img src="images/weather.png" alt="WeatherApp: Tokyo's weather now, the next 24 hours and the week" width="960" height="540" loading="lazy"><span class="adk-shot__name">WeatherApp</span><span class="adk-shot__desc">A whole app in XAML: a forecast from the web, bound lists, vector icons</span></a>
+<a class="adk-shot" href="samples/#starfallapp"><img src="images/starfall.png" alt="StarfallApp: stars falling to be caught, the score at x2" width="960" height="540" loading="lazy"><span class="adk-shot__name">StarfallApp</span><span class="adk-shot__desc">A game: shapes moved once a frame, the stick, sounds made in code, a HUD in XAML</span></a>
+</div>
+
 <div class="adk-gallery">
 <a class="adk-shot" href="samples/#hubapp"><img src="images/hub.png" alt="HubApp: a hub of sections with tiles" width="960" height="540" loading="lazy"><span class="adk-shot__name">HubApp</span><span class="adk-shot__desc">A dashboard: a hub of sections, pages, a dialog, the keyboard</span></a>
 <a class="adk-shot" href="samples/#listapp"><img src="images/list.png" alt="ListApp: a thousand rows in a TileGrid" width="960" height="540" loading="lazy"><span class="adk-shot__name">ListApp</span><span class="adk-shot__desc">A thousand rows in a TileGrid, scrolled</span></a>

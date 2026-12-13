@@ -497,6 +497,8 @@
       
         
       
+        
+      
     
     
     
@@ -642,6 +644,34 @@
     
   
     Native libraries
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../preview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Previewing layouts
   
 
     
@@ -1509,6 +1539,12 @@ rule as one built in code: <code>ItemsControl</code> shows its items, laid out b
 Avalonia's templated controls with a look of their own (<code>Button</code>, <code>TextBox</code>, <code>ListBox</code> and the rest) have no template and
 draw nothing, and an app that wants them adds <code>SimpleTheme</code> (<a href="../getting-started/#your-own-app">Getting started</a>).</p>
 <p><code>Avalonia.Markup.Xaml.dll</code>, which compiled XAML calls into, is in every app's package already.</p>
+<p><strong>Previews.</strong> Avalonia's XAML previewer (the VS Code and Visual Studio extensions) shows a view while it's written.
+It finds the project as the first <code>.csproj</code> above the <code>.axaml</code> file, and makes the view with a constructor without
+parameters, in design mode. <code>adk360-preview</code> draws the same views from the command line, with an outline of each
+element's place and text (<a href="../preview/">Previewing layouts</a>). Both set <code>Design.IsDesignMode</code>, so a view can show sample
+content in place of what it fetches. A view with a static <code>BuildAvaloniaApp()</code> beside its <code>Main</code> is set up from it by
+both; without one, they set up the app's <code>Application</code> class.</p>
 <h2 id="what-each-costs-at-the-start">What each costs at the start<a class="headerlink" href="#what-each-costs-at-the-start" title="Permanent link">&para;</a></h2>
 <p>HelloApp and HelloXaml show the same view, with the same splash screen. Both ran on the devkit (2026-12-08), three
 runs each, one after the other in the same session, timed by the kit's <code>startup:</code> marks from the host's <code>main</code>.
