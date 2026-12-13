@@ -1,6 +1,7 @@
 // Shows a MediaPlayer's video (Adk360.Platform): each new frame copied, once a frame of the app's (XboxApp.Frame), and
-// drawn at the video's shape, as large as the control's room allows, on black. Without a player, or before its first
-// frame, it's black. Without a size of its own it asks for the video's size, scaled to fit its room.
+// drawn at the video's pixel shape (square pixels: a sample aspect ratio isn't applied yet), as large as the control's
+// room allows, on black. Without a player, or before its first frame, it's black. Without a size of its own it asks
+// for the video's size, scaled to fit its room.
 //
 //     var video = new VideoView { Player = await MediaPlayer.OpenAsync("Assets/clip.mp4") };
 //
@@ -26,7 +27,8 @@ namespace Adk360.Controls
 {
     /// <summary>
     /// Shows a <see cref="MediaPlayer"/>'s video: each new frame, copied once a frame of the app's
-    /// (<see cref="XboxApp.Frame"/>), drawn at the video's shape, as large as the control's room allows, on black.
+    /// (<see cref="XboxApp.Frame"/>), drawn at the video's pixel shape (square pixels: a sample aspect ratio isn't
+    /// applied yet), as large as the control's room allows, on black.
     /// Without a player, or before its first frame, it's black. Without a Width and Height of its own it asks for the
     /// player's video size (<see cref="MediaPlayer.Width"/> by <see cref="MediaPlayer.Height"/>), scaled to fit its
     /// room (<see cref="MeasureOverride"/>), so it shows in a StackPanel or an Auto row too; without a player, or for

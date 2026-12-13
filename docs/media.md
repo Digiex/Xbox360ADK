@@ -18,8 +18,9 @@ player.Dispose();                                              // one player at 
 
 A `VideoView` without a `Width` and `Height` of its own asks for the video's size once its `Player` is set: no larger
 than the video down a `StackPanel` or in an `Auto` row, scaled to fit when its room is limited both ways. Without a
-player, or for sound alone, it asks for nothing. Stretched or given a size, it draws the video at its shape inside,
-on black.
+player, or for sound alone, it asks for nothing. Stretched or given a size, it draws the video at its pixel shape
+inside, on black. Pixels are taken as square: a video whose sample aspect ratio isn't 1:1 (anamorphic DVD video,
+say) shows narrower or wider than meant.
 
 Status: VideoApp's 18 checks pass on the devkit (2026-12-08, the GPU conversion included) and in xenia-edge, with
 the DLL over FFmpeg-xenon e157248 (HEVC's faster motion compensation): the clip opens in 329 ms on the devkit, plays
