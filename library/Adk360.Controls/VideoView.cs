@@ -1,6 +1,6 @@
 // Shows a MediaPlayer's video (Adk360.Platform): each new frame copied, once a frame of the app's (XboxApp.Frame), and
 // drawn at the video's shape, as large as the control's room allows, on black. Without a player, or before its first
-// frame, it's black.
+// frame, it's black. Without a size of its own it asks for the video's size, scaled to fit its room.
 //
 //     var video = new VideoView { Player = await MediaPlayer.OpenAsync("Assets/clip.mp4") };
 //
@@ -27,7 +27,10 @@ namespace Adk360.Controls
     /// <summary>
     /// Shows a <see cref="MediaPlayer"/>'s video: each new frame, copied once a frame of the app's
     /// (<see cref="XboxApp.Frame"/>), drawn at the video's shape, as large as the control's room allows, on black.
-    /// Without a player, or before its first frame, it's black.
+    /// Without a player, or before its first frame, it's black. Without a Width and Height of its own it asks for the
+    /// player's video size (<see cref="MediaPlayer.Width"/> by <see cref="MediaPlayer.Height"/>), scaled to fit its
+    /// room (<see cref="MeasureOverride"/>), so it shows in a StackPanel or an Auto row too; without a player, or for
+    /// sound alone, it asks for nothing.
     /// <code>
     /// var video = new VideoView { Player = await MediaPlayer.OpenAsync("Assets/clip.mp4") };
     /// </code>
@@ -56,8 +59,8 @@ namespace Adk360.Controls
 
         /// <summary>
         /// The player whose video it shows, or null for black. Setting it on an app that draws on the GPU sets the
-        /// player's <see cref="MediaPlayer.Output"/> to <see cref="VideoOutput.Planes"/>. The view doesn't dispose the
-        /// player.
+        /// player's <see cref="MediaPlayer.Output"/> to <see cref="VideoOutput.Planes"/>. Setting it lays the view out
+        /// again, for the new video's size. The view doesn't dispose the player.
         /// </summary>
         public MediaPlayer Player
         {
@@ -80,8 +83,25 @@ namespace Adk360.Controls
                         Console.WriteLine($"VideoView: {e.Message}; converting on the CPU");
                     }
                 }
+                InvalidateMeasure();
                 InvalidateVisual();
             }
+        }
+
+        /// <summary>
+        /// Asks for the player's video size, scaled uniformly to fit <paramref name="availableSize"/>: when either
+        /// direction has no limit, such as down a StackPanel, no larger than the video; when both have one, as large
+        /// as fits. Nothing without a player or video. A Width or Height set on the view still wins.
+        /// </summary>
+        protected override Size MeasureOverride(Size availableSize)
+        {
+            MediaPlayer current = player;
+            if (current == null || current.Width <= 0 || current.Height <= 0)
+                return default;
+            double scale = Math.Min(availableSize.Width / current.Width, availableSize.Height / current.Height);
+            if (double.IsInfinity(availableSize.Width) || double.IsInfinity(availableSize.Height))
+                scale = Math.Min(1, scale);
+            return new Size(current.Width * scale, current.Height * scale);
         }
 
         /// <inheritdoc/>

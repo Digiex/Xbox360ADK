@@ -16,6 +16,11 @@ player.Play();
 player.Dispose();                                              // one player at a time
 ```
 
+A `VideoView` without a `Width` and `Height` of its own asks for the video's size once its `Player` is set: no larger
+than the video down a `StackPanel` or in an `Auto` row, scaled to fit when its room is limited both ways. Without a
+player, or for sound alone, it asks for nothing. Stretched or given a size, it draws the video at its shape inside,
+on black.
+
 Status: VideoApp's 18 checks pass on the devkit (2026-12-08, the GPU conversion included) and in xenia-edge, with
 the DLL over FFmpeg-xenon e157248 (HEVC's faster motion compensation): the clip opens in 329 ms on the devkit, plays
 with its sound and no frame dropped, pauses, seeks, ends and plays again, and closing a player gives the DLL's heap
