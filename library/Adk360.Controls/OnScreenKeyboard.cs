@@ -12,6 +12,7 @@ using Adk360.Platform;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.Media;
 
 namespace Adk360.Controls
 {
@@ -209,7 +210,15 @@ namespace Adk360.Controls
                 var label = Palette.TextBlock(shown, key.Length == 1 ? 24 : 14, Palette.Text);
                 label.HorizontalAlignment = HorizontalAlignment.Center;
                 label.VerticalAlignment = VerticalAlignment.Center;
-                return new Border { Background = Palette.Panel, CornerRadius = new CornerRadius(4), Child = label };
+                // A long key name (a language's "space" or "clear") is made smaller to fit rather than cut off.
+                Control child = key.Length == 1 ? label : new Viewbox
+                {
+                    Stretch = Stretch.Uniform,
+                    StretchDirection = StretchDirection.DownOnly,
+                    Margin = new Thickness(3, 0),
+                    Child = label,
+                };
+                return new Border { Background = Palette.Panel, CornerRadius = new CornerRadius(4), Child = child };
             }
 
             public void SetSelected(Control tile, bool selected, bool focused) =>
