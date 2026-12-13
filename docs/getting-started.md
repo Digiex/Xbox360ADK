@@ -110,6 +110,51 @@ built, ran in xenia-edge, and was sent to a devkit and started there.
 To leave an app, hold BACK and START together for a second, or have the app call `XboxApp.Exit()`. The host then
 goes back to the dashboard.
 
+## Unhandled exceptions
+
+An exception the app's code throws on the UI thread, and doesn't catch, ends the app by default: `XboxApp.Run` writes
+it to the log as `XboxApp: unhandled: ...`, finishes the frame in flight, closes a media player that's still open, and
+returns 1, and the host goes back to the dashboard.
+
+An app that should keep running handles such exceptions with Avalonia's `Dispatcher.UIThread.UnhandledException`
+and sets `e.Handled`:
+
+```csharp
+static Control Start()
+{
+    // Here, in the content function: Avalonia is set up by now, not yet in Main before XboxApp.Run.
+    Dispatcher.UIThread.UnhandledException += (_, e) =>
+    {
+        Console.WriteLine($"unhandled: {e.Exception}");
+        e.Handled = true;
+    };
+    return new MainView();
+}
+
+public static int Main(string[] args) => XboxApp.Run<App>(Start);
+```
+
+The event sees every exception thrown on the UI thread:
+
+- **In a dispatcher job:** a callback given to `Dispatcher.UIThread.Post`, a continuation after an `await` on the UI
+  thread, and layout. Avalonia offers these to the event itself.
+- **In a handler the frame loop calls:** `XboxApp.Frame`, `XboxApp.FirstPresented`, and the controller's routed events
+  (`GamePad.ButtonDown` and the others) that `XboxApp.Run` raises from the controller's state. The kit catches these and
+  rethrows each, with its stack trace, in a dispatcher job of the highest priority, which runs before the frame's other
+  jobs (for `FirstPresented`, which is raised after them, in the next frame).
+  The handler that threw doesn't stop the others: the rest of the frame's `Frame` handlers and the rest of the
+  controller's events are still raised, and a press is raised once, not again every frame.
+
+The event doesn't see an exception thrown by a `DispatcherTimer`'s `Tick` handler. Avalonia (12.2.1) keeps it in the
+tick's task, which nothing awaits, and the timer stops for good. A `Tick` handler that may throw should catch its own
+exceptions. To send one to the event, rethrow it in a posted job:
+`Dispatcher.UIThread.Post(ExceptionDispatchInfo.Capture(e).Throw, DispatcherPriority.Send)`.
+
+The event doesn't see exceptions on other threads. .NET's `AppDomain.CurrentDomain.UnhandledException` reports those,
+but the process ends after them. `TaskScheduler.UnobservedTaskException` reports a failed task that nothing awaited.
+
+A failed render (an exception on the render thread) still ends the app, with `XboxApp: render failed: ...` in the log.
+
 ## The splash screen
 
 As in a Silverlight app, put a `SplashScreenImage.png` beside the project. It has to be a PNG (a JPEG is refused: save it as a PNG first). It's shown from the moment

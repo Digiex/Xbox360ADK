@@ -12,11 +12,16 @@
 // The app ends when it calls XboxApp.Exit, or when the controller's BACK and START are held together for a second
 // (ExitChord: off with ExitOnBackAndStart = false); Run then returns its exit code to the host, which goes back to the
 // dashboard.
+//
+// An exception the app's code throws on the UI thread goes to Dispatcher.UIThread.UnhandledException, whether it was
+// thrown in a dispatcher job or in a handler the frame loop calls itself (Frame, FirstPresented, the controller's
+// events): a handler that sets e.Handled keeps the app running. One no handler takes ends the app, and Run returns 1.
 using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.ExceptionServices;
 using System.Threading;
 using Adk360.Input;
 using Avalonia;
@@ -42,6 +47,18 @@ namespace Adk360.Platform;
 /// The splash screen stays up until the first frame, or longer while the app holds it (<see cref="SplashScreen"/>).
 /// The app ends when it calls <see cref="Exit"/>, or when BACK and START are held together for a second
 /// (<see cref="ExitOnBackAndStart"/>).
+/// </para>
+/// <para>
+/// An exception the app's code throws on the UI thread is offered to Avalonia's
+/// <see cref="Dispatcher.UnhandledException"/> on <see cref="Dispatcher.UIThread"/>: one thrown in a dispatcher job
+/// (a posted callback, layout, a pointer or key event) at once, and one thrown in a handler the frame
+/// loop calls itself (<see cref="Frame"/>, <see cref="FirstPresented"/>, <see cref="Adk360.Input.GamePad"/>'s events)
+/// in a job of its own, before the frame's other jobs. A handler that sets
+/// <see cref="DispatcherUnhandledExceptionEventArgs.Handled"/> keeps the app running; an exception no handler takes
+/// is written to the log and ends the app, and Run returns 1. Subscribe once Run has set Avalonia up: in the content
+/// function, say, not in <c>Main</c> before Run. A <see cref="DispatcherTimer"/>'s <c>Tick</c> handler is the
+/// exception: Avalonia keeps its exception in the tick's task, raises nothing, and stops the timer, so a handler that
+/// may throw catches its own exceptions.
 /// </para>
 /// </remarks>
 /// <example>
@@ -144,7 +161,9 @@ public static class XboxApp
 
     /// <summary>
     /// Raised on the UI thread once a frame, before the frame's jobs and render (as Silverlight's
-    /// <c>CompositionTarget.Rendering</c>).
+    /// <c>CompositionTarget.Rendering</c>). Each handler is called on its own: one that throws doesn't keep the others
+    /// from running, and its exception goes to <see cref="Dispatcher.UnhandledException"/> (see the remarks on
+    /// <see cref="XboxApp"/>).
     /// </summary>
     public static event Action Frame;
 
@@ -160,7 +179,8 @@ public static class XboxApp
     public static void Exit(int code = 0) => exitCode = code;
 
     /// <summary>
-    /// Raised on the UI thread once the first frame has been presented: the app is on screen.
+    /// Raised on the UI thread once the first frame has been presented: the app is on screen. A handler's exception
+    /// goes to <see cref="Dispatcher.UnhandledException"/>, as <see cref="Frame"/>'s do.
     /// </summary>
     public static event Action FirstPresented;
 
@@ -182,7 +202,8 @@ public static class XboxApp
     /// <param name="configure">When given, adds to the <see cref="AppBuilder"/> before setup (the app's own fonts with
     /// <see cref="AppFonts.Use"/>, say).</param>
     /// <returns>The code given to <see cref="Exit"/>; 0 when BACK and START end the app; 1 when there's no GPU, a render
-    /// fails or the UI thread has an unhandled exception.</returns>
+    /// fails or an exception on the UI thread isn't handled (<see cref="Dispatcher.UnhandledException"/>, see the
+    /// remarks on <see cref="XboxApp"/>).</returns>
     public static int Run<TApp>(Func<Control> content, Action<AppBuilder> configure = null) where TApp : Application, new()
     {
         Mark("XboxApp.Run");
@@ -219,11 +240,8 @@ public static class XboxApp
         builder.AfterPlatformServicesSetup(_ => Mark("Avalonia's platform services set up"));
         builder.SetupWithoutStarting();
         Mark("Avalonia set up");
-        Dispatcher.UIThread.UnhandledException += (_, e) =>
-        {
-            Console.WriteLine($"XboxApp: unhandled: {e.Exception}");
-            exitCode ??= 1;
-        };
+        // An exception on the UI thread goes to Dispatcher.UIThread.UnhandledException, where the app may handle it;
+        // one no handler takes leaves RunJobs, and the loop below ends the app with it.
 
         // The app's content, the overlay above it (dialogs), and the splash above both while it fades out. The overlay
         // holds a pixel that changes every frame while the Guide is up or XAM may show a toast (Guide.KeepsPresenting),
@@ -257,80 +275,158 @@ public static class XboxApp
         double chordSince = -1;
         // Whether the controller is XAM's: from the Guide opening until every button is let go after it closes.
         bool padHeld = false;
-        while (exitCode == null)
+        try
         {
-            double now = Now;
-            long frameStart = Stopwatch.GetTimestamp();
-            Guide.Poll();
-            Frame?.Invoke();
-            if (Guide.IsVisible)
-                padHeld = true;
-            if (Guide.KeepsPresenting)
-                keepPresenting.Background = keepBrushes[Frames & 1];
-            if (GamePadInput.ReadController(out GamePadState state))
+            while (exitCode == null)
             {
-                if (padHeld && !Guide.IsVisible && (state.Buttons & ~GamePadState.Guide) == 0)
-                    padHeld = false;
-                if (!padHeld)
-                    pad.Update(state, Window, (long)now);
-                const int chord = GamePadState.Back | GamePadState.Start;
-                if (ExitOnBackAndStart && (state.Buttons & chord) == chord)
+                double now = Now;
+                long frameStart = Stopwatch.GetTimestamp();
+                Guide.Poll();
+                RaiseFrame();
+                if (Guide.IsVisible)
+                    padHeld = true;
+                if (Guide.KeepsPresenting)
+                    keepPresenting.Background = keepBrushes[Frames & 1];
+                if (GamePadInput.ReadController(out GamePadState state))
                 {
-                    if (chordSince < 0)
-                        chordSince = now;
-                    else if (now - chordSince >= 1000)
-                        exitCode = 0;
+                    if (padHeld && !Guide.IsVisible && (state.Buttons & ~GamePadState.Guide) == 0)
+                        padHeld = false;
+                    if (!padHeld)
+                        pad.Update(state, Window, (long)now);
+                    const int chord = GamePadState.Back | GamePadState.Start;
+                    if (ExitOnBackAndStart && (state.Buttons & chord) == chord)
+                    {
+                        if (chordSince < 0)
+                            chordSince = now;
+                        else if (now - chordSince >= 1000)
+                            exitCode = 0;
+                    }
+                    else
+                        chordSince = -1;
                 }
-                else
-                    chordSince = -1;
-            }
-            XsdkPlatform.RunJobs();
-            long jobsDone = Stopwatch.GetTimestamp();
-            UiMicroseconds += (long)Stopwatch.GetElapsedTime(frameStart, jobsDone).TotalMicroseconds;
-            if (inFlight)
-            {
-                try
+                XsdkPlatform.RunJobs();
+                long jobsDone = Stopwatch.GetTimestamp();
+                UiMicroseconds += (long)Stopwatch.GetElapsedTime(frameStart, jobsDone).TotalMicroseconds;
+                if (inFlight)
                 {
-                    renderer.End();
+                    try
+                    {
+                        renderer.End();
+                    }
+                    catch (Exception e)
+                    {
+                        Console.WriteLine($"XboxApp: render failed: {e}");
+                        inFlight = false;
+                        exitCode ??= 1;
+                        break;
+                    }
+                    inFlight = false;
+                    WaitMicroseconds += (long)Stopwatch.GetElapsedTime(jobsDone).TotalMicroseconds;
                 }
-                catch (Exception e)
+                // A held splash (SplashScreen.Hold) stays on screen: nothing renders until the app dismisses it, but while
+                // XAM may be showing a toast, frames of the splash alone, so that it moves (Guide.KeepsPresenting).
+                if (!SplashScreen.Rendering(Now) && !(Guide.KeepsPresenting && SplashScreen.ShowAloneWhileHeld()))
                 {
-                    Console.WriteLine($"XboxApp: render failed: {e}");
-                    return 1;
+                    gpu.WaitForVblank();
+                    continue;
                 }
-                inFlight = false;
-                WaitMicroseconds += (long)Stopwatch.GetElapsedTime(jobsDone).TotalMicroseconds;
-            }
-            // A held splash (SplashScreen.Hold) stays on screen: nothing renders until the app dismisses it, but while
-            // XAM may be showing a toast, frames of the splash alone, so that it moves (Guide.KeepsPresenting).
-            if (!SplashScreen.Rendering(Now) && !(Guide.KeepsPresenting && SplashScreen.ShowAloneWhileHeld()))
-            {
-                gpu.WaitForVblank();
-                continue;
-            }
-            // One frame a vblank, drawn or not.
-            long beginning = Stopwatch.GetTimestamp();
-            renderer.Begin(us =>
-            {
-                Interlocked.Add(ref renderUs, us);
-                gpu.WaitForVblank();
-            });
-            BeginMicroseconds += (long)Stopwatch.GetElapsedTime(beginning).TotalMicroseconds;
-            inFlight = true;
-            Frames++;
-            if (Frames == 1)
-                Mark("first frame begun");
-            if (!firstPresented && Presented > 0)
-            {
-                firstPresented = true;
-                Mark("first frame presented");
-                FirstPresented?.Invoke();
+                // One frame a vblank, drawn or not.
+                long beginning = Stopwatch.GetTimestamp();
+                renderer.Begin(us =>
+                {
+                    Interlocked.Add(ref renderUs, us);
+                    gpu.WaitForVblank();
+                });
+                BeginMicroseconds += (long)Stopwatch.GetElapsedTime(beginning).TotalMicroseconds;
+                inFlight = true;
+                Frames++;
+                if (Frames == 1)
+                    Mark("first frame begun");
+                if (!firstPresented && Presented > 0)
+                {
+                    firstPresented = true;
+                    Mark("first frame presented");
+                    Raise(FirstPresented);
+                }
             }
         }
+        catch (Exception e)
+        {
+            // No handler of Dispatcher.UIThread.UnhandledException took it (RunJobs rethrows such an exception), or the
+            // loop itself failed: the app ends, past the frame in flight and the player's threads.
+            Console.WriteLine($"XboxApp: unhandled: {e}");
+            exitCode ??= 1;
+        }
         if (inFlight)
-            renderer.End();
+        {
+            try
+            {
+                renderer.End();
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"XboxApp: render failed: {e}");
+                exitCode ??= 1;
+            }
+        }
         // A player still open is closed, so adkmedia.dll's threads have ended before the host does.
         MediaPlayer.CloseOpen();
         return exitCode.Value;
     }
+
+    // Frame's handlers as an array, made again only when they change: each is called on its own, so that one that
+    // throws doesn't keep the rest from running.
+    static Action frameCached;
+    static Delegate[] frameHandlers;
+
+    static void RaiseFrame()
+    {
+        Action frame = Frame;
+        if (frame == null)
+            return;
+        if (!ReferenceEquals(frame, frameCached))
+        {
+            frameHandlers = frame.GetInvocationList();
+            frameCached = frame;
+        }
+        foreach (Delegate handler in frameHandlers)
+        {
+            try
+            {
+                ((Action)handler)();
+            }
+            catch (Exception e)
+            {
+                OfferToDispatcher(e);
+            }
+        }
+    }
+
+    static void Raise(Action handlers)
+    {
+        if (handlers == null)
+            return;
+        foreach (Delegate handler in handlers.GetInvocationList())
+        {
+            try
+            {
+                ((Action)handler)();
+            }
+            catch (Exception e)
+            {
+                OfferToDispatcher(e);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Hands an exception caught on the UI thread outside a dispatcher job (a handler the frame loop calls) to
+    /// Dispatcher.UIThread.UnhandledException: rethrown, its stack trace kept, in a job of the highest priority, which
+    /// the frame's RunJobs runs. A handler that sets Handled keeps the app running; otherwise RunJobs rethrows it and
+    /// Run ends the app.
+    /// </summary>
+    // The event's arguments can't be made outside Avalonia, so the exception goes through a job, as one thrown there
+    // does.
+    internal static void OfferToDispatcher(Exception e) =>
+        Dispatcher.UIThread.Post(ExceptionDispatchInfo.Capture(e).Throw, DispatcherPriority.Send);
 }

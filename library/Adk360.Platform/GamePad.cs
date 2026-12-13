@@ -312,6 +312,12 @@ public sealed class GamePadInput
     /// or an up for each button pressed or let go, a held D-pad direction's repeat when one is due, and the sticks'
     /// and triggers' moves. Call it once a frame.
     /// </summary>
+    /// <remarks>
+    /// An exception a handler throws doesn't leave Update: the state's other events are still raised, and the exception
+    /// is rethrown in a dispatcher job of the highest priority, where Avalonia offers it to
+    /// <see cref="Avalonia.Threading.Dispatcher.UnhandledException"/> (see the remarks on
+    /// <see cref="Adk360.Platform.XboxApp"/>). A press whose handler threw isn't raised again on the next frame.
+    /// </remarks>
     /// <param name="state">The controller's state now.</param>
     /// <param name="window">The window whose focused element takes the events.</param>
     /// <param name="nowMs">A clock in milliseconds, which times the D-pad's repeats.</param>
@@ -375,5 +381,17 @@ public sealed class GamePadInput
         Raise(window, new GamePadTriggerMovedEventArgs(side, position));
     }
 
-    static void Raise(TopLevel window, RoutedEventArgs args) => Target(window)?.RaiseEvent(args);
+    // A handler's exception goes to the dispatcher, so the rest of the state's events are raised and the state is
+    // kept as the last: caught by a caller, the same press would be raised again, and throw again, every frame.
+    static void Raise(TopLevel window, RoutedEventArgs args)
+    {
+        try
+        {
+            Target(window)?.RaiseEvent(args);
+        }
+        catch (Exception e)
+        {
+            Adk360.Platform.XboxApp.OfferToDispatcher(e);
+        }
+    }
 }
