@@ -634,3 +634,24 @@ added an empty `XEX_HEADER_CHECKSUM_TIMESTAMP` header, set a fixed file key, wro
 the header digest (SHA-1 over the headers, as elf2xex.py computes it). A file with the signature and key zeroed
 loaded too: the devkit's kernel doesn't check them. The earlier failure blamed on unconverted files was
 `adkmedia.dll`'s base address.
+
+## All four controllers (2026-12-13)
+
+`XboxApp` read only the controller in the first slot (`xenon_pad_state`, `XamInputGetState(0, ...)`), so a controller
+in slots 2 to 4 did nothing. It now reads all four each frame through XAM's `XamInputGetState`, P/Invoked by ordinal
+(`xam.xex` #401) as `Guide`'s calls are, with no change to the host; `GamePadInputs` keeps a `GamePadInput`, the
+Guide's hold and the BACK and START timer for each controller.
+
+On the devkit, a probe app with a controller idle in slot 1 and XBDM's `autoinput` driving slots 2 and 4
+(`autoinput user=1 bind`, `connect`, then `setpacket` with a little-endian `XINPUT_GAMEPAD`):
+- Slot 2's A, D-pad down, a held D-pad right (seven repeats), the left stick and the right trigger, and slot 4's B and Y,
+  each reached the focused element with its `UserIndex` (1 and 3), and `GamePadInputs.LastUserIndex` followed the
+  last press.
+- BACK held on slot 2 and START on slot 4 together for 1.5 s didn't end the app; BACK and START on slot 2 for 1.6 s
+  did (status 0).
+- Reading all four slots took 33 us a frame on average over the first 120 frames, the first calls' lookup included.
+
+That was the third run, its presses held 300 ms and sent 12 s after the app started. In the first two, presses of
+150 ms sent 4 s after the start mostly didn't reach the handler, and one run's first event was an up with no down
+before it; the probe also read the four slots itself each frame then. Not explained yet. In xenia-edge (20261129.1)
+slot 1 reads as connected and slots 2 to 4 as not, as InputApp's check logs.

@@ -6,7 +6,9 @@
 //     grid.AddHandler(GamePad.ButtonDownEvent, (object sender, GamePadButtonEventArgs e) => e.Handled = ...);
 //
 // GamePadInput turns a controller's states, polled once a frame, into the events, raised on the window's focused
-// element (or the window when nothing has focus):
+// element (or the window when nothing has focus). Each event says which controller it came from (UserIndex), as the
+// Silverlight runtime's PlayerIndex did; XboxApp reads all four controllers (GamePadInputs), each with its own
+// GamePadInput, so any of them drives the app unless XboxApp.GamePadUserIndex picks one:
 // - A button's down when it's pressed and up when it's let go. A held D-pad direction repeats its down (IsRepeat) as
 //   the Xbox Silverlight runtime's did: after 375 ms, then every 30 ms, without speeding up; its other buttons don't
 //   repeat (its npctrl.dll, docs/console-runs.md "The Silverlight runtime's repeats"). A grid scrolling a step a repeat
@@ -16,8 +18,8 @@
 //   its own repeats from these.
 // - A trigger's moved when its position changes.
 //
-// The state comes from the console's controller (ReadController: xenon_pad_state, in the kit's native/xenon_display.c) or from
-// code, such as a bench's scripted input.
+// The state comes from the console's controllers (ReadController: XAM's XamInputGetState, P/Invoked by ordinal as
+// Guide.cs's calls are) or from code, such as a bench's scripted input.
 using System;
 using System.Runtime.InteropServices;
 using Avalonia.Controls;
@@ -101,6 +103,13 @@ public sealed class GamePadButtonEventArgs : RoutedEventArgs
     /// 30 ms. Always false for an up and for the other buttons.
     /// </summary>
     public bool IsRepeat { get; }
+    /// <summary>
+    /// The controller the button is on, 0 to 3 (the quadrant of its ring of light, top left first), as the Silverlight
+    /// runtime's <c>PlayerIndex</c> gave it; -1 for an event raised by code rather than read from a controller. It
+    /// can be given to <see cref="Adk360.Platform.Guide.ShowKeyboardAsync"/> as its <c>userIndex</c>, -1 meaning the
+    /// first signed-in profile's controller there.
+    /// </summary>
+    public int UserIndex { get; init; } = -1;
 }
 
 /// <summary>
@@ -133,6 +142,10 @@ public sealed class GamePadThumbStickMovedEventArgs : RoutedEventArgs
     /// The stick's position down to up, -1 to 1, up positive; 0 when it's back inside the dead zone.
     /// </summary>
     public double YPosition { get; }
+    /// <summary>
+    /// The controller the stick is on, 0 to 3; -1 for an event raised by code (<see cref="GamePadButtonEventArgs.UserIndex"/>).
+    /// </summary>
+    public int UserIndex { get; init; } = -1;
 }
 
 /// <summary>
@@ -159,6 +172,10 @@ public sealed class GamePadTriggerMovedEventArgs : RoutedEventArgs
     /// How far the trigger is pulled: 0 (let go) to 1 (pulled all the way). A light touch, under 30 of 255, is 0.
     /// </summary>
     public double Position { get; }
+    /// <summary>
+    /// The controller the trigger is on, 0 to 3; -1 for an event raised by code (<see cref="GamePadButtonEventArgs.UserIndex"/>).
+    /// </summary>
+    public int UserIndex { get; init; } = -1;
 }
 
 /// <summary>
@@ -195,7 +212,7 @@ public static class GamePad
 
 /// <summary>
 /// One controller's state as the console reads it: the buttons held, and the triggers' and sticks' raw positions.
-/// <see cref="GamePadInput.ReadController"/> fills it in; a bench or a test can make one to script input.
+/// <see cref="GamePadInput.ReadController(int, out GamePadState)"/> fills it in; a bench or a test can make one to script input.
 /// </summary>
 public struct GamePadState
 {
@@ -224,8 +241,9 @@ public struct GamePadState
 
 /// <summary>
 /// Turns a controller's states, read once a frame, into <see cref="GamePad"/>'s routed events on the window's focused
-/// element. <see cref="Adk360.Platform.XboxApp"/> runs one for controller 0 itself; an app makes its own only to raise events from
-/// states of its own, such as a bench's scripted input.
+/// element. <see cref="Adk360.Platform.XboxApp"/> runs one for each of the four controllers itself
+/// (<see cref="GamePadInputs"/>); an app makes its own only to raise events from states of its own, such as a bench's
+/// scripted input.
 /// </summary>
 public sealed class GamePadInput
 {
@@ -265,37 +283,90 @@ public sealed class GamePadInput
     /// </summary>
     public int ButtonsDown, Repeats, StickMoves, TriggerMoves;
 
-    [DllImport("__Internal")] static extern unsafe int xenon_pad_state(int* state);
+    /// <summary>
+    /// Makes one for events raised by code: their <c>UserIndex</c> is -1.
+    /// </summary>
+    public GamePadInput() : this(-1)
+    {
+    }
 
-    // Whether the console's controller can be read: false off the console (a PC build of an app), where the host's
-    // xenon_pad_state isn't there.
+    /// <summary>
+    /// Makes one for a controller's states: the events it raises carry <paramref name="userIndex"/> as their
+    /// <c>UserIndex</c>.
+    /// </summary>
+    /// <param name="userIndex">The controller, 0 to 3, or -1 for states that don't come from one.</param>
+    public GamePadInput(int userIndex)
+    {
+        UserIndex = userIndex;
+    }
+
+    /// <summary>
+    /// The controller whose states this is given, 0 to 3, which its events carry; -1 for states made by code.
+    /// </summary>
+    public int UserIndex { get; }
+
+    // The buttons held in the last state given, for GamePadInputs to tell a new press.
+    internal int LastButtons => last.Buttons;
+
+    // Whether the last state given was at rest: no button held, the sticks centred and the triggers let go.
+    internal bool AtRest => last.Buttons == 0 && !leftOff && !rightOff && leftTrigger == 0 && rightTrigger == 0;
+
+    // XAM's controller state (xsdk:include/xsdk/kernel.h INPUT_STATE), in the console's byte order like everything the
+    // runtime marshals.
+    [StructLayout(LayoutKind.Sequential)]
+    struct InputState
+    {
+        public uint PacketNumber;
+        public ushort Buttons;
+        public byte LeftTrigger, RightTrigger;
+        public short LeftX, LeftY, RightX, RightY;
+    }
+
+    // xam.xex's XamInputGetState, by ordinal (xsdk:imports/imports.txt, 0x191): ERROR_SUCCESS (0) when the controller
+    // is read, ERROR_DEVICE_NOT_CONNECTED when there's none in that slot.
+    [DllImport("xam.xex", EntryPoint = "#401")] static extern unsafe uint XamInputGetState(uint userIndex, uint flags, InputState* state);
+
+    // Whether the console's controllers can be read: false off the console (a PC build of an app), where there's no
+    // xam.xex.
     static bool noController;
 
     /// <summary>
-    /// Reads controller 0's state now.
+    /// Reads controller 0's state now: <see cref="ReadController(int, out GamePadState)"/> for the controller in the
+    /// first slot.
     /// </summary>
     /// <param name="state">The state read; all zeros when there's none.</param>
     /// <returns>False when the controller isn't connected, and off the console (a PC build of an app).</returns>
-    public static unsafe bool ReadController(out GamePadState state)
+    public static bool ReadController(out GamePadState state) => ReadController(0, out state);
+
+    /// <summary>
+    /// Reads a controller's state now.
+    /// </summary>
+    /// <param name="userIndex">The controller, 0 to 3 (the quadrant of its ring of light, top left first).</param>
+    /// <param name="state">The state read; all zeros when there's none.</param>
+    /// <returns>False when no controller is connected in that slot, for an index outside 0 to 3, and off the console
+    /// (a PC build of an app).</returns>
+    public static unsafe bool ReadController(int userIndex, out GamePadState state)
     {
         state = default;
-        if (noController)
+        if (noController || (uint)userIndex > 3)
             return false;
-        int* raw = stackalloc int[7];
+        InputState raw;
         try
         {
-            if (xenon_pad_state(raw) != 0)
+            if (XamInputGetState((uint)userIndex, 0, &raw) != 0)
                 return false;
         }
         catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException)
         {
+            // Once: expected off the console, a fault on it.
+            Console.WriteLine($"GamePadInput: the controllers can't be read here ({e.GetType().Name})");
             noController = true;
             return false;
         }
         state = new GamePadState
         {
-            Buttons = raw[0], LeftTrigger = raw[1], RightTrigger = raw[2],
-            LeftX = raw[3], LeftY = raw[4], RightX = raw[5], RightY = raw[6],
+            Buttons = raw.Buttons, LeftTrigger = raw.LeftTrigger, RightTrigger = raw.RightTrigger,
+            LeftX = raw.LeftX, LeftY = raw.LeftY, RightX = raw.RightX, RightY = raw.RightY,
         };
         return true;
     }
@@ -328,14 +399,14 @@ public sealed class GamePadInput
         {
             if ((released & bit) != 0)
             {
-                Raise(window, new GamePadButtonEventArgs(GamePad.ButtonUpEvent, button, false));
+                Raise(window, new GamePadButtonEventArgs(GamePad.ButtonUpEvent, button, false) { UserIndex = UserIndex });
                 if (bit == repeatBit)
                     repeatBit = 0;
             }
             if ((pressed & bit) != 0)
             {
                 ButtonsDown++;
-                Raise(window, new GamePadButtonEventArgs(GamePad.ButtonDownEvent, button, false));
+                Raise(window, new GamePadButtonEventArgs(GamePad.ButtonDownEvent, button, false) { UserIndex = UserIndex });
                 if (bit <= GamePadState.DPadRight)
                 {
                     repeatBit = bit;
@@ -349,7 +420,7 @@ public sealed class GamePadInput
             repeatDue = Math.Max(repeatDue + RepeatMs, nowMs);
             foreach ((int bit, GamePadButton button) in buttons)
                 if (bit == repeatBit)
-                    Raise(window, new GamePadButtonEventArgs(GamePad.ButtonDownEvent, button, true));
+                    Raise(window, new GamePadButtonEventArgs(GamePad.ButtonDownEvent, button, true) { UserIndex = UserIndex });
         }
         Stick(window, GamePadSide.Left, state.LeftX, state.LeftY, LeftDeadZone, ref leftOff);
         Stick(window, GamePadSide.Right, state.RightX, state.RightY, RightDeadZone, ref rightOff);
@@ -366,7 +437,7 @@ public sealed class GamePadInput
             return;
         off = now;
         StickMoves++;
-        Raise(window, now ? new GamePadThumbStickMovedEventArgs(side, x, y) : new GamePadThumbStickMovedEventArgs(side, 0, 0));
+        Raise(window, new GamePadThumbStickMovedEventArgs(side, now ? x : 0, now ? y : 0) { UserIndex = UserIndex });
     }
 
     void Trigger(TopLevel window, GamePadSide side, int raw, ref double previous)
@@ -378,7 +449,7 @@ public sealed class GamePadInput
             return;
         previous = position;
         TriggerMoves++;
-        Raise(window, new GamePadTriggerMovedEventArgs(side, position));
+        Raise(window, new GamePadTriggerMovedEventArgs(side, position) { UserIndex = UserIndex });
     }
 
     // A handler's exception goes to the dispatcher, so the rest of the state's events are raised and the state is
@@ -393,5 +464,125 @@ public sealed class GamePadInput
         {
             Adk360.Platform.XboxApp.OfferToDispatcher(e);
         }
+    }
+}
+
+/// <summary>
+/// The four controllers' input, as <see cref="Adk360.Platform.XboxApp"/> reads it once a frame: a
+/// <see cref="GamePadInput"/> for each, so any controller drives the app, as on the Silverlight runtime, and each
+/// event says which one it came from (<see cref="GamePadButtonEventArgs.UserIndex"/>). While the Guide or one of XAM's
+/// dialogs is up a controller's input is XAM's, and none of it reaches the app until every button on that controller is
+/// let go after it closes; BACK and START held together for a second on one controller ask the app to end.
+/// </summary>
+public sealed class GamePadInputs
+{
+    /// <summary>
+    /// How many controllers the console takes: 4.
+    /// </summary>
+    public const int Count = 4;
+
+    const int Chord = GamePadState.Back | GamePadState.Start, ChordMs = 1000;
+
+    readonly GamePadInput[] inputs = { new(0), new(1), new(2), new(3) };
+    // Whether each controller's input is XAM's: from the Guide opening until every button on it is let go after it
+    // closes.
+    readonly bool[] held = new bool[Count];
+    // When each controller started holding BACK and START, or -1.
+    readonly long[] chordSince = { -1, -1, -1, -1 };
+
+    /// <summary>
+    /// Which controller drives the app: -1 (the default) any of the four, 0 to 3 only that one, the others not read.
+    /// A controller left out while it holds a button, a stick or a trigger is let go: its ups and its sticks' and
+    /// triggers' returns are raised at the next <see cref="Poll"/>. <see cref="Adk360.Platform.XboxApp.GamePadUserIndex"/>
+    /// sets it for the app's own.
+    /// </summary>
+    public int UserIndex { get; set; } = -1;
+
+    /// <summary>
+    /// The controller that last pressed a button the app was given, 0 to 3; -1 before the first press.
+    /// </summary>
+    public int LastUserIndex { get; private set; } = -1;
+
+    /// <summary>
+    /// A controller's <see cref="GamePadInput"/>, for its counts.
+    /// </summary>
+    /// <param name="userIndex">The controller, 0 to 3.</param>
+    public GamePadInput this[int userIndex] => inputs[userIndex];
+
+    /// <summary>
+    /// Whether a controller's input is XAM's: from the Guide opening until every button on it is let go after it closes.
+    /// </summary>
+    /// <param name="userIndex">The controller, 0 to 3.</param>
+    public bool IsHeld(int userIndex) => held[userIndex];
+
+    /// <summary>
+    /// Reads the controllers <see cref="UserIndex"/> picks (<see cref="GamePadInput.ReadController(int, out GamePadState)"/>)
+    /// and raises their events on the window's focused element. Call it once a frame.
+    /// </summary>
+    /// <param name="window">The window whose focused element takes the events.</param>
+    /// <param name="nowMs">A clock in milliseconds, which times the D-pad's repeats and the BACK and START hold.</param>
+    /// <param name="guideVisible">Whether the Guide or one of XAM's dialogs is up (<see cref="Adk360.Platform.Guide.IsVisible"/>).</param>
+    /// <returns>True when BACK and START have been held together on one controller for a second.</returns>
+    public bool Poll(TopLevel window, long nowMs, bool guideVisible)
+    {
+        bool chord = false;
+        for (int user = 0; user < Count; user++)
+        {
+            if (UserIndex >= 0 && user != UserIndex)
+            {
+                // Left out: let go of what it held, once, so no press or stick is left held in the app.
+                if (!inputs[user].AtRest)
+                    inputs[user].Update(default, window, nowMs);
+                chordSince[user] = -1;
+                continue;
+            }
+            bool connected = GamePadInput.ReadController(user, out GamePadState state);
+            chord |= Update(user, connected, state, window, nowMs, guideVisible);
+        }
+        return chord;
+    }
+
+    /// <summary>
+    /// Takes one controller's state for this frame, read or scripted, and raises its events on the window's focused
+    /// element unless the controller's input is XAM's (<see cref="IsHeld"/>). <see cref="Poll"/> calls it for each
+    /// controller it reads.
+    /// </summary>
+    /// <param name="userIndex">The controller, 0 to 3.</param>
+    /// <param name="connected">Whether the controller was read; when false, <paramref name="state"/> is ignored.</param>
+    /// <param name="state">The controller's state now.</param>
+    /// <param name="window">The window whose focused element takes the events.</param>
+    /// <param name="nowMs">A clock in milliseconds, which times the D-pad's repeats and the BACK and START hold.</param>
+    /// <param name="guideVisible">Whether the Guide or one of XAM's dialogs is up.</param>
+    /// <returns>True when BACK and START have been held together on this controller for a second.</returns>
+    public bool Update(int userIndex, bool connected, in GamePadState state, TopLevel window, long nowMs, bool guideVisible)
+    {
+        if (guideVisible)
+            held[userIndex] = true;
+        if (!connected)
+        {
+            // Unplugged or switched off with something held: let go of it, once, so no press is left held in the app.
+            if (!held[userIndex] && !inputs[userIndex].AtRest)
+                inputs[userIndex].Update(default, window, nowMs);
+            chordSince[userIndex] = -1;
+            return false;
+        }
+        if (held[userIndex] && !guideVisible && (state.Buttons & ~GamePadState.Guide) == 0)
+            held[userIndex] = false;
+        if (!held[userIndex])
+        {
+            GamePadInput input = inputs[userIndex];
+            // Before the events, so a handler of the press sees it.
+            if ((state.Buttons & ~input.LastButtons) != 0)
+                LastUserIndex = userIndex;
+            input.Update(state, window, nowMs);
+        }
+        if ((state.Buttons & Chord) != Chord)
+        {
+            chordSince[userIndex] = -1;
+            return false;
+        }
+        if (chordSince[userIndex] < 0)
+            chordSince[userIndex] = nowMs;
+        return nowMs - chordSince[userIndex] >= ChordMs;
     }
 }

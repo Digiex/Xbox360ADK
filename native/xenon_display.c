@@ -1189,9 +1189,10 @@ int xenon_pad_buttons(void)
 	return state.gamepad.buttons;
 }
 
-// Controller 0's whole state, for the Xbox 360 ADK's gamepad events: out[0] the buttons, out[1] and out[2] the left and
-// right triggers (0-255), out[3..6] the left stick's x and y and the right stick's x and y (-32768-32767, y up). 0 when
-// it's read, -1 when the controller isn't connected.
+// Controller 0's whole state: out[0] the buttons, out[1] and out[2] the left and right triggers (0-255), out[3..6] the
+// left stick's x and y and the right stick's x and y (-32768-32767, y up). 0 when it's read, -1 when the controller
+// isn't connected. The kit's gamepad events read all four controllers through XAM themselves (GamePad.cs); this stays
+// for code that calls it.
 int xenon_pad_state(int32_t *out)
 {
 	INPUT_STATE state;

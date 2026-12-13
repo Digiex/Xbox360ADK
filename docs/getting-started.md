@@ -138,8 +138,8 @@ The event sees every exception thrown on the UI thread:
 
 - **In a dispatcher job:** a callback given to `Dispatcher.UIThread.Post`, a continuation after an `await` on the UI
   thread, and layout. Avalonia offers these to the event itself.
-- **In a handler the frame loop calls:** `XboxApp.Frame`, `XboxApp.FirstPresented`, and the controller's routed events
-  (`GamePad.ButtonDown` and the others) that `XboxApp.Run` raises from the controller's state. The kit catches these and
+- **In a handler the frame loop calls:** `XboxApp.Frame`, `XboxApp.FirstPresented`, and the controllers' routed events
+  (`GamePad.ButtonDown` and the others) that `XboxApp.Run` raises from the controllers' states. The kit catches these and
   rethrows each, with its stack trace, in a dispatcher job of the highest priority, which runs before the frame's other
   jobs (for `FirstPresented`, which is raised after them, in the next frame).
   The handler that threw doesn't stop the others: the rest of the frame's `Frame` handlers and the rest of the
@@ -235,6 +235,14 @@ Templated controls of Avalonia's (`Button`, `TextBox`, `ScrollViewer` and the re
 The screen is 1280x720 in Avalonia's units. On a 1080p widescreen TV the app draws at 1920x1080, the layout scaled 1.5, so text is as sharp as the console's own; elsewhere it draws at 1280x720 and the console scales it to the TV's mode, except on a standard-definition TV (480i, 576i), where the frame is drawn onto the console's own front buffer, across it on a widescreen setting and between black bars on 4:3. `XboxApp.Native1080p = false` before `XboxApp.Run`, or an `env:ADK360_DISPLAY=720p` line in `app.txt`, keeps it at 1280x720. The controller's buttons, sticks and triggers
 come as routed events on the focused control (`GamePad.ButtonDownEvent` and the others in `Adk360.Input`). They
 bubble up, so take them with `AddHandler`. [controls.md](controls.md) lists the controls.
+
+All four controllers drive the app, as on the Silverlight runtime: whichever slot a controller took (the quadrant of
+its ring of light), its presses reach the focused control. Each event's `UserIndex` (0 to 3) says which controller it
+came from; `-1` marks an event raised by code. `XboxApp.GamePads.LastUserIndex` is the controller that last pressed a
+button. An app for one player at a time sets `XboxApp.GamePadUserIndex` to 0-3, and only that controller is read (one
+left out while it holds something is let go: its ups are raised, as they are for a controller unplugged or switched off); -1, the default, reads all four. Each controller keeps its own state: a D-pad direction held on one repeats while another
+presses, BACK and START end the app only when held together on the same controller, and after the Guide closes each
+controller's input comes back once every button on it is let go.
 
 [HubApp](samples.md#hubapp), in the kit's samples, puts the kit's controls together the way a dashboard does: a `Hub` of three sections (a
 `TileGrid` of tiles, a list of `RowTemplate` rows, the `OnScreenKeyboard`), an `AppFrame` with a page for a tile (A

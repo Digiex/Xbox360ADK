@@ -15,7 +15,7 @@ Status:
 | Control | What it is | In place of (Silverlight) | Status |
 |---|---|---|---|
 | `XboxApp` (`Adk360.Platform`) | an app's main loop: one full-screen window, Skia on the GPU, the controller, BACK and START to leave | `XboxApplication`, the host | Run on a console (HelloApp) |
-| `GamePad`, `GamePadInput` (`Adk360.Input`) | the controller as routed events: buttons (D-pad repeating), sticks and triggers, on the focused control | `UIElement.GamePadButtonDown` and the others | Run on a console |
+| `GamePad`, `GamePadInput`, `GamePadInputs` (`Adk360.Input`) | the controllers as routed events: buttons (D-pad repeating), sticks and triggers, on the focused control; all four drive the app, each event's `UserIndex` saying which (`XboxApp.GamePadUserIndex` picks one) | `UIElement.GamePadButtonDown` and the others, `PlayerIndex` | Run on a console (four slots: devkit, 2026-12-13) |
 | `TileGrid` | a scrolling grid or list of tiles, moved through with the D-pad or stick, paging with the triggers, one line or many, horizontal or vertical | `ContinuousList`, `VirtualizingGrid` | Run on a console |
 | `Hub`, `HubSection` | the dashboard's hub: sections side by side, LB and RB or the D-pad at an edge to move, each section sliding in, wallpapers crossfading | `Pivot`, `PivotItem` | Run on a console |
 | `AppFrame`, `AppPage` | pages by address with a query string, a back stack, B for back, the page sliding in; `Has` says whether an address has a page; `KeepWhenLeft` keeps a page hidden in the frame when left, for a costly one gone back to often (the factory returns it again) | `XboxApplicationFrame`, `XboxApplicationPage`, `TransitionService` | Run on a console |
@@ -51,7 +51,7 @@ surface every frame and `xsdk_present_end` shows that surface, but on the devkit
 ended, and the Guide button's own Guide stuck at its first frames, the app's frames moving under it. xsdk's own
 guide_check does the same there (2026-12-06), so it's in xsdk's present path or the devkit, not the kit: the Guide
 showed and closed in guide_check on a retail console on 2026-10-15. While XAM's UI is up, `XboxApp` presents every
-frame and keeps the controller's input from the app until every button is let go after it closes. No dialog of
+frame and keeps each controller's input from the app until every button on it is let go after it closes. No dialog of
 XAM's has been answered from an app yet, so the answers (`int?`, the keyboard's text, `null` for cancel) haven't run.
 
 ## Planned

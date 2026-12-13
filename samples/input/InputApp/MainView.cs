@@ -1,5 +1,6 @@
-// InputApp's view: takes the controller's routed events and shows them. The events go to the focused element and
-// bubble up, so the view, focused, sees them all. Its layout is in MainView.Layout.cs.
+// InputApp's view: takes the controllers' routed events and shows them. The events go to the focused element and
+// bubble up, so the view, focused, sees them all. Any of the four controllers drives it; each event's UserIndex says
+// which. Its layout is in MainView.Layout.cs.
 using Adk360.Controls;
 using Adk360.Input;
 using Avalonia.Controls;
@@ -15,12 +16,12 @@ sealed partial class MainView : UserControl
         AddHandler(GamePad.ButtonDownEvent, (object _, GamePadButtonEventArgs e) =>
         {
             keys[e.Button].Background = Palette.Accent;
-            lastEvent.Text = $"{e.Button} down{(e.IsRepeat ? " (repeat)" : "")}";
+            lastEvent.Text = $"{e.Button} down{(e.IsRepeat ? " (repeat)" : "")}{On(e.UserIndex)}";
         });
         AddHandler(GamePad.ButtonUpEvent, (object _, GamePadButtonEventArgs e) =>
         {
             keys[e.Button].Background = Palette.Panel;
-            lastEvent.Text = $"{e.Button} up";
+            lastEvent.Text = $"{e.Button} up{On(e.UserIndex)}";
         });
         AddHandler(GamePad.ThumbStickMovedEvent, (object _, GamePadThumbStickMovedEventArgs e) =>
         {
@@ -29,12 +30,12 @@ sealed partial class MainView : UserControl
             double room = (PadSize - DotSize) / 2;
             Canvas.SetLeft(dot, room + e.XPosition * room);
             Canvas.SetTop(dot, room - e.YPosition * room);
-            lastEvent.Text = $"{e.Side} stick at {e.XPosition:0.00}, {e.YPosition:0.00}";
+            lastEvent.Text = $"{e.Side} stick at {e.XPosition:0.00}, {e.YPosition:0.00}{On(e.UserIndex)}";
         });
         AddHandler(GamePad.TriggerMovedEvent, (object _, GamePadTriggerMovedEventArgs e) =>
         {
             (e.Side == GamePadSide.Left ? leftBar : rightBar).Height = e.Position * BarHeight;
-            lastEvent.Text = $"{e.Side} trigger at {e.Position:0.00}";
+            lastEvent.Text = $"{e.Side} trigger at {e.Position:0.00}{On(e.UserIndex)}";
         });
         Focusable = true;
         FocusHelper.Focus(this);
@@ -55,6 +56,16 @@ sealed partial class MainView : UserControl
                 RaiseEvent(new GamePadTriggerMovedEventArgs(GamePadSide.Right, 0.5));
                 await Checks.Wait(200);
                 Checks.Check("RT fills half its bar", rightBar.Height == BarHeight / 2, lastEvent.Text);
+                RaiseEvent(new GamePadButtonEventArgs(GamePad.ButtonDownEvent, GamePadButton.A, false) { UserIndex = 2 });
+                await Checks.Wait(200);
+                Checks.Check("a press says its controller", lastEvent.Text == "A down on controller 3", lastEvent.Text);
+                // Which slots have a controller: a slot without one reads as not connected, and none can be read off
+                // the console.
+                for (int user = 0; user < GamePadInputs.Count; user++)
+                    System.Console.WriteLine($"InputApp: controller {user + 1} {(GamePadInput.ReadController(user, out _) ? "connected" : "not connected")}");
             });
     }
+
+    // Which controller an event came from, 1 to 4 as the ring of light numbers them; nothing for one raised by code.
+    static string On(int userIndex) => userIndex >= 0 ? $" on controller {userIndex + 1}" : "";
 }

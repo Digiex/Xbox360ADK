@@ -1,15 +1,16 @@
 // Runs an Avalonia app full screen on the console: Skia draws on the GPU (XsdkGpu.cs) into the screen's swapchain, one
-// window, and the controller's input as GamePad's routed events (GamePad.cs). An app's Main is:
+// window, and the controllers' input as GamePad's routed events (GamePad.cs). An app's Main is:
 //
 //     public static int Main(string[] args) => XboxApp.Run<App>(() => new MainView());
 //
-// A frame, once a vblank: the controller's state turned into events, the dispatcher's jobs (input, layout, animation),
+// A frame, once a vblank: the four controllers' states turned into events (GamePadInputs: any of them drives the app
+// unless GamePadUserIndex picks one), the dispatcher's jobs (input, layout, animation),
 // then the render, on a thread of its own on another hardware thread, while the next frame's jobs run (as Avalonia's
 // desktop platforms do: XsdkPlatform.RenderThread). A frame where nothing changed draws and presents nothing.
 //
 // The splash screen stays up until the first frame, or longer while the app holds it (SplashScreen.cs).
 //
-// The app ends when it calls XboxApp.Exit, or when the controller's BACK and START are held together for a second
+// The app ends when it calls XboxApp.Exit, or when a controller's BACK and START are held together for a second
 // (ExitChord: off with ExitOnBackAndStart = false); Run then returns its exit code to the host, which goes back to the
 // dashboard.
 //
@@ -33,20 +34,21 @@ using Avalonia.Threading;
 namespace Adk360.Platform;
 
 /// <summary>
-/// Runs an Avalonia app full screen on the console: one window, drawn by Skia on the GPU, with the controller's input
+/// Runs an Avalonia app full screen on the console: one window, drawn by Skia on the GPU, with the controllers' input
 /// as <see cref="Adk360.Input.GamePad"/>'s routed events. An app's <c>Main</c> calls <see cref="Run{TApp}"/>, which
 /// returns when the app ends.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Each frame, once a vblank, Run raises <see cref="Frame"/>, turns the controller's state into events, runs the
+/// Each frame, once a vblank, Run raises <see cref="Frame"/>, turns the four controllers' states into events (any of
+/// them drives the app unless <see cref="GamePadUserIndex"/> picks one; each event's <c>UserIndex</c> says which), runs the
 /// dispatcher's jobs (input, layout, animation, the app's own) and starts the render on a thread of its own, which draws
 /// while the next frame's jobs run. A frame where nothing changed draws and presents nothing.
 /// </para>
 /// <para>
 /// The splash screen stays up until the first frame, or longer while the app holds it (<see cref="SplashScreen"/>).
-/// The app ends when it calls <see cref="Exit"/>, or when BACK and START are held together for a second
-/// (<see cref="ExitOnBackAndStart"/>).
+/// The app ends when it calls <see cref="Exit"/>, or when BACK and START are held together on one controller for a
+/// second (<see cref="ExitOnBackAndStart"/>).
 /// </para>
 /// <para>
 /// An exception the app's code throws on the UI thread is offered to Avalonia's
@@ -94,7 +96,7 @@ public static class XboxApp
         int.TryParse(Environment.GetEnvironmentVariable("ADK360_RENDER_HW"), out int renderHardwareThread) ? renderHardwareThread : 2;
 
     /// <summary>
-    /// Whether BACK and START held together for a second end the app. On by default.
+    /// Whether BACK and START held together on one controller for a second end the app. On by default.
     /// </summary>
     public static bool ExitOnBackAndStart = true;
 
@@ -270,12 +272,11 @@ public static class XboxApp
         Window.Show();
         Mark("window shown");
 
-        var pad = new GamePadInput();
+        // The four controllers, each holding its input back from the app while the Guide is up, and until every button
+        // on it is let go after it closes.
+        var pads = GamePads = new GamePadInputs { UserIndex = gamePadUserIndex };
         var renderer = new XsdkPlatform.RenderThread(RenderHardwareThread);
         bool inFlight = false;
-        double chordSince = -1;
-        // Whether the controller is XAM's: from the Guide opening until every button is let go after it closes.
-        bool padHeld = false;
         try
         {
             while (exitCode == null)
@@ -284,27 +285,10 @@ public static class XboxApp
                 long frameStart = Stopwatch.GetTimestamp();
                 Guide.Poll();
                 RaiseFrame();
-                if (Guide.IsVisible)
-                    padHeld = true;
                 if (Guide.KeepsPresenting)
                     keepPresenting.Background = keepBrushes[Frames & 1];
-                if (GamePadInput.ReadController(out GamePadState state))
-                {
-                    if (padHeld && !Guide.IsVisible && (state.Buttons & ~GamePadState.Guide) == 0)
-                        padHeld = false;
-                    if (!padHeld)
-                        pad.Update(state, Window, (long)now);
-                    const int chord = GamePadState.Back | GamePadState.Start;
-                    if (ExitOnBackAndStart && (state.Buttons & chord) == chord)
-                    {
-                        if (chordSince < 0)
-                            chordSince = now;
-                        else if (now - chordSince >= 1000)
-                            exitCode = 0;
-                    }
-                    else
-                        chordSince = -1;
-                }
+                if (pads.Poll(Window, (long)now, Guide.IsVisible) && ExitOnBackAndStart)
+                    exitCode = 0;
                 XsdkPlatform.RunJobs();
                 long jobsDone = Stopwatch.GetTimestamp();
                 UiMicroseconds += (long)Stopwatch.GetElapsedTime(frameStart, jobsDone).TotalMicroseconds;
@@ -430,4 +414,29 @@ public static class XboxApp
     // does.
     internal static void OfferToDispatcher(Exception e) =>
         Dispatcher.UIThread.Post(ExceptionDispatchInfo.Capture(e).Throw, DispatcherPriority.Send);
+
+    static int gamePadUserIndex = -1;
+
+    /// <summary>
+    /// Which controller drives the app: -1, the default, any of the four, as on the Silverlight runtime, each event
+    /// saying which one it came from (<see cref="GamePadButtonEventArgs.UserIndex"/>); 0 to 3 only that one, the
+    /// others not read. It can be set before <see cref="Run{TApp}"/> or while the app runs, such as to give one player
+    /// the controls; once Run has started it's <see cref="GamePads"/>' <see cref="GamePadInputs.UserIndex"/>.
+    /// </summary>
+    public static int GamePadUserIndex
+    {
+        get => GamePads?.UserIndex ?? gamePadUserIndex;
+        set
+        {
+            gamePadUserIndex = value;
+            if (GamePads != null)
+                GamePads.UserIndex = value;
+        }
+    }
+
+    /// <summary>
+    /// The controllers' input <see cref="Run{TApp}"/> reads each frame, once it has started; null before. Its
+    /// <see cref="GamePadInputs.LastUserIndex"/> is the controller that last pressed a button.
+    /// </summary>
+    public static GamePadInputs GamePads { get; private set; }
 }
