@@ -373,6 +373,12 @@ namespace Adk360.Controls
     /// <remarks>
     /// Set <see cref="TileTemplate"/> to make the tiles, then <see cref="Items"/>. A held D-pad or stick speeds up the
     /// longer it's held; fast enough, the grid quick-scrolls (<see cref="QuickScroll"/>).
+    /// <para>
+    /// Across the scroll the grid asks for its lines' room: a grid scrolling sideways is as tall as <see cref="Lines"/>
+    /// tiles and the spaces between them unless it's given a height, and one scrolling down, with a
+    /// <see cref="TileWidth"/>, as wide. Along the scroll it asks for nothing and takes the room it's given, so give it
+    /// that: a width or a stretched place sideways, a height or a star row down.
+    /// </para>
     /// </remarks>
     public class TileGrid : UserControl
     {
@@ -455,7 +461,9 @@ namespace Adk360.Controls
         bool marginWaiting;
         double padOutside = double.NaN;
         ITileTemplate tileTemplate;
-        double tileWidth, tileHeight;
+        double tileWidth, tileHeight, spacing;
+        int lineTotal;
+        ScrollDirection direction;
         int stickDirection;
         int triggerDirection;
         double triggerPosition;
@@ -538,6 +546,26 @@ namespace Adk360.Controls
 
         double ActualWidth => Bounds.Width;
         double ActualHeight => Bounds.Height;
+
+        /// <summary>
+        /// Asks for the lines' room across the scroll: <see cref="Lines"/> tiles and the spaces between them, the height
+        /// of a grid scrolling sideways, or the width of one scrolling down when <see cref="TileWidth"/> isn't 0 (0
+        /// otherwise, for tiles as wide as the room given). Along the scroll it asks for nothing and takes the room it's
+        /// given. A Width or Height set on the grid still wins.
+        /// </summary>
+        protected override Size MeasureOverride(Size availableSize)
+        {
+            // The content is measured, but its size isn't the grid's: the viewport is sized to the grid's last bounds
+            // (SizeChanged), which would keep the grid from ever getting smaller.
+            base.MeasureOverride(availableSize);
+            int lines = Math.Max(1, Lines);
+            Thickness padding = Padding;
+            if (Direction == ScrollDirection.Horizontal)
+                return new Size(0, lines * TileHeight + (lines - 1) * Spacing + padding.Top + padding.Bottom);
+            if (TileWidth > 0)
+                return new Size(lines * TileWidth + (lines - 1) * Spacing + padding.Left + padding.Right, 0);
+            return default;
+        }
 
         /// <inheritdoc/>
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -1020,6 +1048,7 @@ namespace Adk360.Controls
             {
                 tileWidth = value;
                 UpdateClip();
+                InvalidateMeasure();
             }
         }
 
@@ -1034,22 +1063,47 @@ namespace Adk360.Controls
             {
                 tileHeight = value;
                 UpdateClip();
+                InvalidateMeasure();
             }
         }
         /// <summary>
         /// The space between tiles, in pixels. The default is 16.
         /// </summary>
-        public double Spacing { get; set; }
+        public double Spacing
+        {
+            get => spacing;
+            set
+            {
+                spacing = value;
+                InvalidateMeasure();
+            }
+        }
 
         /// <summary>
         /// The number of rows when scrolling sideways, or columns when scrolling down. The default is 1.
         /// </summary>
-        public int Lines { get; set; }
+        public int Lines
+        {
+            get => lineTotal;
+            set
+            {
+                lineTotal = value;
+                InvalidateMeasure();
+            }
+        }
 
         /// <summary>
         /// The way the grid scrolls. The default is <see cref="ScrollDirection.Horizontal"/>.
         /// </summary>
-        public ScrollDirection Direction { get; set; }
+        public ScrollDirection Direction
+        {
+            get => direction;
+            set
+            {
+                direction = value;
+                InvalidateMeasure();
+            }
+        }
 
         /// <summary>
         /// How many lines of tiles to keep visible past the selection when scrolling. The default is 1.
