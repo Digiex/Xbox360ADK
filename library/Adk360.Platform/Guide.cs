@@ -105,6 +105,9 @@ public static unsafe class Guide
     const uint ErrorSuccess = 0, ErrorAccessDenied = 5, ErrorIoPending = 997;
     // XN_SYS_UI: its parameter 1 as the Guide or a dialog opens, 0 as it closes (xsdk:src/system_ui.c).
     const uint XnSysUi = 9, NotifyMaxVersion = 10;
+    // XN_SYS_SIGNINCHANGED: a profile signed in or out, its parameter the controllers whose sign-in changed, a bit
+    // each (xenia:src/xenia/xbox.h, kXNotificationSystemSignInChanged).
+    const uint XnSysSigninChanged = 0x0A;
     /// <summary>
     /// The most buttons a message box takes: 3.
     /// </summary>
@@ -222,6 +225,7 @@ public static unsafe class Guide
                 toastSince = Environment.TickCount64;
                 if (id == XnSysUi)
                     open = param != 0;
+                Raise(id, param);
             }
         }
         for (int i = calls.Count - 1; i >= 0; i--)
@@ -355,6 +359,37 @@ public static unsafe class Guide
             foreach (nint block in blocks)
                 NativeMemory.Free((void*)block);
             blocks.Clear();
+        }
+    }
+
+    /// <summary>
+    /// Raised on the UI thread, from <see cref="Poll"/>, for each of XAM's notifications: its id and its parameter
+    /// (such as 9, the Guide or a dialog opening or closing, and 0x0A, a sign-in changing). The kit reads XAM's one
+    /// listener for every area, so an app that wants a notification takes it here rather than making a listener of
+    /// its own.
+    /// </summary>
+    public static event Action<uint, uint> Notified;
+
+    /// <summary>
+    /// Raised on the UI thread, from <see cref="Poll"/>, when a profile signs in or out, from the Guide, a sign-in
+    /// dialog or the console signing one in at the start: its parameter has a bit for each controller (bit 0 the
+    /// first) whose sign-in changed. XAM's sign-in reads after it see the new state.
+    /// </summary>
+    public static event Action<uint> SigninChanged;
+
+    // A handler's exception goes to the dispatcher, as the controllers' events' do (XboxApp), so the next
+    // notifications still reach the app.
+    static void Raise(uint id, uint param)
+    {
+        try
+        {
+            Notified?.Invoke(id, param);
+            if (id == XnSysSigninChanged)
+                SigninChanged?.Invoke(param);
+        }
+        catch (Exception e)
+        {
+            XboxApp.OfferToDispatcher(e);
         }
     }
 }
