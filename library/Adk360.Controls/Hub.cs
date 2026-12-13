@@ -219,10 +219,9 @@ namespace Adk360.Controls
         int shownWallpaper = -1;
         bool buildWaiting;
 
-        static readonly IBrush Text = Brushes.White;
-        static readonly IBrush SubText = new SolidColorBrush(Color.FromRgb(0xB8, 0xC0, 0xCC));
-        static readonly IBrush Accent = new SolidColorBrush(Color.FromRgb(0x10, 0x7C, 0x10));
-        IBrush headerBrush = SubText, selectedHeaderBrush = Text;
+        // The plain legend's text, in Footer until the app clears it.
+        static readonly IBrush FooterText = new SolidColorBrush(Color.FromRgb(0xB8, 0xC0, 0xCC));
+        IBrush headerBrush = Palette.SubText, selectedHeaderBrush = Palette.Text;
 
         /// <summary>
         /// The app's part of the top bar, on the right of the section names, such as a profile and a clock. Empty at
@@ -267,21 +266,23 @@ namespace Adk360.Controls
         }
 
         /// <summary>
-        /// The brush of the names of the sections not shown. The default is a light grey.
+        /// The brush of the names of the sections not shown. The default is <see cref="Palette.SubText"/>; setting
+        /// <c>null</c> restores it.
         /// </summary>
         public IBrush HeaderBrush
         {
             get => headerBrush;
-            set { headerBrush = value; ColourHeaders(); }
+            set { headerBrush = value ?? Palette.SubText; ColourHeaders(); }
         }
 
         /// <summary>
-        /// The brush of the name of the section shown, which is also bold. The default is white.
+        /// The brush of the name of the section shown, which is also bold. The default is <see cref="Palette.Text"/>;
+        /// setting <c>null</c> restores it.
         /// </summary>
         public IBrush SelectedHeaderBrush
         {
             get => selectedHeaderBrush;
-            set { selectedHeaderBrush = value; ColourHeaders(); }
+            set { selectedHeaderBrush = value ?? Palette.Text; ColourHeaders(); }
         }
 
         /// <summary>
@@ -336,11 +337,11 @@ namespace Adk360.Controls
             Grid.SetRow(Footer, 2);
             foreach (HubSection section in sections)
             {
-                var header = new TextLabel { Text = section.Header, FontSize = 26, Foreground = SubText, Margin = new Thickness(0, 0, 30, 0) };
+                var header = new TextLabel { Text = section.Header, FontSize = 26, Foreground = headerBrush, Margin = new Thickness(0, 0, 30, 0) };
                 headers.Add(header);
                 headersPanel.Children.Add(header);
             }
-            Footer.Children.Add(new TextLabel { Text = "LB RB  sections     A  open", FontSize = 18, Foreground = SubText, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center });
+            Footer.Children.Add(new TextLabel { Text = "LB RB  sections     A  open", FontSize = 18, Foreground = FooterText, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center });
             logoPanel.Children.Add(headersPanel);
             Content = root = new Grid
             {
