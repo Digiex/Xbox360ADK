@@ -40,10 +40,15 @@ The package is `bin/Release/xbox`. It contains:
 - `splash.raw`, the app's splash screen (see "The splash screen" below);
 - the app's assemblies, Avalonia and the libraries the app uses.
 
-The console's drive holds file names of up to 42 characters. An assembly with a longer name, such as
-`System.Runtime.Serialization.Formatters.dll` or an app's own, is renamed to fit (`System.Runtime.Serialization.Formatt~1.dll`),
-and `names.txt` tells the host its real name. Other files with longer names can't be renamed for you, so the build
-names them in a warning. A warning also names any library the runtime doesn't have.
+The console's drive holds file names of up to 42 characters. An assembly with a name over 38, such as
+`System.ComponentModel.EventBasedAsync.dll` or an app's own, is renamed (`System.ComponentModel.EventBased~1.dll`), and
+`names.txt` tells the host its real name. 38 leaves room for the `.new` or `.old` an updater adds while it swaps a file
+in. Other files with names over 42 can't be renamed for you, so the build names them in a warning. A warning also
+names any library the runtime doesn't have.
+
+`files.txt` lists every file of the package, a path a line, sorted; `aot` rewrites it with the images it adds. An app
+that updates itself can compare it with its folder: the host loads every DLL beside `default.xex`, so a DLL an older
+release had and this one doesn't would still load.
 
 `dotnet publish` makes it too, in the publish folder (`bin/Release/net10.0/publish`, or the folder `-o` names), from
 the files publish lays out; copy that folder to the console as it is:

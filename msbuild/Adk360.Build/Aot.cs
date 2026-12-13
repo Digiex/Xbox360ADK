@@ -188,6 +188,7 @@ static class Aot
         // "<file> <base> <end>": the host reads the file, Adk360.NativeImages the range, to place a plugin's image above.
         File.WriteAllText(Path.Combine(package, "ni.txt"), string.Join("\r\n", lines) + "\r\n", Encoding.ASCII);
         File.WriteAllText(Path.Combine(package, "aot.txt"), string.Join("\r\n", images.Select(i => i.Name)) + "\r\n", Encoding.ASCII);
+        Program.WriteFileList(package);
         Console.WriteLine($"{app} compiled ahead of time: {string.Join(", ", images.Select(i => i.Name))} (aot.txt)");
         return 0;
     }

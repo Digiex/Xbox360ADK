@@ -255,15 +255,34 @@ static class Program
         // Native DLLs clear of the host and of each other, adkmedia.dll moved if its range is taken (NativeDlls.cs).
         NativeDlls.Place(package);
         int assemblies = Directory.GetFiles(package, "*.dll").Length;
+        WriteFileList(package);
         Console.WriteLine($"Adk360.Build: {appName} packaged in {package} ({assemblies} assemblies)");
         return 0;
     }
 
-    // The console's drive (FATX) holds names of up to 42 characters. An assembly beside default.xex with a longer name
-    // is renamed to its name cut short with ~<n> (System.Runtime.Serialization.Form~1.dll), and names.txt, a line
-    // each, "<short name> <long name>", tells the host, which hands the runtime both. Other files that are too long
-    // can't be renamed behind the app's back: a warning names them.
+    // files.txt: every file of the package, a path from it a line (/ between folders), itself left out. An app that
+    // updates itself tells from it which files of an older version it no longer has: the host loads every DLL beside
+    // it (host.c), so one left behind is still loaded. Written again by aot, which adds the images.
+    public const string FileList = "files.txt";
+
+    public static void WriteFileList(string package)
+    {
+        string root = Path.GetFullPath(package).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        var paths = Directory.GetFiles(root, "*", SearchOption.AllDirectories)
+            .Select(f => f.Substring(root.Length).Replace(Path.DirectorySeparatorChar, '/'))
+            .Where(p => !string.Equals(p, FileList, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(p => p, StringComparer.OrdinalIgnoreCase);
+        File.WriteAllText(Path.Combine(package, FileList), string.Join("\r\n", paths) + "\r\n", System.Text.Encoding.ASCII);
+    }
+
+    // The console's drive (FATX) holds names of up to 42 characters. An assembly beside default.xex with a name over 38
+    // is renamed to its name cut short with ~<n> (System.Runtime.Serialization.F~1.dll), and names.txt, a line each,
+    // "<short name> <long name>", tells the host, which hands the runtime both. 38, not 42, leaves room for the four
+    // characters an updater adds while it swaps a file in (.new, .old): Silverdash's does, and couldn't write
+    // System.ComponentModel.EventBasedAsync.dll.new. Other files that are too long can't be renamed behind the app's
+    // back: a warning names them.
     const int MaxName = 42;
+    const int MaxAssemblyName = MaxName - 4;
 
     static void ShortenNames(string package)
     {
@@ -271,10 +290,11 @@ static class Program
         foreach (string file in Directory.GetFiles(package, "*", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal))
         {
             string name = Path.GetFileName(file);
-            if (name.Length <= MaxName)
-                continue;
             bool beside = string.Equals(Path.GetDirectoryName(file), Path.GetFullPath(package).TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase);
-            if (!beside || !name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+            bool assembly = beside && name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase);
+            if (name.Length <= (assembly ? MaxAssemblyName : MaxName))
+                continue;
+            if (!assembly)
             {
                 Console.WriteLine($"Adk360.Build: warning: {Path.GetRelativePath(package, file)}'s name is over {MaxName} characters: the console's drive can't hold it; give it a shorter one");
                 continue;
@@ -283,7 +303,7 @@ static class Program
             for (int n = 1; shortName == null; n++)
             {
                 string suffix = $"~{n}.dll";
-                string candidate = name.Substring(0, MaxName - suffix.Length) + suffix;
+                string candidate = name.Substring(0, MaxAssemblyName - suffix.Length) + suffix;
                 if (!File.Exists(Path.Combine(package, candidate)))
                     shortName = candidate;
             }
