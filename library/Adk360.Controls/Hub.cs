@@ -29,6 +29,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 namespace Adk360.Controls
 {
@@ -371,9 +372,26 @@ namespace Adk360.Controls
             };
             AddHandler(GamePad.ButtonDownEvent, (object _, GamePadButtonEventArgs e) => e.Handled = e.Handled || Press(e.Button));
             // The sections outlive the page: their edges are taken while it's shown, and let go of after.
-            AttachedToVisualTree += (_, _) => Returning();
+            // A page the frame keeps (AppPage.KeepWhenLeft) is hidden and shown again without being detached: the frame
+            // tells the hub through it.
+            AttachedToVisualTree += (_, _) =>
+            {
+                keptPage = this.FindAncestorOfType<AppPage>();
+                if (keptPage != null)
+                {
+                    keptPage.KeptLeft += Leaving;
+                    keptPage.KeptShown += Returning;
+                }
+                Returning();
+            };
             DetachedFromVisualTree += (_, _) =>
             {
+                if (keptPage != null)
+                {
+                    keptPage.KeptLeft -= Leaving;
+                    keptPage.KeptShown -= Returning;
+                    keptPage = null;
+                }
                 Leaving();
                 sectionPanel.Children.Clear();
                 shownView = null;
@@ -382,12 +400,13 @@ namespace Adk360.Controls
         }
 
         bool active;
+        AppPage keptPage;
 
         /// <summary>
-        /// Tells the hub its page is left, so its sections' grids stop moving it. For a hub on a page the frame keeps
-        /// (<see cref="AppPage.KeepWhenLeft"/>), which is left and shown again without being detached: call it from
-        /// <see cref="AppPage.OnNavigatedFrom"/>, and <see cref="Returning"/> from <see cref="AppPage.OnNavigatedTo"/>.
-        /// The sections stay in place meanwhile. A hub detached from the tree does this itself.
+        /// Tells the hub its page is left, so its sections' grids stop moving it. The sections stay in place meanwhile.
+        /// A hub does this itself when it's detached from the tree, and when an <see cref="AppFrame"/> hides its page
+        /// (<see cref="AppPage.KeepWhenLeft"/>), after the page's <see cref="AppPage.OnNavigatedFrom"/>: call it only
+        /// for a hub hidden some other way. Calling it again does nothing.
         /// </summary>
         public void Leaving()
         {
@@ -401,7 +420,9 @@ namespace Adk360.Controls
 
         /// <summary>
         /// Tells the hub its page is shown again after <see cref="Leaving"/>: its sections' grids move it again, and the
-        /// current section is shown and focused. A hub attached to the tree does this itself.
+        /// current section is shown and focused. A hub does this itself when it's attached to the tree, and when an
+        /// <see cref="AppFrame"/> shows its kept page again, after the page's <see cref="AppPage.OnNavigatedTo"/>: call
+        /// it only for a hub shown again some other way. Calling it again does nothing.
         /// </summary>
         public void Returning()
         {

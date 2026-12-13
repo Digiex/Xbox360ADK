@@ -556,6 +556,10 @@ when left instead of taken out. The factory returns the same page to come back t
 it. A kept page hears it's left and shown from `OnNavigatedFrom` and `OnNavigatedTo`, not from being attached. `Hub`
 has `Leaving` and `Returning` for its page to call. The frame's pages are now in a `Panel` (its `Content`).
 
+Later (2026-12-13), the frame tells a `Hub` on a kept page itself: `Leaving` after the page's `OnNavigatedFrom` when it
+hides it, `Returning` after its `OnNavigatedTo` when it shows it again. The page needn't call them. Calling them as
+well does nothing more, so Silverdash's calls stay.
+
 On the devkit, games shelf, five rounds each:
 
 | | A on a title: first frame, ready | B back: first frame, ready |
