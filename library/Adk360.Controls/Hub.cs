@@ -197,6 +197,9 @@ namespace Adk360.Controls
         // 44 px from the logo when there's one (Logo); otherwise the names start at the sections' left edge.
         readonly StackPanel headersPanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Bottom };
         readonly List<TextBlock> headers = new();
+        // Each header's unseen bold copy, which sizes its cell.
+        readonly List<TextBlock> boldHeaders = new();
+        double headerFontSize = 26, headerSpacing = 30;
         readonly ContentControl sectionHost = new ContentControl
         {
             Margin = new Thickness(0, 22, 0, 10),
@@ -295,6 +298,52 @@ namespace Adk360.Controls
         public StackPanel Headers => headersPanel;
 
         /// <summary>
+        /// The size of the sections' names. The default is 26. An app makes it smaller to fit long names, such as a
+        /// language's, beside the <see cref="Logo"/> and <see cref="TopRight"/>; <see cref="MeasureHeaders"/> gives the
+        /// width they then take.
+        /// </summary>
+        public double HeaderFontSize
+        {
+            get => headerFontSize;
+            set
+            {
+                headerFontSize = value;
+                foreach (TextBlock header in headers)
+                    header.FontSize = value;
+                foreach (TextBlock bold in boldHeaders)
+                    bold.FontSize = value;
+            }
+        }
+
+        /// <summary>
+        /// The width the sections' names take at <see cref="HeaderFontSize"/> and <see cref="HeaderSpacing"/>, each as
+        /// wide as its bold (selected) form, with the room after each; measured now, so it's right straight after
+        /// either changes.
+        /// </summary>
+        public double MeasureHeaders()
+        {
+            double width = 0;
+            foreach (TextBlock bold in boldHeaders)
+            {
+                bold.Measure(Size.Infinity);
+                width += bold.DesiredSize.Width + headerSpacing;
+            }
+            return width;
+        }
+
+        /// <summary>The room after each section's name. The default is 30.</summary>
+        public double HeaderSpacing
+        {
+            get => headerSpacing;
+            set
+            {
+                headerSpacing = value;
+                foreach (Control cell in headersPanel.Children)
+                    cell.Margin = new Thickness(0, 0, value, 0);
+            }
+        }
+
+        /// <summary>
         /// Counts for profiling: sections shown (<c>Shows</c>), slides (<c>Slides</c>), sections built
         /// (<c>Builds</c>), wallpaper fades begun (<c>Fades</c>), ended (<c>FadesDone</c>) and cut short
         /// (<c>FadesCut</c>), pushes past an edge that moved to another section (<c>EdgeMoves</c>), and those that
@@ -341,19 +390,20 @@ namespace Adk360.Controls
             Grid.SetRow(Footer, 2);
             foreach (HubSection section in sections)
             {
-                var header = new TextLabel { Text = section.Header, FontSize = 26, Foreground = headerBrush };
+                var header = new TextLabel { Text = section.Header, FontSize = headerFontSize, Foreground = headerBrush };
                 headers.Add(header);
                 // Each name keeps the width of its bold form, which the selected one takes, so moving between sections
                 // doesn't shift the names after it: an unseen bold copy sizes the cell.
                 var boldWidth = new TextLabel
                 {
                     Text = section.Header,
-                    FontSize = 26,
+                    FontSize = headerFontSize,
                     FontWeight = FontWeight.Bold,
                     Opacity = 0,
                     IsHitTestVisible = false,
                 };
-                headersPanel.Children.Add(new Panel { Margin = new Thickness(0, 0, 30, 0), Children = { boldWidth, header } });
+                boldHeaders.Add(boldWidth);
+                headersPanel.Children.Add(new Panel { Margin = new Thickness(0, 0, headerSpacing, 0), Children = { boldWidth, header } });
             }
             // What the focused control's buttons do, as each says, then the bumpers.
             ButtonLegend.SetMoreText(this, "LB RB  sections");
