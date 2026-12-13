@@ -103,6 +103,11 @@ on Windows, `~/.local/share/Adk360/config.json` on Linux, `~/Library/Application
     3. copies the app's log (`default.log`) and the console's debug output back when the app ends, into
        `devkit-HelloApp` beside the project.
 
+    It waits up to 300 s for the app to end. After that the app is left running on the console, the debug output
+    stops being recorded, and the log so far is copied back. `-p:Adk360RunSeconds=<s>` changes the wait. In xenia
+    there's no limit by default: the run lasts until the app ends or xenia is closed, and with `Adk360RunSeconds` set
+    xenia is stopped after that many seconds.
+
 `adk360 run` and `adk360 devkit` do the same for a package folder that's already built ([NuGet packages](nuget.md)).
 These steps were run on 2026-12-10 on Windows, from nuget.org's 1.0.0 packages with an empty package cache: the app
 built, ran in xenia-edge, and was sent to a devkit and started there.

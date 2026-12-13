@@ -38,7 +38,9 @@
     dotnet run builds the package and runs it. Properties for it (dotnet run -p:Adk360RunOn=Devkit):
       Adk360RunOn           Xenia (the default) or Devkit: where it runs (the settings' Xenia or Devkit)
       Adk360RunHeadless     true: in xenia without its window
-      Adk360RunSeconds      how long to wait for the app to end before stopping (xenia) or leaving it (devkit)
+      Adk360RunSeconds      how long to wait for the app to end. In xenia it's stopped then (default: no limit,
+                            until the app ends or xenia is closed). On the devkit it's left running, and the log
+                            so far is brought back (default: 300)
       Adk360RunFolder       on the devkit, the folder the app's folder goes in (default: HDD:\DEVKIT, where a devkit
                             keeps its titles; HDD:\Apps, say, on an RGH console with XBDM)
 
