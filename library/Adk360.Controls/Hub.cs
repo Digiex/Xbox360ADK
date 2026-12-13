@@ -341,9 +341,19 @@ namespace Adk360.Controls
             Grid.SetRow(Footer, 2);
             foreach (HubSection section in sections)
             {
-                var header = new TextLabel { Text = section.Header, FontSize = 26, Foreground = headerBrush, Margin = new Thickness(0, 0, 30, 0) };
+                var header = new TextLabel { Text = section.Header, FontSize = 26, Foreground = headerBrush };
                 headers.Add(header);
-                headersPanel.Children.Add(header);
+                // Each name keeps the width of its bold form, which the selected one takes, so moving between sections
+                // doesn't shift the names after it: an unseen bold copy sizes the cell.
+                var boldWidth = new TextLabel
+                {
+                    Text = section.Header,
+                    FontSize = 26,
+                    FontWeight = FontWeight.Bold,
+                    Opacity = 0,
+                    IsHitTestVisible = false,
+                };
+                headersPanel.Children.Add(new Panel { Margin = new Thickness(0, 0, 30, 0), Children = { boldWidth, header } });
             }
             // What the focused control's buttons do, as each says, then the bumpers.
             ButtonLegend.SetMoreText(this, "LB RB  sections");
