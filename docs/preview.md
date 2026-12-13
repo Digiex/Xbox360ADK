@@ -106,8 +106,8 @@ The marks at the end of a line are what to look for:
   the window's edge.
 - **clipped**: an element grown by a transform of its own, such as a grid's selected tile, that something around it cuts
   off. The line gives where it's drawn and the clip. A `TileGrid` draws a grown tile only as far as its `PadOutside`
-  past its edge, 0 unless set: GuideApp's, HubApp's and TextApp's selected tiles were cut off at the grid's edge, on
-  the console too, until their grids had room.
+  past its edge. That was 0 unless set, and GuideApp's, HubApp's and TextApp's selected tiles were cut off at the
+  grid's edge, on the console too; it now fits the tile template's growth by default.
 - **hidden**: `IsVisible` is false. Its children aren't listed.
 
 The tool's summary line counts the first four. The `overflows` above is a real finding: HelloXaml's title was wider

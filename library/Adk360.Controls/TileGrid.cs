@@ -453,7 +453,9 @@ namespace Adk360.Controls
         int scrollMs;
         bool focused;
         bool marginWaiting;
-        double padOutside;
+        double padOutside = double.NaN;
+        ITileTemplate tileTemplate;
+        double tileWidth, tileHeight;
         int stickDirection;
         int triggerDirection;
         double triggerPosition;
@@ -968,11 +970,15 @@ namespace Adk360.Controls
 
         /// <summary>
         /// Room around the grid, in pixels, that tiles are drawn into rather than clipped at the grid's edge, for a
-        /// selected tile to grow into. The default is 0.
+        /// selected tile to grow into. By default it's what the selected tile grows past its place: with a
+        /// <see cref="TileTemplateBase"/>, the most its <see cref="TileTemplateBase.SelectedGrow"/> takes it past any
+        /// edge, from its <see cref="TileTemplateBase.SelectedGrowOrigin"/> (6 pixels for a 200-pixel tile grown by
+        /// 1.06 from its centre), else 0. Setting it gives that room instead; <c>double.NaN</c> goes back to the default.
+        /// Tiles part scrolled out of the grid show this far past its edge too.
         /// </summary>
         public double PadOutside
         {
-            get => padOutside;
+            get => double.IsNaN(padOutside) ? GrowRoom : padOutside;
             set
             {
                 padOutside = value;
@@ -980,22 +986,56 @@ namespace Adk360.Controls
             }
         }
 
+        // How far the selected tile, grown by its template, reaches past its place on its farthest side, rounded up.
+        double GrowRoom
+        {
+            get
+            {
+                if (tileTemplate is not TileTemplateBase look || !(look.SelectedGrow > 1))
+                    return 0;
+                var size = new Size(Width0, TileHeight);
+                Point origin = look.SelectedGrowOrigin.ToPixels(size);
+                double grow = look.SelectedGrow - 1;
+                double reach = Math.Max(Math.Max(origin.X, size.Width - origin.X) * grow,
+                                        Math.Max(origin.Y, size.Height - origin.Y) * grow);
+                return Math.Ceiling(reach);
+            }
+        }
+
         void UpdateClip()
         {
-            ((RectangleGeometry)viewport.Clip).Rect = new Rect(-padOutside, -padOutside,
-                ActualWidth + 2 * padOutside, ActualHeight + 2 * padOutside);
+            if (viewport.Clip is not RectangleGeometry clip)
+                return;
+            double pad = PadOutside;
+            clip.Rect = new Rect(-pad, -pad, ActualWidth + 2 * pad, ActualHeight + 2 * pad);
         }
 
         /// <summary>
         /// The tiles' width, in pixels; 0 makes tiles as wide as the grid, for a one-column list. The default is 200.
         /// </summary>
-        public double TileWidth { get; set; }
+        public double TileWidth
+        {
+            get => tileWidth;
+            set
+            {
+                tileWidth = value;
+                UpdateClip();
+            }
+        }
 
         double Width0 => TileWidth > 0 ? TileWidth : Math.Max(1, ActualWidth);
         /// <summary>
         /// The tiles' height, in pixels. The default is 200.
         /// </summary>
-        public double TileHeight { get; set; }
+        public double TileHeight
+        {
+            get => tileHeight;
+            set
+            {
+                tileHeight = value;
+                UpdateClip();
+            }
+        }
         /// <summary>
         /// The space between tiles, in pixels. The default is 16.
         /// </summary>
@@ -1031,7 +1071,16 @@ namespace Adk360.Controls
         /// <summary>
         /// The template that makes the tiles and shows the selection on them. Set it before <see cref="Items"/>.
         /// </summary>
-        public ITileTemplate TileTemplate { get; set; }
+        public ITileTemplate TileTemplate
+        {
+            get => tileTemplate;
+            set
+            {
+                tileTemplate = value;
+                // The default PadOutside follows the template's growth.
+                UpdateClip();
+            }
+        }
 
         /// <summary>
         /// What an item's tile shows, as text. When it's set, new items whose tiles would look the same as ones on
