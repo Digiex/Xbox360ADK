@@ -103,7 +103,7 @@ samples, as it is in the kit:
 ## Samples
 
 Fifteen sample apps: a whole weather app and a game, and small ones each about one thing. Build one as HelloApp above. The screenshots are the samples in
-xenia-edge, and HubApp and TextApp as [adk360-preview](preview.md) draws them (`tools\Take-Screenshots.ps1` takes
+xenia-edge, and some as [adk360-preview](preview.md) draws them (`tools\Take-Screenshots.ps1` takes
 them again). [Samples](samples.md) says what each shows and checks.
 
 <div class="adk-gallery adk-gallery--featured">

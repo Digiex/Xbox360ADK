@@ -35,10 +35,8 @@ $shots = [ordered]@{
     input = 'input\InputApp\InputApp.csproj'
     video = 'media\VideoApp\VideoApp.csproj'
     animation = 'ui\AnimationApp\AnimationApp.csproj'
-    guide = 'system\GuideApp\GuideApp.csproj'
     storage = 'storage\StorageApp\StorageApp.csproj'
     network = 'network\NetworkApp\NetworkApp.csproj'
-    helloxaml = 'xaml\HelloXaml\HelloXaml.csproj'
     binding = 'xaml\BindingXaml\BindingXaml.csproj'
     weather = 'xaml\WeatherApp\WeatherApp.csproj'
     starfall = 'game\StarfallApp\StarfallApp.csproj|demo'
@@ -47,6 +45,8 @@ $shots = [ordered]@{
 $previews = [ordered]@{
     hub = 'ui\HubApp\HubApp.csproj|HubApp.HomePage'
     text = 'ui\TextApp\TextApp.csproj|TextApp.MainView'
+    guide = 'system\GuideApp\GuideApp.csproj|GuideApp.MainView'
+    helloxaml = 'xaml\HelloXaml\HelloXaml.csproj|HelloXaml.MainView'
 }
 
 Add-Type -AssemblyName System.Drawing
