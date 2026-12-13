@@ -50,9 +50,13 @@ adk360 devkit bin/Release/xbox
   `%LOCALAPPDATA%\Adk360\config.json` on Windows, `~/.local/share/Adk360/config.json` on Linux,
   `~/Library/Application Support/Adk360/config.json` on macOS. A clone's tools read the kit's own `config.json`
   first, then that one.
-- `adk360 run <package> [--seconds <s>] [--headless]` runs a package in xenia, printing its log as it's written.
+- `adk360 run <package> [--seconds <s>] [--headless]` runs a package in xenia, printing its log as it's written,
+  until the app ends or xenia is closed. With `--seconds`, xenia is stopped after that many seconds.
 - `adk360 devkit <package> [--name <name>] [--folder <console folder>] [--seconds <s>] [--out <folder>]` sends it to
-  `HDD:\DEVKIT\<name>` on the console (or to `--folder`'s `<name>` folder), starts it and brings back its log (`default.log`), the console's debug output and its `out` folder.
+  `HDD:\DEVKIT\<name>` on the console (or to `--folder`'s `<name>` folder), starts it and brings back its log
+  (`default.log`), the console's debug output and its `out` folder when it ends. It waits `--seconds` (300 by
+  default); after that the app is left running on the console, the debug output stops being recorded, and what the
+  log and the `out` folder hold so far is brought back.
 - `adk360 aot <package> --runtime-profile <profile>` compiles a package ahead of time, as `-p:Adk360Aot=true` does.
 
 The tool is .NET with no native code, and the SDK's build runs the same tool with `dotnet`: nothing in building,

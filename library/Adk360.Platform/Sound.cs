@@ -2,9 +2,9 @@
 // not 48 kHz is resampled once, as it's read), played over whatever else plays, a player's sound included, by
 // adkmedia.dll (adk_media_sound, docs/media.md "Sounds"). Up to 8 play at once.
 //
-// Play doesn't wait: adkmedia.dll is loaded on a thread of its own the first time (Sound.Preload starts that early), and
-// a sound played before it's ready is dropped. Where the DLL is missing, or older than the sounds, nothing plays and
-// Sound.Available turns false.
+// Play doesn't wait: adkmedia.dll is loaded on a thread of its own when the first sound is made (Sound.Preload starts
+// that earlier still), and a sound played before it's ready is dropped. Where the DLL is missing, or older than the
+// sounds, nothing plays and Sound.Available turns false.
 using System;
 using System.Buffers.Binary;
 using System.Runtime.InteropServices;
@@ -17,9 +17,10 @@ namespace Adk360.Platform;
 /// <see cref="MediaPlayer"/>'s sound included. Up to 8 sounds play at once.
 /// </summary>
 /// <remarks>
-/// Sounds are played by adkmedia.dll, which is loaded on a thread of its own the first time a sound plays
-/// (<see cref="Preload"/> starts that early); a sound played before it's ready is dropped. Where the DLL is missing, or
-/// too old to play sounds, nothing plays and <see cref="Available"/> turns false (docs/media.md, "Sounds").
+/// Sounds are played by adkmedia.dll, which starts loading on a thread of its own when the first sound is made with
+/// <see cref="FromWav"/> (<see cref="Preload"/> starts that earlier still); a sound played before it's ready is dropped.
+/// Where the DLL is missing, or too old to play sounds, nothing plays and <see cref="Available"/> turns false
+/// (docs/media.md, "Sounds").
 /// </remarks>
 public sealed unsafe class Sound
 {
@@ -48,8 +49,8 @@ public sealed unsafe class Sound
     static readonly object readyLock = new();
 
     /// <summary>
-    /// Starts loading adkmedia.dll on a thread of its own and returns at once, so the first sound isn't dropped while it
-    /// loads. Call it as the app starts.
+    /// Starts loading adkmedia.dll on a thread of its own and returns at once. <see cref="FromWav"/> starts it too, so
+    /// this is only needed to load it earlier, as the app starts, when sounds are made just before they play.
     /// </summary>
     public static void Preload() => Ready();
 
@@ -77,7 +78,8 @@ public sealed unsafe class Sound
 
     /// <summary>
     /// Reads a sound from a WAV file's bytes: 16-bit PCM, mono or stereo, at any rate (one not 48 kHz is resampled to
-    /// 48 kHz here).
+    /// 48 kHz here). The first sound made starts loading adkmedia.dll on a thread of its own, as <see cref="Preload"/>
+    /// does, so a sound made as the app starts isn't dropped when it first plays.
     /// </summary>
     /// <param name="wav">The whole WAV file.</param>
     /// <exception cref="FormatException">The file isn't a WAV of 16-bit PCM in 1 or 2 channels.</exception>
@@ -115,6 +117,9 @@ public sealed unsafe class Sound
         short[] read = new short[frames * channels];
         for (int i = 0; i < read.Length; i++)
             read[i] = BinaryPrimitives.ReadInt16LittleEndian(samples.Slice(i * 2, 2));
+        // Start loading the DLL now, so the first Play isn't dropped while it loads.
+        if (Available)
+            Ready();
         return new Sound(rate == Rate ? read : Resample(read, channels, rate), channels);
     }
 

@@ -103,6 +103,11 @@ on Windows, `~/.local/share/Adk360/config.json` on Linux, `~/Library/Application
     3. copies the app's log (`default.log`) and the console's debug output back when the app ends, into
        `devkit-HelloApp` beside the project.
 
+    It waits up to 300 s for the app to end. After that the app is left running on the console, the debug output
+    stops being recorded, and the log so far is copied back. `-p:Adk360RunSeconds=<s>` changes the wait. In xenia
+    there's no limit by default: the run lasts until the app ends or xenia is closed, and with `Adk360RunSeconds` set
+    xenia is stopped after that many seconds.
+
 `adk360 run` and `adk360 devkit` do the same for a package folder that's already built ([NuGet packages](nuget.md)).
 These steps were run on 2026-12-10 on Windows, from nuget.org's 1.0.0 packages with an empty package cache: the app
 built, ran in xenia-edge, and was sent to a devkit and started there.
@@ -166,11 +171,12 @@ Avalonia started.
 - **How it's packaged:** the build converts the image to `splash.raw` in the package, so it can be replaced per app
   without rebuilding the host.
 - **Without one:** the app gets the kit's own, "Powered by" Digiex and the Xbox 360 Homebrew ADK
-  (`msbuild\DefaultSplashScreen.png`). `Adk360SplashScreen` set to `none` leaves the splash out, and the app shows
+  (`msbuild\DefaultSplashScreen.png`). An app made with `dotnet new xbox360app` starts with no image of its own, so
+  it shows the kit's until you add one. `Adk360SplashScreen` set to `none` leaves the splash out, and the app shows
   the vulkan4xenon logo once its GPU opens.
 
 **Keeping it up until the app is ready.** By default the splash goes as soon as the app draws its first frame. An app
-with more to load can hold it, as Silverdash does:
+with more to load can hold it, as HelloApp and HelloXaml do:
 
 ```csharp
 SplashScreen.Hold();                 // in Main, before XboxApp.Run
@@ -179,7 +185,9 @@ SplashScreen.Dismiss();              // once the first screen has what it shows
 ```
 
 - **Holding until a task ends:** `SplashScreen.Hold(LoadAsync())` dismisses the splash when the task ends.
-- **A time limit:** `Hold(maxSeconds: 60)` dismisses it after that long, in case the app never does.
+- **A time limit:** `Hold()` dismisses it after 60 seconds, with a line in the log, in case the app never does.
+  `Hold(maxSeconds: 20)` sets another limit, and `Hold(0)` holds it until `Dismiss`, however long that takes.
+  `Hold(LoadAsync())` has no limit unless it's given one.
 - **While it's held:** `XboxApp.Run` keeps running the app's jobs, its timers and input once a vblank, but draws and
   presents nothing. The console keeps showing the splash itself, so the GPU isn't drawing it.
 - **When it goes:** the first frame after `Dismiss` replaces it. `SplashScreen.Dismissed` is raised just before.
@@ -230,7 +238,8 @@ public static class Program
 `SimpleTheme` gives every Avalonia control its template. An app that builds its screens from panels, borders,
 text, images and the kit's controls ([controls.md](controls.md)) can add `Adk360.Controls.XboxTheme` in its place:
 it templates only the window, `ContentControl`, `UserControl` and `ItemsControl`, and the start is shorter: adding it takes 0.11 s on the console where SimpleTheme takes 0.49 s, and Silverdash360 reached its first frame 0.2–0.3 s sooner.
-Templated controls of Avalonia's (`Button`, `TextBox`, `ScrollViewer` and the rest) draw nothing under it.
+Templated controls of Avalonia's (`Button`, `TextBox`, `ScrollViewer` and the rest) draw nothing under it. Its
+window's text is white (`Palette.Text`), so a `TextBlock` with no colour of its own shows on the black window.
 
 The screen is 1280x720 in Avalonia's units. On a 1080p widescreen TV the app draws at 1920x1080, the layout scaled 1.5, so text is as sharp as the console's own; elsewhere it draws at 1280x720 and the console scales it to the TV's mode, except on a standard-definition TV (480i, 576i), where the frame is drawn onto the console's own front buffer, across it on a widescreen setting and between black bars on 4:3. `XboxApp.Native1080p = false` before `XboxApp.Run`, or an `env:ADK360_DISPLAY=720p` line in `app.txt`, keeps it at 1280x720. The controller's buttons, sticks and triggers
 come as routed events on the focused control (`GamePad.ButtonDownEvent` and the others in `Adk360.Input`). They
@@ -267,8 +276,9 @@ XboxApp.Run<App>(() => new MainView(), builder => AppFonts.Use(builder, "MyApp",
 ```
 
 The first family is every text's default. The fallbacks, in order, are where a character the default lacks is
-looked for. Put the console language's own CJK font first, as Chinese, Japanese and Korean fonts draw the
-characters they share differently. A family in the last argument is read the first time a text needs it, not at the
+looked for. An app with one font leaves them out: `AppFonts.Use(builder, "MyApp", "Fonts", "Noto Sans")`. Put the
+console language's own CJK font first, as Chinese, Japanese and Korean fonts draw the characters they share
+differently. A family in the last argument is read the first time a text needs it, not at the
 start. Every other font in the folder is read at the start, and a megabyte of font costs about 0.15 s on the console.
 Cut big fonts down to the characters the app shows (Silverdash360's `tools/avalonia_fonts.py` is one way). Keep each
 font's license beside it in the package.

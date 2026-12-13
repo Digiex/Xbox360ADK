@@ -222,7 +222,7 @@ namespace Adk360.Controls
         /// </summary>
         public double? Progress;
         /// <summary>
-        /// Picks the icon's colour while there's no art (<see cref="Palette.PlaceholderBrush"/>).
+        /// Picks the icon's colour while there's no art (<see cref="Palette.PlaceholderFill"/>).
         /// </summary>
         public uint ArtSeed;
         /// <summary>
@@ -290,8 +290,10 @@ namespace Adk360.Controls
                     Width = IconSize,
                     Height = IconSize,
                     HorizontalAlignment = HorizontalAlignment.Left,
-                    Background = row.Locked ? Palette.PanelHighlight : Palette.PlaceholderBrush(row.ArtSeed),
+                    Background = row.Locked ? Palette.PanelHighlight : null,
                 };
+                if (!row.Locked)
+                    icon.Children.Add(Palette.PlaceholderFill(row.ArtSeed));
                 TextBlock initials = Palette.TextBlock(row.Locked ? "" : Palette.Initials(row.Title), IconSize * 0.38, Palette.Text);
                 initials.HorizontalAlignment = HorizontalAlignment.Center;
                 initials.VerticalAlignment = VerticalAlignment.Center;

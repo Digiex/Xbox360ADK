@@ -39,7 +39,8 @@ Each runs for the given seconds:
 7. `dots`: 120 dots circling;
 8. `tiles`: Silverdash's shelf of 300 covers stepping a column every 180 ms;
 9. `grid`: the kit's `TileGrid` of 300 covers, moved by scripted gamepad events;
-10. `hub`: the kit's `Hub`, with sections sliding in and wallpapers fading, moved by scripted gamepad events;
+10. `hub`: the kit's `Hub`, with sections sliding in and wallpapers fading, moved by scripted gamepad events; its
+    footer is the hub's own, a legend following the focus since 2026-12-13 (a plain text label in the runs before);
 11. `pages`: the kit's `AppFrame`, holding the hub, a title's page and settings pages, with A opening and B going back.
 
 `spin`, `slide` and `fade` move by Avalonia animations; the other scenes are driven from code.

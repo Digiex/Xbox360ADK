@@ -140,9 +140,16 @@ namespace Adk360.Controls
         /// <summary>
         /// Kept in the frame when left, hidden, instead of taken out of it, for a page that's costly to put in the tree
         /// and is come back to often. Its factory returns the same page to come back to it (a new one replaces it).
-        /// It's attached once: it learns it's shown and left from OnNavigatedTo and OnNavigatedFrom.
+        /// It's attached once: it learns it's shown and left from OnNavigatedTo and OnNavigatedFrom. A
+        /// <see cref="Hub"/> on it is told by the frame (<see cref="Hub.Leaving"/>, <see cref="Hub.Returning"/>).
         /// </summary>
         public bool KeepWhenLeft { get; set; }
+
+        // For the kit's controls on a kept page, which isn't attached again: raised by the frame after OnNavigatedFrom
+        // when it hides the page, and after OnNavigatedTo when it shows it again.
+        internal event Action KeptLeft, KeptShown;
+        internal void RaiseKeptLeft() => KeptLeft?.Invoke();
+        internal void RaiseKeptShown() => KeptShown?.Invoke();
 
         /// <summary>
         /// Called when the page is shown, after it is put in the frame and before it slides in.
@@ -284,7 +291,10 @@ namespace Adk360.Controls
                 page.Frame = null;
                 transition.Cancel();
                 if (page.KeepWhenLeft)
+                {
+                    page.RaiseKeptLeft();
                     page.IsVisible = false;
+                }
                 else
                     layers.Children.Remove(page);
             }
@@ -311,7 +321,8 @@ namespace Adk360.Controls
             page.Frame = this;
             page.Address = address;
             page.RenderTransform = new TranslateTransform();
-            if (page.Parent == layers)
+            bool shownAgain = page.Parent == layers;
+            if (shownAgain)
             {
                 page.IsVisible = true;
             }
@@ -321,6 +332,9 @@ namespace Adk360.Controls
                 layers.Children.Add(page);
             }
             page.OnNavigatedTo(new NavigationArgs { Address = address, Query = query, Back = back });
+            // A page put in the frame now was attached, which told its controls; one kept is told here.
+            if (shownAgain)
+                page.RaiseKeptShown();
             Navigated?.Invoke(page);
             Enter(back ? -1 : 1);
         }

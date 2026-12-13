@@ -373,6 +373,12 @@ namespace Adk360.Controls
     /// <remarks>
     /// Set <see cref="TileTemplate"/> to make the tiles, then <see cref="Items"/>. A held D-pad or stick speeds up the
     /// longer it's held; fast enough, the grid quick-scrolls (<see cref="QuickScroll"/>).
+    /// <para>
+    /// Across the scroll the grid asks for its lines' room: a grid scrolling sideways is as tall as <see cref="Lines"/>
+    /// tiles and the spaces between them unless it's given a height, and one scrolling down, with a
+    /// <see cref="TileWidth"/>, as wide. Along the scroll it asks for nothing and takes the room it's given, so give it
+    /// that: a width or a stretched place sideways, a height or a star row down.
+    /// </para>
     /// </remarks>
     public class TileGrid : UserControl
     {
@@ -454,8 +460,13 @@ namespace Adk360.Controls
         bool focused;
         bool marginWaiting;
         double padOutside = double.NaN;
+        // The most a selected tile has been seen to reach past its place, grown by its ScaleTransform, since the
+        // template was set (Raise): the default PadOutside for templates that aren't a TileTemplateBase.
+        double grownReach;
         ITileTemplate tileTemplate;
-        double tileWidth, tileHeight;
+        double tileWidth, tileHeight, spacing;
+        int lineTotal;
+        ScrollDirection direction;
         int stickDirection;
         int triggerDirection;
         double triggerPosition;
@@ -493,7 +504,7 @@ namespace Adk360.Controls
             viewport.Children.Add(surface);
             emptyText.FontSize = 24;
             emptyText.Opacity = 0.7;
-            emptyText.Foreground = Brushes.White;
+            emptyText.Foreground = Palette.Text;
             emptyText.TextWrapping = TextWrapping.Wrap;
             emptyText.IsVisible = false;
             viewport.Children.Add(emptyText);
@@ -538,6 +549,26 @@ namespace Adk360.Controls
 
         double ActualWidth => Bounds.Width;
         double ActualHeight => Bounds.Height;
+
+        /// <summary>
+        /// Asks for the lines' room across the scroll: <see cref="Lines"/> tiles and the spaces between them, the height
+        /// of a grid scrolling sideways, or the width of one scrolling down when <see cref="TileWidth"/> isn't 0 (0
+        /// otherwise, for tiles as wide as the room given). Along the scroll it asks for nothing and takes the room it's
+        /// given. A Width or Height set on the grid still wins.
+        /// </summary>
+        protected override Size MeasureOverride(Size availableSize)
+        {
+            // The content is measured, but its size isn't the grid's: the viewport is sized to the grid's last bounds
+            // (SizeChanged), which would keep the grid from ever getting smaller.
+            base.MeasureOverride(availableSize);
+            int lines = Math.Max(1, Lines);
+            Thickness padding = Padding;
+            if (Direction == ScrollDirection.Horizontal)
+                return new Size(0, lines * TileHeight + (lines - 1) * Spacing + padding.Top + padding.Bottom);
+            if (TileWidth > 0)
+                return new Size(lines * TileWidth + (lines - 1) * Spacing + padding.Left + padding.Right, 0);
+            return default;
+        }
 
         /// <inheritdoc/>
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -973,8 +1004,11 @@ namespace Adk360.Controls
         /// selected tile to grow into. By default it's what the selected tile grows past its place: with a
         /// <see cref="TileTemplateBase"/>, the most its <see cref="TileTemplateBase.SelectedGrow"/> takes it past any
         /// edge, from its <see cref="TileTemplateBase.SelectedGrowOrigin"/> (6 pixels for a 200-pixel tile grown by
-        /// 1.06 from its centre), else 0. Setting it gives that room instead; <c>double.NaN</c> goes back to the default.
-        /// Tiles part scrolled out of the grid show this far past its edge too.
+        /// 1.06 from its centre), from the start. With any other template, such as a <see cref="MixedTileTemplate"/>,
+        /// it's the most a selected tile's <see cref="ScaleTransform"/> has taken it past its place, from its
+        /// <see cref="Visual.RenderTransformOrigin"/>, since the template was set: 0 until a tile grows. Setting it gives
+        /// that room instead; <c>double.NaN</c> goes back to the default. Tiles part scrolled out of the grid show this
+        /// far past its edge too.
         /// </summary>
         public double PadOutside
         {
@@ -986,21 +1020,26 @@ namespace Adk360.Controls
             }
         }
 
-        // How far the selected tile, grown by its template, reaches past its place on its farthest side, rounded up.
+        // How far the selected tile, grown by its template, reaches past its place on its farthest side, rounded up:
+        // worked out from a TileTemplateBase's growth; for any other template, the most seen on a selected tile (Raise).
         double GrowRoom
         {
             get
             {
-                if (tileTemplate is not TileTemplateBase look || !(look.SelectedGrow > 1))
+                if (tileTemplate is not TileTemplateBase look)
+                    return grownReach;
+                if (!(look.SelectedGrow > 1))
                     return 0;
                 var size = new Size(Width0, TileHeight);
-                Point origin = look.SelectedGrowOrigin.ToPixels(size);
-                double grow = look.SelectedGrow - 1;
-                double reach = Math.Max(Math.Max(origin.X, size.Width - origin.X) * grow,
-                                        Math.Max(origin.Y, size.Height - origin.Y) * grow);
-                return Math.Ceiling(reach);
+                return Reach(size, look.SelectedGrowOrigin.ToPixels(size), look.SelectedGrow - 1, look.SelectedGrow - 1);
             }
         }
+
+        // How far a tile of this size, grown by 1 + x across and 1 + y down from origin, reaches past its place on its
+        // farthest side, rounded up.
+        static double Reach(Size size, Point origin, double x, double y) =>
+            Math.Ceiling(Math.Max(Math.Max(origin.X, size.Width - origin.X) * Math.Max(0, x),
+                                  Math.Max(origin.Y, size.Height - origin.Y) * Math.Max(0, y)));
 
         void UpdateClip()
         {
@@ -1020,6 +1059,7 @@ namespace Adk360.Controls
             {
                 tileWidth = value;
                 UpdateClip();
+                InvalidateMeasure();
             }
         }
 
@@ -1034,22 +1074,47 @@ namespace Adk360.Controls
             {
                 tileHeight = value;
                 UpdateClip();
+                InvalidateMeasure();
             }
         }
         /// <summary>
         /// The space between tiles, in pixels. The default is 16.
         /// </summary>
-        public double Spacing { get; set; }
+        public double Spacing
+        {
+            get => spacing;
+            set
+            {
+                spacing = value;
+                InvalidateMeasure();
+            }
+        }
 
         /// <summary>
         /// The number of rows when scrolling sideways, or columns when scrolling down. The default is 1.
         /// </summary>
-        public int Lines { get; set; }
+        public int Lines
+        {
+            get => lineTotal;
+            set
+            {
+                lineTotal = value;
+                InvalidateMeasure();
+            }
+        }
 
         /// <summary>
         /// The way the grid scrolls. The default is <see cref="ScrollDirection.Horizontal"/>.
         /// </summary>
-        public ScrollDirection Direction { get; set; }
+        public ScrollDirection Direction
+        {
+            get => direction;
+            set
+            {
+                direction = value;
+                InvalidateMeasure();
+            }
+        }
 
         /// <summary>
         /// How many lines of tiles to keep visible past the selection when scrolling. The default is 1.
@@ -1077,7 +1142,8 @@ namespace Adk360.Controls
             set
             {
                 tileTemplate = value;
-                // The default PadOutside follows the template's growth.
+                // The default PadOutside follows the template's growth: the growth seen with the last one is forgotten.
+                grownReach = 0;
                 UpdateClip();
             }
         }
@@ -1089,7 +1155,8 @@ namespace Adk360.Controls
         public Func<object, string> TileKey { get; set; }
 
         /// <summary>
-        /// The text the grid shows, wrapped, while it has no items.
+        /// The text the grid shows, wrapped, while it has no items: 24 pixels, in <see cref="Palette.Text"/> at 70%
+        /// opacity.
         /// </summary>
         public string EmptyText
         {
@@ -1595,6 +1662,14 @@ namespace Adk360.Controls
                 if (origin.X * x > room || (size.Width - origin.X) * x > room
                     || origin.Y * y > room || (size.Height - origin.Y) * y > room)
                     z = 1;
+                // The default PadOutside makes room for the most a selected tile has grown.
+                double reach = Reach(size, origin, x, y);
+                if (reach > grownReach)
+                {
+                    grownReach = reach;
+                    if (double.IsNaN(padOutside) && tileTemplate is not TileTemplateBase)
+                        UpdateClip();
+                }
             }
             if (tile.ZIndex != z)
                 tile.ZIndex = z;

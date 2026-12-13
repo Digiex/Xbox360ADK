@@ -61,11 +61,12 @@ namespace Adk360.Controls
 
         /// <summary>
         /// A brush for an item's missing art: a diagonal gradient, its hue from <paramref name="seed"/> (such as the
-        /// item's ID), so each item keeps a colour of its own.
+        /// item's ID), so each item keeps a colour of its own. Skia makes a gradient shader each time it draws the
+        /// brush, so for art that's drawn often, such as a list's rows, <see cref="PlaceholderFill"/> is quicker.
         /// </summary>
         public static IBrush PlaceholderBrush(uint seed)
         {
-            double hue = (seed * 2654435761u) % 360;
+            double hue = PlaceholderHue(seed);
             return new LinearGradientBrush
             {
                 StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
@@ -77,6 +78,20 @@ namespace Adk360.Controls
                 },
             };
         }
+
+        /// <summary>
+        /// A background for an item's missing art, to put first in its panel: <see cref="PlaceholderBrush"/>'s colours
+        /// for the same <paramref name="seed"/>, but top to bottom rather than corner to corner, drawn as a bitmap made
+        /// once (<see cref="Gradients.VerticalFill"/>), so drawing it needs no new gradient shader.
+        /// </summary>
+        public static GradientFill PlaceholderFill(uint seed)
+        {
+            double hue = PlaceholderHue(seed);
+            return Gradients.VerticalFill(FromHsv(hue, 0.55, 0.55), FromHsv((hue + 40) % 360, 0.65, 0.28));
+        }
+
+        // 360 hues at most, so at most 360 bitmaps for PlaceholderFill.
+        static double PlaceholderHue(uint seed) => (seed * 2654435761u) % 360;
 
         /// <summary>
         /// Up to two initials of a name, upper case, for placeholder art: the first letter or digit of each of its

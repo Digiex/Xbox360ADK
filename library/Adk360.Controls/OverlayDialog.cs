@@ -46,6 +46,17 @@ namespace Adk360.Controls
         public static int FadeInMs = 150;
 
         /// <summary>
+        /// What A does in a dialog's legend, for all dialogs: "select" by default. Set it for another language before a
+        /// dialog opens; <c>null</c> or empty leaves A out of the legend.
+        /// </summary>
+        public static string SelectText = "select";
+        /// <summary>
+        /// What B does in a dialog's legend when the dialog can be cancelled, for all dialogs: "cancel" by default. Set
+        /// it for another language before a dialog opens; <c>null</c> or empty leaves B out of the legend.
+        /// </summary>
+        public static string CancelText = "cancel";
+
+        /// <summary>
         /// The dialog showing now, if any (the latest, when one opens over another).
         /// </summary>
         public static OverlayDialog Current { get; private set; }
@@ -84,7 +95,7 @@ namespace Adk360.Controls
             }
             var legend = new ButtonLegend
             {
-                Text = cancelable ? "A select   B cancel" : "A select",
+                Text = LegendText(cancelable),
                 Margin = new Thickness(0, 20, 0, 0),
                 HorizontalAlignment = HorizontalAlignment.Right,
             };
@@ -111,6 +122,15 @@ namespace Adk360.Controls
             });
             Select(Math.Clamp(focusButton, 0, labels.Count - 1));
             AddHandler(GamePad.ButtonDownEvent, OnButton);
+        }
+
+        // "A select   B cancel", from SelectText and CancelText.
+        static string LegendText(bool cancelable)
+        {
+            string legend = string.IsNullOrWhiteSpace(SelectText) ? "" : "A " + SelectText.Trim();
+            if (cancelable && !string.IsNullOrWhiteSpace(CancelText))
+                legend += (legend.Length > 0 ? "   B " : "B ") + CancelText.Trim();
+            return legend;
         }
 
         /// <summary>

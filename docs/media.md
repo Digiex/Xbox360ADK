@@ -16,6 +16,12 @@ player.Play();
 player.Dispose();                                              // one player at a time
 ```
 
+A `VideoView` without a `Width` and `Height` of its own asks for the video's size once its `Player` is set: no larger
+than the video down a `StackPanel` or in an `Auto` row, scaled to fit when its room is limited both ways. Without a
+player, or for sound alone, it asks for nothing. Stretched or given a size, it draws the video at its pixel shape
+inside, on black. Pixels are taken as square: a video whose sample aspect ratio isn't 1:1 (anamorphic DVD video,
+say) shows narrower or wider than meant.
+
 Status: VideoApp's 18 checks pass on the devkit (2026-12-08, the GPU conversion included) and in xenia-edge, with
 the DLL over FFmpeg-xenon e157248 (HEVC's faster motion compensation): the clip opens in 329 ms on the devkit, plays
 with its sound and no frame dropped, pauses, seeks, ends and plays again, and closing a player gives the DLL's heap
@@ -290,9 +296,8 @@ plugins (https, HLS, request headers) to the player this way (its `LocalMediaSer
 `Sound` plays short sounds for a UI, a click or a swish, over whatever else plays, a player's sound included:
 
 ```csharp
-Sound.Preload();                                   // loads adkmedia.dll off the UI thread, early
-Sound click = Sound.FromWav(File.ReadAllBytes("Assets/click.wav"));
-click.Play();                                      // returns at once
+Sound click = Sound.FromWav(File.ReadAllBytes("Assets/click.wav"));   // starts loading adkmedia.dll
+click.Play();                                                        // returns at once
 ```
 
 `FromWav` takes 16-bit PCM in one or two channels, at any rate (one not 48 kHz is resampled as it's read). Up to 8
@@ -300,8 +305,11 @@ play at once. They're played by `adkmedia.dll` (`adk_media_sound`, ordinal 19, a
 the title has one audio client and the DLL is it: while a player has the audio its audio thread mixes them in, and
 otherwise a thread of their own opens the audio for them and closes it 128 ms after the last. A player opening stops
 that thread and plays the rest of them. A player paused, or played to its end but not closed, holds the audio and
-queues nothing, so a sound made meanwhile waits till it plays again or closes. A sound played before the DLL is loaded
-is dropped; where the DLL is missing or older than the sounds, `Sound.Available` turns false and nothing plays.
+queues nothing, so a sound made meanwhile waits till it plays again or closes. The first `FromWav` starts loading the
+DLL on a thread of its own, so make the sounds as the app starts, not just before they play: a sound played before
+the DLL is loaded is dropped. `Sound.Preload()` starts loading it earlier still, before any sound is made. Making a
+sound loads the DLL, and its 64 MB heap, even if the sound never plays. Where the DLL is missing or older than the sounds,
+`Sound.Available` turns false and nothing plays.
 `Sound.Volume` (0 to 1) is theirs apart from a player's.
 
 Not checked yet beyond the DLL loading for them in Xenia: whether they're heard, in Xenia or on a console, is still to see.

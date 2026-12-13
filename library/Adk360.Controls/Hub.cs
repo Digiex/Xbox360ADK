@@ -1,15 +1,16 @@
 // Silverdash360's hub (Silverdash360/src/Silverdash360/Pages/HubPage.xaml and .cs) ported to Avalonia: the part that
 // moves. That is the sections' names along the top, one section shown at a time, and LB and RB or a D-pad push past a
 // section's edge moving to the next. The new section slides 40 px in from its side in 160 ms, fading in over 300 ms
-// (drawn as one cached picture while it fades), and each section's wallpaper fades into the next one's over 300 ms.
+// (drawn as it is while it fades; as one cached picture only with CacheWhileFading), and each section's wallpaper fades
+// into the next one's over 300 ms.
 // Also FocusHelper, which the hub gives focus with.
 //
 // The app fills in the rest: TopRight (Silverdash's profile and clock), Footer (its status line, progress bar and
-// legend; a plain legend is there until the app clears it), Logo, the brushes, and SectionShown to follow the
-// section. A section is any control with a TileGrid to focus (HubSection). A section is built the first time the user
-// stops on it (300 ms quiet, Silverdash's BuildQuietMs), shown meanwhile as an empty view, then faded in; Prebuild
-// builds one ahead, out of sight, as Silverdash's PrepareNext does. Given wallpapers, the hub shows each section's;
-// given null, the app shows them with ShowWallpaper (Silverdash decodes them in idle time).
+// legend; a legend following focus, with LB RB for the sections, is there until the app clears it), Logo, the brushes,
+// and SectionShown to follow the section. A section is any control with a TileGrid to focus (HubSection). A section is
+// built the first time the user stops on it (300 ms quiet, Silverdash's BuildQuietMs), shown meanwhile as an empty
+// view, then faded in; Prebuild builds one ahead, out of sight, as Silverdash's PrepareNext does. Given wallpapers, the
+// hub shows each section's; given null, the app shows them with ShowWallpaper (Silverdash decodes them in idle time).
 //
 // Where Silverlight and Avalonia differ:
 // - Storyboards are Avalonia Animations, cancelled by the next. An animation's value goes away when it ends, so each
@@ -29,6 +30,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 namespace Adk360.Controls
 {
@@ -160,8 +162,8 @@ namespace Adk360.Controls
     /// </remarks>
     public sealed class Hub : UserControl
     {
-        // Silverdash's: a section is built this long after the last move, a wallpaper waits this long, and a push past
-        // an edge moves to the next section only as a press of its own this long after the move before it.
+        // Silverdash's: a section is built this long after the last move, and a push past an edge moves to the next
+        // section only as a press of its own this long after the move before it.
         const int BuildQuietMs = 300;
         const int EdgeCooldownMs = 400;
 
@@ -192,7 +194,8 @@ namespace Adk360.Controls
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             VerticalContentAlignment = VerticalAlignment.Stretch,
         };
-        readonly StackPanel headersPanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(44, 0, 0, 0), VerticalAlignment = VerticalAlignment.Bottom };
+        // 44 px from the logo when there's one (Logo); otherwise the names start at the sections' left edge.
+        readonly StackPanel headersPanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Bottom };
         readonly List<TextBlock> headers = new();
         readonly ContentControl sectionHost = new ContentControl
         {
@@ -218,10 +221,7 @@ namespace Adk360.Controls
         int shownWallpaper = -1;
         bool buildWaiting;
 
-        static readonly IBrush Text = Brushes.White;
-        static readonly IBrush SubText = new SolidColorBrush(Color.FromRgb(0xB8, 0xC0, 0xCC));
-        static readonly IBrush Accent = new SolidColorBrush(Color.FromRgb(0x10, 0x7C, 0x10));
-        IBrush headerBrush = SubText, selectedHeaderBrush = Text;
+        IBrush headerBrush = Palette.SubText, selectedHeaderBrush = Palette.Text;
 
         /// <summary>
         /// The app's part of the top bar, on the right of the section names, such as a profile and a clock. Empty at
@@ -230,7 +230,11 @@ namespace Adk360.Controls
         public Panel TopRight { get; } = new Panel { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
         /// <summary>
         /// The app's part of the bottom bar, 34 pixels high, such as a status line and a <see cref="ButtonLegend"/>.
-        /// It holds a plain legend of the hub's buttons until the app clears it.
+        /// Until the app clears it, it holds a <see cref="ButtonLegend"/> on the right that follows the focus
+        /// (<see cref="ButtonLegend.FollowsFocus"/>): what the focused tile's A, B, X and Y do, then "LB RB sections",
+        /// the hub's own <c>MoreText</c>. An app with a legend of its own clears this and can set its own
+        /// <c>MoreText</c> on the hub, or <c>null</c> for none. Set it on the hub, not on a control above it: the
+        /// hub's own hides one set higher up.
         /// </summary>
         public Panel Footer { get; } = new Panel();
 
@@ -240,7 +244,8 @@ namespace Adk360.Controls
         public event Action<int> SectionShown;
 
         /// <summary>
-        /// The logo on the left of the section names; <c>null</c>, the default, for none.
+        /// The logo on the left of the section names, 44 pixels before them; <c>null</c>, the default, for none, the names
+        /// then starting at the sections' left edge.
         /// </summary>
         public Control Logo
         {
@@ -251,6 +256,7 @@ namespace Adk360.Controls
                 logo = value;
                 if (value != null)
                     logoPanel.Children.Insert(0, value);
+                headersPanel.Margin = new Thickness(value != null ? 44 : 0, 0, 0, 0);
             }
         }
 
@@ -264,21 +270,23 @@ namespace Adk360.Controls
         }
 
         /// <summary>
-        /// The brush of the names of the sections not shown. The default is a light grey.
+        /// The brush of the names of the sections not shown. The default is <see cref="Palette.SubText"/>; setting
+        /// <c>null</c> restores it.
         /// </summary>
         public IBrush HeaderBrush
         {
             get => headerBrush;
-            set { headerBrush = value; ColourHeaders(); }
+            set { headerBrush = value ?? Palette.SubText; ColourHeaders(); }
         }
 
         /// <summary>
-        /// The brush of the name of the section shown, which is also bold. The default is white.
+        /// The brush of the name of the section shown, which is also bold. The default is <see cref="Palette.Text"/>;
+        /// setting <c>null</c> restores it.
         /// </summary>
         public IBrush SelectedHeaderBrush
         {
             get => selectedHeaderBrush;
-            set { selectedHeaderBrush = value; ColourHeaders(); }
+            set { selectedHeaderBrush = value ?? Palette.Text; ColourHeaders(); }
         }
 
         /// <summary>
@@ -333,11 +341,13 @@ namespace Adk360.Controls
             Grid.SetRow(Footer, 2);
             foreach (HubSection section in sections)
             {
-                var header = new TextLabel { Text = section.Header, FontSize = 26, Foreground = SubText, Margin = new Thickness(0, 0, 30, 0) };
+                var header = new TextLabel { Text = section.Header, FontSize = 26, Foreground = headerBrush, Margin = new Thickness(0, 0, 30, 0) };
                 headers.Add(header);
                 headersPanel.Children.Add(header);
             }
-            Footer.Children.Add(new TextLabel { Text = "LB RB  sections     A  open", FontSize = 18, Foreground = SubText, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center });
+            // What the focused control's buttons do, as each says, then the bumpers.
+            ButtonLegend.SetMoreText(this, "LB RB  sections");
+            Footer.Children.Add(new ButtonLegend { FollowsFocus = true, HorizontalAlignment = HorizontalAlignment.Right });
             logoPanel.Children.Add(headersPanel);
             Content = root = new Grid
             {
@@ -363,9 +373,26 @@ namespace Adk360.Controls
             };
             AddHandler(GamePad.ButtonDownEvent, (object _, GamePadButtonEventArgs e) => e.Handled = e.Handled || Press(e.Button));
             // The sections outlive the page: their edges are taken while it's shown, and let go of after.
-            AttachedToVisualTree += (_, _) => Returning();
+            // A page the frame keeps (AppPage.KeepWhenLeft) is hidden and shown again without being detached: the frame
+            // tells the hub through it.
+            AttachedToVisualTree += (_, _) =>
+            {
+                keptPage = this.FindAncestorOfType<AppPage>();
+                if (keptPage != null)
+                {
+                    keptPage.KeptLeft += Leaving;
+                    keptPage.KeptShown += Returning;
+                }
+                Returning();
+            };
             DetachedFromVisualTree += (_, _) =>
             {
+                if (keptPage != null)
+                {
+                    keptPage.KeptLeft -= Leaving;
+                    keptPage.KeptShown -= Returning;
+                    keptPage = null;
+                }
                 Leaving();
                 sectionPanel.Children.Clear();
                 shownView = null;
@@ -374,12 +401,13 @@ namespace Adk360.Controls
         }
 
         bool active;
+        AppPage keptPage;
 
         /// <summary>
-        /// Tells the hub its page is left, so its sections' grids stop moving it. For a hub on a page the frame keeps
-        /// (<see cref="AppPage.KeepWhenLeft"/>), which is left and shown again without being detached: call it from
-        /// <see cref="AppPage.OnNavigatedFrom"/>, and <see cref="Returning"/> from <see cref="AppPage.OnNavigatedTo"/>.
-        /// The sections stay in place meanwhile. A hub detached from the tree does this itself.
+        /// Tells the hub its page is left, so its sections' grids stop moving it. The sections stay in place meanwhile.
+        /// A hub does this itself when it's detached from the tree, and when an <see cref="AppFrame"/> hides its page
+        /// (<see cref="AppPage.KeepWhenLeft"/>), after the page's <see cref="AppPage.OnNavigatedFrom"/>: call it only
+        /// for a hub hidden some other way. Calling it again does nothing.
         /// </summary>
         public void Leaving()
         {
@@ -393,7 +421,9 @@ namespace Adk360.Controls
 
         /// <summary>
         /// Tells the hub its page is shown again after <see cref="Leaving"/>: its sections' grids move it again, and the
-        /// current section is shown and focused. A hub attached to the tree does this itself.
+        /// current section is shown and focused. A hub does this itself when it's attached to the tree, and when an
+        /// <see cref="AppFrame"/> shows its kept page again, after the page's <see cref="AppPage.OnNavigatedTo"/>: call
+        /// it only for a hub shown again some other way. Calling it again does nothing.
         /// </summary>
         public void Returning()
         {
@@ -673,7 +703,7 @@ namespace Adk360.Controls
             });
         }
 
-        // The section fading in, drawn as a cached picture while it does.
+        // Fades the section in, drawn as a cached picture while it does only with CacheWhileFading.
         void Fade()
         {
             if (!Motion.SectionFade)

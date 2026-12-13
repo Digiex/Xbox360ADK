@@ -1,13 +1,14 @@
 // The app's splash screen: the host puts the package's splash.raw (SplashScreenImage.png beside the project), or
 // vulkan4xenon's logo without one, up as the app starts, and the app's first frame takes it down. By default that
 // first frame comes as soon as XboxApp.Run has the window. An app with more to load holds the splash instead, as
-// Silverdash keeps its splash up until it's ready:
+// HelloApp and HelloXaml keep theirs up until their view is ready:
 //
 //     SplashScreen.Hold();                        // before XboxApp.Run
 //     ...
 //     SplashScreen.Dismiss();                     // once the first screen has what it shows
 //
-// or SplashScreen.Hold(LoadAsync()) to dismiss it when a task ends. While the splash is held, Run keeps running the
+// Hold() gives up after 60 s, in case Dismiss never comes (Hold(0) holds it until Dismiss), or
+// SplashScreen.Hold(LoadAsync()) dismisses it when a task ends. While the splash is held, Run keeps running the
 // dispatcher's jobs (input, layout, the app's own work, timers) once a vblank, but renders and presents nothing, so
 // the console keeps showing the splash and the GPU draws nothing. The first frame after Dismiss replaces the splash.
 // The exception is while XAM may be showing a toast ("Player1 signed in", Guide.KeepsPresenting), which moves only as
@@ -42,7 +43,7 @@ namespace Adk360.Platform;
 /// </remarks>
 /// <example>
 /// <code>
-/// SplashScreen.Hold();       // before XboxApp.Run
+/// SplashScreen.Hold();       // before XboxApp.Run; gives up after 60 s
 /// ...
 /// SplashScreen.Dismiss();    // once the first screen has what it shows
 /// </code>
@@ -81,10 +82,10 @@ public static class SplashScreen
     /// Keeps the splash up past the app's first frame, until <see cref="Dismiss"/>. Call it before
     /// <see cref="XboxApp.Run{TApp}"/>: once the app shows frames, the splash is gone.
     /// </summary>
-    /// <param name="maxSeconds">Above 0, dismisses the splash that many seconds after Run started, in case the app never
-    /// does; 0, the default, holds it until Dismiss.</param>
+    /// <param name="maxSeconds">Dismisses the splash that many seconds after Run started, in case the app never does
+    /// (60 by default), with a line in the log; 0 or <see cref="double.PositiveInfinity"/> holds it until Dismiss.</param>
     /// <exception cref="InvalidOperationException">Run has already made the window.</exception>
-    public static void Hold(double maxSeconds = 0)
+    public static void Hold(double maxSeconds = 60)
     {
         if (XboxApp.Window != null)
             throw new InvalidOperationException("SplashScreen.Hold comes before XboxApp.Run: the splash is gone once the app shows a frame.");
@@ -98,7 +99,7 @@ public static class SplashScreen
     /// </summary>
     /// <param name="loading">The app's loading.</param>
     /// <param name="maxSeconds">Above 0, dismisses the splash that many seconds after Run started even if the task
-    /// hasn't ended.</param>
+    /// hasn't ended; 0, the default, waits for the task.</param>
     /// <exception cref="InvalidOperationException">Run has already made the window.</exception>
     public static void Hold(Task loading, double maxSeconds = 0)
     {

@@ -244,12 +244,13 @@ page the sign-in toast stayed up until something moved. `Guide.KeepsPresenting` 
 starts and after each of XAM's notifications (as well as while the Guide or a dialog is up), and XboxApp presents
 every frame while it is (a pixel of the overlay changes). On the devkit the toast then went as on other titles.
 
-**Still open: the held splash.** While the app holds the splash (`SplashScreen.Hold`, as Silverdash does while it
-loads), nothing is rendered, so a toast shown then stays until the splash is dismissed. With a `splash.raw`, XboxApp
-now renders frames of the splash's image alone while `KeepsPresenting` (the app's content at opacity 0 under it), so
-the screen looks the same and the toast moves; untested on the console. Without one (Silverdash's case: the host's
-vulkan4xenon logo shows) there's nothing of the app's to draw that looks like the splash, and the toast still waits
-for the first frame. A fix would draw the host's logo too, or have the host present its splash itself.
+**Still open: the held splash.** While the app holds the splash (`SplashScreen.Hold`, as Silverdash did then while it
+loaded; it no longer does, HelloApp and HelloXaml do), nothing is rendered, so a toast shown then stays until the
+splash is dismissed. With a `splash.raw`, XboxApp now renders frames of the splash's image alone while
+`KeepsPresenting` (the app's content at opacity 0 under it), so the screen looks the same and the toast moves;
+untested on the console. Without one (Silverdash's case then: the host's vulkan4xenon logo shows) there's nothing
+of the app's to draw that looks like the splash, and the toast still waits for the first frame. A fix would draw the
+host's logo too, or have the host present its splash itself.
 
 ## The selected tile cut off at the grid's top (2026-12-06)
 
@@ -359,8 +360,11 @@ A tile scrolled out of view is hidden and kept as a spare for the next tile of i
 scroll back made every tile show its title again. Now a spare remembers the item it showed and a tile scrolled back
 to is that spare, shown as it was, without Reuse; a tile for another item takes the spare whose item is farthest
 away, and only when that is `KeepDistance` (64) items or more, or a new tile is made. Making a tile is about 10 ms on
-the console, four times showing a spare, so while the user is idle the grid makes the tiles `AheadLines` (3) lines
-past the view on either side, lays them out and parks them for their items, one a frame. Up to 128 spares are kept.
+the console, four times showing a spare, so while the user is idle the grid makes the tiles `AheadLines` lines past
+the view on either side, lays them out and parks them for their items, one a frame. Up to 128 spares are kept, and
+making ahead stops at 128 less the grid's `Lines`. The table below was measured with `AheadLines` at 3. It is 10 now:
+Silverdash's first 40-step scroll of games then made 32 tiles on the way, not 47, and averaged 37 ms a frame, not 40,
+with the same memory free afterwards.
 
 Silverdash's shelves, the devkit, `ui.scroll 40 <dir> 0` (a step a frame), average ms between frames presented:
 
@@ -555,6 +559,10 @@ section on attach after clearing its panel on detach. An `AppPage` with `KeepWhe
 when left instead of taken out. The factory returns the same page to come back to it, and a different one replaces
 it. A kept page hears it's left and shown from `OnNavigatedFrom` and `OnNavigatedTo`, not from being attached. `Hub`
 has `Leaving` and `Returning` for its page to call. The frame's pages are now in a `Panel` (its `Content`).
+
+Later (2026-12-13), the frame tells a `Hub` on a kept page itself: `Leaving` after the page's `OnNavigatedFrom` when it
+hides it, `Returning` after its `OnNavigatedTo` when it shows it again. The page needn't call them. Calling them as
+well does nothing more, so Silverdash's calls stay.
 
 On the devkit, games shelf, five rounds each:
 

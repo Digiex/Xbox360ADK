@@ -63,10 +63,15 @@ xmlns:adk="clr-namespace:Adk360.Controls;assembly=Adk360.Controls"
 </adk:TileGrid>
 ```
 
+A grid scrolling sideways is as tall as its lines of tiles (`Lines` times `TileHeight`, with `Spacing` between) unless
+it's given a `Height`, so this one shows in a `StackPanel` as it is; across, it takes the width it's given.
+
 `App.axaml` adds the theme as `<adk:XboxTheme />` in `Application.Styles`. Under `XboxTheme` a XAML view has the same
 rule as one built in code: `ItemsControl` shows its items, laid out by its `ItemsPanel`, so lists bound to data work;
 Avalonia's templated controls with a look of their own (`Button`, `TextBox`, `ListBox` and the rest) have no template and
 draw nothing, and an app that wants them adds `SimpleTheme` ([Getting started](getting-started.md#your-own-app)).
+Text is `Palette.Text`, white, unless an element or a style gives it a colour: the window's `Foreground` is set by the
+theme and inherited, so a plain `<TextBlock Text="Hello" />` shows on the black window.
 
 `Avalonia.Markup.Xaml.dll`, which compiled XAML calls into, is in every app's package already.
 

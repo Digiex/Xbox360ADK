@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Adk360.Templates: dotnet new xbox360app, an app on Adk360.Sdk. Its files are HelloApp's (samples\ui\HelloApp),
-       with HelloApp.csproj here, which names the SDK at this package's version when packed. -->
+  <!-- Adk360.Templates: dotnet new xbox360app, an app on Adk360.Sdk. Its files are HelloApp's code
+       (samples\ui\HelloApp), with HelloApp.csproj here, which names the SDK at this package's version when packed. -->
   <Import Project="..\Content.props" />
   <PropertyGroup>
     <PackageId>Adk360.Templates</PackageId>
@@ -11,7 +11,9 @@
   </PropertyGroup>
   <ItemGroup>
     <None Include="template.config\template.json" Pack="true" PackagePath="content\xbox360app\.template.config\" />
-    <None Include="$(_Adk360HelloApp)*.cs;$(_Adk360HelloApp)SplashScreenImage.png" Pack="true" PackagePath="content\xbox360app\" />
+    <!-- Not HelloApp's SplashScreenImage.png, which shows the sample's name: a new app gets the kit's splash until
+         it adds its own. -->
+    <None Include="$(_Adk360HelloApp)*.cs" Pack="true" PackagePath="content\xbox360app\" />
     <!-- For a repository of the app: the Silverdash360 store's manifest, the release workflow (docs/store.md) and a
          .gitignore (packed as it is with NoDefaultExcludes). -->
     <None Include="silverdash-app.json" Pack="true" PackagePath="content\xbox360app\" />
