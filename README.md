@@ -44,6 +44,9 @@ dotnet build -c Release
 Then copy `bin/Release/xbox` to the console and start its `default.xex`, or run it with `dotnet run -c Release` (in
 xenia-edge, once `adk360 configure` from `dotnet tool install -g Adk360.Tool` knows where it is;
 `-p:Adk360RunOn=Devkit` for a devkit). The packages are listed in [docs/nuget.md](docs/nuget.md).
+`adk360-preview`, from `dotnet tool install -g Adk360.Preview`, draws the app's views on the PC to PNG files and a text
+outline of the layout, for developers and agents to check a layout without the console
+([docs/preview.md](docs/preview.md)).
 
 The kit also comes as a [release](https://github.com/Digiex/Xbox360ADK/releases)'s zip, with the samples, the tools
 and the runtime built; a clone of the repository takes its runtime from a release's `Xbox360ADK-runtime-<version>.zip`

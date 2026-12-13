@@ -70,6 +70,13 @@ draw nothing, and an app that wants them adds `SimpleTheme` ([Getting started](g
 
 `Avalonia.Markup.Xaml.dll`, which compiled XAML calls into, is in every app's package already.
 
+**Previews.** Avalonia's XAML previewer (the VS Code and Visual Studio extensions) shows a view while it's written.
+It finds the project as the first `.csproj` above the `.axaml` file, and makes the view with a constructor without
+parameters, in design mode. `adk360-preview` draws the same views from the command line, with an outline of each
+element's place and text ([Previewing layouts](preview.md)). Both set `Design.IsDesignMode`, so a view can show sample
+content in place of what it fetches. A view with a static `BuildAvaloniaApp()` beside its `Main` is set up from it by
+both; without one, they set up the app's `Application` class.
+
 ## What each costs at the start
 
 HelloApp and HelloXaml show the same view, with the same splash screen. Both ran on the devkit (2026-12-08), three

@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Adk360.Preview: the adk360-preview command (dotnet tool install -g Adk360.Preview). It draws an app's views on
+       the PC, headless, as the XAML previewer makes them, to PNG files and a text outline of each (docs/preview.md):
+       for checking a layout without the console or xenia. Avalonia is the kit's own version (msbuild/Adk360.targets),
+       the one every app built with the kit references, so the app's views and the tool share one Avalonia. -->
+  <Import Project="../Adk360.Pack.props" />
+  <PropertyGroup>
+    <PackageId>Adk360.Preview</PackageId>
+    <Description>Docs: https://digiex.github.io/Xbox360ADK/preview/ — adk360-preview: draws the views of an Xbox 360 app made with the Xbox 360 Homebrew App Development Kit on the PC, headless, as the XAML previewer makes them, to PNG files and a text outline of each element's place and text.</Description>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>adk360-preview</ToolCommandName>
+    <RollForward>Major</RollForward>
+    <DebugType>none</DebugType>
+    <!-- The kit's Avalonia, read from Adk360.targets, so the two can't differ. -->
+    <Adk360AvaloniaVersion>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../msbuild/Adk360.targets')), '&lt;Adk360AvaloniaVersion&gt;([^&lt;]+)&lt;').Groups[1].Value)</Adk360AvaloniaVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="[$(Adk360AvaloniaVersion)]" />
+    <PackageReference Include="Avalonia.Skia" Version="[$(Adk360AvaloniaVersion)]" />
+    <PackageReference Include="Avalonia.HarfBuzz" Version="[$(Adk360AvaloniaVersion)]" />
+    <PackageReference Include="Avalonia.Headless" Version="[$(Adk360AvaloniaVersion)]" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="[$(Adk360AvaloniaVersion)]" />
+    <PackageReference Include="Avalonia.Markup.Xaml.Loader" Version="[$(Adk360AvaloniaVersion)]" />
+  </ItemGroup>
+  <!-- The package: Skia's and HarfBuzz's native libraries for the PCs the tool runs on (Windows and Linux on x64 and
+       Arm64, macOS), without their symbols, which are four times their size. -->
+  <Target Name="Adk360PreviewNatives" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <_Adk360Dropped Include="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb' or $([System.Text.RegularExpressions.Regex]::IsMatch('%(RelativePath)', '^runtimes[\\/](?!(win-x64|win-arm64|linux-x64|linux-arm64|osx)[\\/])'))" />
+      <ResolvedFileToPublish Remove="@(_Adk360Dropped)" />
+    </ItemGroup>
+  </Target>
+</Project>

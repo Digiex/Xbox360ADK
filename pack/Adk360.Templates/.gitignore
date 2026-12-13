@@ -1,2 +1,4 @@
 bin/
 obj/
+# adk360-preview's pictures and outlines (docs/preview.md).
+preview/

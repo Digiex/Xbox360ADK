@@ -59,7 +59,10 @@ public sealed partial class MainView : UserControl
         Focusable = true;
         FocusHelper.Focus(this);
 
-        if (seconds > 0)
+        // In the XAML previewer and adk360-preview: the known answer, as if fetched for the first city, and no fetch.
+        if (Design.IsDesignMode)
+            model.Forecast = new Forecast(OpenMeteo.Parse(model.City, JsonDocument.Parse(KnownAnswer).RootElement));
+        else if (seconds > 0)
             Checks.Run(seconds, Check);
         else
             _ = Fetch();

@@ -18,23 +18,29 @@ partial class MainView
     readonly WrapPanel placeholders = new() { Width = PictureWidth, ItemSpacing = 8, LineSpacing = 8 };
     readonly TextBlock threadNote = Palette.TextBlock("decoding…", 16, Palette.SubText);
 
-    static Control Panel(string title, Control picture, TextBlock note) => new StackPanel
+    // The title and the note wrap: a panel is only as wide as its picture.
+    static Control Panel(string title, Control picture, TextBlock note)
     {
-        Spacing = 10,
-        Width = PictureWidth,
-        Children =
+        TextBlock heading = Palette.TextBlock(title, 20, Palette.Text);
+        heading.TextWrapping = TextWrapping.Wrap;
+        note.TextWrapping = TextWrapping.Wrap;
+        return new StackPanel
         {
-            new Border { Width = PictureWidth, Height = PictureHeight, Background = Palette.Panel, ClipToBounds = true, Child = picture },
-            Palette.TextBlock(title, 20, Palette.Text),
-            note,
-        },
-    };
+            Spacing = 10,
+            Width = PictureWidth,
+            Children =
+            {
+                new Border { Width = PictureWidth, Height = PictureHeight, Background = Palette.Panel, ClipToBounds = true, Child = picture },
+                heading,
+                note,
+            },
+        };
+    }
 
     void InitializeLayout()
     {
         gradient.Width = PictureWidth;
         gradient.Height = PictureHeight;
-        threadNote.TextWrapping = TextWrapping.Wrap;
         Content = new StackPanel
         {
             Margin = new Thickness(80, 50),

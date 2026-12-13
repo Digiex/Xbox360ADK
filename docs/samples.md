@@ -36,6 +36,15 @@ which builds the tree; `MainView.cs`, the other half of the `partial class`, mak
 events. The XAML samples have `MainView.axaml` and `MainView.axaml.cs` in their place. [XAML or code](xaml.md)
 compares the two.
 
+**Previews.** `adk360-preview` draws every sample's views on the PC ([Previewing layouts](preview.md)):
+
+```sh
+dotnet run --project pack/Adk360.Preview -c Release -- samples/xaml/WeatherApp --tree
+```
+
+WeatherApp, NetworkApp and StorageApp show sample content in design mode (`Design.IsDesignMode`) in place of what they
+fetch or read, so the preview and the XAML previewer show a full layout.
+
 **Checks.** Given a number of seconds (`-p:Adk360Arguments=20`), every sample but HelloApp and HelloXaml
 runs a short check of what it shows, raising the controller's events itself, logs PASS or FAIL for each step, and
 ends after that long; those two just end.

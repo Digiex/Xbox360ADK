@@ -33,7 +33,13 @@ sealed partial class MainView : UserControl
         Focusable = true;
         FocusHelper.Focus(this);
 
-        if (seconds > 0)
+        // In the XAML previewer and adk360-preview: an answer made up, and no fetch.
+        if (Design.IsDesignMode)
+        {
+            status.Text = "200 OK: 1256 bytes in 180 ms";
+            headers.Text = "Date: Sun, 13 Dec 2026 12:00:00 GMT\nContent-Type: text/html; charset=utf-8\nContent-Length: 1256";
+        }
+        else if (seconds > 0)
             Checks.Run(seconds, async () =>
             {
                 bool ok = await Fetch();

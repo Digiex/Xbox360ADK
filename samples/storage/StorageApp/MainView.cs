@@ -23,6 +23,13 @@ sealed partial class MainView : UserControl
         InitializeLayout();
         folder.Text = "The app's folder: " + AppContext.BaseDirectory;
         Console.WriteLine("StorageApp: " + folder.Text);
+        // In the XAML previewer and adk360-preview: sample text, and nothing written.
+        if (Design.IsDesignMode)
+        {
+            launches.Text = "Launch number 3.";
+            notes.Text = "A pressed at 2026-12-13 12:00:00\nA pressed at 2026-12-13 12:00:05";
+            return;
+        }
         try
         {
             Directory.CreateDirectory(Data);

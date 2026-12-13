@@ -2,6 +2,8 @@ bin/
 obj/
 # A devkit run's log and output, beside the project.
 devkit-*/
+# adk360-preview's pictures and outlines (docs/preview.md).
+preview/
 /runtime/
 /config.json
 *.user

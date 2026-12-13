@@ -2,6 +2,23 @@
      drawn by Skia at any size. Sky.Icon names them; IconConverter finds "Icon." and the name here. -->
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- What the previewer and adk360-preview show for this file: every icon, on the app's sky. -->
+  <Design.PreviewWith>
+    <Border Background="#2A3A52" Padding="40">
+      <WrapPanel ItemSpacing="24" LineSpacing="24" Width="600">
+        <Image Source="{DynamicResource Icon.Clear}" Width="96" Height="96" />
+        <Image Source="{DynamicResource Icon.ClearNight}" Width="96" Height="96" />
+        <Image Source="{DynamicResource Icon.PartlyCloudy}" Width="96" Height="96" />
+        <Image Source="{DynamicResource Icon.PartlyCloudyNight}" Width="96" Height="96" />
+        <Image Source="{DynamicResource Icon.Cloudy}" Width="96" Height="96" />
+        <Image Source="{DynamicResource Icon.Fog}" Width="96" Height="96" />
+        <Image Source="{DynamicResource Icon.Drizzle}" Width="96" Height="96" />
+        <Image Source="{DynamicResource Icon.Rain}" Width="96" Height="96" />
+        <Image Source="{DynamicResource Icon.Snow}" Width="96" Height="96" />
+        <Image Source="{DynamicResource Icon.Thunder}" Width="96" Height="96" />
+      </WrapPanel>
+    </Border>
+  </Design.PreviewWith>
   <SolidColorBrush x:Key="SunBrush" Color="#FFC83D" />
   <SolidColorBrush x:Key="MoonBrush" Color="#EDE6C8" />
   <SolidColorBrush x:Key="CloudBrush" Color="#F4F7FA" />
