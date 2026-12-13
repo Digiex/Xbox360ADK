@@ -1,16 +1,20 @@
 <#
 .SYNOPSIS
-Takes the screenshots the documentation site shows, in xenia-edge, into docs\images.
+Takes the screenshots the documentation site shows, in xenia-edge or with adk360-preview, into docs\images.
 .DESCRIPTION
-Builds each sample, runs its package in xenia-edge with its window (the screenshot is of the window: run it when the
+Builds each sample. The ones in $previews are drawn by adk360-preview (pack\Adk360.Preview, docs/preview.md), headless,
+with no window: the view named, made in design mode, at 1280x720, scaled to 960x540. The rest are taken in xenia-edge:
+each package is run in xenia-edge with its window (the screenshot is of the window: run it when the
 window popping up over other work is fine), waits for the app to draw, captures the window's picture, and stops that
 xenia. Each is saved as a 960x540 PNG, docs\images\<name>.png. The samples run without arguments, so each shows its
 first screen and stays on it, except where $shots gives one after a '|' (StarfallApp's demo, which plays itself).
 
 xenia is an emulator: its pictures are the app as xenia draws it, which for these screens is the console's drawing.
+adk360-preview's are Avalonia and Skia on the PC, with the app's theme and fonts: the console's layout.
 .EXAMPLE
 .\tools\Take-Screenshots.ps1
-.\tools\Take-Screenshots.ps1 -Only hub,video -Seconds 40
+.\tools\Take-Screenshots.ps1 -Only list,video -Seconds 40
+.\tools\Take-Screenshots.ps1 -Only hub,text
 #>
 param(
     # The screenshots to take, by name (see $shots); all of them by default.
@@ -25,10 +29,8 @@ $xenia = & (Join-Path $PSScriptRoot 'Config.ps1') Xenia
 
 # name = sample project, under samples\, and after a '|' the argument it's built to start with (Adk360Arguments).
 $shots = [ordered]@{
-    hub = 'ui\HubApp\HubApp.csproj'
     hello = 'ui\HelloApp\HelloApp.csproj'
     list = 'ui\ListApp\ListApp.csproj'
-    text = 'ui\TextApp\TextApp.csproj'
     images = 'ui\ImagesApp\ImagesApp.csproj'
     input = 'input\InputApp\InputApp.csproj'
     video = 'media\VideoApp\VideoApp.csproj'
@@ -40,6 +42,11 @@ $shots = [ordered]@{
     binding = 'xaml\BindingXaml\BindingXaml.csproj'
     weather = 'xaml\WeatherApp\WeatherApp.csproj'
     starfall = 'game\StarfallApp\StarfallApp.csproj|demo'
+}
+# name = sample project, under samples\, and after a '|' the view adk360-preview draws.
+$previews = [ordered]@{
+    hub = 'ui\HubApp\HubApp.csproj|HubApp.HomePage'
+    text = 'ui\TextApp\TextApp.csproj|TextApp.MainView'
 }
 
 Add-Type -AssemblyName System.Drawing
@@ -98,7 +105,39 @@ function Save-Window([System.Diagnostics.Process]$p, [string]$file) {
     }
 }
 
+# A 1280x720 PNG scaled to 960x540, as the window's picture is.
+function Save-Scaled([string]$from, [string]$file) {
+    $picture = [System.Drawing.Image]::FromFile($from)
+    try {
+        $small = New-Object System.Drawing.Bitmap 960, 540
+        $g = [System.Drawing.Graphics]::FromImage($small)
+        $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+        $g.DrawImage($picture, 0, 0, 960, 540); $g.Dispose()
+        $small.Save($file, [System.Drawing.Imaging.ImageFormat]::Png)
+        $small.Dispose()
+    } finally {
+        $picture.Dispose()
+    }
+    "  $file"
+}
+
 New-Item -ItemType Directory -Force $Out | Out-Null
+$drawn = Join-Path ([System.IO.Path]::GetTempPath()) "adk360-screenshots-$PID"
+try {
+    foreach ($name in $previews.Keys) {
+        if ($Only -and $name -notin $Only) { continue }
+        $sample, $view = $previews[$name] -split '\|', 2
+        $project = Join-Path $root "samples\$sample"
+        "$name ($($previews[$name]), adk360-preview)"
+        $preview = @('run', '--project', (Join-Path $root 'pack\Adk360.Preview'), '-c', 'Release', '--', $project, '--build',
+            '--view', $view, '--out', $drawn)
+        & { $ErrorActionPreference = 'Continue'; dotnet @preview } | Out-Null
+        if ($LASTEXITCODE) { throw "adk360-preview couldn't draw $view (exit $LASTEXITCODE)" }
+        Save-Scaled (Join-Path $drawn "$view.png") (Join-Path $Out "$name.png")
+    }
+} finally {
+    Remove-Item -Recurse -Force $drawn -ErrorAction SilentlyContinue
+}
 foreach ($name in $shots.Keys) {
     if ($Only -and $name -notin $Only) { continue }
     $sample, $argument = $shots[$name] -split '\|', 2

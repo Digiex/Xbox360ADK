@@ -1,8 +1,8 @@
 # Samples
 
 Sample apps in [`samples`](../samples), each an ordinary .NET 10 project that imports `msbuild\Adk360.targets`: first
-two whole apps, WeatherApp and Starfall, then small ones, each about one thing. Build one, then run it on a console, a devkit or xenia-edge as
-[Getting started](getting-started.md) says:
+two whole apps, WeatherApp and Starfall, then small ones, each about one thing. Build one, then run it on a console, a
+devkit or xenia-edge as [Getting started](getting-started.md) says:
 
 ```sh
 dotnet build samples/input/InputApp/InputApp.csproj -c Release
