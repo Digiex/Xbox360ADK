@@ -1144,6 +1144,31 @@ void xenon_gpu_wait_vblank(void)
 	display.last_vblank = stats.vblanks;
 }
 
+// Sets the output to the mode the console's settings and the title's mode override give now, while frames are
+// presented: xsdk_present_reset with the override left as the title set it. The swapchain and its images stay, at the
+// size they were made at; xsdk's scaler shows them on the new output. Call it between frames (XsdkGpu holds its lock
+// from the acquire to the present). *width and *height get the front buffer's size on the new output, which differs
+// from the swapchain's when the output moved on or off 1080p with full set: the frames stay at their size until the
+// title starts again. The NTSTATUS: 0 when the output changed, 0xC0000184 (STATUS_INVALID_DEVICE_STATE) also when it
+// changed but the size differs, or before the first frame (nothing changed), 0xC00000BB (STATUS_NOT_SUPPORTED) when
+// the kernel refused the mode (the output kept its own). A VkResult below 0 without a display (Xenia), or where frames
+// are scaled by the kit itself (a monitor size), where nothing is changed.
+int xenon_gpu_reset_display(int *width, int *height)
+{
+	*width = (int)display.width;
+	*height = (int)display.height;
+	if (!display.gpu || !display.swapchain)
+		return VK_ERROR_INITIALIZATION_FAILED;
+	if (display.scaled)
+		return VK_ERROR_FEATURE_NOT_PRESENT;
+	uint32_t front_width = 0, front_height = 0;
+	const NTSTATUS status =
+		xsdk_present_reset(XSDK_DISPLAY_MODE_CURRENT, 0, 0.0f, false, &front_width, &front_height);
+	*width = (int)front_width;
+	*height = (int)front_height;
+	return (int)status;
+}
+
 void xenon_display_close(void)
 {	if (!display.device)
 		return;
@@ -1248,6 +1273,7 @@ int adk_native_register(void)
 		{ "xenon_gpu_wait_vblank", (void *)xenon_gpu_wait_vblank },
 		{ "xenon_gpu_shader_counts", (void *)xenon_gpu_shader_counts },
 		{ "xenon_gpu_present_stats", (void *)xenon_gpu_present_stats },
+		{ "xenon_gpu_reset_display", (void *)xenon_gpu_reset_display },
 		{ "xenon_pad_buttons", (void *)xenon_pad_buttons },
 		{ "xenon_pad_state", (void *)xenon_pad_state },
 		{ "xenon_thread_move", (void *)xenon_thread_move },

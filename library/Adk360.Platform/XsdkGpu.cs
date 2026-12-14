@@ -376,4 +376,54 @@ public sealed unsafe class XsdkGpu : ISkiaGpu, IPlatformGraphics
             }
         }
     }
+
+    [DllImport("__Internal")] static extern int xenon_gpu_reset_display(out int width, out int height);
+
+    /// <summary>
+    /// Sets the console's output to the mode its settings and any mode override give now, while the app runs: after the
+    /// app has changed the resolution setting or set an override, as a dashboard does. The Guide follows the new mode.
+    /// The screen is black for a moment; frames go on at the size they're drawn at (<see cref="Width"/> by
+    /// <see cref="Height"/>), which the console scales to the new output.
+    /// </summary>
+    /// <remarks>
+    /// Call it on the UI thread or any other but the render thread: it waits for the frame being drawn, then changes
+    /// the output between frames. It takes up to a second or so.
+    /// </remarks>
+    /// <returns>What happened; <see cref="DisplayReset.Unavailable"/> leaves the output as it was, so a restart is
+    /// needed to show the new mode.</returns>
+    public DisplayReset ResetDisplay()
+    {
+        int status, width, height;
+        lock (gate)
+            status = xenon_gpu_reset_display(out width, out height);
+        Console.WriteLine($"xenon_gpu_reset_display: {status:X8}, the output's front buffer {width}x{height}");
+        return status switch
+        {
+            0 => DisplayReset.Changed,
+            StatusInvalidDeviceState when width != Width || height != Height => DisplayReset.ChangedSizeKept,
+            StatusNotSupported => DisplayReset.Refused,
+            _ => DisplayReset.Unavailable,
+        };
+    }
+
+    const int StatusInvalidDeviceState = unchecked((int)0xC0000184), StatusNotSupported = unchecked((int)0xC00000BB);
+}
+
+/// <summary>What <see cref="XsdkGpu.ResetDisplay"/> did.</summary>
+public enum DisplayReset
+{
+    /// <summary>The output is in the new mode, and frames are drawn at its size.</summary>
+    Changed,
+    /// <summary>
+    /// The output is in the new mode, but it would take frames of another size (it moved on or off 1080p with
+    /// <see cref="XboxApp.Native1080p"/>): frames stay at their size, scaled to it, until the app starts again.
+    /// </summary>
+    ChangedSizeKept,
+    /// <summary>The console refused the mode: the output kept the mode it had.</summary>
+    Refused,
+    /// <summary>
+    /// Nothing changed: there's no display (Xenia), the first frame hasn't been shown yet, or the output is a size the
+    /// kit scales to itself (a monitor's).
+    /// </summary>
+    Unavailable,
 }
