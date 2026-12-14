@@ -525,6 +525,27 @@ render took 14.3 and 9.0 ms a frame right and left at 1920x1080 against 10.8 and
 28 and 17 ms against 20 and 17 ms. Silverdash's `ui.screenshot` reads a frame back from the GPU at the size drawn
 (`tools/screenshot.py` in Silverdash360); at 1920x1080 its text matched the Silverlight build's for sharpness.
 
+## Changing the output's mode while the app runs (2026-12-15)
+
+A dashboard changes the resolution, the screen format and the like without starting again, and the Guide follows the
+new mode. `XsdkGpu.ResetDisplay()` does the same for an app:
+
+- The app writes the console setting, and sets a mode override of its own where it wants one (a resolution on trial,
+  an HDMI timing), then calls it, on the UI thread or any thread but the render thread.
+- It takes the GPU's lock, so the change comes between frames, and calls the host's `xenon_gpu_reset_display`. That
+  calls xsdk's `xsdk_present_reset` with `XSDK_DISPLAY_MODE_CURRENT` (xsdk 9c38cb5): the app's override stays as it set
+  it, the kernel sets the output's mode (`VdSetDisplayMode`, with the output's own flag; the one a dashboard's graphics
+  passes blacked out the screen), and xsdk plans its scaler and XAM's surface for the new output. The screen is black for
+  a moment.
+- The swapchain stays, so Skia's surfaces stay valid. Frames keep the size they're drawn at and the console scales them:
+  a move on or off 1080p with `XboxApp.Native1080p` gives `DisplayReset.ChangedSizeKept`, and the app draws at the new
+  output's own size from its next start.
+- Without a display (Xenia), or at a monitor size the kit scales itself, nothing changes (`DisplayReset.Unavailable`),
+  and the app starts again to show the new mode, as before.
+
+On the devkit over HDMI, Silverdash360 went through six resolutions, 640x480 to 1680x1050, and between widescreen and
+normal, each on screen at once with no restart; the picture looked right in each.
+
 ## The CPU framebuffer made only when drawn into (2026-12-08)
 
 `XsdkWindowImpl` allocated and cleared a framebuffer the screen's size when the window was made, for Skia to draw
