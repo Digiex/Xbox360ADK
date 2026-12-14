@@ -1016,6 +1016,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#displayreset" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DisplayReset
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#guide" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1578,6 +1589,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#displayreset" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DisplayReset
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#guide" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1803,6 +1825,10 @@
 <td>An app's own fonts, read from a folder beside default.xex, in place of the kit's default font, Inter (Latin, Greek and Cyrillic only). An app sets <code>Adk360InterFont</code> to false in its project, so Inter isn't packaged, puts its fonts in its output, and hands them to Avalonia with <a href="#appfonts"><code>AppFonts.Use</code></a> from <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>'s <code>configure</code>.</td>
 </tr>
 <tr>
+<td><a href="#displayreset"><code>DisplayReset</code></a></td>
+<td>What <a href="#xsdkgpu"><code>XsdkGpu.ResetDisplay</code></a> did.</td>
+</tr>
+<tr>
 <td><a href="#guide"><code>Guide</code></a></td>
 <td>The console's own UI over the app: XAM's message box and on-screen keyboard, and whether the Guide or one of XAM's dialogs is up.</td>
 </tr>
@@ -1936,6 +1962,38 @@
 <tr>
 <td><code>public static AppBuilder Use(AppBuilder builder, string name, string folder, string family, string[] fallbacks = null, IReadOnlyDictionary&lt;string, string&gt; later = null)</code></td>
 <td>Adds the fonts in <code>folder</code> to the app as the collection <code>fonts:&lt;name&gt;</code>, and makes <code>family</code> every text's default font.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="displayreset">DisplayReset<a class="headerlink" href="#displayreset" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="n">DisplayReset</span>
+</code></pre></div>
+<p>Enum in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/XsdkGpu.cs#L413">source</a></p>
+<p>What <a href="#xsdkgpu"><code>XsdkGpu.ResetDisplay</code></a> did.</p>
+<p><strong>Values</strong></p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Changed</code></td>
+<td>The output is in the new mode, and frames are drawn at its size.</td>
+</tr>
+<tr>
+<td><code>ChangedSizeKept</code></td>
+<td>The output is in the new mode, but it would take frames of another size (it moved on or off 1080p with <a href="#xboxapp"><code>XboxApp.Native1080p</code></a>): frames stay at their size, scaled to it, until the app starts again.</td>
+</tr>
+<tr>
+<td><code>Refused</code></td>
+<td>The console refused the mode: the output kept the mode it had.</td>
+</tr>
+<tr>
+<td><code>Unavailable</code></td>
+<td>Nothing changed: there's no display (Xenia), the first frame hasn't been shown yet, or the output is a size the kit scales to itself (a monitor's).</td>
 </tr>
 </tbody>
 </table>
@@ -2883,6 +2941,10 @@
 <tr>
 <td><code>public (uint Vblanks, uint Flips, uint Missed) PresentStats()</code></td>
 <td>The display's counts since the start: vblanks, frames flipped onto the screen, and vblanks that showed the last frame again.</td>
+</tr>
+<tr>
+<td><code>public DisplayReset ResetDisplay()</code></td>
+<td>Sets the console's output to the mode its settings and any mode override give now, while the app runs: after the app has changed the resolution setting or set an override, as a dashboard does. The Guide follows the new mode. The screen is black for a moment; frames go on at the size they're drawn at (<a href="#xsdkgpu"><code>XsdkGpu.Width</code></a> by <a href="#xsdkgpu"><code>XsdkGpu.Height</code></a>), which the console scales to the new output.<br>Call it on the UI thread or any other but the render thread: it waits for the frame being drawn, then changes the output between frames. It takes up to a second or so.</td>
 </tr>
 <tr>
 <td><code>public (uint Compiled, uint Read) ShaderCounts()</code></td>

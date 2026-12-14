@@ -1061,6 +1061,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#animationloop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AnimationLoop
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#appframe" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1732,6 +1743,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#animationloop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AnimationLoop
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#appframe" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2129,6 +2151,10 @@
 </thead>
 <tbody>
 <tr>
+<td><a href="#animationloop"><code>AnimationLoop</code></a></td>
+<td>Runs an <code>Animation</code> again and again, as <code>IterationCount.Infinite</code> would.</td>
+</tr>
+<tr>
 <td><a href="#appframe"><code>AppFrame</code></a></td>
 <td>A frame of pages, navigated to by address. Register a factory for each page's path with <a href="#appframe"><code>AppFrame.Register</code></a>, then <a href="#appframe"><code>AppFrame.Navigate</code></a> to an address such as <code>"/Pages/TitlePage.xaml?id=1"</code>. The frame keeps a back stack of addresses: B, or <a href="#appframe"><code>AppFrame.GoBack</code></a>, goes back to the page before, made again by its factory. The first page stays. The page coming in slides from the side it comes from and fades in; the page left is taken away at once, or hidden if it is <a href="#apppage"><code>AppPage.KeepWhenLeft</code></a>.</td>
 </tr>
@@ -2259,6 +2285,26 @@
 <tr>
 <td><a href="#xboxtheme"><code>XboxTheme</code></a></td>
 <td>A theme for apps that draw their own controls from panels, borders, text and images: templates for <code>Window</code>, <code>ContentControl</code>, <code>UserControl</code> and <code>ItemsControl</code>, and nothing else. It starts faster than Avalonia's <code>SimpleTheme</code>, which makes a theme for each of its ninety controls when it's added (on the console, half a second of the start).<br><code>public override void Initialize() =&gt; Styles.Add(new XboxTheme());</code><br>An <code>ItemsControl</code> shows its items, laid out by its <code>ItemsPanel</code>, and nothing else: lists bound to data work under it. A <code>Button</code>, a <code>TextBox</code>, a <code>ScrollViewer</code>, a <code>ListBox</code> or any other templated control of Avalonia's with a look of its own has no template under it and draws nothing: an app that uses them adds <code>SimpleTheme</code> instead.<br>The window's <code>Foreground</code> is <a href="#palette"><code>Palette.Text</code></a>, so text that sets no colour of its own is white on the black window, and follows <a href="#palette"><code>Palette.Text</code></a> when the app changes its colour. A colour set on an element or by a style still wins.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="animationloop">AnimationLoop<a class="headerlink" href="#animationloop" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">AnimationLoop</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/AnimationLoop.cs#L12">source</a></p>
+<p>Runs an <code>Animation</code> again and again, as <code>IterationCount.Infinite</code> would.</p>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static Task RunLoopingAsync(this Animation animation, Animatable control, CancellationToken token)</code></td>
+<td>Runs the animation on the control, one pass after another, until <code>token</code> is cancelled. The animation's <code>Animation.IterationCount</code> is set to one pass. Call it on the UI thread; the task ends when it's cancelled.</td>
 </tr>
 </tbody>
 </table>
@@ -2927,8 +2973,16 @@
 <td>The brush of the names of the sections not shown. The default is <a href="#palette"><code>Palette.SubText</code></a>; setting <code>null</code> restores it.</td>
 </tr>
 <tr>
+<td><code>public double HeaderFontSize { get; set; }</code></td>
+<td>The size of the sections' names. The default is 26. An app makes it smaller to fit long names, such as a language's, beside the <a href="#hub"><code>Hub.Logo</code></a> and <a href="#hub"><code>Hub.TopRight</code></a>; <a href="#hub"><code>Hub.MeasureHeaders</code></a> gives the width they then take.</td>
+</tr>
+<tr>
 <td><code>public StackPanel Headers { get; }</code></td>
 <td>The section names' panel, for an app that fits them to the room it has.</td>
+</tr>
+<tr>
+<td><code>public double HeaderSpacing { get; set; }</code></td>
+<td>The room after each section's name. The default is 30.</td>
 </tr>
 <tr>
 <td><code>public bool IsBuilding { get; }</code></td>
@@ -2964,6 +3018,10 @@
 <tr>
 <td><code>public void Leaving()</code></td>
 <td>Tells the hub its page is left, so its sections' grids stop moving it. The sections stay in place meanwhile. A hub does this itself when it's detached from the tree, and when an <a href="#appframe"><code>AppFrame</code></a> hides its page (<a href="#apppage"><code>AppPage.KeepWhenLeft</code></a>), after the page's <a href="#apppage"><code>AppPage.OnNavigatedFrom</code></a>: call it only for a hub hidden some other way. Calling it again does nothing.</td>
+</tr>
+<tr>
+<td><code>public double MeasureHeaders()</code></td>
+<td>The width the sections' names take at <a href="#hub"><code>Hub.HeaderFontSize</code></a> and <a href="#hub"><code>Hub.HeaderSpacing</code></a>, each as wide as its bold (selected) form, with the room after each; measured now, so it's right straight after either changes.</td>
 </tr>
 <tr>
 <td><code>public bool Prebuild(int index)</code></td>
