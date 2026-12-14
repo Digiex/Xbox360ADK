@@ -180,10 +180,9 @@ namespace Adk360.Controls
             TimeSpan total = Wait + scroll + Hold;
             double Cue(TimeSpan at) => at.TotalMilliseconds / total.TotalMilliseconds;
             scrolling = new CancellationTokenSource();
-            new Animation
+            _ = new Animation
             {
                 Duration = total,
-                IterationCount = IterationCount.Infinite,
                 Children =
                 {
                     new KeyFrame { Cue = new Cue(0), Setters = { new Setter(TranslateTransform.XProperty, 0d) } },
@@ -191,7 +190,7 @@ namespace Adk360.Controls
                     new KeyFrame { Cue = new Cue(Cue(Wait + scroll)), Setters = { new Setter(TranslateTransform.XProperty, -distance) } },
                     new KeyFrame { Cue = new Cue(1), Setters = { new Setter(TranslateTransform.XProperty, -distance) } },
                 },
-            }.RunAsync(text, scrolling.Token);   // on the text: Avalonia's transform animator moves its RenderTransform
+            }.RunLoopingAsync(text, scrolling.Token);   // on the text: Avalonia's transform animator moves its RenderTransform
         }
 
         bool Fits(double width) => fitted != null && fitted == text.Text && fittedWidth == width;
