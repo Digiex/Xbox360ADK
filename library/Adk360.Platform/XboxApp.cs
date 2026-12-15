@@ -6,7 +6,8 @@
 // A frame, once a vblank: the four controllers' states turned into events (GamePadInputs: any of them drives the app
 // unless GamePadUserIndex picks one), the dispatcher's jobs (input, layout, animation),
 // then the render, on a thread of its own on another hardware thread, while the next frame's jobs run (as Avalonia's
-// desktop platforms do: XsdkPlatform.RenderThread). A frame where nothing changed draws and presents nothing.
+// desktop platforms do: XsdkPlatform.RenderThread). A frame where nothing changed draws and presents nothing, but a
+// still screen presents once a second: XAM takes a title with no frame for 5 s as hung when the console is turned off.
 //
 // The splash screen stays up until the first frame, or longer while the app holds it (SplashScreen.cs).
 //
@@ -131,6 +132,9 @@ public static class XboxApp
     /// presents nothing and isn't counted.
     /// </summary>
     public static int Presented => XsdkPlatform.Window?.Frames ?? 0;
+
+    // How long a still screen goes without a frame: well inside the 5 s XAM allows when the console is turned off.
+    const int StillPresentMs = 1000;
 
     /// <summary>
     /// Microseconds the UI thread has spent on its part of the frames since <see cref="Run{TApp}"/> started: the
@@ -279,6 +283,8 @@ public static class XboxApp
         var pads = GamePads = new GamePadInputs { UserIndex = gamePadUserIndex };
         var renderer = new XsdkPlatform.RenderThread(RenderHardwareThread);
         bool inFlight = false;
+        int lastPresented = 0;
+        long lastPresentAt = Environment.TickCount64;
         try
         {
             while (exitCode == null)
@@ -287,7 +293,15 @@ public static class XboxApp
                 long frameStart = Stopwatch.GetTimestamp();
                 Guide.Poll();
                 RaiseFrame();
-                if (Guide.KeepsPresenting)
+                // XAM takes a title that hasn't presented for 5 s as hung when the console is turned off, and stops
+                // there (it raised an exception on the devkit); an app on a still screen presents a frame a second.
+                if (Presented != lastPresented)
+                {
+                    lastPresented = Presented;
+                    lastPresentAt = Environment.TickCount64;
+                }
+                bool stale = Environment.TickCount64 - lastPresentAt >= StillPresentMs;
+                if (Guide.KeepsPresenting || stale)
                     keepPresenting.Background = keepBrushes[Frames & 1];
                 if (pads.Poll(Window, (long)now, Guide.IsVisible) && ExitOnBackAndStart)
                     exitCode = 0;
@@ -312,7 +326,7 @@ public static class XboxApp
                 }
                 // A held splash (SplashScreen.Hold) stays on screen: nothing renders until the app dismisses it, but while
                 // XAM may be showing a toast, frames of the splash alone, so that it moves (Guide.KeepsPresenting).
-                if (!SplashScreen.Rendering(Now) && !(Guide.KeepsPresenting && SplashScreen.ShowAloneWhileHeld()))
+                if (!SplashScreen.Rendering(Now) && !((Guide.KeepsPresenting || stale) && SplashScreen.ShowAloneWhileHeld()))
                 {
                     gpu.WaitForVblank();
                     continue;

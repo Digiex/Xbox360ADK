@@ -525,6 +525,18 @@ render took 14.3 and 9.0 ms a frame right and left at 1920x1080 against 10.8 and
 28 and 17 ms against 20 and 17 ms. Silverdash's `ui.screenshot` reads a frame back from the GPU at the size drawn
 (`tools/screenshot.py` in Silverdash360); at 1920x1080 its text matched the Silverlight build's for sharpness.
 
+## A still screen presents a frame a second (2026-12-15)
+
+Turning the devkit off from Silverdash360 stopped it in the debugger: XAM printed "Detected UI hang on power-down of 5
+seconds" and raised an exception from its power-down task, before it told the console to power off. When the console is
+turned off, XAM checks when the title last presented (the kernel's swap tells it of each frame) and takes a title with
+no frame for 5 s as hung. An app on the kit presents only when something changes, so a still screen went 10–19 s
+without a frame (XAM's last-swap time read over XBDM, on Silverdash360's hub).
+
+`XboxApp.Run` now presents a frame when a second has gone by without one, through the same one-pixel overlay that keeps
+frames coming while the Guide is up; a held splash shows a frame of itself alone. On the devkit XAM's last-swap time then
+changed at every read for three minutes on the still hub.
+
 ## Changing the output's mode while the app runs (2026-12-15)
 
 A dashboard changes the resolution, the screen format and the like without starting again, and the Guide follows the
