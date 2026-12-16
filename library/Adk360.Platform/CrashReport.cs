@@ -3,13 +3,15 @@
 //
 // - An exception on the UI thread that nothing handled: XboxApp.Run goes on presenting frames, shows the box, and ends
 //   once it's answered.
-// - An end nothing in the app could show a box for (a fault in native code, an exception on another thread, the memory
-//   running out) is written to game:\last-exit.txt as it happens, by the host or here, and the box is shown the next
+// - An end nothing in the app could show a box for (an exception on another thread, the JIT's pool full, an abort in
+//   the runtime) is written to game:\last-exit.txt as it happens, by the host or here, and the box is shown the next
 //   time the app starts, once its first frame is up:
 //
 //       status=<the exit status, decimal>
 //       reason=<one line>
 //       <anything else worth showing: what was running, addresses>
+//
+//   A native fault that stops the title in the console's own crash screen, a hang and the power switch write nothing.
 //
 // The box never keeps the app from ending. It's closed if nobody answers it, and an app that keeps ending soon after it
 // starts (a dashboard the console starts again and again, say) shows it three times in a row and then ends without:

@@ -169,9 +169,13 @@ message, the first lines of where it was thrown, the exit code and where the log
 - **An exception on the UI thread** that nothing handled, also one thrown as the app makes its content: the box comes at
   once, over the app's last frame, and the app ends when it's answered, or after two minutes. Nothing of the app's runs
   meanwhile but the drawing.
-- **Any other end** (a fault in native code, an exception on another thread, the JIT's pool full) can't show a box as it
-  happens. Its reason is written to `game:\last-exit.txt`, by the host or the kit, and the box comes over the first
-  frame of the app's next start. The file is deleted as it's read.
+- **An end the host makes** (an exception on another thread, the JIT's pool full, a failed assertion or an abort in the
+  runtime, an exit with another status than 0) can't show a box as it happens. Its reason is written to
+  `game:\last-exit.txt`, by the host or the kit, and the box comes over the first frame of the app's next start. The file
+  is deleted as it's read.
+- **No box comes** after a fault in native code that stops the title in the console's own crash screen, a hang or the
+  power switch, as nothing is written then. Nor does one when the app ends before its first frame at every start: the
+  app itself shows the box, so the reason is in the file and the log only.
 - **An app that ends again and again** soon after it starts shows the box three times in a row, and then ends without
   one until it has run for a minute (`game:\crash-boxes.txt` holds the count).
 

@@ -121,8 +121,8 @@ public static class XboxApp
 
     /// <summary>
     /// Whether the console's message box tells the user when the app ended by itself: at once for an exception on the UI
-    /// thread that nothing handled, before the app ends, and as the app next starts for an end it couldn't show then (a
-    /// fault in native code, an exception on another thread). On by default. An app that keeps ending soon after it
+    /// thread that nothing handled, before the app ends, and as the app next starts for an end it couldn't show then
+    /// (an exception on another thread, an abort in the runtime). On by default. An app that keeps ending soon after it
     /// starts shows three boxes in a row and then none, until it has run for a minute. The texts are
     /// <see cref="CrashText"/>; <see cref="Crashed"/> tells the app first. Set it before <see cref="Run{TApp}"/>.
     /// </summary>

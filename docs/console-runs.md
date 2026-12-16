@@ -736,4 +736,6 @@ To check on a console:
 - the press that closes the Guide or a dialog not reaching the app;
 - the Guide over an animation, and a dialog given to the second controller;
 - the box after an exception, unanswered for two minutes, with the Guide open as it's thrown, and as the app starts; the
-  box at the start after a native fault; four quick ends in a row.
+  box at the next start after a full JIT pool and after an exception on another thread; a crash while a video plays; four
+  quick ends in a row;
+- how long a fallback lookup takes with all of Silverdash's read-later fonts unread (about 12,000 ranges to go through).

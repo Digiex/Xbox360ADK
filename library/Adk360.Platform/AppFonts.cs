@@ -380,7 +380,9 @@ public sealed class AppFonts : FontCollectionBase
                     for (int i = 0; i < list.Length; i++)
                     {
                         list[i] = new FontFallback { FontFamily = new FontFamily(collection + families[i]) };
-                        if (coverage != null && coverage.TryGetValue(families[i], out UnicodeRange characters))
+                        // One read by its name before the first fallback needs no ranges either.
+                        if (AppFonts.collection?.IsUnread(families[i]) == true && coverage != null &&
+                            coverage.TryGetValue(families[i], out UnicodeRange characters))
                             list[i].UnicodeRange = characters;
                     }
                     made = list;
