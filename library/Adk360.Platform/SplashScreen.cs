@@ -196,13 +196,20 @@ public static class SplashScreen
         };
         faded.Opacity = 0;
         int presented = XboxApp.Presented;
-        DispatcherTimer.RunOnce(() =>
+        void Done()
         {
+            // The Guide stopped the fade (XboxApp.PausesForGuide): looked at again later.
+            if (faded.Opacity > 0)
+            {
+                DispatcherTimer.RunOnce(Done, TimeSpan.FromMilliseconds(FadeOutMs));
+                return;
+            }
             Console.WriteLine($"SplashScreen: faded out, {XboxApp.Presented - presented} frames shown");
             (faded.Parent as Panel)?.Children.Remove(faded);
             overlayImage?.Dispose();
             overlayImage = null;
-        }, TimeSpan.FromMilliseconds(FadeOutMs + 100));
+        }
+        DispatcherTimer.RunOnce(Done, TimeSpan.FromMilliseconds(FadeOutMs + 100));
     }
 
     // splash.raw: the width and height, big-endian, then each pixel as 0x00RRGGBB (bytes 0, R, G, B), row by row.

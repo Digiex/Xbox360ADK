@@ -3,8 +3,8 @@
 //
 //     public static int Main(string[] args) => XboxApp.Run<App>(() => new MainView());
 //
-// A frame, once a vblank: the four controllers' states turned into events (GamePadInputs: any of them drives the app
-// unless GamePadUserIndex picks one), the dispatcher's jobs (input, layout, animation),
+// A frame, once a vblank: the four controllers' states, and the remote's and the keyboards' keys, turned into events
+// (GamePadInputs: any of them drives the app unless GamePadUserIndex picks one), the dispatcher's jobs (input, layout, animation),
 // then the render, on a thread of its own on another hardware thread, while the next frame's jobs run (as Avalonia's
 // desktop platforms do: XsdkPlatform.RenderThread). A frame where nothing changed draws and presents nothing, but a
 // still screen presents once a second: XAM takes a title with no frame for 5 s as hung when the console is turned off.
@@ -17,7 +17,11 @@
 //
 // An exception the app's code throws on the UI thread goes to Dispatcher.UIThread.UnhandledException, whether it was
 // thrown in a dispatcher job or in a handler the frame loop calls itself (Frame, FirstPresented, the controller's
-// events): a handler that sets e.Handled keeps the app running. One no handler takes ends the app, and Run returns 1.
+// events): a handler that sets e.Handled keeps the app running. One no handler takes ends the app, and Run returns 1
+// once the user has been told in the console's message box (CrashReport.cs).
+//
+// While the Guide or one of XAM's dialogs is up the frames go on, as XAM's UI shows only with them, but the animations
+// in them stand still (PausesForGuide, AnimationClock.cs).
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -25,6 +29,7 @@ using System.Linq;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Threading;
+using System.Threading.Tasks;
 using Adk360.Input;
 using Avalonia;
 using Avalonia.Controls;
@@ -42,7 +47,8 @@ namespace Adk360.Platform;
 /// <remarks>
 /// <para>
 /// Each frame, once a vblank, Run raises <see cref="Frame"/>, turns the four controllers' states into events (any of
-/// them drives the app unless <see cref="GamePadUserIndex"/> picks one; each event's <c>UserIndex</c> says which), runs the
+/// them drives the app unless <see cref="GamePadUserIndex"/> picks one; each event's <c>UserIndex</c> says which) and the
+/// media remote's, USB keyboards' and chatpads' keys into events, runs the
 /// dispatcher's jobs (input, layout, animation, the app's own) and starts the render on a thread of its own, which draws
 /// while the next frame's jobs run. A frame where nothing changed draws and presents nothing.
 /// </para>
@@ -59,7 +65,8 @@ namespace Adk360.Platform;
 /// in a job of its own, which the next RunJobs runs before its other jobs (the same frame's; the next frame's for
 /// <see cref="FirstPresented"/>, which is raised after the jobs). A handler that sets
 /// <see cref="DispatcherUnhandledExceptionEventArgs.Handled"/> keeps the app running; an exception no handler takes
-/// is written to the log and ends the app, and Run returns 1. Subscribe once Run has set Avalonia up: in the content
+/// is written to the log and ends the app: the console's message box tells the user (<see cref="ShowsCrashBox"/>), and
+/// Run returns 1. Subscribe once Run has set Avalonia up: in the content
 /// function, say, not in <c>Main</c> before Run. A <see cref="DispatcherTimer"/>'s <c>Tick</c> handler is the
 /// exception: Avalonia keeps its exception in the tick's task, raises nothing, and stops the timer, so a handler that
 /// may throw catches its own exceptions.
@@ -102,6 +109,38 @@ public static class XboxApp
     /// whose own controls use BACK and START, such as a dashboard, turns it off.
     /// </summary>
     public static bool ExitOnBackAndStart = true;
+
+    /// <summary>
+    /// Whether the app's animations stand still while the Guide or one of XAM's dialogs is up, and go on from where they
+    /// were as it closes. On by default. All of Avalonia's animations and transitions do, and what the kit's controls
+    /// move themselves; the app's own movement takes its time from <see cref="AnimationNow"/> to do the same, and a
+    /// video or a game is paused from <see cref="Guide.IsSystemUiOpenChanged"/>. The frames themselves go on, as the
+    /// console's UI shows only while the app presents them.
+    /// </summary>
+    public static bool PausesForGuide = true;
+
+    /// <summary>
+    /// Whether the console's message box tells the user when the app ended by itself: at once for an exception on the UI
+    /// thread that nothing handled, before the app ends, and as the app next starts for an end it couldn't show then (a
+    /// fault in native code, an exception on another thread). On by default. An app that keeps ending soon after it
+    /// starts shows three boxes in a row and then none, until it has run for a minute. The texts are
+    /// <see cref="CrashText"/>; <see cref="Crashed"/> tells the app first. Set it before <see cref="Run{TApp}"/>.
+    /// </summary>
+    public static bool ShowsCrashBox = true;
+
+    /// <summary>
+    /// The texts of the box <see cref="ShowsCrashBox"/> shows, in English by default.
+    /// </summary>
+    public static CrashText CrashText { get; set; } = new();
+
+    /// <summary>
+    /// Raised on the UI thread before the box of <see cref="ShowsCrashBox"/>, whether it's shown or not: as an exception
+    /// ends the app, or after the first frame when the last run ended by itself (<see cref="CrashEventArgs.WasLastRun"/>).
+    /// A handler can send a report, or show the app's own message and turn the box off
+    /// (<see cref="CrashEventArgs.ShowsBox"/>). In the first case the app ends as soon as the box is answered, so a
+    /// handler does its work before it returns. Subscribe before <see cref="Run{TApp}"/>.
+    /// </summary>
+    public static event EventHandler<CrashEventArgs> Crashed;
 
     /// <summary>
     /// The app's window, once <see cref="Run{TApp}"/> has made it; null before.
@@ -169,6 +208,12 @@ public static class XboxApp
     public static double Now => clock.Elapsed.TotalMilliseconds;
 
     /// <summary>
+    /// <see cref="Now"/> less the time the animations have stood still for the Guide (<see cref="PausesForGuide"/>):
+    /// the clock for what an app moves itself, in <see cref="Frame"/> say, so that it stops and goes on with them.
+    /// </summary>
+    public static double AnimationNow => AnimationClock.Now;
+
+    /// <summary>
     /// Raised on the UI thread once a frame, before the frame's jobs and render (as Silverlight's
     /// <c>CompositionTarget.Rendering</c>). Each handler is called on its own: one that throws doesn't keep the others
     /// from running, and its exception goes to <see cref="Dispatcher.UnhandledException"/> (see the remarks on
@@ -211,7 +256,7 @@ public static class XboxApp
     /// <param name="configure">When given, adds to the <see cref="AppBuilder"/> before setup (the app's own fonts with
     /// <see cref="AppFonts.Use"/>, say).</param>
     /// <returns>The code given to <see cref="Exit"/>; 0 when BACK and START end the app; 1 when there's no GPU, a render
-    /// fails or an exception on the UI thread isn't handled (<see cref="Dispatcher.UnhandledException"/>, see the
+    /// fails, the app can't be set up or an exception on the UI thread isn't handled (<see cref="Dispatcher.UnhandledException"/>, see the
     /// remarks on <see cref="XboxApp"/>).</returns>
     public static int Run<TApp>(Func<Control> content, Action<AppBuilder> configure = null) where TApp : Application, new()
     {
@@ -219,6 +264,31 @@ public static class XboxApp
         // The first Console write sets the console up (0.3 s with System.Console left to the JIT): marked apart.
         Mark("console written");
         clock.Start();
+        CrashReport.AppName = AppName(typeof(TApp).Assembly);
+        CrashEventArgs lastExit = CrashReport.TakeLastExit();
+        AppDomain.CurrentDomain.UnhandledException += CrashReport.OnUnhandled;
+        try
+        {
+            return RunApp<TApp>(content, configure, lastExit);
+        }
+        catch (Exception e)
+        {
+            // Before there was a window to show the box over: the next start tells.
+            Console.WriteLine($"XboxApp: unhandled: {e}");
+            CrashReport.OnUnhandled(null, new UnhandledExceptionEventArgs(e, true));
+            return 1;
+        }
+        finally
+        {
+            AppDomain.CurrentDomain.UnhandledException -= CrashReport.OnUnhandled;
+        }
+    }
+
+    static string AppName(Assembly app) =>
+        app.GetCustomAttribute<AssemblyTitleAttribute>()?.Title is { Length: > 0 } title ? title : app.GetName().Name;
+
+    static int RunApp<TApp>(Func<Control> content, Action<AppBuilder> configure, CrashEventArgs lastExit) where TApp : Application, new()
+    {
         XsdkGpu gpu = Gpu = XsdkGpu.Open(Native1080p);
         Mark("GPU open");
         if (gpu == null)
@@ -265,33 +335,50 @@ public static class XboxApp
         };
         IBrush[] keepBrushes = { new SolidColorBrush(Color.FromArgb(1, 0, 0, 0)), new SolidColorBrush(Color.FromArgb(2, 0, 0, 0)) };
         Overlay = new Panel { Children = { keepPresenting } };
-        Control appContent = content();
+        // An exception as the content is made ends the app as a later one does, over a black window.
+        Exception crash = null;
+        Control appContent;
+        try
+        {
+            appContent = content();
+        }
+        catch (Exception e)
+        {
+            (crash, appContent) = (e, new Panel());
+        }
         Mark("content made");
+        var root = new Panel { Children = { appContent, Overlay } };
         Window = new Window
         {
             Width = Width,
             Height = Height,
             Background = Brushes.Black,
-            Content = SplashScreen.Wrap(new Panel { Children = { appContent, Overlay } }, appContent),
+            Content = SplashScreen.Wrap(root, appContent),
         };
         Mark("window made");
         Window.Show();
         Mark("window shown");
 
-        // The four controllers, each holding its input back from the app while the Guide is up, and until every button
-        // on it is let go after it closes.
+        // The four controllers, each holding its input back from the app while the Guide is up, and until everything on
+        // it is let go after it closes; a thread of their own reads them between the frames.
         var pads = GamePads = new GamePadInputs { UserIndex = gamePadUserIndex };
+        var poller = pads.Source = new InputPoller(pads);
+        poller.Start();
         var renderer = new XsdkPlatform.RenderThread(RenderHardwareThread);
-        bool inFlight = false;
+        bool inFlight = false, renders = true;
         int lastPresented = 0;
         long lastPresentAt = Environment.TickCount64;
         try
         {
+            if (crash != null)
+                throw new InvalidOperationException("the app's content failed", crash);
             while (exitCode == null)
             {
                 double now = Now;
                 long frameStart = Stopwatch.GetTimestamp();
                 Guide.Poll();
+                AnimationClock.Pause(PausesForGuide && Guide.IsSystemUiOpen);
+                CrashReport.Settle(now);
                 RaiseFrame();
                 // XAM takes a title that hasn't presented for 5 s as hung when the console is turned off, and stops
                 // there (it raised an exception on the devkit); an app on a still screen presents a frame a second.
@@ -317,7 +404,8 @@ public static class XboxApp
                     catch (Exception e)
                     {
                         Console.WriteLine($"XboxApp: render failed: {e}");
-                        inFlight = false;
+                        inFlight = renders = false;
+                        crash = e.InnerException ?? e;
                         exitCode ??= 1;
                         break;
                     }
@@ -348,6 +436,8 @@ public static class XboxApp
                     firstPresented = true;
                     Mark("first frame presented");
                     Raise(FirstPresented);
+                    if (lastExit != null)
+                        Dispatcher.UIThread.Post(() => _ = ShowLastExit(lastExit));
                 }
             }
         }
@@ -355,7 +445,8 @@ public static class XboxApp
         {
             // No handler of Dispatcher.UIThread.UnhandledException took it (RunJobs rethrows such an exception), or the
             // loop itself failed: the app ends, past the frame in flight and the player's threads.
-            Console.WriteLine($"XboxApp: unhandled: {e}");
+            crash ??= e;
+            Console.WriteLine($"XboxApp: unhandled: {crash}");
             exitCode ??= 1;
         }
         if (inFlight)
@@ -368,11 +459,137 @@ public static class XboxApp
             {
                 Console.WriteLine($"XboxApp: render failed: {e}");
                 exitCode ??= 1;
+                renders = false;
             }
         }
+        poller.Stop();
         // A player still open is closed, so adkmedia.dll's threads have ended before the host does.
         MediaPlayer.CloseOpen();
+        if (crash != null)
+        {
+            CrashEventArgs report = CrashReport.FromException(crash);
+            if (CrashReport.Announce(report, Crashed) && !(renders && ShowCrash(report, root, keepPresenting, keepBrushes, renderer, gpu)))
+                CrashReport.WriteLastExit(report);
+        }
+        else if (exitCode == 0)
+            CrashReport.Settle(Now, ending: true);
         return exitCode.Value;
+    }
+
+    // How long the box of an app that's ending waits for an answer, and how long for XAM to take it down after.
+    const int CrashBoxMs = 120_000, CrashCloseMs = 3_000;
+
+    // Shows the box over the app's last frame, the app's own code no longer running: no controller's events, no Frame,
+    // and of the dispatcher's jobs only the ones that draw. False when it couldn't be shown.
+    static bool ShowCrash(CrashEventArgs report, Panel root, Border keepPresenting, IBrush[] keepBrushes,
+                          XsdkPlatform.RenderThread renderer, XsdkGpu gpu)
+    {
+        (string title, string text) = CrashReport.Texts(report);
+        Task<int?> box = null;
+        // Avalonia holds the drawing back for input jobs that don't come here, timed by the clock this stops.
+        AnimationClock.Pause(true);
+        Guide.Quiet = true;
+        long deadline = Environment.TickCount64 + CrashBoxMs;
+        bool cancelled = false;
+        while (true)
+        {
+            Guide.Poll();
+            long now = Environment.TickCount64;
+            if (box == null)
+            {
+                // The Guide, or a dialog of the app's, is up: the box comes once the user has closed it.
+                if (Guide.IsVisible)
+                    deadline = now + CrashBoxMs;
+                else
+                {
+                    try
+                    {
+                        box = Guide.ShowMessageBoxAsync(title, text, new[] { CrashText.Button }, 0, MessageBoxIcon.Error);
+                        // Refused at once, with no box: nothing to wait for.
+                        if (box.IsCompleted && !Guide.IsVisible)
+                            return box.Status == TaskStatus.RanToCompletion && box.Result != null;
+                    }
+                    catch (GuideAlreadyVisibleException)
+                    {
+                        // Just closed: XAM takes the next one 0.4 s after.
+                    }
+                    catch (Exception e)
+                    {
+                        Console.WriteLine($"XboxApp: the crash box: {e.Message}");
+                        return false;
+                    }
+                }
+            }
+            // Ending while XAM's UI is up would hang the console, so it's gone first.
+            else if (!Guide.IsVisible)
+                return true;
+            if (now >= deadline)
+            {
+                if (cancelled || box == null)
+                {
+                    Console.WriteLine("XboxApp: the crash box: given up on");
+                    return box != null;
+                }
+                cancelled = true;
+                deadline = now + CrashCloseMs;
+                Guide.CancelDialogs();
+            }
+            keepPresenting.Background = keepBrushes[Frames++ & 1];
+            try
+            {
+                // Not the dispatcher's pump: it would run every job that waits, the app's timers among them.
+                Dispatcher.UIThread.RunJobs(DispatcherPriority.UiThreadRender);
+            }
+            catch (Exception e)
+            {
+                // The app's content fails each time it's laid out, say: the box is shown over black.
+                Console.WriteLine($"XboxApp: while ending: {e.GetType().Name}: {e.Message}");
+                if (root.Children.Count > 1 || Overlay.Children.Count > 1)
+                {
+                    root.Children.Clear();
+                    Overlay.Children.Clear();
+                    Overlay.Children.Add(keepPresenting);
+                    root.Children.Add(Overlay);
+                }
+            }
+            try
+            {
+                renderer.Begin(_ => gpu.WaitForVblank());
+                renderer.End();
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"XboxApp: render failed: {e}");
+                return false;
+            }
+        }
+    }
+
+    // The last run ended by itself: the box comes over this one, which goes on.
+    static async Task ShowLastExit(CrashEventArgs report)
+    {
+        if (!CrashReport.Announce(report, Crashed))
+            return;
+        (string title, string text) = CrashReport.Texts(report);
+        long deadline = Environment.TickCount64 + 30_000;
+        while (Environment.TickCount64 < deadline)
+        {
+            try
+            {
+                await Guide.ShowMessageBoxAsync(title, text, new[] { CrashText.Button }, 0, MessageBoxIcon.Error);
+                return;
+            }
+            catch (GuideAlreadyVisibleException)
+            {
+                // The app's own dialog came first, or a sign-in: after it.
+                await Task.Delay(500);
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"XboxApp: the crash box: {e.Message}");
+                return;
+            }
+        }
     }
 
     // Frame's handlers as an array, made again only when they change: each is called on its own, so that one that

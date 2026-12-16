@@ -11,8 +11,10 @@
 //
 // XAM's UI shows only while the title keeps presenting (xsdk:docs/HARDWARE.md, "The Guide shows through VdSwap"), so
 // while IsVisible (and for a while after XAM's notifications, for its toasts: KeepsPresenting) XboxApp presents every
-// frame even when nothing changed, and the controller's input goes to XAM,
-// not the app: none reaches the app until every button is let go after it closes.
+// frame even when nothing changed, and the controller's input goes to XAM, not the app: what was held is let go in the
+// app as XAM takes it, and none reaches the app until everything on the controller is let go after it closes. Meanwhile
+// the app's animations stand still (XboxApp.PausesForGuide), and IsSystemUiOpenChanged tells the app, for what else it
+// pauses, such as a video.
 //
 // Asking for a dialog while one is up, the Guide included, or in the 0.3 to 0.4 s after one closes, gives XAM's
 // ERROR_ACCESS_DENIED at once and shows nothing (xsdk:docs/HARDWARE.md, "XAM's dialogs"): that throws
@@ -62,8 +64,9 @@ public sealed class GuideAlreadyVisibleException : InvalidOperationException
 /// <remarks>
 /// <para>
 /// The dialogs' tasks complete on the UI thread. While the Guide or a dialog is up, <see cref="XboxApp"/> presents every
-/// frame so XAM's UI shows, and the controller's input goes to XAM, not the app: none reaches the app until every button
-/// is let go after it closes.
+/// frame so XAM's UI shows, and the controller's input goes to XAM, not the app: none reaches the app until every button,
+/// stick and trigger is let go after it closes. The app's animations stand still meanwhile
+/// (<see cref="XboxApp.PausesForGuide"/>); <see cref="IsSystemUiOpenChanged"/> tells the app, for what else it pauses.
 /// </para>
 /// <para>
 /// Asking for a dialog while one is up, the Guide included, or just after one closes, throws
@@ -108,10 +111,19 @@ public static unsafe class Guide
     // XN_SYS_SIGNINCHANGED: a profile signed in or out, its parameter the controllers whose sign-in changed, a bit
     // each (xenia:src/xenia/xbox.h, kXNotificationSystemSignInChanged).
     const uint XnSysSigninChanged = 0x0A;
+
+    // The notifications XAM may show a toast with: its UI closing, a sign-in, a storage device or a controller that came
+    // or went, the connection to Xbox LIVE, an invitation, finished content or a friend's request. The others come and
+    // go without one (a friend's presence, the music's state, the profile's settings), some of them every few seconds,
+    // and mustn't keep a still screen drawing.
+    internal static bool MayToast(uint id) => id is XnSysUi or XnSysSigninChanged or 0x0B or 0x12 or 0x02000001 or
+        0x02000002 or 0x02000003 or 0x02000007 or 0x04000002;
     /// <summary>
     /// The most buttons a message box takes: 3.
     /// </summary>
     public const int MaxButtons = 3;
+    // The most characters the box's title or a button, and its text, may have: XAM keeps no end mark for more.
+    const int MaxLabel = 42, MaxText = 383;
 
     static nint listener;
     static bool listening, noXam, open;
@@ -124,7 +136,7 @@ public static unsafe class Guide
 
     /// <summary>
     /// Whether XAM may be drawing over the app: while <see cref="IsVisible"/>, and for 8 s after the app starts and after
-    /// any of XAM's notifications, when it may show a toast ("Player1 signed in"). A toast moves only as the app
+    /// a notification of XAM's that can come with a toast ("Player1 signed in"). A toast moves only as the app
     /// presents frames, so while this is true <see cref="XboxApp"/> presents every frame, even when nothing changed.
     /// </summary>
     public static bool KeepsPresenting => IsVisible || Environment.TickCount64 - toastSince < ToastMs;
@@ -137,6 +149,13 @@ public static unsafe class Guide
     /// Whether XAM says its UI is up: the Guide, or a dialog XAM has opened.
     /// </summary>
     public static bool IsSystemUiOpen => open;
+
+    /// <summary>
+    /// Raised on the UI thread, from <see cref="Poll"/>, when <see cref="IsSystemUiOpen"/> changes: true as the Guide
+    /// or one of XAM's dialogs opens, false as it closes. An app pauses its video or its game here. The kit's and the
+    /// app's animations stand still by themselves (<see cref="XboxApp.PausesForGuide"/>).
+    /// </summary>
+    public static event Action<bool> IsSystemUiOpenChanged;
 
     /// <summary>
     /// Whether the console's dialogs can be shown: false off the console (a PC build of an app).
@@ -153,13 +172,14 @@ public static unsafe class Guide
     /// <summary>
     /// Shows the console's message box.
     /// </summary>
-    /// <param name="title">The box's title.</param>
-    /// <param name="text">The message.</param>
-    /// <param name="buttons">The buttons' labels: 1 to <see cref="MaxButtons"/>.</param>
+    /// <param name="title">The box's title: the console shows 42 characters.</param>
+    /// <param name="text">The message: the console shows 383 characters.</param>
+    /// <param name="buttons">The buttons' labels: 1 to <see cref="MaxButtons"/>, 42 characters each.</param>
     /// <param name="focusButton">The index of the button selected first.</param>
     /// <param name="icon">The icon the box shows.</param>
-    /// <param name="userIndex">The user (0-3) whose controller answers; -1, the default, for the first user signed in
-    /// (user 0 when nobody is).</param>
+    /// <param name="userIndex">The user (0-3) whose controller answers; -1, the default, for the controller that last
+    /// pressed a button (<see cref="Adk360.Input.GamePadInputs.LastUserIndex"/>), or before any has, the first user
+    /// signed in (user 0 when nobody is).</param>
     /// <returns>The index of the button pressed, or null when the box was cancelled with B.</returns>
     /// <exception cref="ArgumentException"><paramref name="buttons"/> has none, or more than
     /// <see cref="MaxButtons"/>.</exception>
@@ -173,8 +193,8 @@ public static unsafe class Guide
         Call call = Call.Begin(sizeof(uint));
         char** labels = (char**)call.Alloc(buttons.Count * sizeof(char*));
         for (int i = 0; i < buttons.Count; i++)
-            labels[i] = call.String(buttons[i]);
-        uint returned = XamShowMessageBoxUI(User(userIndex), call.String(title), call.String(text), (uint)buttons.Count,
+            labels[i] = call.String(buttons[i], MaxLabel);
+        uint returned = XamShowMessageBoxUI(User(userIndex), call.String(title, MaxLabel), call.String(text, MaxText), (uint)buttons.Count,
             labels, (uint)Math.Clamp(focusButton, 0, buttons.Count - 1), (uint)icon, (uint*)call.Answer, call.Overlapped);
         var answer = new TaskCompletionSource<int?>(TaskCreationOptions.RunContinuationsAsynchronously);
         call.Done = result => answer.SetResult(result == ErrorSuccess ? (int)*(uint*)call.Answer : null);
@@ -189,8 +209,9 @@ public static unsafe class Guide
     /// <param name="description">The line under the title, saying what to type.</param>
     /// <param name="defaultText">The text the keyboard starts with.</param>
     /// <param name="maxLength">The most characters the text may have.</param>
-    /// <param name="userIndex">The user (0-3) whose controller types; -1, the default, for the first user signed in
-    /// (user 0 when nobody is).</param>
+    /// <param name="userIndex">The user (0-3) whose controller types; -1, the default, for the controller that last
+    /// pressed a button (<see cref="Adk360.Input.GamePadInputs.LastUserIndex"/>), or before any has, the first user
+    /// signed in (user 0 when nobody is).</param>
     /// <returns>The text accepted, or null when the keyboard was cancelled.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxLength"/> is less than 1.</exception>
     /// <exception cref="GuideAlreadyVisibleException">The Guide or another dialog is up.</exception>
@@ -222,9 +243,10 @@ public static unsafe class Guide
             uint id, param;
             while (XNotifyGetNext(listener, 0, &id, &param) != 0)
             {
-                toastSince = Environment.TickCount64;
+                if (MayToast(id))
+                    toastSince = Environment.TickCount64;
                 if (id == XnSysUi)
-                    open = param != 0;
+                    SetOpen(param != 0);
                 Raise(id, param);
             }
         }
@@ -237,6 +259,37 @@ public static unsafe class Guide
             calls.RemoveAt(i);
             call.Finish(result);
         }
+    }
+
+    // Whether the app's handlers are left out: while it's ending, with the crash box up (XboxApp.ShowCrash).
+    internal static bool Quiet { get; set; }
+
+    internal static void SetOpen(bool now)
+    {
+        if (open == now)
+            return;
+        open = now;
+        if (Quiet)
+            return;
+        try
+        {
+            IsSystemUiOpenChanged?.Invoke(now);
+        }
+        catch (Exception e)
+        {
+            XboxApp.OfferToDispatcher(e);
+        }
+    }
+
+    [DllImport(Xam, EntryPoint = "#504")] static extern uint XMsgCancelIORequest(Overlapped* overlapped, int wait);
+
+    /// <summary>
+    /// Asks XAM to take down the dialogs the app asked for, as if they had been cancelled. Their tasks end as it does.
+    /// </summary>
+    internal static void CancelDialogs()
+    {
+        foreach (Call call in calls)
+            XMsgCancelIORequest(call.Overlapped, 0);
     }
 
     static void Listen()
@@ -260,6 +313,9 @@ public static unsafe class Guide
     {
         if (userIndex >= 0)
             return (uint)userIndex;
+        // Whoever is asking for it: the dialog answers to one controller only.
+        if (XboxApp.GamePads is { LastUserIndex: >= 0 } pads && pads.IsConnected(pads.LastUserIndex))
+            return (uint)pads.LastUserIndex;
         for (uint user = 0; user < 4; user++)
         {
             if (XamUserGetSigninState(user) != 0)
@@ -312,9 +368,11 @@ public static unsafe class Guide
         /// <summary>
         /// The string as XAM takes it: UTF-16, big-endian as the console's chars are, ending in 0.
         /// </summary>
-        public char* String(string value)
+        public char* String(string value, int max = int.MaxValue)
         {
             value ??= "";
+            if (value.Length > max)
+                value = value.Substring(0, max);
             char* chars = (char*)Alloc((value.Length + 1) * sizeof(char));
             value.AsSpan().CopyTo(new Span<char>(chars, value.Length));
             return chars;
@@ -381,6 +439,8 @@ public static unsafe class Guide
     // notifications still reach the app.
     static void Raise(uint id, uint param)
     {
+        if (Quiet)
+            return;
         try
         {
             Notified?.Invoke(id, param);

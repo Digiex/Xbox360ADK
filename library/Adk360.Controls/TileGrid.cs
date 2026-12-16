@@ -382,6 +382,8 @@ namespace Adk360.Controls
     /// </remarks>
     public class TileGrid : UserControl
     {
+        // Past the dead zone, as GamePad's events have them: with the Silverlight runtime's dead zones a stick moves the
+        // selection at 76% of its way and is let go at 62%, and a trigger pages at 56% and is let go at 38%.
         const double StickThreshold = 0.55;
         // A trigger pulled past this pages; held, it pages on (TriggerPageMs); let go below the release, it stops.
         const double TriggerPull = 0.5;
@@ -453,9 +455,9 @@ namespace Adk360.Controls
         int selectedIndex = -1;
         double offset;
 
-        // The scroll under way: from where, since when (TickCount) and for how long; 0 ms when none.
+        // The scroll under way: from where, since when (XboxApp.AnimationNow) and for how long; 0 ms when none.
         double scrollFrom;
-        int scrollStart;
+        double scrollStart;
         int scrollMs;
         bool focused;
         bool marginWaiting;
@@ -866,7 +868,7 @@ namespace Adk360.Controls
             quickSettling = false;
             quickDirection = direction;
             quickLine = selectedIndex / Lines;
-            quickLast = XboxApp.Now;
+            quickLast = XboxApp.AnimationNow;
             // From where the scroll is by now, without its animation.
             double now = ScrollNow();
             StopScroll();
@@ -899,7 +901,7 @@ namespace Adk360.Controls
 
         void QuickFrame()
         {
-            double now = XboxApp.Now;
+            double now = XboxApp.AnimationNow;
             double elapsed = Math.Min(50, now - quickLast);
             quickLast = now;
             if (!focused)
@@ -1538,7 +1540,7 @@ namespace Adk360.Controls
             }
             if (rearranging.Count == 0)
                 return;
-            rearrangeStart = XboxApp.Now;
+            rearrangeStart = XboxApp.AnimationNow;
             rearrangeEase = Motion.EaseOut();
             XboxApp.Frame += Rearrange;
             Rearrange();
@@ -1558,7 +1560,7 @@ namespace Adk360.Controls
 
         void Rearrange()
         {
-            double t = Math.Min(1, (XboxApp.Now - rearrangeStart) / Motion.RearrangeMs);
+            double t = Math.Min(1, (XboxApp.AnimationNow - rearrangeStart) / Motion.RearrangeMs);
             if (t >= 1)
             {
                 FinishRearrange();
@@ -1732,7 +1734,7 @@ namespace Adk360.Controls
                 return;
             }
             scrollFrom = from;
-            scrollStart = Environment.TickCount;
+            scrollStart = XboxApp.AnimationNow;
             scrollMs = Motion.ScrollMs;
             Scrolls++;
             var step1 = new Animation
@@ -1777,10 +1779,10 @@ namespace Adk360.Controls
         // How far the grid is scrolled by now: offset once the scroll under way is done.
         double ScrollNow()
         {
-            int elapsed = Environment.TickCount - scrollStart;
+            double elapsed = XboxApp.AnimationNow - scrollStart;
             if (scrollMs <= 0 || elapsed >= scrollMs)
                 return offset;
-            return scrollFrom + (offset - scrollFrom) * Motion.EaseOut().Ease(Math.Max(0, elapsed) / (double)scrollMs);
+            return scrollFrom + (offset - scrollFrom) * Motion.EaseOut().Ease(Math.Max(0, elapsed) / scrollMs);
         }
 
         // While the grid scrolls, each tile, and the surface they're on, can be kept drawn as a bitmap, which the
