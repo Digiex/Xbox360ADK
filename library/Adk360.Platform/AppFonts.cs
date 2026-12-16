@@ -16,6 +16,16 @@
 // in later is read when a text first needs it, not before (a Chinese game's name on an English console, say); every
 // other font in the folder is read as the app starts, on a thread of its own, while the app makes its content: the
 // collection waits for it only when a font is first asked for.
+//
+// Avalonia looks for a character in the fallbacks one after the other, and each one it looks in has to be read. So that
+// a character the first three don't have doesn't read all three, and one no font has none, the thread that reads the
+// fonts then reads which characters each of later's files has (FontCoverage.cs: its cmap table alone), and each
+// fallback is given to Avalonia with those: it passes over the fonts without the character. Avalonia goes through the
+// ranges one by one, 2,000 to 4,000 of them in a Chinese font, so a font that has been read is given without them: to
+// look in its own table is quicker.
+//
+// A font of later's that the app knows it will need is read ahead on the same thread with Preload, so that the first
+// text in it doesn't wait for it on the UI thread.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -23,6 +33,7 @@ using System.IO;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Fonts;
+using Avalonia.Platform;
 
 namespace Adk360.Platform;
 
@@ -35,7 +46,8 @@ namespace Adk360.Platform;
 /// <remarks>
 /// A control names a font as <c>fonts:&lt;name&gt;#&lt;family&gt;</c>. Reading a font costs at the start (a megabyte of
 /// Chinese about 0.15 s on the console), so the folder's fonts are read on a thread of their own while the app makes its
-/// content, and the families given in <c>later</c> are read only when a text first needs them.
+/// content, and the families given in <c>later</c> are read only when a text first needs a character they have;
+/// <see cref="Preload"/> reads one ahead of that, on the same thread.
 /// </remarks>
 /// <example>
 /// <code>
@@ -54,6 +66,20 @@ public sealed class AppFonts : FontCollectionBase
     // Ready adds them to the collection on the thread that first asks for a font.
     readonly System.Threading.Tasks.Task<List<GlyphTypeface>> loaded;
     bool added;
+    readonly Avalonia.Platform.IFontManagerImpl platform;
+    // The characters each of later's families has, read after the folder's fonts; a family whose file can't tell is
+    // left out.
+    readonly System.Threading.Tasks.Task<Dictionary<string, UnicodeRange>> coverage;
+    // Preload's fonts, by family, being read or read and not yet asked for, and the last of them, as they're read one
+    // after the other.
+    readonly Dictionary<string, System.Threading.Tasks.Task<GlyphTypeface>> ahead = new(StringComparer.OrdinalIgnoreCase);
+    System.Threading.Tasks.Task lastRead;
+
+    // The app's collection, and the families Preload was given before it was made, which is when Avalonia is set up.
+    static readonly object current = new();
+    static AppFonts collection;
+    static readonly List<string> waiting = new();
+    static Fallbacks fallbacks;
 
     /// <summary>
     /// Makes the collection <c>fonts:&lt;name&gt;</c> of every .ttf and .otf file in <paramref name="folder"/>, and
@@ -79,11 +105,100 @@ public sealed class AppFonts : FontCollectionBase
             Console.WriteLine($"AppFonts: no folder {path}");
             return;
         }
-        var platform = AvaloniaLocator.Current.GetRequiredService<Avalonia.Platform.IFontManagerImpl>();
-        loaded = System.Threading.Tasks.Task.Run(() => ReadFolder(platform));
+        platform = AvaloniaLocator.Current.GetRequiredService<Avalonia.Platform.IFontManagerImpl>();
+        loaded = System.Threading.Tasks.Task.Run(ReadFolder);
+        var files = new Dictionary<string, string>(this.later);
+        coverage = loaded.ContinueWith(_ => ReadCoverage(files), System.Threading.Tasks.TaskScheduler.Default);
+        lastRead = coverage;
+        lock (current)
+        {
+            collection = this;
+            foreach (string family in waiting)
+                ReadAhead(family);
+            waiting.Clear();
+        }
     }
 
-    List<GlyphTypeface> ReadFolder(Avalonia.Platform.IFontManagerImpl platform)
+    Dictionary<string, UnicodeRange> ReadCoverage(Dictionary<string, string> files)
+    {
+        long started = Environment.TickCount64;
+        var ranges = new Dictionary<string, UnicodeRange>(StringComparer.OrdinalIgnoreCase);
+        foreach ((string family, string file) in files)
+        {
+            try
+            {
+                if (FontCoverage.Read(Path.Combine(path, file)) is { Count: > 0 } segments)
+                    ranges[family] = new UnicodeRange(segments);
+            }
+            catch (Exception e)
+            {
+                // The font is looked in for every character, as any other.
+                Console.WriteLine($"AppFonts: the characters of {file}: {e.GetType().Name}: {e.Message}");
+            }
+        }
+        if (files.Count > 0)
+            XboxApp.Mark($"fonts' characters read ({ranges.Count} of {files.Count} files, {Environment.TickCount64 - started} ms)");
+        return ranges;
+    }
+
+    /// <summary>
+    /// Reads a family given in <c>later</c> now, on the fonts' own thread, so that the first text that needs it doesn't
+    /// wait for it on the UI thread: the fonts of the console's language, say. A text that needs it sooner waits for
+    /// what's left of the read. It can be called before the fonts are in use, in <see cref="XboxApp.Run{TApp}"/>'s
+    /// <c>configure</c>, and from any thread; a family that isn't one of <c>later</c>'s, or has been read, is left
+    /// alone.
+    /// </summary>
+    /// <param name="family">The family's name, as given in <c>later</c>.</param>
+    public static void Preload(string family)
+    {
+        if (family == null)
+            return;
+        lock (current)
+        {
+            if (collection == null)
+                waiting.Add(family);
+            else
+                collection.ReadAhead(family);
+        }
+    }
+
+    // For the check of the fonts (tests/InputCheck): the app's collection, and whether a family of later's hasn't been
+    // needed yet.
+    internal static AppFonts Current => collection;
+    internal bool IsUnread(string family) => later.ContainsKey(family);
+
+    void ReadAhead(string family)
+    {
+        lock (reading)
+        {
+            if (lastRead == null || ahead.ContainsKey(family) || !later.TryGetValue(family, out string file))
+                return;
+            var read = lastRead.ContinueWith(_ =>
+            {
+                long started = Environment.TickCount64;
+                GlyphTypeface typeface = ReadFile(Path.Combine(path, file), out long bytes);
+                XboxApp.Mark($"{family} read ahead ({bytes / 1024} KB in {Environment.TickCount64 - started} ms, on the fonts' thread)");
+                return typeface;
+            }, System.Threading.Tasks.TaskScheduler.Default);
+            ahead[family] = read;
+            lastRead = read;
+        }
+    }
+
+    // A font's file, read and parsed; null when it isn't a font. It touches only the platform's font manager (Skia's),
+    // so any thread may.
+    GlyphTypeface ReadFile(string file, out long bytes)
+    {
+        // Read whole: Skia keeps the typeface's data for as long as it draws with it.
+        byte[] data = File.ReadAllBytes(file);
+        bytes = data.Length;
+        if (platform.TryCreateGlyphTypeface(new MemoryStream(data, writable: false), FontSimulations.None, out IPlatformTypeface typeface))
+            return new GlyphTypeface(typeface, FontSimulations.None);
+        Console.WriteLine($"AppFonts: {Path.GetFileName(file)} isn't a font Avalonia reads");
+        return null;
+    }
+
+    List<GlyphTypeface> ReadFolder()
     {
         var typefaces = new List<GlyphTypeface>();
         long bytes = 0;
@@ -95,13 +210,9 @@ public sealed class AppFonts : FontCollectionBase
             if ((file.EndsWith(".ttf", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".otf", StringComparison.OrdinalIgnoreCase))
                 && !IsLater(Path.GetFileName(file)))
             {
-                // Read whole: Skia keeps the typeface's data for as long as it draws with it.
-                byte[] data = File.ReadAllBytes(file);
-                if (platform.TryCreateGlyphTypeface(new MemoryStream(data, writable: false), FontSimulations.None, out IPlatformTypeface typeface))
-                    typefaces.Add(new GlyphTypeface(typeface, FontSimulations.None));
-                else
-                    Console.WriteLine($"AppFonts: {Path.GetFileName(file)} isn't a font Avalonia reads");
-                bytes += data.Length;
+                if (ReadFile(file, out long size) is GlyphTypeface typeface)
+                    typefaces.Add(typeface);
+                bytes += size;
                 files++;
             }
         }
@@ -155,18 +266,6 @@ public sealed class AppFonts : FontCollectionBase
         return false;
     }
 
-    // Reads a font file into the collection; its size.
-    long Read(string file)
-    {
-        // Read whole: Skia keeps the typeface's data for as long as it draws with it.
-        byte[] data = File.ReadAllBytes(file);
-        if (!TryAddGlyphTypeface(new MemoryStream(data, writable: false), out GlyphTypeface _))
-        {
-            Console.WriteLine($"AppFonts: {Path.GetFileName(file)} isn't a font Avalonia reads");
-        }
-        return data.Length;
-    }
-
     // Reads a family of later's, the first time it's asked for.
     void ReadLater(string family)
     {
@@ -176,11 +275,34 @@ public sealed class AppFonts : FontCollectionBase
         }
         lock (reading)
         {
-            if (later.Remove(family, out string file))
+            if (!later.Remove(family, out string file))
+                return;
+            long started = Environment.TickCount64;
+            try
             {
-                long started = Environment.TickCount64;
-                long bytes = Read(Path.Combine(path, file));
-                Console.WriteLine($"AppFonts: read {family} ({bytes / 1024} KB) in {Environment.TickCount64 - started} ms");
+                GlyphTypeface typeface;
+                if (ahead.Remove(family, out var read))
+                {
+                    bool waited = !read.IsCompleted;
+                    typeface = read.GetAwaiter().GetResult();
+                    if (waited)
+                        Console.WriteLine($"AppFonts: waited {Environment.TickCount64 - started} ms for {family}, being read ahead");
+                }
+                else
+                {
+                    typeface = ReadFile(Path.Combine(path, file), out long bytes);
+                    Console.WriteLine($"AppFonts: read {family} ({bytes / 1024} KB) in {Environment.TickCount64 - started} ms");
+                }
+                if (typeface != null)
+                {
+                    TryAddGlyphTypeface(typeface);
+                    fallbacks?.Read(family);
+                }
+            }
+            catch (IOException e)
+            {
+                // A file that's gone: the text is drawn without it, not the app ended.
+                Console.WriteLine($"AppFonts: {family}: {e.Message}");
             }
         }
     }
@@ -230,7 +352,7 @@ public sealed class AppFonts : FontCollectionBase
         string collection = "fonts:" + name + "#";
         return builder
             .ConfigureFonts(fonts => fonts.AddFontCollection(new AppFonts(name, folder, later)))
-            .With(new FontManagerOptions { DefaultFamilyName = collection + family, FontFallbacks = new Fallbacks(collection, fallbacks ?? Array.Empty<string>()) });
+            .With(new FontManagerOptions { DefaultFamilyName = collection + family, FontFallbacks = AppFonts.fallbacks = new Fallbacks(collection, fallbacks ?? Array.Empty<string>()) });
     }
 
     // FontManagerOptions.FontFallbacks, made when first read.
@@ -252,15 +374,29 @@ public sealed class AppFonts : FontCollectionBase
             {
                 if (made == null)
                 {
+                    // Read by now, but for a text that needs a fallback in the app's first frames.
+                    Dictionary<string, UnicodeRange> coverage = AppFonts.collection?.coverage?.Result;
                     var list = new FontFallback[families.Length];
                     for (int i = 0; i < list.Length; i++)
                     {
                         list[i] = new FontFallback { FontFamily = new FontFamily(collection + families[i]) };
+                        if (coverage != null && coverage.TryGetValue(families[i], out UnicodeRange characters))
+                            list[i].UnicodeRange = characters;
                     }
                     made = list;
                 }
                 return made;
             }
+        }
+
+        /// <summary>
+        /// A family has been read: looked in for every character from now on.
+        /// </summary>
+        public void Read(string family)
+        {
+            int at = made == null ? -1 : Array.FindIndex(families, name => string.Equals(name, family, StringComparison.OrdinalIgnoreCase));
+            if (at >= 0)
+                made[at].UnicodeRange = UnicodeRange.Default;
         }
 
         public FontFallback this[int index] => Made[index];
