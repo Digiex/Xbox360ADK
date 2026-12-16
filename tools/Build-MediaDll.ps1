@@ -46,7 +46,7 @@ its own beside default.xex, which the app loads when it plays something: a build
 FFmpeg changed or not, takes its place.
 
 FFmpeg's source as built: https://github.com/Digiex/FFmpeg-xenon at commit $ffmpegCommit
-(its xsdk/build_ffmpeg.sh builds the libraries).
+(its xsdk/build_ffmpeg.sh builds the libraries, and zlib, https://zlib.net, which they use).
 adkmedia.dll's own source, and how to build it: https://github.com/Digiex/Xbox360ADK at commit $adkCommit
 (native/media, tools/Build-MediaDll.ps1).
 "@ | Set-Content (Join-Path $out 'FFMPEG-NOTICE.txt') -Encoding ascii
