@@ -18,8 +18,17 @@
 //   its own repeats from these.
 // - A trigger's moved when its position changes.
 //
+// The dead zones are the Silverlight runtime's: a stick's is round, 15000 of 32767 from the centre, a trigger's 30 of
+// 255, and what's left past them is stretched to 0 to 1, so a stick just past its dead zone reads just over 0 and one
+// pushed all the way reads 1.
+//
 // The state comes from the console's controllers (ReadController: XAM's XamInputGetState, P/Invoked by ordinal as
-// Guide.cs's calls are) or from code, such as a bench's scripted input.
+// Guide.cs's calls are) or from code, such as a bench's scripted input. XboxApp reads them on a thread of its own every
+// 8 ms (InputPoller.cs), so a press that comes and goes between two frames isn't lost.
+//
+// The media remote, a USB keyboard and a controller's chatpad come as keystrokes (Keystrokes.cs): the remote's buttons
+// that a controller has too raise the same events, its media buttons raise GamePad.MediaCommandEvent, and keys raise
+// Avalonia's own KeyDown, KeyUp and TextInput.
 using System;
 using System.Runtime.InteropServices;
 using Avalonia.Controls;
@@ -61,8 +70,55 @@ public enum GamePadButton
     LeftStick,
     /// <summary>The right stick, pressed in.</summary>
     RightStick,
-    /// <summary>The Guide button, the Xbox logo in the middle of the controller.</summary>
+    /// <summary>The Guide button, the Xbox logo in the middle of the controller. The button is the console's: the kit
+    /// never raises an event for it.</summary>
     BigButton,
+}
+
+/// <summary>
+/// What a media button asks for, as <see cref="GamePadMediaCommandEventArgs.Command"/> gives it: a button of the
+/// console's media remote that a controller doesn't have, or a media key on a USB keyboard.
+/// </summary>
+public enum MediaCommand
+{
+    /// <summary>Play.</summary>
+    Play,
+    /// <summary>Pause.</summary>
+    Pause,
+    /// <summary>One key for both play and pause, as keyboards have.</summary>
+    PlayPause,
+    /// <summary>Stop.</summary>
+    Stop,
+    /// <summary>Record.</summary>
+    Record,
+    /// <summary>Fast forward.</summary>
+    FastForward,
+    /// <summary>Rewind.</summary>
+    Rewind,
+    /// <summary>The next track or chapter.</summary>
+    Next,
+    /// <summary>The previous track or chapter.</summary>
+    Previous,
+    /// <summary>The remote's Display button: show or hide what's playing.</summary>
+    Display,
+    /// <summary>The remote's Title button: a disc's title menu.</summary>
+    Title,
+    /// <summary>The remote's DVD Menu button.</summary>
+    Menu,
+    /// <summary>The remote's Info button.</summary>
+    Info,
+    /// <summary>The next camera angle.</summary>
+    Angle,
+    /// <summary>The next audio track.</summary>
+    Audio,
+    /// <summary>The next subtitles.</summary>
+    Subtitle,
+    /// <summary>Louder.</summary>
+    VolumeUp,
+    /// <summary>Quieter.</summary>
+    VolumeDown,
+    /// <summary>The sound off, or on again.</summary>
+    Mute,
 }
 
 /// <summary>
@@ -107,7 +163,8 @@ public sealed class GamePadButtonEventArgs : RoutedEventArgs
     /// The controller the button is on, 0 to 3 (the quadrant of its ring of light, top left first), as the Silverlight
     /// runtime's <c>PlayerIndex</c> gave it; -1 for an event raised by code rather than read from a controller. It
     /// can be given to <see cref="Adk360.Platform.Guide.ShowKeyboardAsync"/> as its <c>userIndex</c>, -1 meaning the
-    /// first signed-in profile's controller there.
+    /// controller that last pressed a button there. A button of the media remote, or a USB keyboard's key that acts as
+    /// one, carries the controller that last pressed a button.
     /// </summary>
     public int UserIndex { get; init; } = -1;
 }
@@ -135,7 +192,8 @@ public sealed class GamePadThumbStickMovedEventArgs : RoutedEventArgs
     /// </summary>
     public GamePadSide Side { get; }
     /// <summary>
-    /// The stick's position left to right, -1 to 1, right positive; 0 when it's back inside the dead zone.
+    /// The stick's position left to right, -1 to 1, right positive; 0 when it's back inside the dead zone, which
+    /// reaches 46% of the way out. The rest of the way is 0 to 1, so 0.5 here is a stick pushed 73% of the way.
     /// </summary>
     public double XPosition { get; }
     /// <summary>
@@ -169,11 +227,44 @@ public sealed class GamePadTriggerMovedEventArgs : RoutedEventArgs
     /// </summary>
     public GamePadSide Side { get; }
     /// <summary>
-    /// How far the trigger is pulled: 0 (let go) to 1 (pulled all the way). A light touch, under 30 of 255, is 0.
+    /// How far the trigger is pulled: 0 (let go) to 1 (pulled all the way). A light touch, up to 30 of 255, is 0,
+    /// and the rest of the way is 0 to 1.
     /// </summary>
     public double Position { get; }
     /// <summary>
     /// The controller the trigger is on, 0 to 3; -1 for an event raised by code (<see cref="GamePadButtonEventArgs.UserIndex"/>).
+    /// </summary>
+    public int UserIndex { get; init; } = -1;
+}
+
+/// <summary>
+/// The data of <see cref="GamePad.MediaCommandEvent"/>: what the media button asks for.
+/// </summary>
+public sealed class GamePadMediaCommandEventArgs : RoutedEventArgs
+{
+    /// <summary>
+    /// Makes the data for a media command, such as one an app or a test raises itself.
+    /// </summary>
+    /// <param name="command">What the button asks for.</param>
+    /// <param name="isRepeat">Whether the button is held, and this is a repeat.</param>
+    public GamePadMediaCommandEventArgs(MediaCommand command, bool isRepeat = false) : base(GamePad.MediaCommandEvent)
+    {
+        Command = command;
+        IsRepeat = isRepeat;
+    }
+
+    /// <summary>
+    /// What the button asks for.
+    /// </summary>
+    public MediaCommand Command { get; }
+    /// <summary>
+    /// Whether this is a held button's repeat rather than a new press: first after 400 ms, then every 150 ms on the
+    /// remote and every 100 ms on a keyboard. An app ignores them for a command that switches (play and pause, mute).
+    /// </summary>
+    public bool IsRepeat { get; }
+    /// <summary>
+    /// The controller the command is taken to be from, 0 to 3: the remote and a USB keyboard belong to none, so it's
+    /// the one that last pressed a button; -1 before any has, and for an event raised by code.
     /// </summary>
     public int UserIndex { get; init; } = -1;
 }
@@ -208,6 +299,13 @@ public static class GamePad
     /// </summary>
     public static readonly RoutedEvent<GamePadTriggerMovedEventArgs> TriggerMovedEvent =
         RoutedEvent.Register<Interactive, GamePadTriggerMovedEventArgs>("GamePadTriggerMoved", RoutingStrategies.Bubble);
+    /// <summary>
+    /// A media button pressed, on the console's media remote or a USB keyboard, and a held one's repeats
+    /// (<see cref="GamePadMediaCommandEventArgs.IsRepeat"/>). The remote's buttons that a controller has too (the
+    /// arrows, OK, Back, A, B, X, Y) raise <see cref="ButtonDownEvent"/> and <see cref="ButtonUpEvent"/> instead.
+    /// </summary>
+    public static readonly RoutedEvent<GamePadMediaCommandEventArgs> MediaCommandEvent =
+        RoutedEvent.Register<Interactive, GamePadMediaCommandEventArgs>("GamePadMediaCommand", RoutingStrategies.Bubble);
 }
 
 /// <summary>
@@ -247,8 +345,10 @@ public struct GamePadState
 /// </summary>
 public sealed class GamePadInput
 {
-    // XInput's dead zones: 7849 of 32767 for the left stick, 8689 for the right, 30 of 255 for a trigger.
-    const double LeftDeadZone = 7849 / 32767.0, RightDeadZone = 8689 / 32767.0, TriggerThreshold = 30 / 255.0;
+    // The Silverlight runtime's dead zones: 15000 of 32767 for a stick, from its centre in any direction, and 30 of 255
+    // for a trigger; what's past them is stretched to 0 to 1.
+    const double StickDeadZone = 15000 / 32767.0;
+    const int TriggerDeadZone = 30;
     const int FirstRepeatMs = 375, RepeatMs = 30;
 
     /// <summary>
@@ -267,7 +367,6 @@ public sealed class GamePadInput
         (GamePadState.Start, GamePadButton.Start), (GamePadState.Back, GamePadButton.Back),
         (GamePadState.LeftShoulder, GamePadButton.LeftShoulder), (GamePadState.RightShoulder, GamePadButton.RightShoulder),
         (GamePadState.LeftThumb, GamePadButton.LeftStick), (GamePadState.RightThumb, GamePadButton.RightStick),
-        (GamePadState.Guide, GamePadButton.BigButton),
     };
 
     GamePadState last;
@@ -303,13 +402,41 @@ public sealed class GamePadInput
     /// <summary>
     /// The controller whose states this is given, 0 to 3, which its events carry; -1 for states made by code.
     /// </summary>
-    public int UserIndex { get; }
+    public int UserIndex { get; internal set; }
 
     // The buttons held in the last state given, for GamePadInputs to tell a new press.
     internal int LastButtons => last.Buttons;
 
     // Whether the last state given was at rest: no button held, the sticks centred and the triggers let go.
     internal bool AtRest => last.Buttons == 0 && !leftOff && !rightOff && leftTrigger == 0 && rightTrigger == 0;
+
+    /// <summary>
+    /// Where a stick is past its dead zone: the direction as it was, how far 0 to 1 from the dead zone's edge to all
+    /// the way, and both 0 inside it.
+    /// </summary>
+    internal static (double X, double Y) StickPosition(int rawX, int rawY)
+    {
+        double x = Math.Clamp(rawX / 32767.0, -1, 1), y = Math.Clamp(rawY / 32767.0, -1, 1);
+        double length = Math.Sqrt(x * x + y * y);
+        if (length <= StickDeadZone)
+            return (0, 0);
+        // A stick pushed into a corner reaches past 1: all the way is 1 there too.
+        double scale = (Math.Min(length, 1) - StickDeadZone) / (1 - StickDeadZone) / length;
+        return (x * scale, y * scale);
+    }
+
+    /// <summary>
+    /// How far a trigger is pulled past its dead zone, 0 to 1.
+    /// </summary>
+    internal static double TriggerPosition(int raw) =>
+        Math.Clamp((raw - TriggerDeadZone) / (255.0 - TriggerDeadZone), 0, 1);
+
+    /// <summary>
+    /// Whether a state has nothing held: no button, the sticks and the triggers inside their dead zones.
+    /// </summary>
+    internal static bool IsRest(in GamePadState state) =>
+        state.Buttons == 0 && state.LeftTrigger <= TriggerDeadZone && state.RightTrigger <= TriggerDeadZone &&
+        StickPosition(state.LeftX, state.LeftY) == (0, 0) && StickPosition(state.RightX, state.RightY) == (0, 0);
 
     // XAM's controller state (xsdk:include/xsdk/kernel.h INPUT_STATE), in the console's byte order like everything the
     // runtime marshals.
@@ -365,7 +492,8 @@ public sealed class GamePadInput
         }
         state = new GamePadState
         {
-            Buttons = raw.Buttons, LeftTrigger = raw.LeftTrigger, RightTrigger = raw.RightTrigger,
+            // The Guide button is the console's, whatever XAM says of it.
+            Buttons = raw.Buttons & ~GamePadState.Guide, LeftTrigger = raw.LeftTrigger, RightTrigger = raw.RightTrigger,
             LeftX = raw.LeftX, LeftY = raw.LeftY, RightX = raw.RightX, RightY = raw.RightY,
         };
         return true;
@@ -422,29 +550,27 @@ public sealed class GamePadInput
                 if (bit == repeatBit)
                     Raise(window, new GamePadButtonEventArgs(GamePad.ButtonDownEvent, button, true) { UserIndex = UserIndex });
         }
-        Stick(window, GamePadSide.Left, state.LeftX, state.LeftY, LeftDeadZone, ref leftOff);
-        Stick(window, GamePadSide.Right, state.RightX, state.RightY, RightDeadZone, ref rightOff);
+        Stick(window, GamePadSide.Left, state.LeftX, state.LeftY, ref leftOff);
+        Stick(window, GamePadSide.Right, state.RightX, state.RightY, ref rightOff);
         Trigger(window, GamePadSide.Left, state.LeftTrigger, ref leftTrigger);
         Trigger(window, GamePadSide.Right, state.RightTrigger, ref rightTrigger);
         last = state;
     }
 
-    void Stick(TopLevel window, GamePadSide side, int rawX, int rawY, double deadZone, ref bool off)
+    void Stick(TopLevel window, GamePadSide side, int rawX, int rawY, ref bool off)
     {
-        double x = Math.Clamp(rawX / 32767.0, -1, 1), y = Math.Clamp(rawY / 32767.0, -1, 1);
-        bool now = Math.Sqrt(x * x + y * y) > deadZone;
+        (double x, double y) = StickPosition(rawX, rawY);
+        bool now = x != 0 || y != 0;
         if (!now && !off)
             return;
         off = now;
         StickMoves++;
-        Raise(window, new GamePadThumbStickMovedEventArgs(side, now ? x : 0, now ? y : 0) { UserIndex = UserIndex });
+        Raise(window, new GamePadThumbStickMovedEventArgs(side, x, y) { UserIndex = UserIndex });
     }
 
     void Trigger(TopLevel window, GamePadSide side, int raw, ref double previous)
     {
-        double position = raw / 255.0;
-        if (position < TriggerThreshold)
-            position = 0;
+        double position = TriggerPosition(raw);
         if (position == previous)
             return;
         previous = position;
@@ -454,7 +580,7 @@ public sealed class GamePadInput
 
     // A handler's exception goes to the dispatcher, so the rest of the state's events are raised and the state is
     // kept as the last: caught by a caller, the same press would be raised again, and throw again, every frame.
-    static void Raise(TopLevel window, RoutedEventArgs args)
+    internal static void Raise(TopLevel window, RoutedEventArgs args)
     {
         try
         {
@@ -468,11 +594,13 @@ public sealed class GamePadInput
 }
 
 /// <summary>
-/// The four controllers' input, as <see cref="Adk360.Platform.XboxApp"/> reads it once a frame: a
+/// The four controllers' input, as <see cref="Adk360.Platform.XboxApp"/> takes it once a frame: a
 /// <see cref="GamePadInput"/> for each, so any controller drives the app, as on the Silverlight runtime, and each
-/// event says which one it came from (<see cref="GamePadButtonEventArgs.UserIndex"/>). While the Guide or one of XAM's
-/// dialogs is up a controller's input is XAM's, and none of it reaches the app until every button on that controller is
-/// let go after it closes; BACK and START held together for a second on one controller ask the app to end.
+/// event says which one it came from (<see cref="GamePadButtonEventArgs.UserIndex"/>); and the media remote's, USB
+/// keyboard's and chatpads' keystrokes. As the Guide or one of XAM's dialogs comes up, what was held is let go in the
+/// app at once; until it closes, and until everything on a controller is let go after that (buttons, sticks and
+/// triggers), none of that controller's input reaches the app. BACK and START held together for a second on one
+/// controller ask the app to end.
 /// </summary>
 public sealed class GamePadInputs
 {
@@ -484,24 +612,42 @@ public sealed class GamePadInputs
     const int Chord = GamePadState.Back | GamePadState.Start, ChordMs = 1000;
 
     readonly GamePadInput[] inputs = { new(0), new(1), new(2), new(3) };
-    // Whether each controller's input is XAM's: from the Guide opening until every button on it is let go after it
+    // Whether each controller's input is XAM's: from the Guide opening until everything on it is let go after it
     // closes.
     readonly bool[] held = new bool[Count];
+    readonly bool[] connected = new bool[Count];
     // When each controller started holding BACK and START, or -1.
     readonly long[] chordSince = { -1, -1, -1, -1 };
+    readonly KeystrokeInput keys = new();
+    // What Source gives, copied here once a frame.
+    readonly InputPoller.Entry[] entries = new InputPoller.Entry[InputPoller.Capacity];
+    readonly GamePadState[] states = new GamePadState[Count];
+    readonly bool[] statesConnected = new bool[Count];
+
+    /// <summary>
+    /// The thread that reads the controllers and the keystrokes between frames, or null to read them in Poll.
+    /// </summary>
+    internal InputPoller Source { get; set; }
 
     /// <summary>
     /// Which controller drives the app: -1 (the default) any of the four, 0 to 3 only that one, the others not read.
     /// A controller left out while it holds a button, a stick or a trigger is let go: its ups and its sticks' and
     /// triggers' returns are raised at the next <see cref="Poll"/>. <see cref="Adk360.Platform.XboxApp.GamePadUserIndex"/>
-    /// sets it for the app's own.
+    /// sets it for the app's own. The media remote and a USB keyboard, which belong to no controller, always reach the
+    /// app.
     /// </summary>
     public int UserIndex { get; set; } = -1;
 
     /// <summary>
-    /// The controller that last pressed a button the app was given, 0 to 3; -1 before the first press.
+    /// The controller that last pressed a button the app was given, or a key on its chatpad, 0 to 3; -1 before the
+    /// first press.
     /// </summary>
     public int LastUserIndex { get; private set; } = -1;
+
+    /// <summary>
+    /// The controller a keystroke from no controller (the remote's, a USB keyboard's) is asked for as.
+    /// </summary>
+    internal int KeystrokeUser => UserIndex >= 0 ? UserIndex : Math.Max(LastUserIndex, 0);
 
     /// <summary>
     /// A controller's <see cref="GamePadInput"/>, for its counts.
@@ -510,15 +656,27 @@ public sealed class GamePadInputs
     public GamePadInput this[int userIndex] => inputs[userIndex];
 
     /// <summary>
-    /// Whether a controller's input is XAM's: from the Guide opening until every button on it is let go after it closes.
+    /// Whether a controller's input is XAM's: from the Guide opening until every button, stick and trigger on it is
+    /// let go after it closes.
     /// </summary>
     /// <param name="userIndex">The controller, 0 to 3.</param>
     public bool IsHeld(int userIndex) => held[userIndex];
 
     /// <summary>
-    /// Reads the controllers <see cref="UserIndex"/> picks (<see cref="GamePadInput.ReadController(int, out GamePadState)"/>)
-    /// and raises their events on the window's focused element. Call it once a frame.
+    /// Whether a controller was connected when last read.
     /// </summary>
+    /// <param name="userIndex">The controller, 0 to 3.</param>
+    public bool IsConnected(int userIndex) => connected[userIndex];
+
+    /// <summary>
+    /// Takes the input of the controllers <see cref="UserIndex"/> picks, and the remote's, USB keyboard's and
+    /// chatpads' keystrokes, and raises their events on the window's focused element. Call it once a frame.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="Adk360.Platform.XboxApp"/> reads the input on a thread of its own every 8 ms, and this raises the
+    /// events of every press and release since the last frame, in order. Called by an app with a frame loop of its own
+    /// it reads the input itself, as it is now.
+    /// </remarks>
     /// <param name="window">The window whose focused element takes the events.</param>
     /// <param name="nowMs">A clock in milliseconds, which times the D-pad's repeats and the BACK and START hold.</param>
     /// <param name="guideVisible">Whether the Guide or one of XAM's dialogs is up (<see cref="Adk360.Platform.Guide.IsVisible"/>).</param>
@@ -526,6 +684,20 @@ public sealed class GamePadInputs
     public bool Poll(TopLevel window, long nowMs, bool guideVisible)
     {
         bool chord = false;
+        int count = 0;
+        bool latched = Source is { Running: true };
+        if (latched)
+            count = Source.Take(entries, states, statesConnected);
+        for (int i = 0; i < count; i++)
+        {
+            ref InputPoller.Entry entry = ref entries[i];
+            if (entry.IsKeystroke)
+                Update(entry.Stroke, window, nowMs, guideVisible);
+            // While the Guide has the controller only its state now matters: a rest from before the Guide closed must
+            // not let in the press that closed it.
+            else if (!guideVisible && !held[entry.User] && (UserIndex < 0 || entry.User == UserIndex))
+                chord |= Update(entry.User, entry.Connected, entry.State, window, nowMs, false);
+        }
         for (int user = 0; user < Count; user++)
         {
             if (UserIndex >= 0 && user != UserIndex)
@@ -536,16 +708,55 @@ public sealed class GamePadInputs
                 chordSince[user] = -1;
                 continue;
             }
-            bool connected = GamePadInput.ReadController(user, out GamePadState state);
-            chord |= Update(user, connected, state, window, nowMs, guideVisible);
+            bool read;
+            GamePadState state;
+            if (latched)
+                (read, state) = (statesConnected[user], states[user]);
+            else
+                read = GamePadInput.ReadController(user, out state);
+            chord |= Update(user, read, state, window, nowMs, guideVisible);
         }
+        if (!latched)
+        {
+            for (int i = 0; i < InputPoller.StrokesAPoll && KeystrokeInput.Read(KeystrokeUser, out Keystroke stroke); i++)
+                Update(stroke, window, nowMs, guideVisible);
+        }
+        if (guideVisible)
+            keys.Release(window, nowMs);
+        else
+            keys.Frame(window, nowMs);
         return chord;
     }
 
     /// <summary>
-    /// Takes one controller's state for this frame, read or scripted, and raises its events on the window's focused
-    /// element unless the controller's input is XAM's (<see cref="IsHeld"/>). <see cref="Poll"/> calls it for each
-    /// controller it reads.
+    /// Takes one keystroke, read or scripted, and raises its events on the window's focused element, unless the Guide
+    /// or one of XAM's dialogs is up. <see cref="Poll"/> calls it for each keystroke it reads, and times the repeats of
+    /// a key acting as a D-pad direction.
+    /// </summary>
+    /// <param name="stroke">The keystroke.</param>
+    /// <param name="window">The window whose focused element takes the events.</param>
+    /// <param name="nowMs">A clock in milliseconds, the one <see cref="Poll"/> is given.</param>
+    /// <param name="guideVisible">Whether the Guide or one of XAM's dialogs is up.</param>
+    public void Update(in Keystroke stroke, TopLevel window, long nowMs, bool guideVisible)
+    {
+        if (guideVisible)
+        {
+            keys.Release(window, nowMs);
+            return;
+        }
+        if (stroke.IsChatpad)
+        {
+            if (UserIndex >= 0 && stroke.UserIndex != UserIndex)
+                return;
+            if ((stroke.Flags & Keystroke.Down) != 0)
+                LastUserIndex = stroke.UserIndex;
+        }
+        keys.Update(stroke, window, nowMs, stroke.IsChatpad || UserIndex >= 0 ? stroke.UserIndex : LastUserIndex);
+    }
+
+    /// <summary>
+    /// Takes one controller's state, read or scripted, and raises its events on the window's focused element unless
+    /// the controller's input is XAM's (<see cref="IsHeld"/>). <see cref="Poll"/> calls it for each controller.
     /// </summary>
     /// <param name="userIndex">The controller, 0 to 3.</param>
     /// <param name="connected">Whether the controller was read; when false, <paramref name="state"/> is ignored.</param>
@@ -556,28 +767,32 @@ public sealed class GamePadInputs
     /// <returns>True when BACK and START have been held together on this controller for a second.</returns>
     public bool Update(int userIndex, bool connected, in GamePadState state, TopLevel window, long nowMs, bool guideVisible)
     {
+        GamePadInput input = inputs[userIndex];
+        this.connected[userIndex] = connected;
         if (guideVisible)
             held[userIndex] = true;
+        // The Guide took it, or it was unplugged or switched off, with something held: let go of it, once, so no press
+        // is left held in the app.
+        if ((guideVisible || !connected) && !input.AtRest)
+            input.Update(default, window, nowMs);
         if (!connected)
         {
-            // Unplugged or switched off with something held: let go of it, once, so no press is left held in the app.
-            if (!held[userIndex] && !inputs[userIndex].AtRest)
-                inputs[userIndex].Update(default, window, nowMs);
             chordSince[userIndex] = -1;
             return false;
         }
-        if (held[userIndex] && !guideVisible && (state.Buttons & ~GamePadState.Guide) == 0)
+        GamePadState given = state;
+        given.Buttons &= ~GamePadState.Guide;
+        if (held[userIndex] && !guideVisible && GamePadInput.IsRest(given))
             held[userIndex] = false;
         if (!held[userIndex])
         {
-            GamePadInput input = inputs[userIndex];
             // Before the events, so a handler of the press sees it.
-            if ((state.Buttons & ~input.LastButtons) != 0)
+            if ((given.Buttons & ~input.LastButtons) != 0)
                 LastUserIndex = userIndex;
-            input.Update(state, window, nowMs);
+            input.Update(given, window, nowMs);
         }
         // Not while the controller is XAM's: in its keyboard BACK and START are editing keys.
-        if (held[userIndex] || (state.Buttons & Chord) != Chord)
+        if (held[userIndex] || (given.Buttons & Chord) != Chord)
         {
             chordSince[userIndex] = -1;
             return false;

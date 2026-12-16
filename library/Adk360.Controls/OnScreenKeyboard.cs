@@ -2,6 +2,9 @@
 // A types the selected one, X deletes, and space, delete and clear are keys of their own. TextChanged follows every
 // key, so a search can update as the user types. It stands in for the Xbox runtime's Rune.
 //
+// A USB keyboard or a controller's chatpad types into it directly: a character is added as typed, Backspace and Delete
+// delete the last one, and Enter says the text is done (Submitted). The arrows still move over the keys and Esc is B.
+//
 // Letters are the keys' characters, A-Z and 0-9 by default; a language gives its own (Finnish adds ÅÄÖ). Y opens the
 // console's own keyboard (XAM's XShowKeyboardUI, through Guide.ShowKeyboardAsync) with the text so far, as
 // Silverdash's did; what it gives back replaces the text, and cancelling it leaves the text as it was.
@@ -11,6 +14,7 @@ using Adk360.Input;
 using Adk360.Platform;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 
@@ -20,7 +24,8 @@ namespace Adk360.Controls
     /// A grid of keys for typing with the controller. The D-pad moves over the keys, A types the selected one, X
     /// deletes the last character, and space, delete and clear are keys of their own. <see cref="TextChanged"/> is
     /// raised on every key, so a search can update as the user types. Y opens the console's own keyboard with the text
-    /// so far (see <see cref="SystemKeyboard"/>).
+    /// so far (see <see cref="SystemKeyboard"/>). A USB keyboard and a controller's chatpad type straight into the text,
+    /// any character they have, with Backspace or Delete to delete and Enter to finish (<see cref="Submitted"/>).
     /// </summary>
     /// <remarks>
     /// The keyboard is a <see cref="TileGrid"/> of 10 columns of 50 by 50 pixel keys; its items are the key names
@@ -69,6 +74,45 @@ namespace Adk360.Controls
                     _ = OpenSystemKeyboard();
                 }
             };
+        }
+
+        /// <summary>
+        /// Raised when Enter is pressed on a USB keyboard or a chatpad: the text is done. An app moves on to the
+        /// results, say.
+        /// </summary>
+        public event EventHandler Submitted;
+
+        /// <summary>
+        /// Adds the characters a USB keyboard or a chatpad types.
+        /// </summary>
+        protected override void OnTextInput(TextInputEventArgs e)
+        {
+            base.OnTextInput(e);
+            if (e.Handled || string.IsNullOrEmpty(e.Text))
+                return;
+            Text = text + e.Text;
+            e.Handled = true;
+        }
+
+        /// <summary>
+        /// Takes a USB keyboard's or a chatpad's Backspace, Delete and Enter.
+        /// </summary>
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            if (e.Handled)
+                return;
+            switch (e.Key)
+            {
+                case Key.Back or Key.Delete:
+                    Press(Delete);
+                    e.Handled = true;
+                    break;
+                case Key.Enter:
+                    Submitted?.Invoke(this, EventArgs.Empty);
+                    e.Handled = true;
+                    break;
+            }
         }
 
         /// <summary>

@@ -376,6 +376,19 @@ public sealed class XsdkWindowImpl : IWindowImpl, IFramebufferPlatformSurface
     public void KeyRelease(Key key) =>
         Input?.Invoke(new RawKeyEventArgs(keyboard, (ulong)clock.ElapsedMilliseconds, InputRoot, RawKeyEventType.KeyUp, key, RawInputModifiers.None, PhysicalKey.None, null));
 
+    // A key and its text from a keyboard (Keystrokes.cs); whether something in the window handled it.
+    internal bool SendKey(RawKeyEventType type, Key key, RawInputModifiers modifiers, PhysicalKey physical, string symbol) =>
+        Send(new RawKeyEventArgs(keyboard, (ulong)clock.ElapsedMilliseconds, InputRoot, type, key, modifiers, physical, symbol));
+
+    internal bool SendText(string text) =>
+        Send(new RawTextInputEventArgs(keyboard, (ulong)clock.ElapsedMilliseconds, InputRoot, text));
+
+    bool Send(RawInputEventArgs e)
+    {
+        Input?.Invoke(e);
+        return e.Handled;
+    }
+
     /// <summary>
     /// The window's size in Avalonia's units: the layout's size given to <see cref="XsdkPlatform.UseXsdk"/>. It's fixed:
     /// <see cref="Resize"/> and the scaling never change it.
@@ -469,7 +482,10 @@ public sealed class XsdkWindowImpl : IWindowImpl, IFramebufferPlatformSurface
     /// <inheritdoc/>
     public void SetFrameThemeVariant(PlatformThemeVariant? themeVariant) { }
     /// <inheritdoc/>
-    public object TryGetFeature(Type featureType) => featureType == typeof(IScreenImpl) ? screens : null;
+    public object TryGetFeature(Type featureType) =>
+        featureType == typeof(IScreenImpl) ? screens : featureType == typeof(IClipboard) ? clipboard : null;
+    readonly AppClipboard clipboard = new();
+
     /// <inheritdoc/>
     public void Show(bool activate, bool isDialog)
     {
