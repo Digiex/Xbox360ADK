@@ -111,20 +111,50 @@ static unsafe class MediaIo
     internal const int NotFound = -(0xF8 | ('4' << 8) | ('0' << 16) | ('4' << 24));
 
     static readonly object sync = new();
-    static Action<MediaFetch> fetch;
+    // Each open's fetch by its token (adk_media_open_options); 0 is that of a DLL too old for them. Several only while one
+    // open takes the place of another, given up or closing.
+    static readonly Dictionary<int, Action<MediaFetch>> sources = new();
     static Thread thread;
     static readonly Dictionary<(int, int), CancellationTokenSource> running = new();
 
-    // The fetch for the player opening now; one player plays at a time.
-    internal static void Use(Action<MediaFetch> source)
+    // The fetch for the player opening now.
+    internal static void Use(int token, Action<MediaFetch> source)
     {
         lock (sync)
         {
-            fetch = source;
+            sources[token] = source;
             if (thread != null)
                 return;
             thread = new Thread(Run) { IsBackground = true, Name = "Media fetches" };
             thread.Start();
+        }
+    }
+
+    internal static void Rename(int token, int to)
+    {
+        lock (sync)
+        {
+            if (sources.Remove(token, out Action<MediaFetch> source))
+                sources[to] = source;
+        }
+    }
+
+    // The player has closed, or didn't open.
+    internal static void Forget(int token)
+    {
+        lock (sync)
+            sources.Remove(token);
+    }
+
+    static int TokenOf(int stream)
+    {
+        try
+        {
+            return adk_media_io_token(stream);
+        }
+        catch (EntryPointNotFoundException)
+        {
+            return 0;
         }
     }
 
@@ -149,10 +179,11 @@ static unsafe class MediaIo
             {
                 var cancel = new CancellationTokenSource();
                 Action<MediaFetch> source;
+                int token = TokenOf(key.Item1);
                 lock (sync)
                 {
                     running[key] = cancel;
-                    source = fetch;
+                    sources.TryGetValue(token, out source);
                 }
                 var request = new MediaFetch(key.Item1, key.Item2, Marshal.PtrToStringUTF8((nint)url), range[0], range[1], cancel.Token);
                 new Thread(() => RunFetch(source, request, key)) { IsBackground = true, Name = "Media fetch" }.Start();
@@ -193,4 +224,5 @@ static unsafe class MediaIo
     [DllImport(Dll, EntryPoint = "#24")] internal static extern int adk_media_io_start(int stream, int generation, long size, int error);
     [DllImport(Dll, EntryPoint = "#25")] internal static extern int adk_media_io_write(int stream, int generation, byte* data, int bytes, int timeoutMs);
     [DllImport(Dll, EntryPoint = "#26")] internal static extern int adk_media_io_end(int stream, int generation, int error);
+    [DllImport(Dll, EntryPoint = "#29")] static extern int adk_media_io_token(int stream);
 }

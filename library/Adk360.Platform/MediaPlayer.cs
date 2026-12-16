@@ -13,8 +13,11 @@
 // The player decodes on threads of its own; what it does is read on the UI thread, once a frame (XboxApp.Frame), where
 // its events are raised. Times are in milliseconds, as the native side keeps them.
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Adk360.Platform;
@@ -80,6 +83,96 @@ public readonly record struct MediaStats(int FramesDecoded, int FramesShown, int
     int AudioFramesPlayed, int AudioFramesSilent, int VideoPacketsQueued, int AudioPacketsQueued);
 
 /// <summary>
+/// An audio or subtitle track of a <see cref="MediaPlayer"/>'s media (<see cref="MediaPlayer.AudioTracks"/>,
+/// <see cref="MediaPlayer.SubtitleTracks"/>).
+/// </summary>
+/// <param name="Index">Its place in its list, which <see cref="MediaPlayer.AudioTrack"/> or
+/// <see cref="MediaPlayer.SubtitleTrack"/> takes.</param>
+/// <param name="Language">Its language's code as the file has it, such as "fin" or "fi"; empty when it doesn't
+/// say.</param>
+/// <param name="Title">Its name, such as "Commentary", a subtitle file's own name, or empty.</param>
+/// <param name="Codec">FFmpeg's name for its codec, such as "ac3", "subrip" or "hdmv_pgs_subtitle".</param>
+/// <param name="IsDefault">Whether the file marks it as the one to play by default.</param>
+/// <param name="IsForced">Whether it's a forced subtitle track: only what's said in another language than the
+/// rest.</param>
+public sealed record MediaTrack(int Index, string Language, string Title, string Codec, bool IsDefault, bool IsForced);
+
+/// <summary>
+/// How <see cref="MediaPlayer.OpenAsync(string, MediaOptions, CancellationToken)"/> opens media.
+/// </summary>
+public sealed class MediaOptions
+{
+    /// <summary>
+    /// What the player calls itself to an HTTP server (the User-Agent header); null for FFmpeg's own. Not used with a
+    /// fetch of the app's, whose headers are its own.
+    /// </summary>
+    public string UserAgent { get; set; }
+
+    /// <summary>
+    /// How long to wait for a server that sends nothing, 15 seconds by default: then the player connects again, and
+    /// gives up, with a <see cref="MediaException"/> or <see cref="MediaPlayer.Failed"/>, at the latest after four
+    /// times this while opening, or three while playing. <see cref="Timeout.InfiniteTimeSpan"/> waits for ever.
+    /// </summary>
+    public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(15);
+
+    /// <summary>
+    /// The languages to play in, as ISO 639 codes ("fi", "fin" or "fi-FI"), the most wanted first. The audio starts
+    /// with the first of them the media has, else with the file's own choice. A forced subtitle track in the audio's
+    /// language is on from the start; other subtitles start off.
+    /// </summary>
+    public IReadOnlyList<string> PreferredLanguages { get; set; }
+
+    /// <summary>
+    /// Subtitle files to list after the media's own tracks: paths or URLs of .srt, .ass, .ssa, .vtt, .sup or .idx files.
+    /// A name such as "film.fi.forced.srt" gives the track its language and whether it's forced. One that can't be read
+    /// is left out, with a line in the log.
+    /// </summary>
+    public IReadOnlyList<string> SubtitleFiles { get; set; }
+}
+
+/// <summary>
+/// The subtitle a <see cref="MediaPlayer"/> shows (<see cref="MediaPlayer.Subtitle"/>): text, or a picture, as Blu-ray,
+/// DVD and DVB subtitles are.
+/// </summary>
+public sealed class MediaSubtitle
+{
+    internal MediaSubtitle(int number, string text, IReadOnlyList<(int Start, int Length)> italics, ReadOnlySpan<int> picture)
+    {
+        Number = number;
+        Text = text;
+        Italics = italics;
+        X = picture[0];
+        Y = picture[1];
+        Width = picture[2];
+        Height = picture[3];
+        CanvasWidth = picture[4];
+        CanvasHeight = picture[5];
+    }
+
+    internal int Number { get; }
+
+    /// <summary>Its text, with "\n" between its lines; empty for a picture.</summary>
+    public string Text { get; }
+    /// <summary>The parts of <see cref="Text"/> in italics.</summary>
+    public IReadOnlyList<(int Start, int Length)> Italics { get; }
+    /// <summary>Whether it's a picture, which <see cref="MediaPlayer.CopySubtitle"/> gives the pixels of.</summary>
+    public bool IsPicture => Width > 0 && Height > 0;
+    /// <summary>The picture's left edge on its canvas.</summary>
+    public int X { get; }
+    /// <summary>The picture's top edge on its canvas.</summary>
+    public int Y { get; }
+    /// <summary>The picture's width in pixels; 0 for text.</summary>
+    public int Width { get; }
+    /// <summary>The picture's height in pixels; 0 for text.</summary>
+    public int Height { get; }
+    /// <summary>The width of the canvas the picture is placed on: the whole video picture's, as the disc or broadcast had
+    /// it, such as 1920.</summary>
+    public int CanvasWidth { get; }
+    /// <summary>The canvas's height, such as 1080.</summary>
+    public int CanvasHeight { get; }
+}
+
+/// <summary>
 /// Thrown when a <see cref="MediaPlayer"/> can't open, play or start: the message says what it was doing.
 /// </summary>
 public sealed class MediaException : Exception
@@ -89,6 +182,12 @@ public sealed class MediaException : Exception
     /// another player is open.
     /// </summary>
     public int Error { get; }
+    /// <summary>
+    /// Whether the media is protected (DRM): it's there and can be read, but nothing here can decrypt it.
+    /// </summary>
+    public bool IsProtected => Error == ProtectedError;
+    // adk_media.c's ERROR_PROTECTED.
+    internal const int ProtectedError = -0x44524D;
     /// <summary>
     /// Makes the exception, its message <paramref name="message"/> with the error code after it.
     /// </summary>
@@ -117,6 +216,9 @@ public sealed unsafe class MediaPlayer : IDisposable
     int id;
     MediaState lastState;
 
+    // The open's name to the native side (adk_media_open_options), and for its fetches (MediaIo).
+    int token;
+
     /// <summary>
     /// The media's length, or null when the file or stream doesn't say.
     /// </summary>
@@ -129,6 +231,12 @@ public sealed unsafe class MediaPlayer : IDisposable
     /// The video's height in pixels; 0 without video.
     /// </summary>
     public int Height { get; }
+    /// <summary>
+    /// The video picture's shape, width to height, as it's meant to be seen: 16/9 for a widescreen DVD's, whose 720x576
+    /// pixels aren't square. <see cref="Width"/> over <see cref="Height"/> where they are; 0 without video. Can change
+    /// while playing, as in a broadcast recorded over two programmes.
+    /// </summary>
+    public double AspectRatio { get; private set; }
     /// <summary>
     /// The video's frames a second; 0 without video or when the file doesn't say.
     /// </summary>
@@ -159,9 +267,10 @@ public sealed unsafe class MediaPlayer : IDisposable
     /// </summary>
     public event Action Failed;
 
-    MediaPlayer(int id)
+    MediaPlayer(int id, int token)
     {
         this.id = id;
+        this.token = token;
         int* info = stackalloc int[7];
         Check(adk_media_info(id, info), "reading the media's streams");
         Duration = info[0] < 0 ? null : TimeSpan.FromMilliseconds(info[0]);
@@ -173,6 +282,9 @@ public sealed unsafe class MediaPlayer : IDisposable
         byte* codecs = stackalloc byte[128];
         Codecs = adk_media_codecs(id, codecs, 128) == 0 ? Marshal.PtrToStringUTF8((nint)codecs) : "";
         lastState = MediaState.Paused;
+        AspectRatio = ReadAspect();
+        AudioTracks = ReadTracks(AudioKind);
+        SubtitleTracks = ReadTracks(SubtitleKind);
         XboxApp.Frame += Poll;
         open = this;
     }
@@ -180,30 +292,186 @@ public sealed unsafe class MediaPlayer : IDisposable
     // The player open, if any (one at a time), which XboxApp.Run closes as the app ends.
     static MediaPlayer open;
 
-    internal static void CloseOpen() => open?.Dispose();
+    internal static void CloseOpen()
+    {
+        open?.Dispose();
+        // An app that ends with the screen's dimming held off mustn't leave it so.
+        ScreenSaver.Suppressed = false;
+    }
 
     /// <summary>
     /// Opens a file or an http:// URL, paused at its start. Reading the start of it can take seconds, over the network
-    /// more: <see cref="OpenAsync"/> does it off the UI thread.
+    /// more: <see cref="OpenAsync(string)"/> does it off the UI thread.
     /// </summary>
     /// <param name="pathOrUrl">A path from the app's folder, such as <c>"Assets/clip.mp4"</c>, a whole path, such as
     /// <c>"usb:/Videos/a.mkv"</c>, or a URL.</param>
     /// <exception cref="MediaException">It can't be played, another player is open, or adkmedia.dll isn't beside
     /// default.xex.</exception>
-    public static MediaPlayer Open(string pathOrUrl)
-    {
-        string target = pathOrUrl.Contains("://") ? pathOrUrl : Path.GetFullPath(pathOrUrl);
-        Start();
-        int id = adk_media_open(target);
-        if (id <= 0)
-            throw new MediaException(id == -16 ? "another MediaPlayer is open: dispose it first" : $"can't play {pathOrUrl}", id);
-        return new MediaPlayer(id);
-    }
+    public static MediaPlayer Open(string pathOrUrl) => Open(pathOrUrl, null, new MediaOptions(), NextToken(), default);
 
     /// <summary>
-    /// <see cref="Open(string)"/> on a thread-pool thread, so the UI keeps going while the start of the media is read.
+    /// <see cref="Open(string)"/> on a thread of its own, so the UI keeps going while the start of the media is read.
     /// </summary>
-    public static Task<MediaPlayer> OpenAsync(string pathOrUrl) => Task.Run(() => Open(pathOrUrl));
+    public static Task<MediaPlayer> OpenAsync(string pathOrUrl) => OpenAsync(pathOrUrl, new MediaOptions(), default);
+
+    /// <summary>
+    /// Opens a file or an http:// URL, paused at its start, on a thread of its own.
+    /// </summary>
+    /// <param name="pathOrUrl">A path from the app's folder, a whole path or a URL.</param>
+    /// <param name="options">How to open it, or null for the defaults.</param>
+    /// <param name="cancellation">Gives the open up: the task is cancelled at once, whatever the player was waiting for,
+    /// and another can open right away.</param>
+    /// <exception cref="MediaException">It can't be played, its server didn't answer in time, it's protected
+    /// (<see cref="MediaException.IsProtected"/>), another player is open, or adkmedia.dll isn't beside
+    /// default.xex.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellation"/> was cancelled.</exception>
+    public static Task<MediaPlayer> OpenAsync(string pathOrUrl, MediaOptions options, CancellationToken cancellation = default) =>
+        OpenOnThread(pathOrUrl, null, options, cancellation);
+
+    /// <summary>
+    /// <see cref="Open(string, Action{MediaFetch})"/> on a thread of its own, with options: media whose bytes the app
+    /// fetches itself. A subtitle file given as a URL is fetched by <paramref name="fetch"/> too. The timeout is how long
+    /// to wait for a fetch to begin, and for its next bytes.
+    /// </summary>
+    /// <param name="url">The media's URL as the app knows it.</param>
+    /// <param name="fetch">Writes the bytes a <see cref="MediaFetch"/> asks for.</param>
+    /// <param name="options">How to open it, or null for the defaults.</param>
+    /// <param name="cancellation">Gives the open up; the fetches running are cancelled too.</param>
+    /// <exception cref="MediaException">As <see cref="OpenAsync(string, MediaOptions, CancellationToken)"/>'s.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellation"/> was cancelled.</exception>
+    public static Task<MediaPlayer> OpenAsync(string url, Action<MediaFetch> fetch, MediaOptions options,
+        CancellationToken cancellation = default)
+    {
+        ArgumentNullException.ThrowIfNull(fetch);
+        return OpenOnThread(url, fetch, options, cancellation);
+    }
+
+    static int lastToken;
+
+    static int NextToken() => Interlocked.Increment(ref lastToken);
+
+    // Not a thread-pool thread: an open waiting on a server would keep it from the app's other work.
+    static Task<MediaPlayer> OpenOnThread(string pathOrUrl, Action<MediaFetch> fetch, MediaOptions options, CancellationToken cancellation)
+    {
+        ArgumentNullException.ThrowIfNull(pathOrUrl);
+        if (cancellation.IsCancellationRequested)
+            return Task.FromCanceled<MediaPlayer>(cancellation);
+        var opened = new TaskCompletionSource<MediaPlayer>(TaskCreationOptions.RunContinuationsAsynchronously);
+        int token = NextToken();
+        CancellationTokenRegistration registration = cancellation.Register(() =>
+        {
+            opened.TrySetCanceled(cancellation);
+            CancelOpen(token);
+        });
+        new Thread(() =>
+        {
+            try
+            {
+                MediaPlayer player = Open(pathOrUrl, fetch, options ?? new MediaOptions(), token, cancellation);
+                if (!opened.TrySetResult(player))
+                    player.Dispose(); // cancelled as it opened
+            }
+            catch (OperationCanceledException)
+            {
+                opened.TrySetCanceled(cancellation);
+            }
+            catch (Exception e)
+            {
+                opened.TrySetException(e);
+            }
+            finally
+            {
+                registration.Dispose();
+            }
+        })
+        { IsBackground = true, Name = "Media open" }.Start();
+        return opened.Task;
+    }
+
+    static void CancelOpen(int token)
+    {
+        // Before the DLL has started there's nothing to cancel: the open looks at its CancellationToken after that.
+        if (!started)
+            return;
+        try
+        {
+            adk_media_cancel(token);
+        }
+        catch (EntryPointNotFoundException)
+        {
+            // An older DLL: the open goes on, and its player is disposed.
+        }
+    }
+
+    static MediaPlayer Open(string pathOrUrl, Action<MediaFetch> fetch, MediaOptions options, int token, CancellationToken cancellation)
+    {
+        string target = fetch != null || pathOrUrl.Contains("://") ? pathOrUrl : Path.GetFullPath(pathOrUrl);
+        Start();
+        cancellation.ThrowIfCancellationRequested();
+        if (fetch != null)
+            MediaIo.Use(token, fetch);
+        int id = 0;
+        try
+        {
+            id = OpenNative(target, fetch != null, options, ref token);
+        }
+        finally
+        {
+            if (id <= 0)
+                MediaIo.Forget(token);
+        }
+        if (id == ExitError)
+            throw new OperationCanceledException(cancellation);
+        if (id <= 0)
+            throw new MediaException(id switch
+            {
+                BusyError => "another MediaPlayer is open: dispose it first",
+                MediaException.ProtectedError => $"{pathOrUrl} is protected (DRM), which can't be played",
+                TimedOutError => $"can't play {pathOrUrl}: its server didn't answer in time",
+                _ => $"can't play {pathOrUrl}",
+            }, id);
+        return new MediaPlayer(id, token);
+    }
+
+    // AVERROR(EBUSY), AVERROR(ETIMEDOUT) with the console's C library, and AVERROR_EXIT: an open cancelled.
+    const int BusyError = -16, TimedOutError = -116, ExitError = -('E' | 'X' << 8 | 'I' << 16 | 'T' << 24);
+
+    static int OpenNative(string target, bool fetched, MediaOptions options, ref int token)
+    {
+        var lines = new StringBuilder();
+        void Add(string key, string value) => lines.Append(key).Append('=').Append(value.ReplaceLineEndings(" ")).Append('\n');
+        if (fetched)
+            Add("io", "1");
+        Add("timeout_ms", (options.Timeout < TimeSpan.Zero ? 0 : (long)Math.Clamp(options.Timeout.TotalMilliseconds, 1, int.MaxValue / 8)).ToString());
+        if (!string.IsNullOrEmpty(options.UserAgent))
+            Add("user_agent", options.UserAgent);
+        if (options.PreferredLanguages is { Count: > 0 } languages)
+            Add("languages", string.Join(',', languages));
+        foreach (string file in options.SubtitleFiles ?? [])
+            Add("subtitles", file.Contains("://") ? file : Path.GetFullPath(file));
+        try
+        {
+            return adk_media_open_options(target, lines.ToString(), token);
+        }
+        catch (EntryPointNotFoundException)
+        {
+            Console.WriteLine("MediaPlayer: this adkmedia.dll is older than MediaOptions: opening without them");
+        }
+        // Its fetches have no token.
+        if (fetched)
+        {
+            MediaIo.Rename(token, 0);
+            token = 0;
+        }
+        try
+        {
+            return fetched ? MediaIo.adk_media_open_io(target) : adk_media_open(target);
+        }
+        catch (EntryPointNotFoundException)
+        {
+            throw new MediaException("adkmedia.dll is older than callback I/O", -38);
+        }
+    }
 
     /// <summary>
     /// Opens media whose bytes the app fetches itself, paused at its start: url, and each URL an HLS playlist names,
@@ -220,29 +488,14 @@ public sealed unsafe class MediaPlayer : IDisposable
     public static MediaPlayer Open(string url, Action<MediaFetch> fetch)
     {
         ArgumentNullException.ThrowIfNull(fetch);
-        Start();
-        // The fetch is the one player's: another open, refused below, mustn't take its place.
-        if (open != null)
-            throw new MediaException("another MediaPlayer is open: dispose it first", -16);
-        MediaIo.Use(fetch);
-        int id;
-        try
-        {
-            id = MediaIo.adk_media_open_io(url);
-        }
-        catch (EntryPointNotFoundException)
-        {
-            throw new MediaException("adkmedia.dll is older than callback I/O", -38);
-        }
-        if (id <= 0)
-            throw new MediaException(id == -16 ? "another MediaPlayer is open: dispose it first" : $"can't play {url}", id);
-        return new MediaPlayer(id);
+        // No timeout but the native side's own, for a fetch to begin: the app's fetches have theirs.
+        return Open(url, fetch, new MediaOptions { Timeout = Timeout.InfiniteTimeSpan }, NextToken(), default);
     }
 
     // The heap adkmedia.dll's C runtime keeps for FFmpeg's small blocks; its frames are mapped apart.
     const int HeapMB = 64;
     static readonly object startLock = new();
-    static bool started;
+    static volatile bool started;
 
     // Loads adkmedia.dll, the first time, and sets its runtime up, its log lines going to the app's log.
     internal static void Start()
@@ -304,6 +557,176 @@ public sealed unsafe class MediaPlayer : IDisposable
     /// from the time itself, playing or paused as it was.
     /// </summary>
     public void Seek(TimeSpan position) => Check(adk_media_seek(Live, (int)Math.Max(0, position.TotalMilliseconds)), "seeking");
+
+    /// <summary>
+    /// The audio tracks, in the file's order; empty without audio. Of media with several programmes or qualities, those
+    /// that go with the video playing.
+    /// </summary>
+    public IReadOnlyList<MediaTrack> AudioTracks { get; }
+
+    /// <summary>
+    /// The subtitle tracks: the media's own, in the file's order, then those of <see cref="MediaOptions.SubtitleFiles"/>.
+    /// </summary>
+    public IReadOnlyList<MediaTrack> SubtitleTracks { get; }
+
+    /// <summary>
+    /// The audio track playing, an index into <see cref="AudioTracks"/>, or -1 without audio. Setting it changes the
+    /// sound from where it is, playing or paused, the picture going on as it was (an HLS stream's hesitates a moment).
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">Set to no track's index.</exception>
+    public int AudioTrack
+    {
+        get => AudioTracks.Count == 0 ? -1 : Track(AudioKind);
+        set => SetTrack(AudioKind, value, 0, AudioTracks.Count);
+    }
+
+    /// <summary>
+    /// The subtitle track showing, an index into <see cref="SubtitleTracks"/>, or -1 for none. Setting it shows the
+    /// track's subtitle of the moment at once.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">Set to neither a track's index nor -1.</exception>
+    public int SubtitleTrack
+    {
+        get => SubtitleTracks.Count == 0 ? -1 : Track(SubtitleKind);
+        set
+        {
+            if (value == -1 && SubtitleTracks.Count == 0)
+                return;
+            SetTrack(SubtitleKind, value, -1, SubtitleTracks.Count);
+        }
+    }
+
+    /// <summary>
+    /// The subtitle showing now, or null for none, as of the last frame. A new object each time it changes.
+    /// <c>VideoView</c> draws it; this is for an app that draws its own.
+    /// </summary>
+    public MediaSubtitle Subtitle { get; private set; }
+
+    /// <summary>
+    /// The text of the subtitle showing now, "\n" between its lines; empty for none, and for one that's a picture.
+    /// </summary>
+    public string SubtitleText => Subtitle?.Text ?? "";
+
+    /// <summary>
+    /// Copies the pixels of a subtitle that's a picture, <see cref="MediaSubtitle.Width"/> by
+    /// <see cref="MediaSubtitle.Height"/>, B, G, R, A premultiplied, to <paramref name="pixels"/>.
+    /// </summary>
+    /// <param name="subtitle">The player's <see cref="Subtitle"/>.</param>
+    /// <param name="pixels">Where its first row goes.</param>
+    /// <param name="stride">The bytes from one row to the next, at least four for each pixel.</param>
+    /// <returns>Whether it was copied: false once it no longer shows.</returns>
+    public bool CopySubtitle(MediaSubtitle subtitle, nint pixels, int stride)
+    {
+        ArgumentNullException.ThrowIfNull(subtitle);
+        ArgumentOutOfRangeException.ThrowIfLessThan(stride, subtitle.Width * 4);
+        return id != 0 && subtitle.IsPicture && adk_media_subtitle_pixels(id, subtitle.Number, (byte*)pixels, stride) == 1;
+    }
+
+    const int AudioKind = 0, SubtitleKind = 1;
+    const int TracksBytes = 32 * 256, SubtitleBytes = 4096;
+
+    int Track(int kind) => id == 0 ? -1 : adk_media_track(id, kind);
+
+    void SetTrack(int kind, int track, int least, int count)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(track, least);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(track, count);
+        Check(adk_media_set_track(Live, kind, track), "changing the track");
+    }
+
+    // With an older DLL, no tracks to choose from.
+    IReadOnlyList<MediaTrack> ReadTracks(int kind)
+    {
+        var tracks = new List<MediaTrack>();
+        byte[] buffer = new byte[TracksBytes];
+        try
+        {
+            fixed (byte* bytes = buffer)
+                if (adk_media_tracks(id, kind, bytes, buffer.Length) <= 0)
+                    return tracks;
+        }
+        catch (EntryPointNotFoundException)
+        {
+            return tracks;
+        }
+        string lines = Encoding.UTF8.GetString(buffer, 0, Array.IndexOf(buffer, (byte)0));
+        foreach (string line in lines.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            string[] parts = line.Split('\t');
+            if (parts.Length != 4 || !int.TryParse(parts[3], out int flags))
+                break;
+            tracks.Add(new MediaTrack(tracks.Count, parts[0], parts[1], parts[2], (flags & 1) != 0, (flags & 2) != 0));
+        }
+        return tracks;
+    }
+
+    // Square pixels with an older DLL.
+    double ReadAspect()
+    {
+        if (Width <= 0 || Height <= 0)
+            return 0;
+        int* aspect = stackalloc int[2];
+        if (!noAspect)
+        {
+            try
+            {
+                if (adk_media_aspect(id, aspect) == 0 && aspect[0] > 0 && aspect[1] > 0)
+                    return (double)aspect[0] / aspect[1];
+            }
+            catch (EntryPointNotFoundException)
+            {
+                noAspect = true;
+            }
+        }
+        return (double)Width / Height;
+    }
+
+    static bool noAspect;
+
+    byte[] subtitleText;
+    int subtitleNumber;
+
+    // Once a frame: the native side says only whether the subtitle has changed, until it has.
+    void PollSubtitle()
+    {
+        if (SubtitleTracks.Count == 0)
+            return;
+        subtitleText ??= new byte[SubtitleBytes];
+        int* picture = stackalloc int[6];
+        int number;
+        fixed (byte* text = subtitleText)
+            number = adk_media_subtitle(id, subtitleNumber, text, SubtitleBytes, picture);
+        if (number <= 0 || number == subtitleNumber)
+            return;
+        subtitleNumber = number;
+        string marked = Encoding.UTF8.GetString(subtitleText, 0, Array.IndexOf(subtitleText, (byte)0));
+        Subtitle = marked.Length == 0 && picture[2] == 0 ? null :
+            new MediaSubtitle(number, Unmark(marked, out var italics), italics, new ReadOnlySpan<int>(picture, 6));
+    }
+
+    // The native side's text has the bytes 2 and 3 around italics.
+    static string Unmark(string marked, out IReadOnlyList<(int Start, int Length)> italics)
+    {
+        var parts = new List<(int, int)>();
+        italics = parts;
+        if (!marked.Contains('\x02'))
+            return marked;
+        var text = new StringBuilder(marked.Length);
+        int from = -1;
+        foreach (char c in marked)
+        {
+            if (c == '\x02')
+                from = text.Length;
+            else if (c == '\x03' && from >= 0)
+            {
+                parts.Add((from, text.Length - from));
+                from = -1;
+            }
+            else
+                text.Append(c);
+        }
+        return text.ToString();
+    }
 
     double volume = 1;
     /// <summary>
@@ -462,6 +885,8 @@ public sealed unsafe class MediaPlayer : IDisposable
     {
         if (id == 0)
             return;
+        AspectRatio = ReadAspect();
+        PollSubtitle();
         var state = (MediaState)adk_media_state(id);
         if (state == lastState)
             return;
@@ -496,7 +921,8 @@ public sealed unsafe class MediaPlayer : IDisposable
     }
 
     /// <summary>
-    /// Stops the player and frees what it holds, so another can open. Disposing it again does nothing.
+    /// Stops the player and frees what it holds, so another can open. Disposing it again does nothing. A player waiting
+    /// for its server is freed a moment later, on a thread of its own: this returns within about a second.
     /// </summary>
     public void Dispose()
     {
@@ -504,7 +930,9 @@ public sealed unsafe class MediaPlayer : IDisposable
             return;
         XboxApp.Frame -= Poll;
         adk_media_close(id);
+        MediaIo.Forget(token);
         id = 0;
+        Subtitle = null;
         if (open == this)
             open = null;
     }
@@ -529,6 +957,16 @@ public sealed unsafe class MediaPlayer : IDisposable
     [DllImport(Dll, EntryPoint = "#16")] static extern int adk_media_details(int id, byte* buffer, int bytes);
     [DllImport(Dll, EntryPoint = "#17")] static extern int adk_media_set_output(int id, int output);
     [DllImport(Dll, EntryPoint = "#18")] static extern int adk_media_lock_planes(int id, byte** planes, int* frame);
+    [DllImport(Dll, EntryPoint = "#27")]
+    static extern int adk_media_open_options([MarshalAs(UnmanagedType.LPUTF8Str)] string url,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string options, int token);
+    [DllImport(Dll, EntryPoint = "#28")] static extern int adk_media_cancel(int token);
+    [DllImport(Dll, EntryPoint = "#30")] static extern int adk_media_aspect(int id, int* aspect);
+    [DllImport(Dll, EntryPoint = "#31")] static extern int adk_media_tracks(int id, int kind, byte* buffer, int bytes);
+    [DllImport(Dll, EntryPoint = "#32")] static extern int adk_media_track(int id, int kind);
+    [DllImport(Dll, EntryPoint = "#33")] static extern int adk_media_set_track(int id, int kind, int track);
+    [DllImport(Dll, EntryPoint = "#34")] static extern int adk_media_subtitle(int id, int number, byte* text, int bytes, int* picture);
+    [DllImport(Dll, EntryPoint = "#35")] static extern int adk_media_subtitle_pixels(int id, int number, byte* pixels, int stride);
 
     [DllImport("__Internal")] static extern nint adk_native_log_sink();
 }

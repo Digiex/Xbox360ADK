@@ -1,7 +1,7 @@
 // Shows a MediaPlayer's video (Adk360.Platform): each new frame copied, once a frame of the app's (XboxApp.Frame), and
-// drawn at the video's pixel shape (square pixels: a sample aspect ratio isn't applied yet), as large as the control's
-// room allows, on black. Without a player, or before its first frame, it's black. Without a size of its own it asks
-// for the video's size, scaled to fit its room.
+// drawn at the shape the video is meant to have (MediaPlayer.AspectRatio), as large as the control's room allows, on
+// black. Without a player, or before its first frame, it's black. Without a size of its own it asks for the video's size,
+// scaled to fit its room. The player's subtitles (MediaPlayer.SubtitleTrack) are drawn over the picture.
 //
 //     var video = new VideoView { Player = await MediaPlayer.OpenAsync("Assets/clip.mp4") };
 //
@@ -11,11 +11,15 @@
 // the UI thread is then 1.5 bytes a pixel (0.6 MB at 480p, 1.4 MB at 720p, 3.1 MB at 1080p), and the player's thread
 // converts nothing. Drawn without a GPU, the player converts each frame to BGRA (libswscale, on the CPU) and the view
 // copies that, 4 bytes a pixel, into a bitmap Skia scales as it draws.
+//
+// A subtitle is made into a bitmap when it changes, or the view's size does, and only that is drawn with each frame.
 using System;
+using System.Globalization;
 using System.Threading;
 using Adk360.Platform;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
@@ -27,12 +31,15 @@ namespace Adk360.Controls
 {
     /// <summary>
     /// Shows a <see cref="MediaPlayer"/>'s video: each new frame, copied once a frame of the app's
-    /// (<see cref="XboxApp.Frame"/>), drawn at the video's pixel shape (square pixels: a sample aspect ratio isn't
-    /// applied yet), as large as the control's room allows, on black.
+    /// (<see cref="XboxApp.Frame"/>), drawn at the shape it's meant to have (<see cref="MediaPlayer.AspectRatio"/>), as
+    /// large as the control's room allows, on black.
     /// Without a player, or before its first frame, it's black. Without a Width and Height of its own it asks for the
-    /// player's video size (<see cref="MediaPlayer.Width"/> by <see cref="MediaPlayer.Height"/>), scaled to fit its
+    /// player's video size (<see cref="MediaPlayer.Height"/>, and the width that goes with it), scaled to fit its
     /// room (<see cref="MeasureOverride"/>), so it shows in a StackPanel or an Auto row too; without a player, or for
     /// sound alone, it asks for nothing.
+    /// It draws the player's subtitles (<see cref="MediaPlayer.SubtitleTrack"/>) over the picture, at the bottom: text
+    /// in the view's font (<c>TextElement.FontFamily</c>, which it inherits), white with a black outline, and pictures
+    /// where the disc or broadcast has them. <see cref="SubtitleBottomMargin"/> keeps them above an app's controls.
     /// <code>
     /// var video = new VideoView { Player = await MediaPlayer.OpenAsync("Assets/clip.mp4") };
     /// </code>
@@ -47,6 +54,45 @@ namespace Adk360.Controls
         bool usePlanes;
         int shown;
         bool attached;
+        double aspect;
+
+        // The subtitle drawn, and what its bitmap was made for.
+        Bitmap subtitleBitmap;
+        Rect subtitleBounds;
+        (MediaSubtitle, Size, double, double, double, double, FontFamily) subtitleMade;
+
+        // The edge of the picture a TV may hide, of each side: the subtitles stay within it.
+        const double SafeArea = 0.05;
+        // The text's height when SubtitleFontSize doesn't say, of the view's: 37 in a whole 720-line screen.
+        const double SubtitleHeight = 0.052;
+
+        /// <summary>Defines <see cref="SubtitleBottomMargin"/>.</summary>
+        public static readonly StyledProperty<double> SubtitleBottomMarginProperty =
+            AvaloniaProperty.Register<VideoView, double>(nameof(SubtitleBottomMargin));
+        /// <summary>Defines <see cref="SubtitleFontSize"/>.</summary>
+        public static readonly StyledProperty<double> SubtitleFontSizeProperty =
+            AvaloniaProperty.Register<VideoView, double>(nameof(SubtitleFontSize));
+
+        /// <summary>
+        /// The room kept free of subtitles at the view's bottom, for controls shown over it: set it to their height while
+        /// they show, and back to 0 after. The subtitles keep clear of the edge a TV may hide anyway, 5% of the view's
+        /// height.
+        /// </summary>
+        public double SubtitleBottomMargin
+        {
+            get => GetValue(SubtitleBottomMarginProperty);
+            set => SetValue(SubtitleBottomMarginProperty, value);
+        }
+
+        /// <summary>
+        /// The size of the subtitles' text, or 0, the default, for one that goes with the view's height: 37 on a whole
+        /// screen. Subtitles that are pictures have their own.
+        /// </summary>
+        public double SubtitleFontSize
+        {
+            get => GetValue(SubtitleFontSizeProperty);
+            set => SetValue(SubtitleFontSizeProperty, value);
+        }
 
         /// <summary>
         /// The frames copied from the player so far, for a check or a counter.
@@ -70,6 +116,7 @@ namespace Adk360.Controls
             set
             {
                 player = value;
+                aspect = value?.AspectRatio ?? 0;
                 shown = 0;
                 usePlanes = false;
                 ReleasePlanes();
@@ -98,12 +145,13 @@ namespace Adk360.Controls
         protected override Size MeasureOverride(Size availableSize)
         {
             MediaPlayer current = player;
-            if (current == null || current.Width <= 0 || current.Height <= 0)
+            if (current == null || aspect <= 0 || current.Height <= 0)
                 return default;
-            double scale = Math.Min(availableSize.Width / current.Width, availableSize.Height / current.Height);
+            double height = current.Height, width = height * aspect;
+            double scale = Math.Min(availableSize.Width / width, availableSize.Height / height);
             if (double.IsInfinity(availableSize.Width) || double.IsInfinity(availableSize.Height))
                 scale = Math.Min(1, scale);
-            return new Size(current.Width * scale, current.Height * scale);
+            return new Size(width * scale, height * scale);
         }
 
         /// <inheritdoc/>
@@ -122,6 +170,7 @@ namespace Adk360.Controls
             XboxApp.Frame -= Update;
             attached = false;
             ReleasePlanes();
+            ReleaseSubtitle();
         }
 
         void ReleasePlanes()
@@ -149,6 +198,132 @@ namespace Adk360.Controls
                 FramesCopied++;
                 InvalidateVisual();
             }
+            double shape = current.AspectRatio;
+            if (shape != aspect && shape > 0)
+            {
+                aspect = shape;
+                InvalidateMeasure();
+                InvalidateVisual();
+            }
+            UpdateSubtitle(current);
+        }
+
+        // Makes the subtitle's bitmap, when something it depends on has changed.
+        void UpdateSubtitle(MediaPlayer current)
+        {
+            MediaSubtitle subtitle = current.Subtitle;
+            if (subtitle == null)
+            {
+                if (subtitleMade.Item1 != null)
+                {
+                    ReleaseSubtitle();
+                    InvalidateVisual();
+                }
+                return;
+            }
+            var made = (subtitle, Bounds.Size, aspect, SubtitleBottomMargin, SubtitleFontSize,
+                TopLevel.GetTopLevel(this)?.RenderScaling ?? 1, TextElement.GetFontFamily(this));
+            if (made.Equals(subtitleMade))
+                return;
+            ReleaseSubtitle();
+            subtitleMade = made;
+            InvalidateVisual();
+            if (Bounds.Width < 1 || Bounds.Height < 1)
+                return;
+            if (subtitle.IsPicture)
+                MakeSubtitlePicture(current, subtitle);
+            else if (subtitle.Text.Length > 0)
+                MakeSubtitleText(subtitle, made.Item6, made.Item7);
+        }
+
+        void ReleaseSubtitle()
+        {
+            subtitleBitmap?.Dispose();
+            subtitleBitmap = null;
+            subtitleMade = default;
+        }
+
+        // The text in the middle, at the bottom: white, over black copies of itself moved outwards every way, which make
+        // its outline.
+        void MakeSubtitleText(MediaSubtitle subtitle, double scaling, FontFamily family)
+        {
+            double size = SubtitleFontSize > 0 ? SubtitleFontSize : Math.Max(12, Bounds.Height * SubtitleHeight);
+            double outline = Math.Max(1, size * 0.07), slant = outline * 0.7;
+            double edge = Bounds.Width * SafeArea;
+            double room = Math.Max(1, Bounds.Width - 2 * (edge + outline));
+            FormattedText Text(IBrush brush)
+            {
+                var text = new FormattedText(subtitle.Text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+                    new Typeface(family), size, brush) { MaxTextWidth = room, TextAlignment = TextAlignment.Center };
+                foreach ((int start, int length) in subtitle.Italics)
+                    text.SetFontStyle(FontStyle.Italic, start, length);
+                return text;
+            }
+            FormattedText black = Text(Brushes.Black), white = Text(Brushes.White);
+            // Only as wide as the text: a bitmap of the whole width would be drawn with every frame.
+            double width = Math.Min(room, Math.Ceiling(white.Width) + size);
+            black.MaxTextWidth = white.MaxTextWidth = width;
+            var area = new Size(width + 2 * outline, Math.Ceiling(white.Height) + 2 * outline);
+            var pixels = new PixelSize((int)Math.Ceiling(area.Width * scaling), (int)Math.Ceiling(area.Height * scaling));
+            using (var drawn = new RenderTargetBitmap(pixels, new Vector(96 * scaling, 96 * scaling)))
+            {
+                using (DrawingContext context = drawn.CreateDrawingContext())
+                {
+                    foreach ((double x, double y) in new[] { (-outline, 0), (outline, 0), (0, -outline), (0, outline),
+                        (-slant, -slant), (slant, -slant), (-slant, slant), (slant, slant) })
+                        context.DrawText(black, new Point(outline + x, outline + y));
+                    context.DrawText(white, new Point(outline, outline));
+                }
+                subtitleBitmap = Frozen(drawn);
+            }
+            double bottom = Bounds.Height - Math.Max(SubtitleBottomMargin, Bounds.Height * SafeArea);
+            subtitleBounds = new Rect(new Point((Bounds.Width - area.Width) / 2, Math.Max(0, bottom - area.Height)), area);
+        }
+
+        // A render target's pixels as a bitmap that doesn't change, which Skia uploads to the GPU once.
+        static unsafe Bitmap Frozen(RenderTargetBitmap drawn)
+        {
+            PixelSize size = drawn.PixelSize;
+            int stride = size.Width * 4;
+            byte[] pixels = new byte[stride * size.Height];
+            fixed (byte* at = pixels)
+            {
+                drawn.CopyPixels(new PixelRect(size), (nint)at, pixels.Length, stride);
+                return new Bitmap(drawn.Format ?? PixelFormat.Bgra8888, drawn.AlphaFormat ?? AlphaFormat.Premul, (nint)at,
+                    size, drawn.Dpi, stride);
+            }
+        }
+
+        // A picture subtitle goes where it is on its canvas, which lies over the video: a DVD's has the video's own pixels,
+        // whatever their shape, while a Blu-ray's has square ones and is the whole screen, of which the video may be a part,
+        // its black bars cut off.
+        unsafe void MakeSubtitlePicture(MediaPlayer current, MediaSubtitle subtitle)
+        {
+            byte[] pixels = new byte[subtitle.Width * subtitle.Height * 4];
+            fixed (byte* at = pixels)
+            {
+                if (!current.CopySubtitle(subtitle, (nint)at, subtitle.Width * 4))
+                    return;
+                subtitleBitmap = new Bitmap(PixelFormat.Bgra8888, AlphaFormat.Premul, (nint)at,
+                    new PixelSize(subtitle.Width, subtitle.Height), new Vector(96, 96), subtitle.Width * 4);
+            }
+            Rect video = VideoBounds(aspect > 0 ? aspect : Bounds.Width / Bounds.Height);
+            double scaleX = video.Width / subtitle.CanvasWidth, scaleY = video.Height / subtitle.CanvasHeight;
+            if (subtitle.CanvasWidth > 720)
+                scaleX = scaleY = Math.Max(scaleX, scaleY);
+            double x = video.Center.X + (subtitle.X - subtitle.CanvasWidth / 2.0) * scaleX;
+            double y = video.Center.Y + (subtitle.Y - subtitle.CanvasHeight / 2.0) * scaleY;
+            double width = subtitle.Width * scaleX, height = subtitle.Height * scaleY;
+            // Above the controls, and within the view.
+            y = Math.Max(0, Math.Min(y, Bounds.Height - SubtitleBottomMargin - height));
+            subtitleBounds = new Rect(x, y, width, height);
+        }
+
+        // Where the video goes in the view: as large as fits, in the middle.
+        Rect VideoBounds(double shape)
+        {
+            double height = Math.Min(Bounds.Height, Bounds.Width / shape), width = height * shape;
+            return new Rect((Bounds.Width - width) / 2, (Bounds.Height - height) / 2, width, height);
         }
 
         void CopyPlanes(VideoPlanes frame)
@@ -188,13 +363,13 @@ namespace Adk360.Controls
             Size size = planes != null ? new Size(planes.Width, planes.Height) : bitmap?.Size ?? default;
             if (size.Width <= 0 || size.Height <= 0)
                 return;
-            double scale = Math.Min(bounds.Width / size.Width, bounds.Height / size.Height);
-            var drawn = new Size(size.Width * scale, size.Height * scale);
-            var at = new Point((bounds.Width - drawn.Width) / 2, (bounds.Height - drawn.Height) / 2);
+            Rect drawn = VideoBounds(aspect > 0 ? aspect : size.Width / size.Height);
             if (planes != null)
-                context.Custom(new PlanesDraw(planes.AddRef(), new Rect(at, drawn)));
+                context.Custom(new PlanesDraw(planes.AddRef(), drawn));
             else
-                context.DrawImage(bitmap, new Rect(size), new Rect(at, drawn));
+                context.DrawImage(bitmap, new Rect(size), drawn);
+            if (subtitleBitmap != null)
+                context.DrawImage(subtitleBitmap, new Rect(subtitleBitmap.Size), subtitleBounds);
         }
 
         // A frame's planes as Skia images, shared by the view and the draw operations that show it (the compositor draws
