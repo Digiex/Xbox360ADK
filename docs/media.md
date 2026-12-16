@@ -431,8 +431,10 @@ doesn't reach is the console's own side: big-endian and vector code, XAM's audio
 
 On 2026-12-16 all of it passed: the shape, also changing midway; tracks, languages and changing them while playing, with
 no frame dropped and no gap in the sound; every subtitle format above but VobSub's .idx files; protected MP4 and WMV;
-timeouts, cancelling and reconnecting; HLS with audio and subtitle playlists. The same code built for Windows was also run
-under the real `MediaPlayer` and `VideoView` with Avalonia's headless platform, and the pictures looked at.
+timeouts, cancelling and reconnecting; HLS with audio and subtitle playlists. So did
+`native\media\test\windows`, which runs the kit's own `MediaPlayer` and `VideoView` on Windows with Avalonia's headless
+platform, over the same code built for it (`build.sh` in WSL, with mingw-w64, then `dotnet run -c Release -- FILES SHOTS`
+with the files `run.py` made), and saves pictures of the view to look at.
 
 ## Licence
 

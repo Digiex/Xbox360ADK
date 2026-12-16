@@ -48,7 +48,7 @@ below). A DLL without relocations stays at its base, and a build that would load
 
 The base you link at still matters: it's where the DLL stays in every app that has room there. Pick one between
 0x82000000 and 0x8C000000, on 64 KB, that the apps you expect leave free: below 0x88000000 an app with a large host
-takes it, and from 0x88000000 to 0x88CC0000 is `adkmedia.dll`'s.
+takes it, and from 0x88000000 to 0x88CF0000 is `adkmedia.dll`'s.
 
 ## Bringing it into an app
 

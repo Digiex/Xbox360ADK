@@ -7,6 +7,7 @@ made once. With names, only those tests.
 import http.server
 import os
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -14,7 +15,8 @@ import threading
 import time
 import zlib
 
-MEDIATEST, FFMPEG, WORK = (os.path.abspath(p) for p in sys.argv[1:4])
+MEDIATEST, WORK = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[3])
+FFMPEG = os.path.abspath(shutil.which(sys.argv[2]) or sys.argv[2])
 ONLY = sys.argv[4:]
 tests = []
 failures = []
