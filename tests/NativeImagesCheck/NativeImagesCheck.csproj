@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- library/Adk360.NativeImages' checks on the PC (Program.cs): its source as it is, over a host and a game:\ folder of
+       this program's own. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\library\Adk360.NativeImages\*.cs" Exclude="..\..\library\Adk360.NativeImages\Host.cs" Link="%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

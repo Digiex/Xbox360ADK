@@ -4,8 +4,10 @@
 // closed), or when the app has ended (the host logs "exit: status"). Xenia is an emulator: an app that runs there may
 // still fail on the console, and its timings aren't the console's. Xenia's path is the Xenia setting.
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Text;
 using System.Threading;
 
 static class Xenia
@@ -70,21 +72,20 @@ static class Xenia
         try
         {
             var watch = Stopwatch.StartNew();
-            int shown = 0;
+            var follower = new LogFollower();
             while (!process.HasExited && watch.Elapsed.TotalSeconds < seconds)
             {
                 Thread.Sleep(1000);
-                string text = ReadShared(logFile);
-                if (text == null)
+                byte[] log = ReadSharedBytes(logFile);
+                if (log == null)
                     continue;
-                int end = text.LastIndexOf('\n') + 1;
-                if (end > shown)
+                bool ended = false;
+                foreach (string line in follower.NewLines(log))
                 {
-                    foreach (string line in text.Substring(shown, end - shown).Split('\n', StringSplitOptions.RemoveEmptyEntries))
-                        onLine(line.TrimEnd('\r'));
-                    shown = end;
+                    onLine(line);
+                    ended |= line.Contains("exit: status");
                 }
-                if (text.Contains("exit: status"))
+                if (ended)
                     break;
             }
             if (!process.HasExited)
@@ -98,13 +99,16 @@ static class Xenia
     }
 
     // A file the host may still be writing.
-    static string ReadShared(string path)
+    static string ReadShared(string path) => ReadSharedBytes(path) is byte[] bytes ? Encoding.UTF8.GetString(bytes) : null;
+
+    static byte[] ReadSharedBytes(string path)
     {
         try
         {
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            using var reader = new StreamReader(stream);
-            return reader.ReadToEnd();
+            using var bytes = new MemoryStream();
+            stream.CopyTo(bytes);
+            return bytes.ToArray();
         }
         catch (IOException)
         {
@@ -114,5 +118,46 @@ static class Xenia
         {
             return null;
         }
+    }
+}
+
+// The lines a log has got since it was last read. xsdk's log stops growing at 1 MB: from there the newest lines go over
+// the oldest, after the first 256 KB, and a mark after the newest says so (xsdk src/log_round.h). Lines written between
+// two reads that the log has gone all the way round in are missed.
+sealed class LogFollower
+{
+    static readonly byte[] Mark = Encoding.ASCII.GetBytes("\n==== log: the newest line is above, the oldest kept below ====\n");
+    static readonly byte[] Full = Encoding.ASCII.GetBytes("\n==== log: full at 1 MB, so it goes on further up, over the oldest lines ====\n");
+    byte[] last = Array.Empty<byte>();
+    int shown;
+
+    public List<string> NewLines(byte[] log)
+    {
+        var lines = new List<string>();
+        int mark = log.AsSpan().IndexOf(Mark);
+        int end = mark >= 0 ? mark : log.AsSpan().LastIndexOf((byte)'\n') + 1;
+        if (mark >= 0 && mark < shown || mark >= 0 && last.AsSpan().IndexOf(Mark) < 0)
+        {
+            // It has gone round: the rest up to the file's end, then from the first line that isn't what was there.
+            int full = log.AsSpan().LastIndexOf(Full);
+            Add(lines, log, shown, full >= 0 ? full : log.Length);
+            int same = log.AsSpan().CommonPrefixLength(last);
+            shown = Math.Min(end, log.AsSpan(0, Math.Min(same, end)).LastIndexOf((byte)'\n') + 1);
+        }
+        if (end > shown)
+        {
+            Add(lines, log, shown, end);
+            shown = end;
+        }
+        last = log;
+        return lines;
+    }
+
+    static void Add(List<string> lines, byte[] log, int from, int to)
+    {
+        if (to > from)
+            foreach (string line in Encoding.UTF8.GetString(log, from, to - from).Split('\n', StringSplitOptions.RemoveEmptyEntries))
+                if (line.TrimEnd().Length > 0)
+                    lines.Add(line.TrimEnd('\r'));
     }
 }

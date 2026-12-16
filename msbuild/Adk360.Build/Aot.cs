@@ -9,7 +9,7 @@
 //    in xenia-edge (--compile-on Xenia, the default) or on a devkit (--compile-on Devkit), with
 //    "--aot=static,asmonly,<options>", and writes PowerPC assembly text.
 // Then the host, the profile's aot/host.xex, is copied in as default.xex with its JIT pool grown to --jit-pool's bytes
-// (8 MB by default; HostXex.cs), and each image becomes a title DLL beside it, <assembly>.ni.dll (NiDll.cs), laid out
+// (8 MB by default; HostXex.cs) and the title the package step gave the app, and each image becomes a title DLL beside it, <assembly>.ni.dll (NiDll.cs), laid out
 // from the host's end (or --dll-base), the framework's first and the app's last, below 0x8C000000; ni.txt lists them
 // for the host.
 //
@@ -140,6 +140,8 @@ static class Aot
         if (!File.Exists(host))
             throw new InvalidOperationException($"the runtime profile {runtimeProfile} has no aot/host.xex: make it again with tools/New-RuntimeProfile.ps1 -Aot, or link the host in a clone (tools/Aot-XboxApp.ps1 -Relink)");
         string defaultXex = Path.Combine(package, "default.xex");
+        // The title the package step gave the app (HostXex.cs), which the host it replaces has.
+        var title = File.Exists(defaultXex) ? HostXex.Title(File.ReadAllBytes(defaultXex)) : (null, null);
         File.Copy(host, defaultXex, true);
         Console.WriteLine($"the host: the profile's aot/host.xex, every native entry point in it; {images.Count} images into .ni.dll files");
         // Its pool, from the least it was linked with to what the app wants. A profile made before profile.json said how
@@ -150,6 +152,8 @@ static class Aot
         else if (jitPool != null)
             throw new InvalidOperationException($"the runtime profile {runtimeProfile} has a host whose JIT pool can't be set: make it again " +
                 "with tools/New-RuntimeProfile.ps1 -Aot (a release from 0.2.1 on has one), or build without Adk360AotJitPool");
+        HostXex.SetTitle(defaultXex, title.Id, title.Name);
+        Console.WriteLine($"the host's title: {HostXex.Describe(title)}");
         // Native DLLs clear of this host, which isn't the package's JIT host (NativeDlls.cs); then the images from the
         // host's end, around them and past what xenia-edge keeps for itself (NiDll.cs).
         NativeDlls.Place(package);
@@ -213,7 +217,7 @@ static class Aot
         ? Convert.ToUInt32(text[2..], 16) : uint.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
 
     // A string of the profile's profile.json, or null.
-    static string ProfileValue(string runtimeProfile, string name)
+    internal static string ProfileValue(string runtimeProfile, string name)
     {
         string json = Path.Combine(runtimeProfile, "profile.json");
         return File.Exists(json) &&

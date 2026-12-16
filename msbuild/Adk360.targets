@@ -30,6 +30,10 @@
       Adk360SplashScreen    the splash screen image (a PNG, up to 1280x720), shown from the moment the app
                             starts until its first frame (default: SplashScreenImage.png beside the project, or
                             else the kit's "Powered by" one, msbuild\DefaultSplashScreen.png; none: no splash)
+      Adk360TitleId         the title ID the console takes the app for, eight hex digits (default: none in the XEX, so
+                            the console runs it as the Xbox Dashboard, FFFE07D1, as it does a Silverlight app;
+                            docs/getting-started.md, "The title ID")
+      Adk360TitleName       with Adk360TitleId, the title's name, which the console shows friends and in its lists
       Adk360Media           true: media playback (MediaPlayer), adkmedia.dll and FFmpeg's licence and notice beside
                             default.xex, from runtime\media (tools\Build-MediaDll.ps1 builds it; docs/media.md)
       Adk360MediaDir        where adkmedia.dll and the two files are (default: the ADK's runtime\media)
@@ -175,7 +179,7 @@
            Text="no runtime profile in $(Adk360RuntimeProfile): extract a release's Xbox360ADK-runtime zip into the kit's folder, or make one from source with tools\New-RuntimeProfile.ps1 (docs/getting-started.md)" />
   </Target>
 
-  <!-- What the package command takes besides its folders: the splash screen and Main's arguments. -->
+  <!-- What the package command takes besides its folders: the splash screen, the title and Main's arguments. -->
   <Target Name="Adk360PackageOptions">
     <ItemGroup>
       <_Adk360Argument Include="$([MSBuild]::Unescape($(Adk360Arguments)))" />
@@ -188,6 +192,9 @@
       <Adk360SplashScreen Condition="'$(Adk360SplashScreen)' == '' and Exists('$(MSBuildProjectDirectory)/SplashScreenImage.png')">$(MSBuildProjectDirectory)/SplashScreenImage.png</Adk360SplashScreen>
       <Adk360SplashScreen Condition="'$(Adk360SplashScreen)' == ''">$(MSBuildThisFileDirectory)DefaultSplashScreen.png</Adk360SplashScreen>
       <_Adk360Splash Condition="'$(Adk360SplashScreen)' != 'none'">--splash &quot;$(Adk360SplashScreen)&quot;</_Adk360Splash>
+      <!-- The title, in the host's XEX (msbuild/Adk360.Build/HostXex.cs); aot keeps it in the host it puts in its place. -->
+      <_Adk360Title Condition="'$(Adk360TitleId)' != ''">--title-id &quot;$(Adk360TitleId)&quot;</_Adk360Title>
+      <_Adk360Title Condition="'$(Adk360TitleName)' != ''">$(_Adk360Title) --title-name &quot;$(Adk360TitleName)&quot;</_Adk360Title>
     </PropertyGroup>
   </Target>
 
@@ -197,7 +204,7 @@
     <PropertyGroup>
       <_Adk360PackageDir>$(MSBuildProjectDirectory)/bin/$(Configuration)/xbox</_Adk360PackageDir>
     </PropertyGroup>
-    <Exec Command="dotnet &quot;$(Adk360BuildTool)&quot; package &quot;$(Adk360RuntimeProfile)&quot; &quot;$([System.IO.Path]::TrimEndingDirectorySeparator('$(OutDir)'))&quot; &quot;$(_Adk360PackageDir)&quot; $(AssemblyName) $(_Adk360Splash) $(_Adk360Args)" />
+    <Exec Command="dotnet &quot;$(Adk360BuildTool)&quot; package &quot;$(Adk360RuntimeProfile)&quot; &quot;$([System.IO.Path]::TrimEndingDirectorySeparator('$(OutDir)'))&quot; &quot;$(_Adk360PackageDir)&quot; $(AssemblyName) $(_Adk360Splash) $(_Adk360Title) $(_Adk360Args)" />
   </Target>
 
   <!-- dotnet run: the app's package in xenia (adk360 run, Xenia from adk360 configure or tools\Configure.ps1), its log
@@ -234,7 +241,7 @@
     </PropertyGroup>
     <RemoveDir Directories="$(_Adk360PublishStage)" />
     <Copy SourceFiles="@(ResolvedFileToPublish)" DestinationFiles="@(ResolvedFileToPublish->'$(_Adk360PublishStage)/%(RelativePath)')" />
-    <Exec Command="dotnet &quot;$(Adk360BuildTool)&quot; package &quot;$(Adk360RuntimeProfile)&quot; &quot;$(_Adk360PublishStage)&quot; &quot;$(_Adk360PublishDir)&quot; $(AssemblyName) $(_Adk360Splash) $(_Adk360Args)" />
+    <Exec Command="dotnet &quot;$(Adk360BuildTool)&quot; package &quot;$(Adk360RuntimeProfile)&quot; &quot;$(_Adk360PublishStage)&quot; &quot;$(_Adk360PublishDir)&quot; $(AssemblyName) $(_Adk360Splash) $(_Adk360Title) $(_Adk360Args)" />
     <RemoveDir Directories="$(_Adk360PublishStage)" />
     <CallTarget Targets="Adk360PublishAot" Condition="'$(Adk360Aot)' == 'true'" />
   </Target>

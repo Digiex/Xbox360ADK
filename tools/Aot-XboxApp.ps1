@@ -178,7 +178,15 @@ Invoke-Wsl $distro ("set -e; cd '$runtimeWsl'; rm -f $elf; " +
     "then tail -40 $linked; exit 1; fi; tail -1 $linked; " +
     "if ! tail -1 $linked | grep -q 'link exited 0;'; then tail -40 $linked; " +
     "tail -40 $($profileJson.AotOut)/link_check.log; exit 1; fi; " +
-    "python3 $xsdk/tools/elf2xex.py $elf '$(ConvertTo-WslPath $Package)/default.xex' > /dev/null")
+    "python3 $xsdk/tools/elf2xex.py $elf '$(ConvertTo-WslPath $Package)/linked.xex' > /dev/null")
+# With the title the package step gave the host it replaces (msbuild\Adk360.Build\HostXex.cs).
+$linkedXex = Join-Path $Package 'linked.xex'
+$defaultXex = Join-Path $Package 'default.xex'
+if (Test-Path $defaultXex) {
+    & dotnet $tool title $linkedXex --like $defaultXex
+    if ($LASTEXITCODE) { throw "Adk360.Build title failed" }
+}
+Move-Item $linkedXex $defaultXex -Force
 if (-not $KeepNative) { Remove-Item -Recurse -Force $keepDir }
 # Native DLLs (adkmedia.dll) clear of the host just linked (msbuild\Adk360.Build\NativeDlls.cs).
 & dotnet $tool place $Package

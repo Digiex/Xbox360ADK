@@ -1,24 +1,34 @@
-// The AOT host's XEX (a runtime profile's aot/host.xex), as xsdk's elf2xex writes it: its image range, where the
-// .ni.dll images go after it, and its JIT pool's size, set after the link.
+// A runtime profile's host XEX (package/default.xex and aot/host.xex), as xsdk's elf2xex writes it: its image range,
+// where the .ni.dll images go after it, and what's set after the link: the JIT pool's size and the title the console
+// takes it for.
 //
 // The pool is the image's last section (xsdk.ld's .jit, zeros the XEX doesn't store), and the host takes the pool to
 // run to the image's end, from the PE headers' SizeOfImage (the runtime's src/mono/xsdk/tests/host.c,
 // mono_xsdk_title_jit_pool). So a larger pool is pages of code added to the image's end: their page descriptors, the
 // image's size in the security info and the PE headers, the last section's size, and the digests over them. The
 // stored data doesn't grow: the loader fills the image past the last block with zeros.
+//
+// The title is the execution info header's title ID. Without that header the console runs the XEX under the Xbox
+// Dashboard's, FFFE07D1, which is how Silverlight's own host is made and the kit's default (docs/getting-started.md,
+// "The title ID"). A title's name is a small database in the image's first page, after the PE
+// headers, which the resource info header names after the title ID. Both as elf2xex's --title-id and --title-name.
 using System;
 using System.Collections.Generic;
 using System.Buffers.Binary;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
+using System.Text;
 
 static class HostXex
 {
     const uint PageBytes = 0x10000;
     const int SecurityInfoBytes = 0x184, DescriptorBytes = 0x18;
     const uint HeaderFileFormat = 0x3FF, HeaderImageBase = 0x10201, HeaderImportLibraries = 0x103FF;
+    const uint HeaderResourceInfo = 0x2FF, HeaderExecutionInfo = 0x40006;
     const uint HeaderAlignBytes = 0x1000;
+    // elf2xex's limit for the name's database, in the image's first page.
+    const int TitleNameEnd = 0x800;
 
     static uint Be(byte[] b, int at) => BinaryPrimitives.ReadUInt32BigEndian(b.AsSpan(at));
     static void PutBe(byte[] b, int at, uint value) => BinaryPrimitives.WriteUInt32BigEndian(b.AsSpan(at), value);
@@ -48,118 +58,265 @@ static class HostXex
 
     public static (uint Base, uint End) ImageRange(string path) => ImageRange(File.ReadAllBytes(path));
 
-    // The XEX with bytes more of the image, pages of the last section's kind at its end. bytes 0 gives the file back
-    // as it is (elf2xex's layout throughout), which is what's checked.
-    public static byte[] Grow(byte[] xex, uint bytes)
+    // A XEX taken apart: what Write puts together again. Nothing changed gives the file back as it is (elf2xex's layout
+    // throughout), which is what's checked.
+    sealed class Parts
     {
-        if (bytes % PageBytes != 0)
-            throw new ArgumentException($"the pool grows by 64 KB pages, not 0x{bytes:X}");
+        // The first 0x18 bytes and the security info, whose sizes, counts and digests Write fills in.
+        public byte[] Start, Security;
+        // The headers that are a value, and those that are a block.
+        public readonly SortedDictionary<uint, uint> Values = new();
+        public readonly SortedDictionary<uint, byte[]> Blocks = new();
+        public byte[] Imports;
+        public byte[] Image;
+        // The type of each 64 KB page.
+        public List<uint> Pages;
+        // What the file stores of the image, each run of data and the zeros after it.
+        public List<(int Data, int Zeros)> Stored;
+    }
+
+    static Parts Read(byte[] xex)
+    {
         var headers = Headers(xex);
         int headerSize = (int)Be(xex, 8), security = (int)Be(xex, 0x10);
-        int securityBytes = (int)Be(xex, security);
         uint imageBytes = Be(xex, security + 4);
-        int descriptorCount = (int)Be(xex, security + 0x180);
-        if (securityBytes != SecurityInfoBytes + descriptorCount * DescriptorBytes || descriptorCount * PageBytes != imageBytes)
+        int pages = (int)Be(xex, security + 0x180);
+        if (Be(xex, security) != SecurityInfoBytes + pages * DescriptorBytes || pages * PageBytes != imageBytes)
             throw new InvalidDataException("the XEX isn't laid out as elf2xex lays out a title: one descriptor a 64 KB page");
+        var parts = new Parts
+        {
+            Start = xex[..0x18],
+            Security = xex[security..(security + SecurityInfoBytes)],
+            Image = new byte[imageBytes],
+            Pages = Enumerable.Range(0, pages).Select(page => Be(xex, security + SecurityInfoBytes + page * DescriptorBytes) & 0xF).ToList(),
+            Stored = new List<(int, int)>(),
+        };
+        foreach (var (key, value) in headers)
+        {
+            if (Inline(key))
+                parts.Values[key] = value;
+            else if (key == HeaderImportLibraries)
+                parts.Imports = xex[(int)value..headerSize];
+            else
+                parts.Blocks[key] = xex[(int)value..((int)value + ((key & 0xFF) == 0xFF ? (int)Be(xex, (int)value) : (int)(key & 0xFF) * 4))];
+        }
 
         // The image, from the file format's [data, zeros] blocks (no encryption, basic compression).
-        int format = (int)headers.First(h => h.Key == HeaderFileFormat).Value;
-        if (BinaryPrimitives.ReadUInt16BigEndian(xex.AsSpan(format + 4)) != 0 || BinaryPrimitives.ReadUInt16BigEndian(xex.AsSpan(format + 6)) != 1)
+        byte[] format = parts.Blocks[HeaderFileFormat];
+        if (BinaryPrimitives.ReadUInt16BigEndian(format.AsSpan(4)) != 0 || BinaryPrimitives.ReadUInt16BigEndian(format.AsSpan(6)) != 1)
             throw new InvalidDataException("the XEX's image is encrypted or not in basic compression");
-        var blocks = new List<(int Data, int Zeros)>();
-        for (int at = format + 8; at < format + (int)Be(xex, format); at += 8)
-            blocks.Add(((int)Be(xex, at), (int)Be(xex, at + 4)));
-        var image = new byte[imageBytes + bytes];
         int from = headerSize, to = 0;
-        foreach (var (data, zeros) in blocks)
+        for (int at = 8; at < format.Length; at += 8)
         {
-            Buffer.BlockCopy(xex, from, image, to, data);
+            int data = (int)Be(format, at), zeros = (int)Be(format, at + 4);
+            Buffer.BlockCopy(xex, from, parts.Image, to, data);
+            parts.Stored.Add((data, zeros));
             from += data;
             to += data + zeros;
         }
         if (from != xex.Length)
             throw new InvalidDataException("the XEX's blocks don't cover its data");
+        return parts;
+    }
 
+    static byte[] Write(Parts parts)
+    {
+        // The page descriptors: each digest covers the next page and its descriptor, the security info's the first's.
+        var descriptors = new byte[parts.Pages.Count * DescriptorBytes];
+        var next = new byte[20];
+        using var sha1 = IncrementalHash.CreateHash(HashAlgorithmName.SHA1);
+        for (int page = parts.Pages.Count - 1; page >= 0; page--)
+        {
+            int at = page * DescriptorBytes;
+            PutBe(descriptors, at, 1 << 4 | parts.Pages[page]);
+            next.CopyTo(descriptors, at + 4);
+            sha1.AppendData(parts.Image, page * (int)PageBytes, (int)PageBytes);
+            sha1.AppendData(descriptors, at, DescriptorBytes);
+            next = sha1.GetHashAndReset();
+        }
+
+        // The headers, laid out as elf2xex lays them out: the table by key, the security info and the descriptors, the
+        // headers' blocks, each aligned to 8, and the import libraries at the end, on 4 KB.
+        int imports = parts.Imports?.Length ?? 0;
+        int count = parts.Values.Count + parts.Blocks.Count + (parts.Imports == null ? 0 : 1);
+        int security = 0x18 + 8 * count, securityBytes = SecurityInfoBytes + descriptors.Length;
+        int data = Align(security + securityBytes, 8);
+        int headerSize = Align(data + parts.Blocks.Values.Sum(block => Align(block.Length, 8)) + imports, (int)HeaderAlignBytes);
+        var header = new byte[headerSize];
+        parts.Start.CopyTo(header, 0);
+        PutBe(header, 8, (uint)headerSize);
+        PutBe(header, 0x10, (uint)security);
+        PutBe(header, 0x14, (uint)count);
+        var table = new SortedDictionary<uint, uint>(parts.Values);
+        foreach (var (key, block) in parts.Blocks)
+        {
+            table[key] = (uint)data;
+            block.CopyTo(header, data);
+            data += Align(block.Length, 8);
+        }
+        if (parts.Imports != null)
+        {
+            table[HeaderImportLibraries] = (uint)(headerSize - imports);
+            parts.Imports.CopyTo(header, headerSize - imports);
+        }
+        int entry = 0x18;
+        foreach (var (key, value) in table)
+        {
+            PutBe(header, entry, key);
+            PutBe(header, entry + 4, value);
+            entry += 8;
+        }
+        parts.Security.CopyTo(header, security);
+        PutBe(header, security, (uint)securityBytes);
+        PutBe(header, security + 4, (uint)parts.Image.Length);
+        next.CopyTo(header, security + 0x114);
+        PutBe(header, security + 0x180, (uint)parts.Pages.Count);
+        descriptors.CopyTo(header, security + SecurityInfoBytes);
+        // The header digest covers everything the signature doesn't.
+        sha1.AppendData(header, security + 0x17C, headerSize - (security + 0x17C));
+        sha1.AppendData(header, 0, security + 8);
+        sha1.GetHashAndReset().CopyTo(header, security + 0x164);
+
+        var result = new byte[headerSize + parts.Stored.Sum(run => run.Data)];
+        header.CopyTo(result, 0);
+        int from = 0, to = headerSize;
+        foreach (var (bytes, zeros) in parts.Stored)
+        {
+            Buffer.BlockCopy(parts.Image, from, result, to, bytes);
+            to += bytes;
+            from += bytes + zeros;
+        }
+        return result;
+    }
+
+    // The XEX with bytes more of the image, pages of the last section's kind at its end.
+    public static byte[] Grow(byte[] xex, uint bytes)
+    {
+        if (bytes % PageBytes != 0)
+            throw new ArgumentException($"the pool grows by 64 KB pages, not 0x{bytes:X}");
+        Parts parts = Read(xex);
+        uint imageBytes = (uint)parts.Image.Length;
+        Array.Resize(ref parts.Image, (int)(imageBytes + bytes));
+        byte[] image = parts.Image;
         // The PE headers at the image's start: SizeOfUninitializedData, SizeOfImage and the last section's sizes.
-        int nt = (int)Le(image, 0x3C);
-        if (image[0] != 'M' || image[1] != 'Z' || Le(image, nt) != 0x4550)
-            throw new InvalidDataException("the image has no PE headers");
-        int optional = nt + 0x18;
-        int sectionCount = BinaryPrimitives.ReadUInt16LittleEndian(image.AsSpan(nt + 6));
-        int last = optional + BinaryPrimitives.ReadUInt16LittleEndian(image.AsSpan(nt + 0x14)) + (sectionCount - 1) * 40;
+        var (optional, sections, sectionCount) = PeHeaders(image);
+        int last = sections + (sectionCount - 1) * 40;
         if (Le(image, optional + 0x38) != imageBytes || Le(image, last + 12) + Le(image, last + 8) != imageBytes)
             throw new InvalidDataException("the image's last section doesn't end it");
         PutLe(image, optional + 0x0C, Le(image, optional + 0x0C) + bytes);
         PutLe(image, optional + 0x38, imageBytes + bytes);
         PutLe(image, last + 8, Le(image, last + 8) + bytes);
         PutLe(image, last + 16, Le(image, last + 16) + bytes);
-
-        // The page descriptors, the added ones of the last page's type; each digest covers the next page and its
-        // descriptor, the security info's the first's.
-        var types = new uint[descriptorCount + bytes / PageBytes];
-        for (int page = 0; page < types.Length; page++)
-            types[page] = Be(xex, security + SecurityInfoBytes + Math.Min(page, descriptorCount - 1) * DescriptorBytes) & 0xF;
-        var descriptors = new byte[types.Length * DescriptorBytes];
-        var next = new byte[20];
-        using var sha1 = IncrementalHash.CreateHash(HashAlgorithmName.SHA1);
-        for (int page = types.Length - 1; page >= 0; page--)
-        {
-            int at = page * DescriptorBytes;
-            PutBe(descriptors, at, 1 << 4 | types[page]);
-            next.CopyTo(descriptors, at + 4);
-            sha1.AppendData(image, page * (int)PageBytes, (int)PageBytes);
-            sha1.AppendData(descriptors, at, DescriptorBytes);
-            next = sha1.GetHashAndReset();
-        }
-
-        // The headers again, laid out as elf2xex lays them out: the security info and descriptors, the blocks of the
-        // headers kept by offset, aligned to 8, and the import libraries at the end, on 4 KB.
-        int oldData = Align(security + securityBytes, 8);
-        int imports = headers.Where(h => h.Key == HeaderImportLibraries).Select(h => (int)h.Value).DefaultIfEmpty(headerSize).First();
-        int dataEnd = oldData;
-        foreach (var (key, value) in headers)
-            if (!Inline(key) && key != HeaderImportLibraries)
-                dataEnd = Math.Max(dataEnd, Align((int)value + ((key & 0xFF) == 0xFF ? (int)Be(xex, (int)value) : (int)(key & 0xFF) * 4), 8));
-        int newSecurityBytes = SecurityInfoBytes + descriptors.Length;
-        int newData = Align(security + newSecurityBytes, 8);
-        int importBytes = headerSize - imports;
-        int newHeaderSize = Align(newData + (dataEnd - oldData) + importBytes, (int)HeaderAlignBytes);
-        int newImports = newHeaderSize - importBytes;
-        var header = new byte[newHeaderSize];
-        Buffer.BlockCopy(xex, 0, header, 0, security + SecurityInfoBytes);
-        PutBe(header, 8, (uint)newHeaderSize);
-        for (int i = 0; i < headers.Count; i++)
-        {
-            var (key, value) = headers[i];
-            if (key == HeaderImportLibraries)
-                PutBe(header, 0x1C + 8 * i, (uint)newImports);
-            else if (!Inline(key))
-                PutBe(header, 0x1C + 8 * i, (uint)(value - oldData + newData));
-        }
-        PutBe(header, security, (uint)newSecurityBytes);
-        PutBe(header, security + 4, imageBytes + bytes);
-        next.CopyTo(header, security + 0x114);
-        PutBe(header, security + 0x180, (uint)types.Length);
-        descriptors.CopyTo(header, security + SecurityInfoBytes);
-        Buffer.BlockCopy(xex, oldData, header, newData, dataEnd - oldData);
-        Buffer.BlockCopy(xex, imports, header, newImports, importBytes);
-        sha1.AppendData(header, security + 0x17C, newHeaderSize - (security + 0x17C));
-        sha1.AppendData(header, 0, security + 8);
-        sha1.GetHashAndReset().CopyTo(header, security + 0x164);
-
-        // The stored data: the same blocks over the image's start, its PE headers changed.
-        var result = new byte[newHeaderSize + (xex.Length - headerSize)];
-        header.CopyTo(result, 0);
-        from = 0;
-        to = newHeaderSize;
-        foreach (var (data, zeros) in blocks)
-        {
-            Buffer.BlockCopy(image, from, result, to, data);
-            to += data;
-            from += data + zeros;
-        }
-        return result;
+        parts.Pages.AddRange(Enumerable.Repeat(parts.Pages[^1], (int)(bytes / PageBytes)));
+        return Write(parts);
     }
+
+    // Where the PE optional header and the section headers are, and how many of those there are.
+    static (int Optional, int Sections, int Count) PeHeaders(byte[] image)
+    {
+        int nt = (int)Le(image, 0x3C);
+        if (image[0] != 'M' || image[1] != 'Z' || Le(image, nt) != 0x4550)
+            throw new InvalidDataException("the image has no PE headers");
+        int optional = nt + 0x18;
+        return (optional, optional + BinaryPrimitives.ReadUInt16LittleEndian(image.AsSpan(nt + 0x14)),
+            BinaryPrimitives.ReadUInt16LittleEndian(image.AsSpan(nt + 6)));
+    }
+
+    // A title ID as a project gives it, eight hex digits.
+    public static uint ParseTitleId(string text) =>
+        text.Length == 8 && text.All(char.IsAsciiHexDigit) && Convert.ToUInt32(text, 16) is var id and not 0 ? id
+            : throw new ArgumentException($"the title ID (Adk360TitleId) is eight hex digits, such as 41444B01, not \"{text}\"");
+
+    // The title ID the XEX declares, or null where it has none, and the name it gives the title, or null.
+    public static (uint? Id, string Name) Title(byte[] xex)
+    {
+        Parts parts = Read(xex);
+        uint? id = parts.Blocks.TryGetValue(HeaderExecutionInfo, out byte[] info) ? Be(info, 12) : null;
+        if (!parts.Blocks.TryGetValue(HeaderResourceInfo, out byte[] resources))
+            return (id, null);
+        // elf2xex's database: the XSTR block holds one string, the title's name.
+        int at = (int)(Be(resources, 12) - parts.Values[HeaderImageBase]), end = at + (int)Be(resources, 16);
+        int strings = parts.Image.AsSpan(at, end - at).IndexOf("XSTR"u8);
+        if (strings < 0)
+            return (id, null);
+        strings += at + 14;
+        return (id, Encoding.UTF8.GetString(parts.Image, strings + 4, BinaryPrimitives.ReadUInt16BigEndian(parts.Image.AsSpan(strings + 2))));
+    }
+
+    // The XEX as the title id, or as none (null), named name (null: no name of its own).
+    public static byte[] WithTitle(byte[] xex, uint? id, string name)
+    {
+        if (name != null && id == null)
+            throw new ArgumentException("a title's name (Adk360TitleName) needs a title ID of the app's own (Adk360TitleId): the Xbox Dashboard's has its own name");
+        Parts parts = Read(xex);
+        uint imageBase = parts.Values[HeaderImageBase];
+        if (id == null)
+            parts.Blocks.Remove(HeaderExecutionInfo);
+        else
+        {
+            // Media ID, version, base version, title ID, platform, executable type, disc 1 of 1, save game ID.
+            if (!parts.Blocks.TryGetValue(HeaderExecutionInfo, out byte[] info))
+                parts.Blocks[HeaderExecutionInfo] = info = new byte[24] { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0 };
+            PutBe(info, 12, id.Value);
+        }
+        if (parts.Blocks.Remove(HeaderResourceInfo, out byte[] old))
+            parts.Image.AsSpan((int)(Be(old, 12) - imageBase), (int)Be(old, 16)).Clear();
+        if (name != null)
+        {
+            byte[] database = TitleDatabase(name);
+            var (_, sections, count) = PeHeaders(parts.Image);
+            int at = Align(sections + count * 40, 16);
+            if (at + database.Length > TitleNameEnd)
+                throw new ArgumentException($"the title's name (Adk360TitleName) is too long by {at + database.Length - TitleNameEnd} bytes");
+            if (parts.Image.AsSpan(at, database.Length).ContainsAnyExcept((byte)0))
+                throw new InvalidDataException("the image has no room for a title's name after its PE headers");
+            database.CopyTo(parts.Image, at);
+            var resource = new byte[20];
+            PutBe(resource, 0, 20);
+            Encoding.ASCII.GetBytes($"{id:X8}").CopyTo(resource, 4);
+            PutBe(resource, 12, imageBase + (uint)at);
+            PutBe(resource, 16, (uint)database.Length);
+            parts.Blocks[HeaderResourceInfo] = resource;
+        }
+        return Write(parts);
+    }
+
+    // The database the console reads a title's name from, as elf2xex writes it: English as the default language, and one
+    // string, the name.
+    static byte[] TitleDatabase(string name)
+    {
+        byte[] text = Encoding.UTF8.GetBytes(name);
+        using var stream = new MemoryStream();
+        void U16(int value) { stream.WriteByte((byte)(value >> 8)); stream.WriteByte((byte)value); }
+        void U32(uint value) { U16((int)(value >> 16)); U16((int)(value & 0xFFFF)); }
+        const uint ContentBytes = 16;
+        uint stringBytes = 14 + 4 + (uint)text.Length;
+        stream.Write("XDBF"u8);
+        foreach (uint value in new uint[] { 0x10000, 2, 2, 1, 1 })
+            U32(value);
+        // Its two entries: the kind, the 64-bit ID, where it is and its size; and the free space after them.
+        U16(1); U32(0); U32(0x58535443); U32(0); U32(ContentBytes);
+        U16(3); U32(0); U32(1); U32(ContentBytes); U32(stringBytes);
+        U32(ContentBytes + stringBytes); U32(0xFFFFFFFF - (ContentBytes + stringBytes));
+        stream.Write("XSTC"u8);
+        U32(1); U32(4); U32(1);
+        stream.Write("XSTR"u8);
+        U32(1); U32(2 + 4 + (uint)text.Length); U16(1); U16(0x8000); U16(text.Length);
+        stream.Write(text);
+        return stream.ToArray();
+    }
+
+    // Sets the title of the host at path.
+    public static void SetTitle(string path, uint? id, string name)
+    {
+        byte[] xex = File.ReadAllBytes(path);
+        if (Title(xex) != (id, name))
+            File.WriteAllBytes(path, WithTitle(xex, id, name));
+    }
+
+    public static string Describe((uint? Id, string Name) title) =>
+        title.Id == null ? "no title ID of its own (the console runs it as the Xbox Dashboard, FFFE07D1)" :
+            $"title ID {title.Id:X8}" + (title.Name != null ? $", {title.Name}" : "");
 
     // Sets the pool of the host at path, linked with linkedPool bytes, to poolBytes; prints what it did.
     public static void SetJitPool(string path, uint linkedPool, uint poolBytes)

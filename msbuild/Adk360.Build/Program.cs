@@ -41,7 +41,8 @@
 //       Writes an app's release for the Silverdash360 store: the package as a zip, the manifest and its pictures
 //       (Store.cs).
 //
-//   package <runtime profile> <app output> <package> <app name> [--splash <image>] [argument...]
+//   package <runtime profile> <app output> <package> <app name> [--splash <image>] [--title-id <8 hex digits>]
+//           [--title-name <name>] [argument...]
 //       Lays out an app's package: the runtime profile's package folder (the host default.xex and CoreLib), the app's
 //       output (its assemblies, the libraries it uses and its files, without the PC's native libraries under
 //       runtimes\), then every framework assembly those reference, and what that references, from the profile's
@@ -49,6 +50,13 @@
 //       --splash: the app's splash screen image (a PNG, Png.cs), shown as the app starts, until its first frame:
 //       splash.raw, its pixels as the host reads them (8 bytes, the width and height, big-endian; then each pixel,
 //       0x00RRGGBB, big-endian, row by row), scaled down to fit 1280x720 if it's larger.
+//       --title-id and --title-name: the title the console takes the app for (HostXex.cs); by default the Xbox Dashboard's.
+//       aot keeps what package set.
+//       mvids.txt lists the package's assemblies, "<name> <module version id>" a line, after the compiler's id
+//       ("aot-runtime <id>"): what an image compiled on the console was compiled against (Adk360.NativeImages).
+//
+//   title <xex> [--title-id <8 hex digits> [--title-name <name>] | --like <xex>]
+//       Prints the title a host's XEX declares, or sets it, or sets it as another XEX has it.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -111,18 +119,25 @@ static class Program
                 case "package" when args.Length >= 5:
                 {
                     string[] rest = args.Skip(5).ToArray();
-                    string splash = null;
-                    if (rest.Length >= 2 && rest[0] == "--splash")
+                    string splash = null, titleId = null, titleName = null;
+                    // Up to the first that isn't one of these: Main's arguments can be anything.
+                    for (; rest.Length >= 2 && rest[0] is "--splash" or "--title-id" or "--title-name"; rest = rest.Skip(2).ToArray())
                     {
-                        splash = rest[1];
-                        rest = rest.Skip(2).ToArray();
+                        if (rest[0] == "--splash")
+                            splash = rest[1];
+                        else if (rest[0] == "--title-id")
+                            titleId = rest[1];
+                        else
+                            titleName = rest[1];
                     }
-                    return Package(args[1], args[2], args[3], args[4], splash, rest);
+                    return Package(args[1], args[2], args[3], args[4], splash, titleId, titleName, rest);
                 }
+                case "title" when args.Length >= 2:
+                    return Title(args[1], args.Skip(2).ToArray());
                 default:
                     Console.Error.WriteLine("usage: adk360 configure | run <package> | devkit <package> | aot <package> --runtime-profile <profile> " +
                         "| store <package> <out folder> --manifest <silverdash-app.json> [--version <version>] " +
-                        "| package <profile> <app output> <package> <app name> [--splash <png>] [argument...] | splash <png> <out> " +
+                        "| package <profile> <app output> <package> <app name> [--splash <png>] [--title-id <id>] [--title-name <name>] [argument...] | title <xex> [--title-id <id> [--title-name <name>] | --like <xex>] | splash <png> <out> " +
                         "| place <package> | rebase <dll> <relocs> <base> <out> | nidll ... | nativecalls ... | publicize ... | mvid <assembly>... (Program.cs says what each does)");
                     return 2;
             }
@@ -132,6 +147,31 @@ static class Program
             Console.Error.WriteLine($"adk360: error: {e.Message}");
             return 1;
         }
+    }
+
+    static int Title(string xex, string[] options)
+    {
+        string id = null, name = null, like = null;
+        for (int i = 0; i < options.Length; i += 2)
+        {
+            string value = i + 1 < options.Length ? options[i + 1] : throw new ArgumentException($"title: {options[i]} needs a value");
+            switch (options[i])
+            {
+                case "--title-id": id = value; break;
+                case "--title-name": name = value; break;
+                case "--like": like = value; break;
+                default: throw new ArgumentException($"title: unexpected {options[i]}");
+            }
+        }
+        if (like != null)
+        {
+            var title = HostXex.Title(File.ReadAllBytes(like));
+            HostXex.SetTitle(xex, title.Id, title.Name);
+        }
+        else if (id != null || name != null)
+            HostXex.SetTitle(xex, id == null ? null : HostXex.ParseTitleId(id), name);
+        Console.WriteLine($"{xex}: {HostXex.Describe(HostXex.Title(File.ReadAllBytes(xex)))}");
+        return 0;
     }
 
     static void Publicize(string assembly, string output, string[] types)
@@ -201,14 +241,21 @@ static class Program
         }
     }
 
-    static int Package(string profile, string appOutput, string package, string appName, string splash, string[] arguments)
+    static int Package(string profile, string appOutput, string package, string appName, string splash, string titleId, string titleName, string[] arguments)
     {
+        // An empty property is none. Checked before the old package goes.
+        uint? title = string.IsNullOrEmpty(titleId) ? null : HostXex.ParseTitleId(titleId);
+        titleName = string.IsNullOrEmpty(titleName) ? null : titleName;
+        if (titleName != null && title == null)
+            throw new ArgumentException("Adk360TitleName needs Adk360TitleId, a title ID of the app's own");
         string profilePackage = Path.Combine(profile, "package"), libraries = Path.Combine(profile, "libraries");
         if (!File.Exists(Path.Combine(profilePackage, "default.xex")))
             throw new InvalidOperationException($"no runtime profile at {profile}: run tools\\New-RuntimeProfile.ps1 first (docs\\getting-started.md)");
         if (Directory.Exists(package))
             Directory.Delete(package, true);
         CopyTree(profilePackage, package, _ => true);
+        // The title before anything else reads the host: aot takes it from here (Aot.cs).
+        HostXex.SetTitle(Path.Combine(package, "default.xex"), title, titleName);
         // The app's output, without what's only for the PC that built it, nor other builds of the app inside it: its
         // publish folder (bin\<Configuration>\<framework>\publish, a package itself), or a build for a runtime
         // identifier (linux-x64\), each a folder with the app's assembly in it.
@@ -255,9 +302,25 @@ static class Program
         // Native DLLs clear of the host and of each other, adkmedia.dll moved if its range is taken (NativeDlls.cs).
         NativeDlls.Place(package);
         int assemblies = Directory.GetFiles(package, "*.dll").Length;
+        WriteMvids(package, Aot.ProfileValue(profile, "AotCompiler"));
         WriteFileList(package);
         Console.WriteLine($"Adk360.Build: {appName} packaged in {package} ({assemblies} assemblies)");
         return 0;
+    }
+
+    // mvids.txt: what the package's assemblies are, for Adk360.NativeImages on the console, whose images fit only what
+    // they were compiled against: the AOT compiler's id, then each assembly's name and module version id, by name.
+    static void WriteMvids(string package, string aotCompiler)
+    {
+        var lines = Directory.GetFiles(package, "*.dll").Where(IsManaged).Select(file =>
+        {
+            using var stream = File.OpenRead(file);
+            using var pe = new PEReader(stream);
+            MetadataReader metadata = pe.GetMetadataReader();
+            string name = metadata.IsAssembly ? metadata.GetString(metadata.GetAssemblyDefinition().Name) : Path.GetFileNameWithoutExtension(file);
+            return $"{name} {metadata.GetGuid(metadata.GetModuleDefinition().Mvid)}";
+        }).OrderBy(l => l, StringComparer.Ordinal);
+        WriteLines(Path.Combine(package, "mvids.txt"), (aotCompiler != null ? new[] { $"aot-runtime {aotCompiler}" } : Array.Empty<string>()).Concat(lines));
     }
 
     // files.txt: every file of the package, a path from it a line (/ between folders), itself left out. An app that
