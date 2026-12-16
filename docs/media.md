@@ -208,6 +208,12 @@ any other row a texel at a time. With the 854x480 clip's planes as they were (ro
 took 224 ms a frame on the devkit and the screen showed 7 frames in 2 s of play; padded, 53 ms and 39 frames, where the
 BGRA path showed 31 (2026-12-08, all 18 checks passing).
 
+**VC-1.** A 1080p VC-1 film (Advanced profile, about 10 Mbit/s, WMA 2, .wmv) decoded at 10 frames a second on the
+devkit, and in Silverdash showed 9-10 with the picture jumping to keep up. With FFmpeg-xenon's frame threading for VC-1
+and its VMX128 functions (its `xsdk/README.md`, "VC-1"; 2026-12-16) the decoder alone does 51, and VideoApp played its
+first 19 seconds at the film's 24: 461 frames decoded, 461 shown, none late, nothing skipped, from a file and through
+callback I/O alike. Interlaced VC-1 hasn't been tried.
+
 **Uploads from cached memory.** Most of what was left was the copies reading Skia's staging buffers: its memory
 allocator (skia-xenon's `XenosMemoryAllocator` in `GrVkGpu.cpp`) put them in vulkan4xenon's write-combined memory,
 which the CPU reads at about 21 MB/s, and vulkan4xenon draws an upload on the GPU only for an 8888 image with rows of
