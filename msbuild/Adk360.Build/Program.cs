@@ -244,9 +244,9 @@ static class Program
     static int Package(string profile, string appOutput, string package, string appName, string splash, string titleId, string titleName, string[] arguments)
     {
         // An empty property is none. Checked before the old package goes.
-        uint? title = string.IsNullOrEmpty(titleId) ? null : HostXex.ParseTitleId(titleId);
+        uint title = string.IsNullOrEmpty(titleId) ? HostXex.DashboardTitleId : HostXex.ParseTitleId(titleId);
         titleName = string.IsNullOrEmpty(titleName) ? null : titleName;
-        if (titleName != null && title == null)
+        if (titleName != null && title == HostXex.DashboardTitleId)
             throw new ArgumentException("Adk360TitleName needs Adk360TitleId, a title ID of the app's own");
         string profilePackage = Path.Combine(profile, "package"), libraries = Path.Combine(profile, "libraries");
         if (!File.Exists(Path.Combine(profilePackage, "default.xex")))

@@ -30,9 +30,8 @@
       Adk360SplashScreen    the splash screen image (a PNG, up to 1280x720), shown from the moment the app
                             starts until its first frame (default: SplashScreenImage.png beside the project, or
                             else the kit's "Powered by" one, msbuild\DefaultSplashScreen.png; none: no splash)
-      Adk360TitleId         the title ID the console takes the app for, eight hex digits (default: none in the XEX, so
-                            the console runs it as the Xbox Dashboard, FFFE07D1, as it does a Silverlight app;
-                            docs/getting-started.md, "The title ID")
+      Adk360TitleId         the title ID the console takes the app for, eight hex digits (default: the Xbox
+                            Dashboard's, FFFE07D1; docs/getting-started.md, "The title ID")
       Adk360TitleName       with Adk360TitleId, the title's name, which the console shows friends and in its lists
       Adk360Media           true: media playback (MediaPlayer), adkmedia.dll and FFmpeg's licence and notice beside
                             default.xex, from runtime\media (tools\Build-MediaDll.ps1 builds it; docs/media.md)

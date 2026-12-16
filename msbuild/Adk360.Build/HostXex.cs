@@ -8,9 +8,8 @@
 // image's size in the security info and the PE headers, the last section's size, and the digests over them. The
 // stored data doesn't grow: the loader fills the image past the last block with zeros.
 //
-// The title is the execution info header's title ID. Without that header the console runs the XEX under the Xbox
-// Dashboard's, FFFE07D1, which is how Silverlight's own host is made and the kit's default (docs/getting-started.md,
-// "The title ID"). A title's name is a small database in the image's first page, after the PE
+// The title is the execution info header's title ID: the Xbox Dashboard's, FFFE07D1, unless the project sets another
+// (docs/getting-started.md, "The title ID"). Without that header the title runs as 00000000. A title's name is a small database in the image's first page, after the PE
 // headers, which the resource info header names after the title ID. Both as elf2xex's --title-id and --title-name.
 using System;
 using System.Collections.Generic;
@@ -27,6 +26,8 @@ static class HostXex
     const uint HeaderFileFormat = 0x3FF, HeaderImageBase = 0x10201, HeaderImportLibraries = 0x103FF;
     const uint HeaderResourceInfo = 0x2FF, HeaderExecutionInfo = 0x40006;
     const uint HeaderAlignBytes = 0x1000;
+    // The Xbox Dashboard's, what an app runs as unless its project says otherwise.
+    public const uint DashboardTitleId = 0xFFFE07D1;
     // elf2xex's limit for the name's database, in the image's first page.
     const int TitleNameEnd = 0x800;
 
@@ -315,7 +316,7 @@ static class HostXex
     }
 
     public static string Describe((uint? Id, string Name) title) =>
-        title.Id == null ? "no title ID of its own (the console runs it as the Xbox Dashboard, FFFE07D1)" :
+        title.Id == null ? "no title ID (it runs as 00000000)" :
             $"title ID {title.Id:X8}" + (title.Name != null ? $", {title.Name}" : "");
 
     // Sets the pool of the host at path, linked with linkedPool bytes, to poolBytes; prints what it did.

@@ -192,10 +192,8 @@ lines of details.
 ## The title ID
 
 The console knows a title by its title ID, eight hex digits in its XEX: it keeps the title's saves under it, and shows
-its name to friends. An app has none of its own by default, and the console then runs it as the Xbox Dashboard,
-`FFFE07D1`. Silverlight apps' `default.xex` is made the same way, and consoles have run those as `FFFE07D1`; the kit's own
-without an ID is from 2026-12-16 and hasn't run on one yet. To give the app an ID, and a
-name with it:
+its name to friends. An app has none of its own by default: it runs as the Xbox Dashboard, `FFFE07D1` (checked on the
+devkit, 2026-12-16). To give the app an ID, and a name with it:
 
 ```xml
 <Adk360TitleId>41444B01</Adk360TitleId>
@@ -204,8 +202,7 @@ name with it:
 
 - **Where it goes:** the build writes both into the package's `default.xex`, and an ahead-of-time build keeps them in
   the host it puts there, with no relinking (`adk360 title <default.xex>` shows what a package has).
-- **`FFFE07D1` written out:** `Adk360TitleId` set to it puts the ID in the XEX, for a console that won't run one without.
-- **Xenia** shows a title without an ID as `00000000`.
+- **No ID at all:** an XEX without one runs as `00000000` on the console; the build never makes one.
 - **Apps from before this:** every app was `5853444B`. What such an app saved through the console's own storage
   under that ID isn't found under another; `Adk360TitleId` set to `5853444B` keeps it. Files the app writes beside itself
   (`game:\`) don't depend on the ID.

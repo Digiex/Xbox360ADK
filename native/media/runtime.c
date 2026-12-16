@@ -46,6 +46,8 @@ static uintptr_t heap_base;
 static uintptr_t heap_end;
 static uintptr_t heap_break;
 static uintptr_t heap_committed;
+// MEM_LARGE_PAGES where the heap is in the 64 KB pages' range; commits there need it too.
+static uint32_t heap_pages;
 static int started;
 
 static NTSTATUS reserve_heap(uint32_t size_bytes)
@@ -53,6 +55,13 @@ static NTSTATUS reserve_heap(uint32_t size_bytes)
 	size_bytes = (size_bytes + HEAP_COMMIT_BYTES - 1) & ~(uint32_t)(HEAP_COMMIT_BYTES - 1);
 	void *base = NULL;
 	NTSTATUS status = NtAllocateVirtualMemory(&base, &size_bytes, MEM_RESERVE, PAGE_READWRITE, 0);
+	if (!NT_SUCCESS(status)) {
+		// The 4 KB pages' range has the app's C heap, as large as the title's memory, and .NET's: after a while in an app
+		// it can have no free piece this large. The 64 KB pages' range, 1 GB, is nearly empty.
+		base = NULL;
+		heap_pages = MEM_LARGE_PAGES;
+		status = NtAllocateVirtualMemory(&base, &size_bytes, MEM_RESERVE | MEM_LARGE_PAGES, PAGE_READWRITE, 0);
+	}
 	if (!NT_SUCCESS(status))
 		return status;
 	heap_base = (uintptr_t)base;
@@ -77,7 +86,7 @@ void *sbrk(ptrdiff_t increment)
 	if (new_break > heap_committed) {
 		void *base = (void *)heap_committed;
 		uint32_t bytes = (new_break - heap_committed + HEAP_COMMIT_BYTES - 1) & ~(uint32_t)(HEAP_COMMIT_BYTES - 1);
-		if (!NT_SUCCESS(NtAllocateVirtualMemory(&base, &bytes, MEM_COMMIT, PAGE_READWRITE, 0))) {
+		if (!NT_SUCCESS(NtAllocateVirtualMemory(&base, &bytes, MEM_COMMIT | heap_pages, PAGE_READWRITE, 0))) {
 			errno = ENOMEM;
 			return (void *)-1;
 		}
