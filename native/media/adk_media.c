@@ -132,6 +132,10 @@ enum {
 	// thirds of a second, at 8 bits (3 MB a frame), 7 at 10 (6 MB).
 	DECODE_AHEAD = 16,
 	DECODE_AHEAD_BYTES = 48 * 1024 * 1024,
+	// The queue stops growing, at 4 frames or more, where the title has less memory than this free: a 1080p video with
+	// the decoder's own frames for six threads took 122 MB, all an app with 129 MB free had.
+	DECODE_AHEAD_MIN = 4,
+	DECODE_AHEAD_FREE_BYTES = 40 * 1024 * 1024,
 	// adk_media_set_output's choices: what the video thread makes of each frame.
 	OUTPUT_BGRA = 0,
 	OUTPUT_PLANES = 1,
@@ -200,7 +204,8 @@ typedef struct {
 	int64_t pts[DECODE_AHEAD];
 	int serial[DECODE_AHEAD];
 	int first, count;
-	int limit;        // the frames it holds at most, from DECODE_AHEAD_BYTES and the video's size
+	int limit;        // the frames it holds at most, from DECODE_AHEAD_BYTES and the video's size, or the memory free
+	int grown;        // the most frames it has held: the decoder keeps their buffers for the next ones
 	int ended_serial; // the serial whose last frame the decoder gave, -1 for none
 } FrameFifo;
 
@@ -1093,6 +1098,12 @@ static void *video_main(void *arg)
 			pts = pts == AV_NOPTS_VALUE ? AV_NOPTS_VALUE : pts - start_us(p);
 			pthread_mutex_lock(&p->lock);
 			p->frames_decoded++;
+			if (f->count >= f->grown && f->count >= DECODE_AHEAD_MIN && f->count < f->limit &&
+				adk_media_runtime_free_bytes() < DECODE_AHEAD_FREE_BYTES) {
+				f->limit = f->count;
+				xsdk_log_write("adk_media: %d frames ahead at most, as %u MB are free", f->limit,
+					(unsigned)(adk_media_runtime_free_bytes() >> 20));
+			}
 			while (f->count >= f->limit && serial == p->serial && !p->quit)
 				pthread_cond_wait(&p->changed, &p->lock);
 			bool stale = serial != p->serial || p->quit;
@@ -1107,6 +1118,7 @@ static void *video_main(void *arg)
 			f->pts[at] = pts;
 			f->serial[at] = serial;
 			f->count++;
+			f->grown = FFMAX(f->grown, f->count);
 			pthread_cond_broadcast(&p->changed);
 			pthread_mutex_unlock(&p->lock);
 		}
@@ -2910,7 +2922,7 @@ static int open_media(Player *p, const char *url, const OpenOptions *o)
 			const AVPixFmtDescriptor *desc = av_pix_fmt_desc_get(par->format);
 			const int64_t frame_bytes = FFMAX((int64_t)par->width * par->height * 3 / 2, 1) *
 				(desc && desc->comp[0].depth > 8 ? 2 : 1);
-			p->decoded.limit = (int)av_clip64(DECODE_AHEAD_BYTES / frame_bytes, 4, DECODE_AHEAD);
+			p->decoded.limit = (int)av_clip64(DECODE_AHEAD_BYTES / frame_bytes, DECODE_AHEAD_MIN, DECODE_AHEAD);
 		}
 	}
 	if (p->audio_index >= 0 && open_decoder(p->audio_tracks[p->audio_track].stream, false, &p->audio) < 0) {

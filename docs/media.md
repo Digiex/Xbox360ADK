@@ -141,7 +141,8 @@ other. In xenia-edge loading the DLL and starting its runtime took 74 ms.
   at 48 kHz, planar float; stereo goes to the front pair) and queues them through xsdk (`xsdk/audio.h`). The frames
   the console has taken say which samples are playing, and that sets the clock.
 - **The video thread** decodes ahead of the clock into a queue of frames, waiting only while it's full: as many as
-  48 MB holds, from 4 to 16 (16 at 1080p, two thirds of a second; 7 at 1080p and 10 bits). A run of frames slower to
+  48 MB holds, from 4 to 16 (16 at 1080p, two thirds of a second; 7 at 1080p and 10 bits), and no more than it has
+  once the title has less than 40 MB free. A run of frames slower to
   decode than their rate, as a scene with a high bit rate is, comes out of that queue instead of late.
 - **The present thread** waits for each queued frame's time on the clock and hands it out: as its Y, U and V planes
   for the GPU to convert (`MediaPlayer.Output` `Planes`, what `VideoView` asks for when the app draws on the GPU), or

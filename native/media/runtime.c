@@ -177,6 +177,14 @@ const char *xsdk_log_path(void)
 	return NULL;
 }
 
+uint32_t adk_media_runtime_free_bytes(void)
+{
+	// The kernel counts 4 KB pages, whatever the pages' own size.
+	enum { PAGE_BYTES = 4096 };
+	MM_QUERY_STATISTICS_RESULT statistics = { .size = sizeof(statistics) };
+	return NT_SUCCESS(MmQueryStatistics(&statistics)) ? statistics.title.available_pages * PAGE_BYTES : 0;
+}
+
 int32_t adk_media_runtime_start(uint32_t heap_bytes, void (*sink)(const char *line))
 {
 	if (started)

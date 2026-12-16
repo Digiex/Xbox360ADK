@@ -144,3 +144,9 @@ int32_t adk_media_runtime_start(uint32_t heap_bytes, void (*sink)(const char *li
 	(void)sink;
 	return 0;
 }
+
+// The PC has room enough.
+uint32_t adk_media_runtime_free_bytes(void)
+{
+	return UINT32_MAX;
+}
