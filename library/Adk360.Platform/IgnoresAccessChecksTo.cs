@@ -3,6 +3,8 @@
 using System;
 
 [assembly: System.Runtime.CompilerServices.IgnoresAccessChecksTo("Avalonia.Skia")]
+// The check of the input and the fonts on a PC (tests/InputCheck).
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("InputCheck")]
 
 namespace System.Runtime.CompilerServices
 {

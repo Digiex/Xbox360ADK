@@ -1,6 +1,7 @@
 // InputApp's view: takes the controllers' routed events and shows them. The events go to the focused element and
 // bubble up, so the view, focused, sees them all. Any of the four controllers drives it; each event's UserIndex says
-// which. Its layout is in MainView.Layout.cs.
+// which. The media remote, a USB keyboard and a chatpad show too: the remote's and the keys' buttons light the
+// controller's, a media button and a typed character are named under them. Its layout is in MainView.Layout.cs.
 using Adk360.Controls;
 using Adk360.Input;
 using Avalonia.Controls;
@@ -37,6 +38,9 @@ sealed partial class MainView : UserControl
             (e.Side == GamePadSide.Left ? leftBar : rightBar).Height = e.Position * BarHeight;
             lastEvent.Text = $"{e.Side} trigger at {e.Position:0.00}{On(e.UserIndex)}";
         });
+        AddHandler(GamePad.MediaCommandEvent, (object _, GamePadMediaCommandEventArgs e) =>
+            lastEvent.Text = $"{e.Command}{(e.IsRepeat ? " (repeat)" : "")}");
+        TextInput += (_, e) => lastEvent.Text = $"typed \"{e.Text}\"";
         Focusable = true;
         FocusHelper.Focus(this);
 
@@ -59,6 +63,9 @@ sealed partial class MainView : UserControl
                 RaiseEvent(new GamePadButtonEventArgs(GamePad.ButtonDownEvent, GamePadButton.A, false) { UserIndex = 2 });
                 await Checks.Wait(200);
                 Checks.Check("a press says its controller", lastEvent.Text == "A down on controller 3", lastEvent.Text);
+                RaiseEvent(new GamePadMediaCommandEventArgs(MediaCommand.Play));
+                await Checks.Wait(200);
+                Checks.Check("a media button says its name", lastEvent.Text == "Play", lastEvent.Text);
                 // Which slots have a controller: a slot without one reads as not connected, and none can be read off
                 // the console.
                 for (int user = 0; user < GamePadInputs.Count; user++)

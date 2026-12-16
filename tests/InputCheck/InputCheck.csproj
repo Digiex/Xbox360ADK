@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Checks the kit's input, its pause for the Guide, the crash box's texts and its fonts on a PC, with scripted
+       controllers and keystrokes (InputCheck.cs): dotnet run, project tests/InputCheck. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Adk360Package>false</Adk360Package>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp.NativeAssets.Win32" Version="3.119.4" />
+    <PackageReference Include="HarfBuzzSharp.NativeAssets.Win32" Version="8.3.1.3" />
+  </ItemGroup>
+  <Import Project="..\..\msbuild\Adk360.targets" />
+</Project>
