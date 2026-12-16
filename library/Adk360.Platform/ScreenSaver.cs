@@ -42,10 +42,10 @@ public static class ScreenSaver
                 try
                 {
                     if (value)
-                        EnableInactivity(Dimming, 0);
-                    ResetInactivity();
+                        SetIdleAction(Dimming, 0);
+                    RestartIdleTime();
                     if (!value)
-                        EnableInactivity(Dimming, 1);
+                        SetIdleAction(Dimming, 1);
                 }
                 catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException)
                 {
@@ -57,6 +57,6 @@ public static class ScreenSaver
 
     const uint Dimming = 0;
 
-    [DllImport("xam.xex", EntryPoint = "#416")] static extern uint EnableInactivity(uint kind, uint enable);
-    [DllImport("xam.xex", EntryPoint = "#417")] static extern uint ResetInactivity();
+    [DllImport("xam.xex", EntryPoint = "#416")] static extern uint SetIdleAction(uint kind, uint enable);
+    [DllImport("xam.xex", EntryPoint = "#417")] static extern uint RestartIdleTime();
 }
