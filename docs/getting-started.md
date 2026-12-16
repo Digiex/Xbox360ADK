@@ -118,8 +118,9 @@ goes back to the dashboard.
 ## Unhandled exceptions
 
 An exception the app's code throws on the UI thread, and doesn't catch, ends the app by default: `XboxApp.Run` writes
-it to the log as `XboxApp: unhandled: ...`, finishes the frame in flight, closes a media player that's still open, and
-returns 1, and the host goes back to the dashboard.
+it to the log as `XboxApp: unhandled: ...`, finishes the frame in flight, closes a media player that's still open,
+tells the user in the console's message box ([below](#when-the-app-ends-by-itself)), and returns 1, and the host goes
+back to the dashboard.
 
 An app that should keep running handles such exceptions with Avalonia's `Dispatcher.UIThread.UnhandledException`
 and sets `e.Handled`:
@@ -159,6 +160,30 @@ The event doesn't see exceptions on other threads. .NET's `AppDomain.CurrentDoma
 but the process ends after them. `TaskScheduler.UnobservedTaskException` reports a failed task that nothing awaited.
 
 A failed render (an exception on the render thread) still ends the app, with `XboxApp: render failed: ...` in the log.
+
+### When the app ends by itself
+
+The user sees why in the console's own message box, with an error icon: the app's name, the exception's type and
+message, the first lines of where it was thrown, the exit code and where the log is.
+
+- **An exception on the UI thread** that nothing handled, also one thrown as the app makes its content: the box comes at
+  once, over the app's last frame, and the app ends when it's answered, or after two minutes. Nothing of the app's runs
+  meanwhile but the drawing.
+- **Any other end** (a fault in native code, an exception on another thread, the JIT's pool full) can't show a box as it
+  happens. Its reason is written to `game:\last-exit.txt`, by the host or the kit, and the box comes over the first
+  frame of the app's next start. The file is deleted as it's read.
+- **An app that ends again and again** soon after it starts shows the box three times in a row, and then ends without
+  one until it has run for a minute (`game:\crash-boxes.txt` holds the count).
+
+```csharp
+XboxApp.ShowsCrashBox = false;                             // no box at all
+XboxApp.CrashText.Title = "{0} on pysähtynyt";             // the texts, in the app's language (CrashText)
+XboxApp.Crashed += (_, e) =>                               // before the box: e.Exception, or e.WasLastRun
+    Log.Write($"{e.Reason}\n{e.Details}");                 // e.ShowsBox = false leaves this one out
+```
+
+All three are set in `Main`, before `XboxApp.Run`. `last-exit.txt` is `status=<decimal>`, `reason=<one line>`, then any
+lines of details.
 
 ## The title ID
 
@@ -272,7 +297,8 @@ came from; `-1` marks an event raised by code. `XboxApp.GamePads.LastUserIndex` 
 button. An app for one player at a time sets `XboxApp.GamePadUserIndex` to 0-3, and only that controller is read (one
 left out while it holds something is let go: its ups are raised, as they are for a controller unplugged or switched off); -1, the default, reads all four. Each controller keeps its own state: a D-pad direction held on one repeats while another
 presses, BACK and START end the app only when held together on the same controller, and after the Guide closes each
-controller's input comes back once every button on it is let go.
+controller's input comes back once everything on it is let go. [Input](input.md) has the rest: the media remote, USB
+keyboards and chatpads, the dead zones and the Guide's pause.
 
 [HubApp](samples.md#hubapp), in the kit's samples, puts the kit's controls together the way a dashboard does: a `Hub` of three sections (a
 `TileGrid` of tiles, a list of `RowTemplate` rows, the `OnScreenKeyboard`), an `AppFrame` with a page for a tile (A
@@ -299,8 +325,10 @@ XboxApp.Run<App>(() => new MainView(), builder => AppFonts.Use(builder, "MyApp",
 The first family is every text's default. The fallbacks, in order, are where a character the default lacks is
 looked for. An app with one font leaves them out: `AppFonts.Use(builder, "MyApp", "Fonts", "Noto Sans")`. Put the
 console language's own CJK font first, as Chinese, Japanese and Korean fonts draw the characters they share
-differently. A family in the last argument is read the first time a text needs it, not at the
-start. Every other font in the folder is read at the start, and a megabyte of font costs about 0.15 s on the console.
+differently. A family in the last argument is read the first time a text needs a character it has, not at the
+start; the kit reads only each such file's table of characters, on a thread of its own, so a character that isn't in a
+font doesn't have it read. `AppFonts.Preload("Noto Sans JP")`, in the configure function or later, reads one ahead on
+that thread, for an app that knows its texts will need it: the first text doesn't wait then. Every other font in the folder is read at the start, and a megabyte of font costs about 0.15 s on the console.
 Cut big fonts down to the characters the app shows (Silverdash360's `tools/avalonia_fonts.py` is one way). Keep each
 font's license beside it in the package.
 

@@ -84,6 +84,7 @@ nav:
       - XAML or code: xaml.md
   - Reference:
       - Controls: controls.md
+      - Input: input.md
   - API reference:
       - reference/index.md
       - Adk360.Platform: reference/Adk360.Platform.md

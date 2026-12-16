@@ -696,3 +696,44 @@ That was the third run, its presses held 300 ms and sent 12 s after the app star
 150 ms sent 4 s after the start mostly didn't reach the handler, and one run's first event was an up with no down
 before it; the probe also read the four slots itself each frame then. Not explained yet. In xenia-edge (20261129.1)
 slot 1 reads as connected and slots 2 to 4 as not, as InputApp's check logs.
+
+## Keystrokes, dead zones and the Guide's pause (2026-12-16; not run on a console yet)
+
+What [input.md](input.md) describes, checked on a PC with scripted input (`tests\InputCheck`, 92 checks), not yet with a
+real remote, keyboard or chatpad. What it's built on, from reading how the console gives its input:
+
+- **Keystrokes.** The media remote, USB keyboards and chatpads come through one call, which also gives the controllers'
+  buttons unless it's asked only for the others: the kit asks for keyboards and remotes, so a press comes once. A
+  stroke is a key's code, its character, whether it went down, repeats or came up, the modifiers, and the controller. A
+  chatpad's has the controller it's on; a USB keyboard's and the remote's have the one that was asked for.
+- **Repeats** come from the console, for the last key pressed: after 400 ms, then every 100 ms, or 150 ms on the remote.
+  The remote's button comes up 150 ms after its last signal, so the kit uses the console's repeats for it, where the
+  D-pad's every 30 ms would run on for five steps.
+- **An unplugged keyboard** gives no up for a key that's down: the kit lets go of one that has had no repeat for 1 s.
+- **While the console's UI has the input** a title gets no strokes, and its controllers read as at rest.
+- **The message box** takes 42 characters of title, 42 of a button and 383 of text.
+
+**The controllers' thread.** Reading between frames takes the reading (33 us for four controllers, above) off the UI
+thread, which copies what changed under a lock once a frame. 1,000 polls and frames at rest allocate nothing.
+
+**The animations' pause** stops the one stopwatch Avalonia 12.2.1 takes every animation's time from. On the PC a
+transition stood still for 0.6 s, the frames going on, and then went on from there.
+
+**The 8 s of frames after a notification** (`Guide.KeepsPresenting`) now follow only the ones that can come with a toast:
+the console's UI, a sign-in, a storage or input device, the connection to Xbox LIVE, an invitation, finished content, a
+friend's request. A friend's presence or the music's state no longer has a still screen present every vblank.
+
+**Fonts.** Avalonia asks each fallback font in turn for a character, which read each from the disk first. The kit now
+reads the characters each read-later font has from its cmap table (0.5 ms a font on the PC; the Chinese fonts of
+Silverdash have 2,600 to 3,700 ranges) and gives Avalonia those, until the font is read. Remembering the characters no
+font has isn't possible from outside Avalonia, whose lookup doesn't ask the app's collection; with the ranges it reads no
+file, and took 13 us on the PC with both fonts read, 56 with ranges to go through.
+
+To check on a console:
+- a remote's every button, and one held; a USB keyboard's letters, shifted, with AltGr and another layout; a chatpad's
+  with both coloured keys; a keyboard unplugged with a key down;
+- typing in a `TextBox` and in `OnScreenKeyboard`, with the Guide opened in the middle;
+- the press that closes the Guide or a dialog not reaching the app;
+- the Guide over an animation, and a dialog given to the second controller;
+- the box after an exception, unanswered for two minutes, with the Guide open as it's thrown, and as the app starts; the
+  box at the start after a native fault; four quick ends in a row.

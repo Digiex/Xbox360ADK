@@ -164,7 +164,8 @@ layout in a `.Layout.cs` beside it.
 lights while the button is held (`GamePad.ButtonDownEvent`, `ButtonUpEvent`), each stick moves a dot in its pad
 (`ThumbStickMovedEvent`, -1 to 1, up positive), and each trigger fills a bar (`TriggerMovedEvent`, 0 to 1). The events
 go to the focused element and bubble up, so the view, focused, takes them all with `AddHandler`. Any of the four
-controllers drives it, and the line under the keys says which one an event came from (`UserIndex`). Its check also
+controllers drives it, and the line under the keys says which one an event came from (`UserIndex`). The line also names
+the media remote's buttons (`GamePad.MediaCommandEvent`) and shows what a USB keyboard or a chatpad types. Its check also
 logs which slots have a controller in them (`GamePadInput.ReadController`).
 
 ![InputApp: a key for each of the controller's buttons, two stick pads and two trigger bars](images/input.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
