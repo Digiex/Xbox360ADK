@@ -39,13 +39,13 @@ and HLS playlists (no RealMedia), from a file (any drive:
 decoders decode bit-exactly as FFmpeg does on a PC, in Xenia (FFmpeg-xenon's `xsdk/README.md` has the checks and their
 speeds).
 
-**On the console** (2026-12-18, FFmpeg-xenon's `xsdk/README.md`, "Every decoder on the devkit", has the table): at
+**On the console** (2026-12-18; FFmpeg-xenon's `xsdk/README.md`, "Every decoder on the devkit", has the table): at
 1080p with six threads, H.264 decodes 29.8 frames a second (interlaced 24.3), VP9 35.4 (10-bit 25.9), VP8 47.7,
 VC-1 48.9, WMV 9 50.4, MPEG-2 76.9, MPEG-1 60.6, Theora 67.8, so these keep up with a film's 24 or 25. Below it at
 1080p: 8-bit HEVC 20.6 (25.7 with the loop filter skipped, which the player does when it falls behind, below),
-HEVC Main 10 13.3, interlaced VC-1 12-16, WMV 8 21 and Motion JPEG 17.4 (no threading); MPEG-4 Part 2 does 24.5,
-less with packed B-frames from Xvid or DivX, which keep it to one frame at a time. At 720p every codec does 28
-(HEVC Main 10) or more. Sound decodes 5 times real time or more on one thread.
+HEVC Main 10 13.3, interlaced VC-1 12-16, WMV 8 21 and Motion JPEG 17.4 (no threading). MPEG-4 Part 2 does 24.5
+with the packed B-frames of Xvid or DivX, which keep it to one frame at a time, and 28.8 with them unpacked. At 720p
+every codec measured does 28 (HEVC Main 10) or more. Sound decodes 5 times real time or more on one thread.
 
 A cover picture in a sound file (MP3, M4A, FLAC) isn't a video track: `Width` is 0 and the file plays as sound.
 
@@ -223,8 +223,8 @@ BGRA path showed 31 (2026-12-08, all 18 checks passing).
 devkit, and in Silverdash showed 9-10 with the picture jumping to keep up. With FFmpeg-xenon's frame threading for VC-1
 and its VMX128 functions (its `xsdk/README.md`, "VC-1"; 2026-12-16) the decoder alone does 51, and VideoApp played its
 first 19 seconds at the film's 24: 461 frames decoded, 461 shown, none late, nothing skipped, from a file and through
-callback I/O alike. Interlaced VC-1 with frame threads decodes the same frames as on one thread (checked on the PC), but slowly: 12-16 frames a second at 1080p, as a picture of
-two fields gains nothing from frame threading.
+callback I/O alike. Interlaced VC-1 with frame threads decodes the same frames as on one thread (checked on the PC),
+but slowly: 12-16 frames a second at 1080p, as a picture of two fields gains nothing from frame threading.
 
 **Uploads from cached memory.** Most of what was left was the copies reading Skia's staging buffers: its memory
 allocator (skia-xenon's `XenosMemoryAllocator` in `GrVkGpu.cpp`) put them in vulkan4xenon's write-combined memory,
