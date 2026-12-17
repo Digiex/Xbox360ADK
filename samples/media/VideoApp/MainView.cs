@@ -18,6 +18,7 @@ sealed partial class MainView : UserControl
     // With "play <file>": the file, and when its status was logged last.
     readonly string playPath;
     double loggedAt;
+    bool playOnceDrawn;
 
     public MainView(double seconds, string play = null)
     {
@@ -69,8 +70,7 @@ sealed partial class MainView : UserControl
         try
         {
             Show(await MediaPlayer.OpenAsync(playPath ?? ClipPath));
-            if (play)
-                player.Play();
+            playOnceDrawn = play;
         }
         catch (MediaException e)
         {
@@ -94,6 +94,13 @@ sealed partial class MainView : UserControl
     {
         if (player == null)
             return;
+        // Once the app's first frame is on the screen, not before: while the app starts, decoding would take the CPU
+        // from it, and the clip's first seconds would go by behind the splash screen.
+        if (playOnceDrawn && XboxApp.Presented > 0)
+        {
+            playOnceDrawn = false;
+            player.Play();
+        }
         MediaStats s;
         try
         {
