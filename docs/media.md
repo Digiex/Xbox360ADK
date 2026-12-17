@@ -165,8 +165,11 @@ a second on 1-5 and 29 on all six.
 **Keeping up.** A frame more than 40 ms late is dropped when a newer one is decoded already; with none newer it's
 shown anyway, being newer than the one on the screen. Every late frame counts two and every frame on time takes one
 away, so the count grows while more than a third come late. At 6 the decoder skips the loop filter (deblocking, and
-SAO in HEVC). At 24 more it skips the frames nothing refers to as well, which halves the frame rate, so only to catch
-up: until frames come on time again, for as long as each 2 s brings them 0.2 s nearer. In HEVC the reference frames
+SAO in HEVC). At 24 more it skips every other frame nothing refers to as well, so that the frames
+shown miss one in three or four, evenly, not every other one: of H.264 and HEVC it knows those frames from their slices'
+NAL headers, of other codecs it asks the decoder to skip them on every other packet. If 2 s of that don't bring the
+frames 0.2 s nearer, it skips all of them, which halves the frame rate. Either only to catch up: until frames come on
+time again, for as long as each 2 s brings them 0.2 s nearer. In HEVC the reference frames
 left each wait for the one before, so frame threading has little to run at once and that may not catch up at all;
 after a catch-up that didn't, the next waits 10 s, then twice as long each time, up to 60 s. Frames more than 0.75 s
 late make the video thread jump to a key frame among the packets queued, up to 0.5 s past the clock and 0.5 s or more

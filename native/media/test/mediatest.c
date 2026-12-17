@@ -179,7 +179,8 @@ int main(int argc, char **argv)
 			printf("end state %d pos %d\n", adk_media_state(id), adk_media_position(id));
 		} else if (!strcmp(step, "info")) {
 			adk_media_info(id, out);
-			printf("info %d ms, %dx%d, %d channels %d Hz\n", out[0], out[1], out[2], out[3], out[4]);
+			printf("info %d ms, %dx%d, %d channels %d Hz, %d/%d fps\n", out[0], out[1], out[2], out[3], out[4],
+				out[5], out[6]);
 		} else if (!strcmp(step, "aspect")) {
 			adk_media_aspect(id, out);
 			printf("aspect %d:%d\n", out[0], out[1]);

@@ -263,6 +263,7 @@ def serve():
 def aspect():
     out = play('wide.ts', 'aspect', 'info', 'close')
     check('aspect 1024:576' in out or 'aspect 16:9' in out, 'anamorphic DVD video is 16:9')
+    check(' 25/1 fps' in out, 'its frame rate')
     check('aspect 4:3' in play('narrow.ts', 'aspect', 'close'), 'and 4:3')
     check('aspect 20:11' in play('many.mkv', 'aspect', 'close'), 'square pixels')
     out = play('change.ts', 'aspect', 'play', 'wait=6000', 'aspect', 'close')

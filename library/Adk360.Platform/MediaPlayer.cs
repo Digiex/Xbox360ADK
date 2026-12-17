@@ -762,8 +762,8 @@ public sealed unsafe class MediaPlayer : IDisposable
     /// (bits a second as the file gives them, 0 if not), "read_bytes" (read so far), "video_queue_bytes" and
     /// "audio_queue_bytes", "clock_ms" and "shown_ms" (the clock, and the time of the frame shown last),
     /// "decoder_threads", "threading" (frame, slice or none), "scale_threads" and "skip" (0 decoding everything, 1
-    /// skipping the loop filter, 2 and the frames nothing refers to, to keep up). Empty once disposed, and with an
-    /// adkmedia.dll too old to give them.
+    /// skipping the loop filter, 2 and every other frame nothing refers to, 3 all of those, to keep up). Empty once
+    /// disposed, and with an adkmedia.dll too old to give them.
     /// </summary>
     public System.Collections.Generic.Dictionary<string, string> Details()
     {

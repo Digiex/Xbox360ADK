@@ -9,8 +9,8 @@
 // - the video thread decodes, waits for each frame's time on the clock and hands it out: converted to BGRA with
 //   libswscale (adk_media_lock_frame), or as its Y, U and V planes for the GPU to convert as it draws
 //   (adk_media_set_output, adk_media_lock_planes); a frame already late is dropped unconverted. Falling behind, it
-//   skips the loop filter and then the frames nothing refers to, and stops skipping once it keeps up again
-//   (set_skip_level);
+//   skips the loop filter and then every other frame nothing refers to, or all of them, and stops skipping once it
+//   keeps up again (set_skip_level);
 // - the subtitle thread, in a player with subtitle tracks, decodes the chosen one's as their time nears (subtitle_main).
 // The clock runs on the time it was last set at and the wall clock from then: the audio sets it as each frame plays,
 // so it follows the audio, and goes on without it where there is none, or none left.
@@ -114,12 +114,13 @@ enum {
 	// The conversion to BGRA in slices on this many threads: at 1080p it took longer than the decode on one.
 	SCALE_THREADS = 3,
 	// Falling behind, counted as two for each frame late and less one for each on time (so it grows while more than a
-	// third come late): this much skips the loop filter, and this much more the non-reference frames too, which
-	// halves the frame rate, so only to catch up (present): until the frames come on time again, for as long as each
-	// CATCH_UP_US brings them CATCH_UP_GAIN_US nearer. Where only the reference frames are left to decode, frame
-	// threading has little to run at once (HEVC's references each wait for the one before), and the decoder may not
-	// catch up that way at all: after a catch-up that didn't, the next waits CATCH_UP_WAIT_US, twice that after each
-	// other one, up to CATCH_UP_WAIT_MAX_US. Frames more than RESYNC_US late, as a decoder slower than the video's rate
+	// third come late): this much skips the loop filter, and this much more every other non-reference frame too, and
+	// if each CATCH_UP_US doesn't bring the frames CATCH_UP_GAIN_US nearer, all of them, which halves the frame rate;
+	// either only to catch up (present): until the frames come on time again, for as long as each CATCH_UP_US brings
+	// them CATCH_UP_GAIN_US nearer. Where only the reference frames are left to decode, frame threading has little to
+	// run at once (HEVC's references each wait for the one before), and the decoder may not catch up that way at all:
+	// after a catch-up that didn't, the next waits CATCH_UP_WAIT_US, twice that after each other one, up to
+	// CATCH_UP_WAIT_MAX_US. Frames more than RESYNC_US late, as a decoder slower than the video's rate
 	// leaves them in the end, make the video thread jump to a key frame among the packets queued (resync), at most
 	// RESYNC_AHEAD_US past the clock and RESYNC_GAIN_US or more past the next packet: the picture holds a moment and
 	// then runs nearer the sound; with none queued yet, it asks again RESYNC_AGAIN_US later. The loop filter comes
@@ -644,23 +645,80 @@ static int free_buffer(Player *p)
 }
 
 // How much of its work the video decoder skips to keep up: nothing, the loop filter (deblocking, and SAO in HEVC),
-// or that and the frames nothing refers to. A console core decodes 1080p HEVC at a fraction of its frame rate.
+// that and every other frame nothing refers to, or all of those. A console core decodes 1080p HEVC at a fraction of
+// its frame rate.
 // Under lock: the present thread sets it, the video thread gives it to the decoder (apply_skip_level) before its next
 // packet.
 static void set_skip_level(Player *p, int level)
 {
-	static const char *const names[] = { "nothing", "the loop filter", "the loop filter and non-reference frames" };
+	static const char *const names[] = { "nothing", "the loop filter",
+		"the loop filter and every other non-reference frame", "the loop filter and non-reference frames" };
 	xsdk_log_write("adk_media: video %s, skipping %s at %lld ms (%d of %d frames ahead, %lld KB of video queued)",
 		level > p->skip_level ? "behind" : "caught up", names[level], (long long)(clock_now(p) / 1000),
 		p->decoded.count, p->decoded.limit, (long long)(p->video_queue.bytes / 1024));
 	p->skip_level = level;
 }
 
-// On the video thread: the decoder skips what set_skip_level asked for.
-static void apply_skip_level(Player *p, int level)
+// Whether a packet of H.264 or HEVC is of a frame nothing refers to, from its first slice's NAL header: 1 if so, 0 if
+// not, -1 for not known (another codec, or no slice found). Its NALs are in the decoder's extradata's form: each after
+// a length of 1-4 bytes (avcC, hvcC), or after start codes.
+static int packet_nonref(const AVCodecContext *c, const AVPacket *packet)
+{
+	const bool hevc = c->codec_id == AV_CODEC_ID_HEVC;
+	if (c->codec_id != AV_CODEC_ID_H264 && !hevc)
+		return -1;
+	const uint8_t *d = packet->data, *end = packet->data + packet->size;
+	int length_size = 0;
+	if (c->extradata && c->extradata[0] == 1 && c->extradata_size >= (hevc ? 23 : 7))
+		length_size = (c->extradata[hevc ? 21 : 4] & 3) + 1;
+	for (int nals = 0; d < end && nals < 64; nals++) {
+		const uint8_t *nal;
+		if (length_size) {
+			if (end - d < length_size)
+				return -1;
+			uint32_t size = 0;
+			for (int i = 0; i < length_size; i++)
+				size = size << 8 | *d++;
+			nal = d;
+			if (size > (uint32_t)(end - d))
+				return -1;
+			d += size;
+		} else {
+			while (end - d >= 3 && !(d[0] == 0 && d[1] == 0 && d[2] == 1))
+				d++;
+			if (end - d < 4)
+				return -1;
+			nal = d += 3;
+		}
+		if (nal >= end)
+			return -1;
+		if (hevc) {
+			// The slices' types, 0-31: those even and up to 14 are sub-layer non-reference (TRAIL_N, RASL_N...).
+			const int type = nal[0] >> 1 & 63;
+			if (type < 32)
+				return type <= 14 && !(type & 1);
+		} else {
+			const int type = nal[0] & 31;
+			if (type == 1 || type == 5)
+				return (nal[0] >> 5 & 3) == 0;
+		}
+	}
+	return -1;
+}
+
+// On the video thread, before each packet: the decoder skips what set_skip_level asked for. Every other frame nothing
+// refers to (level 2) goes by the packets of those where packet_nonref knows them, else by every other packet (the
+// decoder skips them only if they're of such a frame): the frames shown then miss one in three or four, not every
+// other one. The frame threads take the setting with each packet.
+static void apply_skip_level(Player *p, int level, const AVPacket *packet, bool *skip_next)
 {
 	p->video->skip_loop_filter = level >= 1 ? AVDISCARD_ALL : AVDISCARD_DEFAULT;
-	p->video->skip_frame = level >= 2 ? AVDISCARD_NONREF : AVDISCARD_DEFAULT;
+	bool skip = level >= 3;
+	if (level == 2 && packet_nonref(p->video, packet) != 0) {
+		skip = *skip_next;
+		*skip_next = !*skip_next;
+	}
+	p->video->skip_frame = skip ? AVDISCARD_NONREF : AVDISCARD_DEFAULT;
 }
 
 // A frame into buffers[target] as BGRA at the video's size. The scaler, used without being set up, sets itself up for
@@ -858,14 +916,19 @@ static void present(Player *p, Presenter *v, AVFrame *frame, int64_t pts)
 			pthread_cond_broadcast(&p->changed);
 			v->resync_after = now + RESYNC_AGAIN_US;
 		}
-		if (v->skip_level == 2 && late && now - v->catch_up_since >= CATCH_UP_US) {
+		if (v->skip_level >= 2 && late && now - v->catch_up_since >= CATCH_UP_US) {
 			if (lag < v->catch_up_lag - CATCH_UP_GAIN_US) {
 				// Nearer: another CATCH_UP_US.
 				v->catch_up_since = now;
 				v->catch_up_lag = lag;
+			} else if (v->skip_level == 2) {
+				// No nearer with every other non-reference frame skipped: all of them.
+				set_skip_level(p, ++v->skip_level);
+				v->catch_up_since = now;
+				v->catch_up_lag = lag;
 			} else {
 				// No nearer: back to the loop filter alone, and wait before trying again.
-				set_skip_level(p, --v->skip_level);
+				set_skip_level(p, v->skip_level = 1);
 				v->catch_up_after = now + v->catch_up_wait;
 				v->catch_up_wait = FFMIN(2 * v->catch_up_wait, CATCH_UP_WAIT_MAX_US);
 				v->behind = 0;
@@ -889,9 +952,9 @@ static void present(Player *p, Presenter *v, AVFrame *frame, int64_t pts)
 		} else {
 			v->behind = FFMAX(v->behind - 1, 0);
 			const bool half_full = 2 * p->decoded.count >= p->decoded.limit;
-			if (v->skip_level == 2) {
+			if (v->skip_level >= 2) {
 				// Caught up: back to the loop filter alone.
-				set_skip_level(p, --v->skip_level);
+				set_skip_level(p, v->skip_level = 1);
 				v->ahead_since = half_full ? now : AV_NOPTS_VALUE;
 				v->catch_up_wait = CATCH_UP_WAIT_US;
 			} else if (!half_full)
@@ -1060,7 +1123,8 @@ static void *video_main(void *arg)
 	FrameFifo *f = &p->decoded;
 	AVFrame *frame = av_frame_alloc();
 	AVRational time_base = p->format->streams[p->video_index]->time_base;
-	int serial = -1, skip_level = 0;
+	int serial = -1;
+	bool skip_next = true;
 	pthread_mutex_lock(&p->lock);
 	while (frame && !p->quit) {
 		AVPacket *packet;
@@ -1069,10 +1133,9 @@ static void *video_main(void *arg)
 		p->resync_wanted = false;
 		if (!queue_get(p, &p->video_queue, &packet, &packet_serial, NULL))
 			break;
-		const int wanted = p->skip_level;
+		const int skip_level = p->skip_level;
 		pthread_mutex_unlock(&p->lock);
-		if (wanted != skip_level)
-			apply_skip_level(p, skip_level = wanted);
+		apply_skip_level(p, skip_level, packet, &skip_next);
 		if (packet_serial != serial || jumped) {
 			if (serial >= 0)
 				avcodec_flush_buffers(p->video);
@@ -3273,6 +3336,18 @@ int adk_media_subtitle_pixels(int id, int number, uint8_t *pixels, int stride)
 	return found != NULL;
 }
 
+// The video's frame rate. FFmpeg guesses twice it for VC-1 in ASF, where the fields' rate is all its times give and the
+// container has no average to check that by: the rate in the stream's own header it is, then.
+static AVRational frame_rate(Player *p)
+{
+	AVStream *stream = p->format->streams[p->video_index];
+	const AVRational guess = av_guess_frame_rate(p->format, stream, NULL), own = stream->codecpar->framerate;
+	const bool averaged = stream->avg_frame_rate.num > 0 && stream->avg_frame_rate.den > 0;
+	if (!averaged && own.num > 0 && own.den > 0 && guess.den > 0 && av_q2d(own) < 0.7 * av_q2d(guess))
+		return own;
+	return guess;
+}
+
 // out[0] the duration (ms, -1 if not known), out[1] and out[2] the video's width and height (0 without video), out[3]
 // and out[4] the audio's channels and rate (0 without audio), out[5] and out[6] the video's frame rate as a fraction.
 int adk_media_info(int id, int32_t *out)
@@ -3286,8 +3361,7 @@ int adk_media_info(int id, int32_t *out)
 	const AVCodecParameters *audio = p->audio_track >= 0 ? p->audio_tracks[p->audio_track].stream->codecpar : NULL;
 	out[3] = audio ? audio->ch_layout.nb_channels : 0;
 	out[4] = audio ? audio->sample_rate : 0;
-	AVRational rate = p->video_index >= 0 ? av_guess_frame_rate(p->format, p->format->streams[p->video_index], NULL)
-		: (AVRational){ 0, 1 };
+	const AVRational rate = p->video_index >= 0 ? frame_rate(p) : (AVRational){ 0, 1 };
 	out[5] = rate.num;
 	out[6] = rate.den;
 	return 0;
