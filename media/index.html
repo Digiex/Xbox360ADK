@@ -1790,8 +1790,11 @@ speeds).</p>
 1080p with six threads, H.264 decodes 29.8 frames a second (interlaced 24.3), VP9 35.4 (10-bit 25.9), VP8 47.7,
 VC-1 48.9, WMV 9 50.4, MPEG-2 76.9, MPEG-1 60.6, Theora 67.8, so these keep up with a film's 24 or 25. Below it at
 1080p: 8-bit HEVC 20.6 (25.7 with the loop filter skipped, which the player does when it falls behind, below),
-HEVC Main 10 13.3, interlaced VC-1 12-16, WMV 8 21 and Motion JPEG 17.4 (no threading). MPEG-4 Part 2 does 24.5
-with the packed B-frames of Xvid or DivX, which keep it to one frame at a time, and 28.8 with them unpacked. At 720p
+HEVC Main 10 15.8 (20.1 without the loop filter), interlaced VC-1 12-16, WMV 8 21 and Motion JPEG 17.4 (no
+threading). MPEG-4 Part 2 from Xvid or DivX often packs a B-frame into the packet of the P-frame before it, which
+keeps the decoder to one frame at a time (24.5); the player gives each frame its own packet again (FFmpeg's
+<code>mpeg4_unpack_bframes</code>, run on the video thread), and it does 28.8: such a 1080p clip played at 24 frames a second
+in VideoApp, 94 of 94 shown, none late. At 720p
 every codec measured does 28 (HEVC Main 10) or more. Sound decodes 5 times real time or more on one thread.</p>
 <p>A cover picture in a sound file (MP3, M4A, FLAC) isn't a video track: <code>Width</code> is 0 and the file plays as sound.</p>
 <p>Over <code>http://</code>, the player asks for a 128 KB receive buffer on its connection (FFmpeg's <code>recv_buffer_size</code>): the TCP
