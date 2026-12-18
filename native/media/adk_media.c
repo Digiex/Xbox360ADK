@@ -42,6 +42,7 @@
 #endif
 
 #include <libavcodec/avcodec.h>
+#include <libavcodec/bsf.h>
 #include <libavformat/avio.h>
 #include <libavformat/avformat.h>
 #include <libavutil/aes.h>
@@ -263,6 +264,7 @@ struct Player {
 	SubtitleFile subtitle_files[MAX_SUBTITLE_FILES];
 	int subtitle_file_count;
 	AVCodecContext *video, *audio;
+	AVBSFContext *unpack; // MPEG-4 Part 2's packed B-frames into packets of their own, on the video thread
 	pthread_t demux_thread, video_thread, present_thread, audio_thread, subtitle_thread;
 	bool demux_started, video_started, present_started, audio_started, subtitle_started;
 	FrameFifo decoded;
@@ -1135,55 +1137,81 @@ static void *video_main(void *arg)
 			break;
 		const int skip_level = p->skip_level;
 		pthread_mutex_unlock(&p->lock);
-		apply_skip_level(p, skip_level, packet, &skip_next);
 		if (packet_serial != serial || jumped) {
-			if (serial >= 0)
+			if (serial >= 0) {
 				avcodec_flush_buffers(p->video);
+				if (p->unpack)
+					av_bsf_flush(p->unpack);
+			}
 			serial = packet_serial;
 		}
-		int r = avcodec_send_packet(p->video, packet);
-		av_packet_free(&packet);
-		if (r < 0 && r != AVERROR_EOF && r != AVERROR(EAGAIN))
-			av_log(NULL, AV_LOG_ERROR, "adk_media: video packet refused (%d)\n", r);
-		for (;;) {
-			r = avcodec_receive_frame(p->video, frame);
-			if (r == AVERROR_EOF) {
+		// Through the filter, a packet may give none, one or (at the end) more; packet NULL is the end.
+		bool filtered = false;
+		if (p->unpack) {
+			if (av_bsf_send_packet(p->unpack, packet) < 0)
+				av_bsf_flush(p->unpack);
+			av_packet_free(&packet);
+			filtered = true;
+		}
+		for (bool once = true; once || filtered; once = false) {
+			if (filtered) {
+				packet = av_packet_alloc();
+				const int got = packet ? av_bsf_receive_packet(p->unpack, packet) : AVERROR(ENOMEM);
+				if (got == AVERROR(EAGAIN) || got == AVERROR(ENOMEM)) {
+					av_packet_free(&packet);
+					break;
+				}
+				if (got < 0) // AVERROR_EOF: the decoder's end too
+					av_packet_free(&packet);
+				filtered = got >= 0;
+			}
+			apply_skip_level(p, skip_level, packet, &skip_next);
+			int r = avcodec_send_packet(p->video, packet);
+			av_packet_free(&packet);
+			if (r < 0 && r != AVERROR_EOF && r != AVERROR(EAGAIN))
+				av_log(NULL, AV_LOG_ERROR, "adk_media: video packet refused (%d)\n", r);
+			for (;;) {
+				r = avcodec_receive_frame(p->video, frame);
+				if (r == AVERROR_EOF) {
+					pthread_mutex_lock(&p->lock);
+					f->ended_serial = serial;
+					pthread_cond_broadcast(&p->changed);
+					pthread_mutex_unlock(&p->lock);
+					avcodec_flush_buffers(p->video);
+					if (p->unpack)
+						av_bsf_flush(p->unpack);
+					break;
+				}
+				if (r < 0)
+					break;
+				int64_t pts = to_us(frame->best_effort_timestamp, time_base);
+				pts = pts == AV_NOPTS_VALUE ? AV_NOPTS_VALUE : pts - start_us(p);
 				pthread_mutex_lock(&p->lock);
-				f->ended_serial = serial;
+				p->frames_decoded++;
+				if (f->count >= f->grown && f->count >= DECODE_AHEAD_MIN && f->count < f->limit &&
+					adk_media_runtime_free_bytes() < DECODE_AHEAD_FREE_BYTES) {
+					f->limit = f->count;
+					xsdk_log_write("adk_media: %d frames ahead at most, as %u MB are free", f->limit,
+						(unsigned)(adk_media_runtime_free_bytes() >> 20));
+				}
+				while (f->count >= f->limit && serial == p->serial && !p->quit)
+					pthread_cond_wait(&p->changed, &p->lock);
+				bool stale = serial != p->serial || p->quit;
+				bool before = pts != AV_NOPTS_VALUE && pts + start_us(p) < p->skip_before_us - 1000;
+				if (stale || before || f->count >= f->limit) {
+					pthread_mutex_unlock(&p->lock);
+					av_frame_unref(frame);
+					continue;
+				}
+				const int at = (f->first + f->count) % DECODE_AHEAD;
+				av_frame_move_ref(f->frames[at], frame);
+				f->pts[at] = pts;
+				f->serial[at] = serial;
+				f->count++;
+				f->grown = FFMAX(f->grown, f->count);
 				pthread_cond_broadcast(&p->changed);
 				pthread_mutex_unlock(&p->lock);
-				avcodec_flush_buffers(p->video);
-				break;
 			}
-			if (r < 0)
-				break;
-			int64_t pts = to_us(frame->best_effort_timestamp, time_base);
-			pts = pts == AV_NOPTS_VALUE ? AV_NOPTS_VALUE : pts - start_us(p);
-			pthread_mutex_lock(&p->lock);
-			p->frames_decoded++;
-			if (f->count >= f->grown && f->count >= DECODE_AHEAD_MIN && f->count < f->limit &&
-				adk_media_runtime_free_bytes() < DECODE_AHEAD_FREE_BYTES) {
-				f->limit = f->count;
-				xsdk_log_write("adk_media: %d frames ahead at most, as %u MB are free", f->limit,
-					(unsigned)(adk_media_runtime_free_bytes() >> 20));
-			}
-			while (f->count >= f->limit && serial == p->serial && !p->quit)
-				pthread_cond_wait(&p->changed, &p->lock);
-			bool stale = serial != p->serial || p->quit;
-			bool before = pts != AV_NOPTS_VALUE && pts + start_us(p) < p->skip_before_us - 1000;
-			if (stale || before || f->count >= f->limit) {
-				pthread_mutex_unlock(&p->lock);
-				av_frame_unref(frame);
-				continue;
-			}
-			const int at = (f->first + f->count) % DECODE_AHEAD;
-			av_frame_move_ref(f->frames[at], frame);
-			f->pts[at] = pts;
-			f->serial[at] = serial;
-			f->count++;
-			f->grown = FFMAX(f->grown, f->count);
-			pthread_cond_broadcast(&p->changed);
-			pthread_mutex_unlock(&p->lock);
 		}
 		pthread_mutex_lock(&p->lock);
 	}
@@ -1571,6 +1599,21 @@ static int open_decoder(AVStream *stream, bool video, AVCodecContext **out)
 	return 0;
 }
 
+// Xvid and DivX often pack a B-frame into the packet of the P-frame before it, and a frame thread then waits for each
+// frame in turn (1080p: 24.5 frames a second with six threads, 28.8 unpacked). FFmpeg's filter gives each frame its
+// packet back; it leaves other MPEG-4 as it is. Without it (an FFmpeg built without the filter), packets go as they are.
+static void open_unpack(Player *p, const AVStream *stream)
+{
+	const AVBitStreamFilter *filter = av_bsf_get_by_name("mpeg4_unpack_bframes");
+	if (stream->codecpar->codec_id != AV_CODEC_ID_MPEG4 || !filter)
+		return;
+	if (av_bsf_alloc(filter, &p->unpack) < 0)
+		return;
+	p->unpack->time_base_in = stream->time_base;
+	if (avcodec_parameters_copy(p->unpack->par_in, stream->codecpar) < 0 || av_bsf_init(p->unpack) < 0)
+		av_bsf_free(&p->unpack);
+}
+
 static int start_thread(pthread_t *thread, void *(*main)(void *), Player *p, int hardware_thread)
 {
 	pthread_attr_t attr;
@@ -1631,6 +1674,7 @@ static void player_free(Player *p)
 	clear_queues(p);
 	cues_clear(p);
 	avcodec_free_context(&p->video);
+	av_bsf_free(&p->unpack);
 	avcodec_free_context(&p->audio);
 	for (int i = 0; i < p->subtitle_file_count; i++)
 		avformat_close_input(&p->subtitle_files[i].format);
@@ -2969,6 +3013,7 @@ static int open_media(Player *p, const char *url, const OpenOptions *o)
 			p->video_index = -1;
 		} else {
 			AVStream *stream = p->format->streams[p->video_index];
+			open_unpack(p, stream);
 			p->width = p->video->width;
 			p->height = p->video->height;
 			p->aspect = picture_aspect(p->width, p->height, av_guess_sample_aspect_ratio(p->format, stream, NULL));
