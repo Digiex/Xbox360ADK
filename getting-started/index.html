@@ -537,6 +537,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Unhandled exceptions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#when-the-app-ends-by-itself" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When the app ends by itself
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-title-id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The title ID
+      
+    </span>
+  </a>
+  
 </li>
       
         <li class="md-nav__item">
@@ -934,6 +962,8 @@
       
         
       
+        
+      
     
     
     
@@ -992,6 +1022,34 @@
     
   
     Controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../input/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Input
   
 
     
@@ -1521,6 +1579,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Unhandled exceptions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#when-the-app-ends-by-itself" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When the app ends by itself
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-title-id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The title ID
+      
+    </span>
+  </a>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1693,8 +1779,9 @@ built, ran in xenia-edge, and was sent to a devkit and started there.</p>
 goes back to the dashboard.</p>
 <h2 id="unhandled-exceptions">Unhandled exceptions<a class="headerlink" href="#unhandled-exceptions" title="Permanent link">&para;</a></h2>
 <p>An exception the app's code throws on the UI thread, and doesn't catch, ends the app by default: <code>XboxApp.Run</code> writes
-it to the log as <code>XboxApp: unhandled: ...</code>, finishes the frame in flight, closes a media player that's still open, and
-returns 1, and the host goes back to the dashboard.</p>
+it to the log as <code>XboxApp: unhandled: ...</code>, finishes the frame in flight, closes a media player that's still open,
+tells the user in the console's message box (<a href="#when-the-app-ends-by-itself">below</a>), and returns 1, and the host goes
+back to the dashboard.</p>
 <p>An app that should keep running handles such exceptions with Avalonia's <code>Dispatcher.UIThread.UnhandledException</code>
 and sets <code>e.Handled</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="k">static</span><span class="w"> </span><span class="n">Control</span><span class="w"> </span><span class="nf">Start</span><span class="p">()</span>
@@ -1728,6 +1815,45 @@ exceptions. To send one to the event, rethrow it in a posted job:
 <p>The event doesn't see exceptions on other threads. .NET's <code>AppDomain.CurrentDomain.UnhandledException</code> reports those,
 but the process ends after them. <code>TaskScheduler.UnobservedTaskException</code> reports a failed task that nothing awaited.</p>
 <p>A failed render (an exception on the render thread) still ends the app, with <code>XboxApp: render failed: ...</code> in the log.</p>
+<h3 id="when-the-app-ends-by-itself">When the app ends by itself<a class="headerlink" href="#when-the-app-ends-by-itself" title="Permanent link">&para;</a></h3>
+<p>The user sees why in the console's own message box, with an error icon: the app's name, the exception's type and
+message, the first lines of where it was thrown, the exit code and where the log is.</p>
+<ul>
+<li><strong>An exception on the UI thread</strong> that nothing handled, also one thrown as the app makes its content: the box comes at
+    once, over the app's last frame, and the app ends when it's answered, or after two minutes. Nothing of the app's runs
+    meanwhile but the drawing.</li>
+<li><strong>An end the host makes</strong> (an exception on another thread, the JIT's pool full, a failed assertion or an abort in the
+    runtime, an exit with another status than 0) can't show a box as it happens. Its reason is written to
+    <code>game:\last-exit.txt</code>, by the host or the kit, and the box comes over the first frame of the app's next start. The file
+    is deleted as it's read.</li>
+<li><strong>No box comes</strong> after a fault in native code that stops the title in the console's own crash screen, a hang or the
+    power switch, as nothing is written then. Nor does one when the app ends before its first frame at every start: the
+    app itself shows the box, so the reason is in the file and the log only.</li>
+<li><strong>An app that ends again and again</strong> soon after it starts shows the box three times in a row, and then ends without
+    one until it has run for a minute (<code>game:\crash-boxes.txt</code> holds the count).</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="n">XboxApp</span><span class="p">.</span><span class="n">ShowsCrashBox</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">false</span><span class="p">;</span><span class="w">                             </span><span class="c1">// no box at all</span>
+<span class="n">XboxApp</span><span class="p">.</span><span class="n">CrashText</span><span class="p">.</span><span class="n">Title</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"{0} on pysähtynyt"</span><span class="p">;</span><span class="w">             </span><span class="c1">// the texts, in the app's language (CrashText)</span>
+<span class="n">XboxApp</span><span class="p">.</span><span class="n">Crashed</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="p">(</span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w">                               </span><span class="c1">// before the box: e.Exception, or e.WasLastRun</span>
+<span class="w">    </span><span class="n">Log</span><span class="p">.</span><span class="n">Write</span><span class="p">(</span><span class="s">$"{e.Reason}\n{e.Details}"</span><span class="p">);</span><span class="w">                 </span><span class="c1">// e.ShowsBox = false leaves this one out</span>
+</code></pre></div>
+<p>All three are set in <code>Main</code>, before <code>XboxApp.Run</code>. <code>last-exit.txt</code> is <code>status=&lt;decimal&gt;</code>, <code>reason=&lt;one line&gt;</code>, then any
+lines of details.</p>
+<h2 id="the-title-id">The title ID<a class="headerlink" href="#the-title-id" title="Permanent link">&para;</a></h2>
+<p>The console knows a title by its title ID, eight hex digits in its XEX: it keeps the title's saves under it, and shows
+its name to friends. An app has none of its own by default: it runs as the Xbox Dashboard, <code>FFFE07D1</code> (checked on the
+devkit, 2026-12-16). To give the app an ID, and a name with it:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">&lt;Adk360TitleId&gt;</span>41444B01<span class="nt">&lt;/Adk360TitleId&gt;</span>
+<span class="nt">&lt;Adk360TitleName&gt;</span>My<span class="w"> </span>App<span class="nt">&lt;/Adk360TitleName&gt;</span>
+</code></pre></div>
+<ul>
+<li><strong>Where it goes:</strong> the build writes both into the package's <code>default.xex</code>, and an ahead-of-time build keeps them in
+    the host it puts there, with no relinking (<code>adk360 title &lt;default.xex&gt;</code> shows what a package has).</li>
+<li><strong>No ID at all:</strong> an XEX without one runs as <code>00000000</code> on the console; the build never makes one.</li>
+<li><strong>Apps from before this:</strong> every app was <code>5853444B</code>. What such an app saved through the console's own storage
+    under that ID isn't found under another; <code>Adk360TitleId</code> set to <code>5853444B</code> keeps it. Files the app writes beside itself
+    (<code>game:\</code>) don't depend on the ID.</li>
+</ul>
 <h2 id="the-splash-screen">The splash screen<a class="headerlink" href="#the-splash-screen" title="Permanent link">&para;</a></h2>
 <p>As in a Silverlight app, put a <code>SplashScreenImage.png</code> beside the project. It has to be a PNG (a JPEG is refused: save it as a PNG first). It's shown from the moment
 the app starts until its first frame. On a devkit, HelloApp's was up for about 15 seconds while the runtime and
@@ -1806,7 +1932,8 @@ came from; <code>-1</code> marks an event raised by code. <code>XboxApp.GamePads
 button. An app for one player at a time sets <code>XboxApp.GamePadUserIndex</code> to 0-3, and only that controller is read (one
 left out while it holds something is let go: its ups are raised, as they are for a controller unplugged or switched off); -1, the default, reads all four. Each controller keeps its own state: a D-pad direction held on one repeats while another
 presses, BACK and START end the app only when held together on the same controller, and after the Guide closes each
-controller's input comes back once every button on it is let go.</p>
+controller's input comes back once everything on it is let go. <a href="../input/">Input</a> has the rest: the media remote, USB
+keyboards and chatpads, the dead zones and the Guide's pause.</p>
 <p><a href="../samples/#hubapp">HubApp</a>, in the kit's samples, puts the kit's controls together the way a dashboard does: a <code>Hub</code> of three sections (a
 <code>TileGrid</code> of tiles, a list of <code>RowTemplate</code> rows, the <code>OnScreenKeyboard</code>), an <code>AppFrame</code> with a page for a tile (A
 opens it, B comes back), an <code>OverlayDialog</code> asking about a row, and a <code>ButtonLegend</code> that follows the focus. Given a
@@ -1826,8 +1953,10 @@ files into its output, in a <code>Fonts\</code> folder say, and hands them to Av
 <p>The first family is every text's default. The fallbacks, in order, are where a character the default lacks is
 looked for. An app with one font leaves them out: <code>AppFonts.Use(builder, "MyApp", "Fonts", "Noto Sans")</code>. Put the
 console language's own CJK font first, as Chinese, Japanese and Korean fonts draw the characters they share
-differently. A family in the last argument is read the first time a text needs it, not at the
-start. Every other font in the folder is read at the start, and a megabyte of font costs about 0.15 s on the console.
+differently. A family in the last argument is read the first time a text needs a character it has, not at the
+start; the kit reads only each such file's table of characters, on a thread of its own, so a character that isn't in a
+font doesn't have it read. <code>AppFonts.Preload("Noto Sans JP")</code>, in the configure function or later, reads one ahead on
+that thread, for an app that knows its texts will need it: the first text doesn't wait then. Every other font in the folder is read at the start, and a megabyte of font costs about 0.15 s on the console.
 Cut big fonts down to the characters the app shows (Silverdash360's <code>tools/avalonia_fonts.py</code> is one way). Keep each
 font's license beside it in the package.</p>
 <p>Apps run on .NET 10's Mono with its JIT. Compiled ahead of time instead (<code>dotnet publish -c Release -p:Adk360Aot=true</code>), they start

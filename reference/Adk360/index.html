@@ -782,6 +782,8 @@
       
         
       
+        
+      
     
     
     
@@ -840,6 +842,34 @@
     
   
     Controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../input/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Input
   
 
     
@@ -1433,9 +1463,9 @@
 <h2 id="nativeimages">NativeImages<a class="headerlink" href="#nativeimages" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">NativeImages</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.NativeImages</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.NativeImages/NativeImages.cs#L47">source</a></p>
+<p>Class in the package <code>Adk360.NativeImages</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.NativeImages/NativeImages.cs#L56">source</a></p>
 <p>Native images of assemblies an app gets after it was built, such as a downloaded plugin, compiled on the console itself, as the PC compiles the app's own (docs/aot.md, "Compiling on the console").</p>
-<p><a href="#nativeimages"><code>NativeImages.CompileAndRestart</code></a> starts the title again to compile the assembly in place of the app, then starts the app again; <a href="#nativeimages"><code>NativeImages.Load</code></a> turns the compiler's output into the image (game:\aot\&lt;name&gt;.ni.dll) and registers it with the runtime. The image fits only the assembly file and the framework it was compiled with: a changed assembly needs compiling again (Load returns false).</p>
+<p><a href="#nativeimages"><code>NativeImages.CompileAndRestart</code></a> starts the title again to compile the assemblies in place of the app, then starts the app again; <a href="#nativeimages"><code>NativeImages.Load</code></a> turns the compiler's output into the image (game:\aot\&lt;name&gt;.ni.dll) and registers it with the runtime. The image fits only the assembly file and the app and framework it was compiled with: when any of them changes it needs compiling again (Load returns false).</p>
 <p>Only an app built for native images (with <code>-Aot</code>, not <code>-NoDll</code>) has a host that can compile.</p>
 <p><strong>Properties</strong></p>
 <table>
@@ -1447,8 +1477,16 @@
 </thead>
 <tbody>
 <tr>
+<td><code>public static byte[] CompileScreen { get; set; }</code></td>
+<td>A picture for the screen while <a href="#nativeimages"><code>NativeImages.CompileAndRestart</code></a> compiles, in place of its message: for text in a script the host's own font doesn't have. Null, the default, for none. Set it before compiling; <a href="#nativeimages"><code>NativeImages.PackCompileScreen</code></a> makes one from pixels.<br>The bytes are the host's raw picture file, as splash.raw is: the width and the height, 32 bits each, big-endian, at most 1280 by 720, then each pixel as 0x00RRGGBB, big-endian, row by row. It's shown over the app's splash screen, centred low on the screen on a darkened box, as it is; one of 1280 by 720 is the whole screen.</td>
+</tr>
+<tr>
 <td><code>public static string LastCompileLog { get; }</code></td>
 <td>What the last compile printed (game:\aot\job.log, then job.err), for an app to show why <a href="#nativeimages"><code>NativeImages.Load</code></a> returns false. Empty when there's no log.</td>
+</tr>
+<tr>
+<td><code>public static IReadOnlyList&lt;string&gt; MissingAppImages { get; }</code></td>
+<td>The app's own images (game:\ni.txt) that didn't load as it started, by name, such as "Avalonia.Base"; empty when all did. What they're of runs through the JIT, slowly: a file is missing or broken.<br>An image that loads but was compiled from another build of its assembly isn't seen here: Mono leaves it out when the assembly loads, and says so in its log alone.</td>
 </tr>
 </tbody>
 </table>
@@ -1462,12 +1500,28 @@
 </thead>
 <tbody>
 <tr>
+<td><code>public static void CompileAndRestart(IReadOnlyList&lt;string&gt; assemblyNames, string message = null)</code></td>
+<td>Ends this run: the title starts again, compiles each game:\&lt;name&gt;.dll, all in that one start, and starts the app again. It returns only by throwing, when it can't.<br>An assembly that can't be compiled doesn't stop the others; after the restart <a href="#nativeimages"><code>NativeImages.Load</code></a> returns false for it, and <a href="#nativeimages"><code>NativeImages.LastCompileLog</code></a> says why. One whose compile ends the title costs one more start, which goes on with those after it. An app should keep its own note of what it has asked for, so as not to ask for ever.</td>
+</tr>
+<tr>
 <td><code>public static void CompileAndRestart(string assemblyName)</code></td>
 <td>Ends this run: the title starts again, compiles game:\&lt;assemblyName&gt;.dll, and starts the app again. It returns only by throwing, when it can't.</td>
 </tr>
 <tr>
 <td><code>public static bool Load(string assemblyName)</code></td>
-<td>Registers the assembly's native image, if it has one compiled from the assembly as it is now, writing it from the compiler's output first if need be. Call it before the assembly loads.</td>
+<td>Registers the assembly's native image, if it has one compiled from the assembly as it is now and against the app as it is now, writing it from the compiler's output first if need be. Call it before the assembly loads.<br>It doesn't throw. An image that's broken is written again from the compiler's output, and where that's broken too, all of the image's files are deleted.</td>
+</tr>
+<tr>
+<td><code>public static byte[] PackCompileScreen(ReadOnlySpan&lt;uint&gt; pixels, int width, int height)</code></td>
+<td>A picture for <a href="#nativeimages"><code>NativeImages.CompileScreen</code></a> from its pixels, 0xAARRGGBB each, row by row, as SkiaSharp's SKColor has them; what's transparent goes over black.</td>
+</tr>
+<tr>
+<td><code>public static void Prune(IEnumerable&lt;string&gt; keep)</code></td>
+<td>Deletes the images, and what was kept to make them, of every assembly that isn't among keep, and forgets those whose image is gone, so that their addresses are free for others. Call it once at the start.</td>
+</tr>
+<tr>
+<td><code>public static void Remove(string assemblyName)</code></td>
+<td>Deletes what the console keeps for the assembly's image: the compiler's output, the image and its address range. Not the assembly. One with no image is left as it is.</td>
 </tr>
 </tbody>
 </table>

@@ -16,7 +16,7 @@
         <link rel="prev" href="../xaml/">
       
       
-        <link rel="next" href="../reference/">
+        <link rel="next" href="../input/">
       
       
         
@@ -784,6 +784,8 @@
       
         
       
+        
+      
     
     
     
@@ -922,6 +924,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../input/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Input
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1467,7 +1497,7 @@ controls, which were written to look and move like the console's dashboard.</p>
 </tr>
 <tr>
 <td><code>GamePad</code>, <code>GamePadInput</code>, <code>GamePadInputs</code> (<code>Adk360.Input</code>)</td>
-<td>the controllers as routed events: buttons (D-pad repeating), sticks and triggers, on the focused control; all four drive the app, each event's <code>UserIndex</code> saying which (<code>XboxApp.GamePadUserIndex</code> picks one)</td>
+<td>the controllers as routed events: buttons (D-pad repeating), sticks and triggers, on the focused control; all four drive the app, each event's <code>UserIndex</code> saying which (<code>XboxApp.GamePadUserIndex</code> picks one); the media remote's buttons as <code>MediaCommandEvent</code>; USB keyboards and chatpads as Avalonia's keys and text (<a href="../input/">Input</a>)</td>
 <td><code>UIElement.GamePadButtonDown</code> and the others, <code>PlayerIndex</code></td>
 <td>Run on a console (four slots: devkit, 2026-12-13)</td>
 </tr>
@@ -1521,7 +1551,7 @@ controls, which were written to look and move like the console's dashboard.</p>
 </tr>
 <tr>
 <td><code>OnScreenKeyboard</code></td>
-<td>a grid of keys typed with A, X deleting, space, delete and clear keys, <code>TextChanged</code> on every key; Y opens the console's keyboard with the text so far, and says "keyboard" in the legend unless <code>SystemKeyboard</code> is off</td>
+<td>a grid of keys typed with A, X deleting, space, delete and clear keys, <code>TextChanged</code> on every key; Y opens the console's keyboard with the text so far, and says "keyboard" in the legend unless <code>SystemKeyboard</code> is off; a USB keyboard or a chatpad types straight into it, Enter raising <code>Submitted</code></td>
 <td><code>Rune</code></td>
 <td>Run on a console (ControlsCheck), Y not shown yet</td>
 </tr>
@@ -1557,7 +1587,7 @@ controls, which were written to look and move like the console's dashboard.</p>
 </tr>
 <tr>
 <td><code>Guide</code> (<code>Adk360.Platform</code>)</td>
-<td>the console's own UI: XAM's message box (<code>ShowMessageBoxAsync</code>, up to three buttons, <code>int?</code> answer) and keyboard (<code>ShowKeyboardAsync</code>, <code>null</code> when cancelled), <code>IsVisible</code> for the Guide or a dialog of XAM's, <code>SigninChanged</code> when a profile signs in or out, <code>Notified</code> for each of XAM's notifications, <code>GuideAlreadyVisibleException</code></td>
+<td>the console's own UI: XAM's message box (<code>ShowMessageBoxAsync</code>, up to three buttons, <code>int?</code> answer) and keyboard (<code>ShowKeyboardAsync</code>, <code>null</code> when cancelled), <code>IsVisible</code> for the Guide or a dialog of XAM's, <code>IsSystemUiOpenChanged</code> as either opens and closes, <code>SigninChanged</code> when a profile signs in or out, <code>Notified</code> for each of XAM's notifications, <code>GuideAlreadyVisibleException</code></td>
 <td>XNA's <code>Guide.BeginShowMessageBox</code>, <code>Guide.BeginShowKeyboardInput</code> (<code>MessageBox</code>, <code>SoftwareKeyboardInput</code>), <code>SignedInGamer.SignedIn</code>/<code>SignedOut</code></td>
 <td>Partly: see below</td>
 </tr>
@@ -1582,7 +1612,8 @@ surface every frame and <code>xsdk_present_end</code> shows that surface, but on
 ended, and the Guide button's own Guide stuck at its first frames, the app's frames moving under it. xsdk's own
 guide_check does the same there (2026-12-06), so it's in xsdk's present path or the devkit, not the kit: the Guide
 showed and closed in guide_check on a retail console on 2026-10-15. While XAM's UI is up, <code>XboxApp</code> presents every
-frame and keeps each controller's input from the app until every button on it is let go after it closes. No dialog of
+frame, its animations standing still, and keeps each controller's input from the app until everything on it is let go
+after it closes (<a href="../input/#the-guide">Input</a>). No dialog of
 XAM's has been answered from an app yet, so the answers (<code>int?</code>, the keyboard's text, <code>null</code> for cancel) haven't run.</p>
 <h2 id="planned">Planned<a class="headerlink" href="#planned" title="Permanent link">&para;</a></h2>
 <p>From Silverdash360 (written for Silverlight; to port):</p>
@@ -1679,13 +1710,13 @@ XAM's has been answered from an app yet, so the answers (<code>int?</code>, the 
         
         
           
-          <a href="../reference/" class="md-footer__link md-footer__link--next" aria-label="Next: API reference">
+          <a href="../input/" class="md-footer__link md-footer__link--next" aria-label="Next: Input">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                API reference
+                Input
               </div>
             </div>
             <div class="md-footer__button md-icon">

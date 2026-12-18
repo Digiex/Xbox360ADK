@@ -782,6 +782,8 @@
       
         
       
+        
+      
     
     
     
@@ -840,6 +842,34 @@
     
   
     Controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../input/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Input
   
 
     
@@ -1016,6 +1046,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#crasheventargs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CrashEventArgs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#crashtext" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CrashText
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#displayreset" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1071,6 +1123,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#mediaoptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MediaOptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#mediaplayer" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1104,10 +1167,43 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#mediasubtitle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MediaSubtitle
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mediatrack" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MediaTrack
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#messageboxicon" class="md-nav__link">
     <span class="md-ellipsis">
       
         MessageBoxIcon
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#screensaver" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ScreenSaver
       
     </span>
   </a>
@@ -1589,6 +1685,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#crasheventargs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CrashEventArgs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#crashtext" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CrashText
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#displayreset" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1644,6 +1762,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#mediaoptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MediaOptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#mediaplayer" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1677,10 +1806,43 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#mediasubtitle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MediaSubtitle
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mediatrack" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MediaTrack
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#messageboxicon" class="md-nav__link">
     <span class="md-ellipsis">
       
         MessageBoxIcon
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#screensaver" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ScreenSaver
       
     </span>
   </a>
@@ -1825,6 +1987,14 @@
 <td>An app's own fonts, read from a folder beside default.xex, in place of the kit's default font, Inter (Latin, Greek and Cyrillic only). An app sets <code>Adk360InterFont</code> to false in its project, so Inter isn't packaged, puts its fonts in its output, and hands them to Avalonia with <a href="#appfonts"><code>AppFonts.Use</code></a> from <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>'s <code>configure</code>.</td>
 </tr>
 <tr>
+<td><a href="#crasheventargs"><code>CrashEventArgs</code></a></td>
+<td>The data of <a href="#xboxapp"><code>XboxApp.Crashed</code></a>: how the app ended, and whether a box is about to say so.</td>
+</tr>
+<tr>
+<td><a href="#crashtext"><code>CrashText</code></a></td>
+<td>The texts of the message box the kit shows when the app ended by itself (<a href="#xboxapp"><code>XboxApp.CrashText</code></a>), in English by default: an app sets its own language's. Each is a format string (<a href="https://learn.microsoft.com/dotnet/api/system.string.format#system-string-format(system-string-system-object())"><code>string.Format</code></a>).</td>
+</tr>
+<tr>
 <td><a href="#displayreset"><code>DisplayReset</code></a></td>
 <td>What <a href="#xsdkgpu"><code>XsdkGpu.ResetDisplay</code></a> did.</td>
 </tr>
@@ -1845,6 +2015,10 @@
 <td>What the player asks of an app's source (<a href="#mediaplayer"><code>MediaPlayer.Open</code></a>): the bytes of <a href="#mediafetch"><code>MediaFetch.Url</code></a> from <a href="#mediafetch"><code>MediaFetch.Offset</code></a> on. The fetch calls <a href="#mediafetch"><code>MediaFetch.Start</code></a>, then <a href="#mediafetch"><code>MediaFetch.Write</code></a> as the bytes come, and returns at the end; throwing fails it (the player sees a read error). It runs on a thread of its own and may block.</td>
 </tr>
 <tr>
+<td><a href="#mediaoptions"><code>MediaOptions</code></a></td>
+<td>How <a href="#mediaplayer"><code>MediaPlayer.OpenAsync</code></a> opens media.</td>
+</tr>
+<tr>
 <td><a href="#mediaplayer"><code>MediaPlayer</code></a></td>
 <td>Plays a video or audio file, or an http:// URL: the sound through the console's audio, the pictures for a <code>VideoView</code> (Adk360.Controls) to show. adkmedia.dll, the kit's native playback over FFmpeg, goes beside default.xex (<code>Adk360Media</code> in the app's project) and is loaded the first time a player opens.<br><code>var player = await MediaPlayer.OpenAsync("Assets/clip.mp4"); video.Player = player; // a VideoView in the layout player.Ended += () =&gt; ...; player.Play(); ... player.Dispose(); // stops it; one player plays at a time</code><br>The player decodes on threads of its own. Its state is read on the UI thread once a frame (<a href="#xboxapp"><code>XboxApp.Frame</code></a>), and its events are raised there.</td>
 </tr>
@@ -1857,8 +2031,20 @@
 <td>A <a href="#mediaplayer"><code>MediaPlayer</code></a>'s counts since it opened (<a href="#mediaplayer"><code>MediaPlayer.Stats</code></a>), for a check that playback keeps up.</td>
 </tr>
 <tr>
+<td><a href="#mediasubtitle"><code>MediaSubtitle</code></a></td>
+<td>The subtitle a <a href="#mediaplayer"><code>MediaPlayer</code></a> shows (<a href="#mediaplayer"><code>MediaPlayer.Subtitle</code></a>): text, or a picture, as Blu-ray, DVD and DVB subtitles are.</td>
+</tr>
+<tr>
+<td><a href="#mediatrack"><code>MediaTrack</code></a></td>
+<td>An audio or subtitle track of a <a href="#mediaplayer"><code>MediaPlayer</code></a>'s media (<a href="#mediaplayer"><code>MediaPlayer.AudioTracks</code></a>, <a href="#mediaplayer"><code>MediaPlayer.SubtitleTracks</code></a>).</td>
+</tr>
+<tr>
 <td><a href="#messageboxicon"><code>MessageBoxIcon</code></a></td>
 <td>The icon a message box shows (<a href="#guide"><code>Guide.ShowMessageBoxAsync</code></a>).</td>
+</tr>
+<tr>
+<td><a href="#screensaver"><code>ScreenSaver</code></a></td>
+<td>The console's screen dimming, which comes after a few minutes without a button pressed and protects the TV from a still picture. An app that shows something moving without buttons, such as a video, holds it off meanwhile:<br><code>player.StateChanged += state =&gt; ScreenSaver.Suppressed = state == MediaState.Playing;</code></td>
 </tr>
 <tr>
 <td><a href="#sound"><code>Sound</code></a></td>
@@ -1901,9 +2087,9 @@
 <h2 id="appfonts">AppFonts<a class="headerlink" href="#appfonts" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">AppFonts</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">FontCollectionBase</span><span class="p">,</span><span class="w"> </span><span class="n">IFontCollection</span><span class="p">,</span><span class="w"> </span><span class="n">IReadOnlyList</span><span class="o">&lt;</span><span class="n">FontFamily</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">IReadOnlyCollection</span><span class="o">&lt;</span><span class="n">FontFamily</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">IEnumerable</span><span class="o">&lt;</span><span class="n">FontFamily</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">IEnumerable</span><span class="p">,</span><span class="w"> </span><span class="n">IDisposable</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · inherits <code>FontCollectionBase</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/AppFonts.cs#L46">source</a></p>
+<p>Class in the package <code>Adk360.Platform</code> · inherits <code>FontCollectionBase</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/AppFonts.cs#L58">source</a></p>
 <p>An app's own fonts, read from a folder beside default.xex, in place of the kit's default font, Inter (Latin, Greek and Cyrillic only). An app sets <code>Adk360InterFont</code> to false in its project, so Inter isn't packaged, puts its fonts in its output, and hands them to Avalonia with <a href="#appfonts"><code>AppFonts.Use</code></a> from <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>'s <code>configure</code>.</p>
-<p>A control names a font as <code>fonts:&lt;name&gt;#&lt;family&gt;</code>. Reading a font costs at the start (a megabyte of Chinese about 0.15 s on the console), so the folder's fonts are read on a thread of their own while the app makes its content, and the families given in <code>later</code> are read only when a text first needs them.</p>
+<p>A control names a font as <code>fonts:&lt;name&gt;#&lt;family&gt;</code>. Reading a font costs at the start (a megabyte of Chinese about 0.15 s on the console), so the folder's fonts are read on a thread of their own while the app makes its content, and the families given in <code>later</code> are read only when a text first needs a character they have; <a href="#appfonts"><code>AppFonts.Preload</code></a> reads one ahead of that, on the same thread.</p>
 <p><strong>Constructors</strong></p>
 <table>
 <thead>
@@ -1944,6 +2130,10 @@
 </thead>
 <tbody>
 <tr>
+<td><code>public static void Preload(string family)</code></td>
+<td>Reads a family given in <code>later</code> now, on the fonts' own thread, so that the first text that needs it doesn't wait for it on the UI thread: the fonts of the console's language, say. A text that needs it sooner waits for what's left of the read. It can be called before the fonts are in use, in <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>'s <code>configure</code>, and from any thread; a family that isn't one of <code>later</code>'s, or has been read, is left alone.</td>
+</tr>
+<tr>
 <td><code>public override bool TryCreateSyntheticGlyphTypeface(GlyphTypeface glyphTypeface, FontStyle style, FontWeight weight, FontStretch stretch, out GlyphTypeface syntheticGlyphTypeface)</code></td>
 <td>Makes a typeface with simulated style or weight from <code>glyphTypeface</code>, as the base collection does, once the folder's fonts are in.</td>
 </tr>
@@ -1962,6 +2152,91 @@
 <tr>
 <td><code>public static AppBuilder Use(AppBuilder builder, string name, string folder, string family, string[] fallbacks = null, IReadOnlyDictionary&lt;string, string&gt; later = null)</code></td>
 <td>Adds the fonts in <code>folder</code> to the app as the collection <code>fonts:&lt;name&gt;</code>, and makes <code>family</code> every text's default font.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="crasheventargs">CrashEventArgs<a class="headerlink" href="#crasheventargs" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">CrashEventArgs</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">EventArgs</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Platform</code> · inherits <a href="https://learn.microsoft.com/dotnet/api/system.eventargs"><code>EventArgs</code></a> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/CrashReport.cs#L71">source</a></p>
+<p>The data of <a href="#xboxapp"><code>XboxApp.Crashed</code></a>: how the app ended, and whether a box is about to say so.</p>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public string Details { get; }</code></td>
+<td>What else is known: where the exception was thrown, or the host's details. It may be empty.</td>
+</tr>
+<tr>
+<td><code>public Exception Exception { get; }</code></td>
+<td>The exception that's ending the app; null when it was the last run that ended (<a href="#crasheventargs"><code>CrashEventArgs.WasLastRun</code></a>).</td>
+</tr>
+<tr>
+<td><code>public int ExitCode { get; }</code></td>
+<td>The exit code: 1 for an exception, else the console's status, such as 0xC0000005 for a bad memory access.</td>
+</tr>
+<tr>
+<td><code>public string Reason { get; }</code></td>
+<td>Why, in a line: the exception's type and message, or the host's reason.</td>
+</tr>
+<tr>
+<td><code>public bool ShowsBox { get; set; }</code></td>
+<td>Whether the kit shows its box after the event; a handler that tells the user itself sets it to false. It starts as <a href="#xboxapp"><code>XboxApp.ShowsCrashBox</code></a>, and as false when the app keeps ending soon after it starts.</td>
+</tr>
+<tr>
+<td><code>public bool WasLastRun { get; }</code></td>
+<td>Whether it was the app's last run that ended, and this one goes on; false when this run is ending.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="crashtext">CrashText<a class="headerlink" href="#crashtext" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">CrashText</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/CrashReport.cs#L34">source</a></p>
+<p>The texts of the message box the kit shows when the app ended by itself (<a href="#xboxapp"><code>XboxApp.CrashText</code></a>), in English by default: an app sets its own language's. Each is a format string (<a href="https://learn.microsoft.com/dotnet/api/system.string.format#system-string-format(system-string-system-object())"><code>string.Format</code></a>).</p>
+<p>The console's box takes 42 characters of title and 383 of text: what's longer is cut, the details first.</p>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public string AppName { get; set; }</code></td>
+<td>The app's name, <code>{0}</code> in <a href="#crashtext"><code>CrashText.Title</code></a>. Null, the default, for the app's assembly's title.</td>
+</tr>
+<tr>
+<td><code>public string Button { get; set; }</code></td>
+<td>The box's one button.</td>
+</tr>
+<tr>
+<td><code>public string Exception { get; set; }</code></td>
+<td>The text when an exception ended the app: <code>{0}</code> is the exception (its type and message), <code>{1}</code> the first lines of where it was thrown, <code>{2}</code> the exit code, <code>{3}</code> where the log is.</td>
+</tr>
+<tr>
+<td><code>public string LastExit { get; set; }</code></td>
+<td>The text at the start after the app ended by itself: <code>{0}</code> is the reason, <code>{1}</code> the details, <code>{2}</code> the exit code, <code>{3}</code> where that run's log is.</td>
+</tr>
+<tr>
+<td><code>public string LastLog { get; set; }</code></td>
+<td>Where the log of the run before is, which the host keeps as this one starts its own.</td>
+</tr>
+<tr>
+<td><code>public string Log { get; set; }</code></td>
+<td>Where the app's log is, as the box shows it.</td>
+</tr>
+<tr>
+<td><code>public string Title { get; set; }</code></td>
+<td>The box's title; <code>{0}</code> is the app's name.</td>
 </tr>
 </tbody>
 </table>
@@ -2000,9 +2275,9 @@
 <h2 id="guide">Guide<a class="headerlink" href="#guide" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Guide</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/Guide.cs#L80">source</a></p>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/Guide.cs#L83">source</a></p>
 <p>The console's own UI over the app: XAM's message box and on-screen keyboard, and whether the Guide or one of XAM's dialogs is up.</p>
-<p>The dialogs' tasks complete on the UI thread. While the Guide or a dialog is up, <a href="#xboxapp"><code>XboxApp</code></a> presents every frame so XAM's UI shows, and the controller's input goes to XAM, not the app: none reaches the app until every button is let go after it closes.</p>
+<p>The dialogs' tasks complete on the UI thread. While the Guide or a dialog is up, <a href="#xboxapp"><code>XboxApp</code></a> presents every frame so XAM's UI shows, and the controller's input goes to XAM, not the app: none reaches the app until every button, stick and trigger is let go after it closes. The app's animations stand still meanwhile (<a href="#xboxapp"><code>XboxApp.PausesForGuide</code></a>); <a href="#guide"><code>Guide.IsSystemUiOpenChanged</code></a> tells the app, for what else it pauses.</p>
 <p>Asking for a dialog while one is up, the Guide included, or just after one closes, throws <a href="#guidealreadyvisibleexception"><code>GuideAlreadyVisibleException</code></a>. Off the console the calls throw <a href="https://learn.microsoft.com/dotnet/api/system.platformnotsupportedexception"><code>PlatformNotSupportedException</code></a> (<a href="#guide"><code>Guide.IsAvailable</code></a> says so first).</p>
 <p><strong>Properties</strong></p>
 <table>
@@ -2027,7 +2302,7 @@
 </tr>
 <tr>
 <td><code>public static bool KeepsPresenting { get; }</code></td>
-<td>Whether XAM may be drawing over the app: while <a href="#guide"><code>Guide.IsVisible</code></a>, and for 8 s after the app starts and after any of XAM's notifications, when it may show a toast ("Player1 signed in"). A toast moves only as the app presents frames, so while this is true <a href="#xboxapp"><code>XboxApp</code></a> presents every frame, even when nothing changed.</td>
+<td>Whether XAM may be drawing over the app: while <a href="#guide"><code>Guide.IsVisible</code></a>, and for 8 s after the app starts and after a notification of XAM's that can come with a toast ("Player1 signed in"). A toast moves only as the app presents frames, so while this is true <a href="#xboxapp"><code>XboxApp</code></a> presents every frame, even when nothing changed.</td>
 </tr>
 </tbody>
 </table>
@@ -2064,6 +2339,10 @@
 </thead>
 <tbody>
 <tr>
+<td><code>public static event Action&lt;bool&gt; IsSystemUiOpenChanged</code></td>
+<td>Raised on the UI thread, from <a href="#guide"><code>Guide.Poll</code></a>, when <a href="#guide"><code>Guide.IsSystemUiOpen</code></a> changes: true as the Guide or one of XAM's dialogs opens, false as it closes. An app pauses its video or its game here. The kit's and the app's animations stand still by themselves (<a href="#xboxapp"><code>XboxApp.PausesForGuide</code></a>).</td>
+</tr>
+<tr>
 <td><code>public static event Action&lt;uint, uint&gt; Notified</code></td>
 <td>Raised on the UI thread, from <a href="#guide"><code>Guide.Poll</code></a>, for each of XAM's notifications: its id and its parameter (such as 9, the Guide or a dialog opening or closing, and 0x0A, a sign-in changing). The kit reads XAM's one listener for every area, so an app that wants a notification takes it here rather than making a listener of its own.</td>
 </tr>
@@ -2091,7 +2370,7 @@
 <h2 id="guidealreadyvisibleexception">GuideAlreadyVisibleException<a class="headerlink" href="#guidealreadyvisibleexception" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">GuideAlreadyVisibleException</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">InvalidOperationException</span><span class="p">,</span><span class="w"> </span><span class="n">ISerializable</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · inherits <a href="https://learn.microsoft.com/dotnet/api/system.invalidoperationexception"><code>InvalidOperationException</code></a> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/Guide.cs#L47">source</a></p>
+<p>Class in the package <code>Adk360.Platform</code> · inherits <a href="https://learn.microsoft.com/dotnet/api/system.invalidoperationexception"><code>InvalidOperationException</code></a> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/Guide.cs#L49">source</a></p>
 <p>Thrown when the app asks for one of the console's dialogs while the Guide or another dialog is showing, or in the 0.3 to 0.4 s after one closes. The console shows nothing then; the app can ask again later.</p>
 <p><strong>Constructors</strong></p>
 <table>
@@ -2111,7 +2390,7 @@
 <h2 id="mediaexception">MediaException<a class="headerlink" href="#mediaexception" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">MediaException</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Exception</span><span class="p">,</span><span class="w"> </span><span class="n">ISerializable</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · inherits <a href="https://learn.microsoft.com/dotnet/api/system.exception"><code>Exception</code></a> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L85">source</a></p>
+<p>Class in the package <code>Adk360.Platform</code> · inherits <a href="https://learn.microsoft.com/dotnet/api/system.exception"><code>Exception</code></a> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L178">source</a></p>
 <p>Thrown when a <a href="#mediaplayer"><code>MediaPlayer</code></a> can't open, play or start: the message says what it was doing.</p>
 <p><strong>Constructors</strong></p>
 <table>
@@ -2140,6 +2419,10 @@
 <tr>
 <td><code>public int Error { get; }</code></td>
 <td>The error code, negative: FFmpeg's (an <code>AVERROR</code> code), -2 when adkmedia.dll can't be loaded, or -16 when another player is open.</td>
+</tr>
+<tr>
+<td><code>public bool IsProtected { get; }</code></td>
+<td>Whether the media is protected (DRM): it's there and can be read, but nothing here can decrypt it.</td>
 </tr>
 </tbody>
 </table>
@@ -2194,10 +2477,42 @@
 </tr>
 </tbody>
 </table>
+<h2 id="mediaoptions">MediaOptions<a class="headerlink" href="#mediaoptions" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">MediaOptions</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L103">source</a></p>
+<p>How <a href="#mediaplayer"><code>MediaPlayer.OpenAsync</code></a> opens media.</p>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public IReadOnlyList&lt;string&gt; PreferredLanguages { get; set; }</code></td>
+<td>The languages to play in, as ISO 639 codes ("fi", "fin" or "fi-FI"), the most wanted first. The audio starts with the first of them the media has, else with the file's own choice. A forced subtitle track in the audio's language is on from the start; other subtitles start off.</td>
+</tr>
+<tr>
+<td><code>public IReadOnlyList&lt;string&gt; SubtitleFiles { get; set; }</code></td>
+<td>Subtitle files to list after the media's own tracks: paths or URLs of .srt, .ass, .ssa, .vtt, .sup or .idx files. A name such as "film.fi.forced.srt" gives the track its language and whether it's forced. One that can't be read is left out, with a line in the log.</td>
+</tr>
+<tr>
+<td><code>public TimeSpan Timeout { get; set; }</code></td>
+<td>How long to wait for a server that sends nothing, 15 seconds by default: then the player connects again, and gives up, with a <a href="#mediaexception"><code>MediaException</code></a> or <a href="#mediaplayer"><code>MediaPlayer.Failed</code></a>, at the latest after four times this while opening, or three while playing. <a href="https://learn.microsoft.com/dotnet/api/system.threading.timeout.infinitetimespan"><code>Timeout.InfiniteTimeSpan</code></a> waits for ever.</td>
+</tr>
+<tr>
+<td><code>public string UserAgent { get; set; }</code></td>
+<td>What the player calls itself to an HTTP server (the User-Agent header); null for FFmpeg's own. Not used with a fetch of the app's, whose headers are its own.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="mediaplayer">MediaPlayer<a class="headerlink" href="#mediaplayer" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">MediaPlayer</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">IDisposable</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L115">source</a></p>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L214">source</a></p>
 <p>Plays a video or audio file, or an http:// URL: the sound through the console's audio, the pictures for a <code>VideoView</code> (Adk360.Controls) to show. adkmedia.dll, the kit's native playback over FFmpeg, goes beside default.xex (<code>Adk360Media</code> in the app's project) and is loaded the first time a player opens.</p>
 <div class="highlight"><pre><span></span><code><span class="kt">var</span><span class="w"> </span><span class="n">player</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">MediaPlayer</span><span class="p">.</span><span class="n">OpenAsync</span><span class="p">(</span><span class="s">"Assets/clip.mp4"</span><span class="p">);</span>
 <span class="n">video</span><span class="p">.</span><span class="n">Player</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">player</span><span class="p">;</span><span class="w">          </span><span class="c1">// a VideoView in the layout</span>
@@ -2217,12 +2532,24 @@
 </thead>
 <tbody>
 <tr>
+<td><code>public double AspectRatio { get; }</code></td>
+<td>The video picture's shape, width to height, as it's meant to be seen: 16/9 for a widescreen DVD's, whose 720x576 pixels aren't square. <a href="#mediaplayer"><code>MediaPlayer.Width</code></a> over <a href="#mediaplayer"><code>MediaPlayer.Height</code></a> where they are; 0 without video. Can change while playing, as in a broadcast recorded over two programmes.</td>
+</tr>
+<tr>
 <td><code>public int AudioChannels { get; }</code></td>
 <td>The audio's channels; 0 without audio.</td>
 </tr>
 <tr>
 <td><code>public int AudioRate { get; }</code></td>
 <td>The audio's samples a second; 0 without audio.</td>
+</tr>
+<tr>
+<td><code>public int AudioTrack { get; set; }</code></td>
+<td>The audio track playing, an index into <a href="#mediaplayer"><code>MediaPlayer.AudioTracks</code></a>, or -1 without audio. Setting it changes the sound from where it is, playing or paused, the picture going on as it was (an HLS stream's hesitates a moment).</td>
+</tr>
+<tr>
+<td><code>public IReadOnlyList&lt;MediaTrack&gt; AudioTracks { get; }</code></td>
+<td>The audio tracks, in the file's order; empty without audio. Of media with several programmes or qualities, those that go with the video playing.</td>
 </tr>
 <tr>
 <td><code>public string Codecs { get; }</code></td>
@@ -2261,6 +2588,22 @@
 <td>The player's counts now: frames decoded, shown and dropped, the audio's blocks queued, played and silent, and the packets queued.</td>
 </tr>
 <tr>
+<td><code>public MediaSubtitle Subtitle { get; }</code></td>
+<td>The subtitle showing now, or null for none, as of the last frame. A new object each time it changes. <code>VideoView</code> draws it; this is for an app that draws its own.</td>
+</tr>
+<tr>
+<td><code>public string SubtitleText { get; }</code></td>
+<td>The text of the subtitle showing now, "\n" between its lines; empty for none, and for one that's a picture.</td>
+</tr>
+<tr>
+<td><code>public int SubtitleTrack { get; set; }</code></td>
+<td>The subtitle track showing, an index into <a href="#mediaplayer"><code>MediaPlayer.SubtitleTracks</code></a>, or -1 for none. Setting it shows the track's subtitle of the moment at once.</td>
+</tr>
+<tr>
+<td><code>public IReadOnlyList&lt;MediaTrack&gt; SubtitleTracks { get; }</code></td>
+<td>The subtitle tracks: the media's own, in the file's order, then those of <a href="#mediaoptions"><code>MediaOptions.SubtitleFiles</code></a>.</td>
+</tr>
+<tr>
 <td><code>public double Volume { get; set; }</code></td>
 <td>The sound's volume, 0 (silent) to 1 (as the file has it, the default). Values past either end are clamped.</td>
 </tr>
@@ -2288,12 +2631,16 @@
 <td>Hands <code>copy</code> the newest video frame as Y, U and V planes, when <a href="#mediaplayer"><code>MediaPlayer.Output</code></a> is <a href="#videooutput"><code>VideoOutput.Planes</code></a>. The planes are good only while <code>copy</code> runs.</td>
 </tr>
 <tr>
+<td><code>public bool CopySubtitle(MediaSubtitle subtitle, nint pixels, int stride)</code></td>
+<td>Copies the pixels of a subtitle that's a picture, <a href="#mediasubtitle"><code>MediaSubtitle.Width</code></a> by <a href="#mediasubtitle"><code>MediaSubtitle.Height</code></a>, B, G, R, A premultiplied, to <code>pixels</code>.</td>
+</tr>
+<tr>
 <td><code>public Dictionary&lt;string, string&gt; Details()</code></td>
-<td>What a statistics overlay shows, by key: "video" and "audio" (FFmpeg's description of each stream, such as "Video: hevc (Main 10), yuv420p10le(tv), 1920x1080"), "container", "bitrate", "video_bitrate" and "audio_bitrate" (bits a second as the file gives them, 0 if not), "read_bytes" (read so far), "video_queue_bytes" and "audio_queue_bytes", "clock_ms" and "shown_ms" (the clock, and the time of the frame shown last), "decoder_threads", "threading" (frame, slice or none), "scale_threads" and "skip" (0 decoding everything, 1 skipping the loop filter, 2 and the frames nothing refers to, to keep up). Empty once disposed, and with an adkmedia.dll too old to give them.</td>
+<td>What a statistics overlay shows, by key: "video" and "audio" (FFmpeg's description of each stream, such as "Video: hevc (Main 10), yuv420p10le(tv), 1920x1080"), "container", "bitrate", "video_bitrate" and "audio_bitrate" (bits a second as the file gives them, 0 if not), "read_bytes" (read so far), "video_queue_bytes" and "audio_queue_bytes", "clock_ms" and "shown_ms" (the clock, and the time of the frame shown last), "decoder_threads", "threading" (frame, slice or none), "scale_threads" and "skip" (0 decoding everything, 1 skipping the loop filter, 2 and every other frame nothing refers to, 3 all of those, to keep up). Empty once disposed, and with an adkmedia.dll too old to give them.</td>
 </tr>
 <tr>
 <td><code>public void Dispose()</code></td>
-<td>Stops the player and frees what it holds, so another can open. Disposing it again does nothing.</td>
+<td>Stops the player and frees what it holds, so another can open. Disposing it again does nothing. A player waiting for its server is freed a moment later, on a thread of its own: this returns within about a second.</td>
 </tr>
 <tr>
 <td><code>public static MediaPlayer Open(string pathOrUrl)</code></td>
@@ -2305,7 +2652,15 @@
 </tr>
 <tr>
 <td><code>public static Task&lt;MediaPlayer&gt; OpenAsync(string pathOrUrl)</code></td>
-<td><a href="#mediaplayer"><code>MediaPlayer.Open</code></a> on a thread-pool thread, so the UI keeps going while the start of the media is read.</td>
+<td><a href="#mediaplayer"><code>MediaPlayer.Open</code></a> on a thread of its own, so the UI keeps going while the start of the media is read.</td>
+</tr>
+<tr>
+<td><code>public static Task&lt;MediaPlayer&gt; OpenAsync(string url, Action&lt;MediaFetch&gt; fetch, MediaOptions options, CancellationToken cancellation = default)</code></td>
+<td><a href="#mediaplayer"><code>MediaPlayer.Open</code></a> on a thread of its own, with options: media whose bytes the app fetches itself. A subtitle file given as a URL is fetched by <code>fetch</code> too. The timeout is how long to wait for a fetch to begin, and for its next bytes.</td>
+</tr>
+<tr>
+<td><code>public static Task&lt;MediaPlayer&gt; OpenAsync(string pathOrUrl, MediaOptions options, CancellationToken cancellation = default)</code></td>
+<td>Opens a file or an http:// URL, paused at its start, on a thread of its own.</td>
 </tr>
 <tr>
 <td><code>public void Pause()</code></td>
@@ -2347,7 +2702,7 @@
 <h2 id="mediastate">MediaState<a class="headerlink" href="#mediastate" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="n">MediaState</span>
 </code></pre></div>
-<p>Enum in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L25">source</a></p>
+<p>Enum in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L28">source</a></p>
 <p>Whether a <a href="#mediaplayer"><code>MediaPlayer</code></a> is playing, and how it stopped.</p>
 <p><strong>Values</strong></p>
 <table>
@@ -2379,7 +2734,7 @@
 <h2 id="mediastats">MediaStats<a class="headerlink" href="#mediastats" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">readonly</span><span class="w"> </span><span class="k">record</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">MediaStats</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">IEquatable</span><span class="o">&lt;</span><span class="n">MediaStats</span><span class="o">&gt;</span>
 </code></pre></div>
-<p>Struct in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L79">source</a></p>
+<p>Struct in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L82">source</a></p>
 <p>A <a href="#mediaplayer"><code>MediaPlayer</code></a>'s counts since it opened (<a href="#mediaplayer"><code>MediaPlayer.Stats</code></a>), for a check that playback keeps up.</p>
 <p><strong>Constructors</strong></p>
 <table>
@@ -2439,10 +2794,117 @@
 </tr>
 </tbody>
 </table>
+<h2 id="mediasubtitle">MediaSubtitle<a class="headerlink" href="#mediasubtitle" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">MediaSubtitle</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L137">source</a></p>
+<p>The subtitle a <a href="#mediaplayer"><code>MediaPlayer</code></a> shows (<a href="#mediaplayer"><code>MediaPlayer.Subtitle</code></a>): text, or a picture, as Blu-ray, DVD and DVB subtitles are.</p>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public int CanvasHeight { get; }</code></td>
+<td>The canvas's height, such as 1080.</td>
+</tr>
+<tr>
+<td><code>public int CanvasWidth { get; }</code></td>
+<td>The width of the canvas the picture is placed on: the whole video picture's, as the disc or broadcast had it, such as 1920.</td>
+</tr>
+<tr>
+<td><code>public int Height { get; }</code></td>
+<td>The picture's height in pixels; 0 for text.</td>
+</tr>
+<tr>
+<td><code>public bool IsPicture { get; }</code></td>
+<td>Whether it's a picture, which <a href="#mediaplayer"><code>MediaPlayer.CopySubtitle</code></a> gives the pixels of.</td>
+</tr>
+<tr>
+<td><code>public IReadOnlyList&lt;(int Start, int Length)&gt; Italics { get; }</code></td>
+<td>The parts of <a href="#mediasubtitle"><code>MediaSubtitle.Text</code></a> in italics.</td>
+</tr>
+<tr>
+<td><code>public string Text { get; }</code></td>
+<td>Its text, with "\n" between its lines; empty for a picture.</td>
+</tr>
+<tr>
+<td><code>public int Width { get; }</code></td>
+<td>The picture's width in pixels; 0 for text.</td>
+</tr>
+<tr>
+<td><code>public int X { get; }</code></td>
+<td>The picture's left edge on its canvas.</td>
+</tr>
+<tr>
+<td><code>public int Y { get; }</code></td>
+<td>The picture's top edge on its canvas.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="mediatrack">MediaTrack<a class="headerlink" href="#mediatrack" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">record</span><span class="w"> </span><span class="n">MediaTrack</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">IEquatable</span><span class="o">&lt;</span><span class="n">MediaTrack</span><span class="o">&gt;</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L98">source</a></p>
+<p>An audio or subtitle track of a <a href="#mediaplayer"><code>MediaPlayer</code></a>'s media (<a href="#mediaplayer"><code>MediaPlayer.AudioTracks</code></a>, <a href="#mediaplayer"><code>MediaPlayer.SubtitleTracks</code></a>).</p>
+<p><strong>Constructors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public MediaTrack(int Index, string Language, string Title, string Codec, bool IsDefault, bool IsForced)</code></td>
+<td>An audio or subtitle track of a <a href="#mediaplayer"><code>MediaPlayer</code></a>'s media (<a href="#mediaplayer"><code>MediaPlayer.AudioTracks</code></a>, <a href="#mediaplayer"><code>MediaPlayer.SubtitleTracks</code></a>).</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public string Codec { get; init; }</code></td>
+<td>FFmpeg's name for its codec, such as "ac3", "subrip" or "hdmv_pgs_subtitle".</td>
+</tr>
+<tr>
+<td><code>public int Index { get; init; }</code></td>
+<td>Its place in its list, which <a href="#mediaplayer"><code>MediaPlayer.AudioTrack</code></a> or <a href="#mediaplayer"><code>MediaPlayer.SubtitleTrack</code></a> takes.</td>
+</tr>
+<tr>
+<td><code>public bool IsDefault { get; init; }</code></td>
+<td>Whether the file marks it as the one to play by default.</td>
+</tr>
+<tr>
+<td><code>public bool IsForced { get; init; }</code></td>
+<td>Whether it's a forced subtitle track: only what's said in another language than the rest.</td>
+</tr>
+<tr>
+<td><code>public string Language { get; init; }</code></td>
+<td>Its language's code as the file has it, such as "fin" or "fi"; empty when it doesn't say.</td>
+</tr>
+<tr>
+<td><code>public string Title { get; init; }</code></td>
+<td>Its name, such as "Commentary", a subtitle file's own name, or empty.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="messageboxicon">MessageBoxIcon<a class="headerlink" href="#messageboxicon" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="n">MessageBoxIcon</span>
 </code></pre></div>
-<p>Enum in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/Guide.cs#L31">source</a></p>
+<p>Enum in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/Guide.cs#L33">source</a></p>
 <p>The icon a message box shows (<a href="#guide"><code>Guide.ShowMessageBoxAsync</code></a>).</p>
 <p><strong>Values</strong></p>
 <table>
@@ -2468,6 +2930,28 @@
 <tr>
 <td><code>Warning</code></td>
 <td>A warning icon.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="screensaver">ScreenSaver<a class="headerlink" href="#screensaver" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">ScreenSaver</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/ScreenSaver.cs#L22">source</a></p>
+<p>The console's screen dimming, which comes after a few minutes without a button pressed and protects the TV from a still picture. An app that shows something moving without buttons, such as a video, holds it off meanwhile:</p>
+<div class="highlight"><pre><span></span><code><span class="n">player</span><span class="p">.</span><span class="n">StateChanged</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">state</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">ScreenSaver</span><span class="p">.</span><span class="n">Suppressed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">state</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">MediaState</span><span class="p">.</span><span class="n">Playing</span><span class="p">;</span>
+</code></pre></div>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static bool Suppressed { get; set; }</code></td>
+<td>Whether the console leaves the screen undimmed, and itself on, however long no button is pressed. False at the start. Setting it true also brings a dimmed screen back; setting it false starts the time to the next dimming afresh. The app's end lets the dimming back by itself. Does nothing off the console.</td>
 </tr>
 </tbody>
 </table>
@@ -2600,7 +3084,7 @@
 <h2 id="videooutput">VideoOutput<a class="headerlink" href="#videooutput" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="n">VideoOutput</span>
 </code></pre></div>
-<p>Enum in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L40">source</a></p>
+<p>Enum in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L43">source</a></p>
 <p>What a <a href="#mediaplayer"><code>MediaPlayer</code></a> makes of its video frames (<a href="#mediaplayer"><code>MediaPlayer.Output</code></a>).</p>
 <p><strong>Values</strong></p>
 <table>
@@ -2624,7 +3108,7 @@
 <h2 id="videoplanes">VideoPlanes<a class="headerlink" href="#videoplanes" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">readonly</span><span class="w"> </span><span class="k">record</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">VideoPlanes</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">IEquatable</span><span class="o">&lt;</span><span class="n">VideoPlanes</span><span class="o">&gt;</span>
 </code></pre></div>
-<p>Struct in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L64">source</a></p>
+<p>Struct in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L67">source</a></p>
 <p>A video frame as 8-bit 4:2:0 planes, as <a href="#mediaplayer"><code>MediaPlayer.CopyPlanes</code></a> hands it out: Y at <code>Width</code> x <code>Height</code>, U (Cb) and V (Cr) at half that each way, rounded up. The pointers are good only while the copy callback runs.</p>
 <p><strong>Constructors</strong></p>
 <table>
@@ -2699,11 +3183,11 @@
 <h2 id="xboxapp">XboxApp<a class="headerlink" href="#xboxapp" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">XboxApp</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/XboxApp.cs#L73">source</a></p>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/XboxApp.cs#L80">source</a></p>
 <p>Runs an Avalonia app full screen on the console: one window, drawn by Skia on the GPU, with the controllers' input as <a href="../Adk360.Input/#gamepad"><code>GamePad</code></a>'s routed events. An app's <code>Main</code> calls <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>, which returns when the app ends.</p>
-<p>Each frame, once a vblank, Run raises <a href="#xboxapp"><code>XboxApp.Frame</code></a>, turns the four controllers' states into events (any of them drives the app unless <a href="#xboxapp"><code>XboxApp.GamePadUserIndex</code></a> picks one; each event's <code>UserIndex</code> says which), runs the dispatcher's jobs (input, layout, animation, the app's own) and starts the render on a thread of its own, which draws while the next frame's jobs run. A frame where nothing changed draws and presents nothing.</p>
+<p>Each frame, once a vblank, Run raises <a href="#xboxapp"><code>XboxApp.Frame</code></a>, turns the four controllers' states into events (any of them drives the app unless <a href="#xboxapp"><code>XboxApp.GamePadUserIndex</code></a> picks one; each event's <code>UserIndex</code> says which) and the media remote's, USB keyboards' and chatpads' keys into events, runs the dispatcher's jobs (input, layout, animation, the app's own) and starts the render on a thread of its own, which draws while the next frame's jobs run. A frame where nothing changed draws and presents nothing.</p>
 <p>The splash screen stays up until the first frame, or longer while the app holds it (<a href="#splashscreen"><code>SplashScreen</code></a>). The app ends when it calls <a href="#xboxapp"><code>XboxApp.Exit</code></a>, or when BACK and START are held together on one controller for a second (<a href="#xboxapp"><code>XboxApp.ExitOnBackAndStart</code></a>).</p>
-<p>An exception the app's code throws on the UI thread is offered to Avalonia's <code>Dispatcher.UnhandledException</code> on <code>Dispatcher.UIThread</code>: one thrown in a dispatcher job (a posted callback, layout, a pointer or key event) at once, and one thrown in a handler the frame loop calls itself (<a href="#xboxapp"><code>XboxApp.Frame</code></a>, <a href="#xboxapp"><code>XboxApp.FirstPresented</code></a>, <a href="../Adk360.Input/#gamepad"><code>GamePad</code></a>'s events) in a job of its own, which the next RunJobs runs before its other jobs (the same frame's; the next frame's for <a href="#xboxapp"><code>XboxApp.FirstPresented</code></a>, which is raised after the jobs). A handler that sets <code>DispatcherUnhandledExceptionEventArgs.Handled</code> keeps the app running; an exception no handler takes is written to the log and ends the app, and Run returns 1. Subscribe once Run has set Avalonia up: in the content function, say, not in <code>Main</code> before Run. A <code>DispatcherTimer</code>'s <code>Tick</code> handler is the exception: Avalonia keeps its exception in the tick's task, raises nothing, and stops the timer, so a handler that may throw catches its own exceptions.</p>
+<p>An exception the app's code throws on the UI thread is offered to Avalonia's <code>Dispatcher.UnhandledException</code> on <code>Dispatcher.UIThread</code>: one thrown in a dispatcher job (a posted callback, layout, a pointer or key event) at once, and one thrown in a handler the frame loop calls itself (<a href="#xboxapp"><code>XboxApp.Frame</code></a>, <a href="#xboxapp"><code>XboxApp.FirstPresented</code></a>, <a href="../Adk360.Input/#gamepad"><code>GamePad</code></a>'s events) in a job of its own, which the next RunJobs runs before its other jobs (the same frame's; the next frame's for <a href="#xboxapp"><code>XboxApp.FirstPresented</code></a>, which is raised after the jobs). A handler that sets <code>DispatcherUnhandledExceptionEventArgs.Handled</code> keeps the app running; an exception no handler takes is written to the log and ends the app: the console's message box tells the user (<a href="#xboxapp"><code>XboxApp.ShowsCrashBox</code></a>), and Run returns 1. Subscribe once Run has set Avalonia up: in the content function, say, not in <code>Main</code> before Run. A <code>DispatcherTimer</code>'s <code>Tick</code> handler is the exception: Avalonia keeps its exception in the tick's task, raises nothing, and stops the timer, so a handler that may throw catches its own exceptions.</p>
 <p><strong>Properties</strong></p>
 <table>
 <thead>
@@ -2714,8 +3198,16 @@
 </thead>
 <tbody>
 <tr>
+<td><code>public static double AnimationNow { get; }</code></td>
+<td><a href="#xboxapp"><code>XboxApp.Now</code></a> less the time the animations have stood still for the Guide (<a href="#xboxapp"><code>XboxApp.PausesForGuide</code></a>): the clock for what an app moves itself, in <a href="#xboxapp"><code>XboxApp.Frame</code></a> say, so that it stops and goes on with them.</td>
+</tr>
+<tr>
 <td><code>public static long BeginMicroseconds { get; }</code></td>
 <td>Microseconds the UI thread has spent starting renders, until the render thread had taken each frame's batch, since <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> started.</td>
+</tr>
+<tr>
+<td><code>public static CrashText CrashText { get; set; }</code></td>
+<td>The texts of the box <a href="#xboxapp"><code>XboxApp.ShowsCrashBox</code></a> shows, in English by default.</td>
 </tr>
 <tr>
 <td><code>public static long Frames { get; }</code></td>
@@ -2800,6 +3292,10 @@
 </thead>
 <tbody>
 <tr>
+<td><code>public static event EventHandler&lt;CrashEventArgs&gt; Crashed</code></td>
+<td>Raised on the UI thread before the box of <a href="#xboxapp"><code>XboxApp.ShowsCrashBox</code></a>, whether it's shown or not: as an exception ends the app, or after the first frame when the last run ended by itself (<a href="#crasheventargs"><code>CrashEventArgs.WasLastRun</code></a>). A handler can send a report, or show the app's own message and turn the box off (<a href="#crasheventargs"><code>CrashEventArgs.ShowsBox</code></a>). In the first case the app ends as soon as the box is answered, so a handler does its work before it returns. Subscribe before <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>.</td>
+</tr>
+<tr>
 <td><code>public static event Action FirstPresented</code></td>
 <td>Raised on the UI thread once the first frame has been presented: the app is on screen. A handler's exception goes to <code>Dispatcher.UnhandledException</code>, as <a href="#xboxapp"><code>XboxApp.Frame</code></a>'s do.</td>
 </tr>
@@ -2827,8 +3323,16 @@
 <td>The screen's size in Avalonia's units: 1280x720. Where the console's output is 1080p and widescreen, the app draws at 1920x1080 by default, the layout scaled 1.5 (<a href="#xboxapp"><code>XboxApp.Native1080p</code></a>); elsewhere at 1280x720, which the console scales.</td>
 </tr>
 <tr>
+<td><code>public static bool PausesForGuide</code></td>
+<td>Whether the app's animations stand still while the Guide or one of XAM's dialogs is up, and go on from where they were as it closes. On by default. All of Avalonia's animations and transitions do, and what the kit's controls move themselves; the app's own movement takes its time from <a href="#xboxapp"><code>XboxApp.AnimationNow</code></a> to do the same, and a video or a game is paused from <a href="#guide"><code>Guide.IsSystemUiOpenChanged</code></a>. The frames themselves go on, as the console's UI shows only while the app presents them.</td>
+</tr>
+<tr>
 <td><code>public static int RenderHardwareThread</code></td>
 <td>The hardware thread (0-5) the render thread runs on; the UI thread runs on 0, and -1 keeps the render thread on the UI thread's hardware thread. The default, 2, gives the render a core of its own, which the runtime leaves out when it spreads the threads it starts. The environment variable <code>ADK360_RENDER_HW</code> sets another. Set it before <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>.</td>
+</tr>
+<tr>
+<td><code>public static bool ShowsCrashBox</code></td>
+<td>Whether the console's message box tells the user when the app ended by itself: at once for an exception on the UI thread that nothing handled, before the app ends, and as the app next starts for an end it couldn't show then (an exception on another thread, an abort in the runtime). On by default. An app that keeps ending soon after it starts shows three boxes in a row and then none, until it has run for a minute. The texts are <a href="#xboxapp"><code>XboxApp.CrashText</code></a>; <a href="#xboxapp"><code>XboxApp.Crashed</code></a> tells the app first. Set it before <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>.</td>
 </tr>
 <tr>
 <td><code>public const int Width = 1280</code></td>

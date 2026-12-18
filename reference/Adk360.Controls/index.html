@@ -782,6 +782,8 @@
       
         
       
+        
+      
     
     
     
@@ -840,6 +842,34 @@
     
   
     Controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../input/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Input
   
 
     
@@ -2240,7 +2270,7 @@
 </tr>
 <tr>
 <td><a href="#onscreenkeyboard"><code>OnScreenKeyboard</code></a></td>
-<td>A grid of keys for typing with the controller. The D-pad moves over the keys, A types the selected one, X deletes the last character, and space, delete and clear are keys of their own. <a href="#onscreenkeyboard"><code>OnScreenKeyboard.TextChanged</code></a> is raised on every key, so a search can update as the user types. Y opens the console's own keyboard with the text so far (see <a href="#onscreenkeyboard"><code>OnScreenKeyboard.SystemKeyboard</code></a>).</td>
+<td>A grid of keys for typing with the controller. The D-pad moves over the keys, A types the selected one, X deletes the last character, and space, delete and clear are keys of their own. <a href="#onscreenkeyboard"><code>OnScreenKeyboard.TextChanged</code></a> is raised on every key, so a search can update as the user types. Y opens the console's own keyboard with the text so far (see <a href="#onscreenkeyboard"><code>OnScreenKeyboard.SystemKeyboard</code></a>). A USB keyboard and a controller's chatpad type straight into the text, any character they have, with Backspace or Delete to delete and Enter to finish (<a href="#onscreenkeyboard"><code>OnScreenKeyboard.Submitted</code></a>).</td>
 </tr>
 <tr>
 <td><a href="#overlaydialog"><code>OverlayDialog</code></a></td>
@@ -2280,7 +2310,7 @@
 </tr>
 <tr>
 <td><a href="#videoview"><code>VideoView</code></a></td>
-<td>Shows a <a href="../Adk360.Platform/#mediaplayer"><code>MediaPlayer</code></a>'s video: each new frame, copied once a frame of the app's (<a href="../Adk360.Platform/#xboxapp"><code>XboxApp.Frame</code></a>), drawn at the video's pixel shape (square pixels: a sample aspect ratio isn't applied yet), as large as the control's room allows, on black. Without a player, or before its first frame, it's black. Without a Width and Height of its own it asks for the player's video size (<a href="../Adk360.Platform/#mediaplayer"><code>MediaPlayer.Width</code></a> by <a href="../Adk360.Platform/#mediaplayer"><code>MediaPlayer.Height</code></a>), scaled to fit its room (<a href="#videoview"><code>VideoView.MeasureOverride</code></a>), so it shows in a StackPanel or an Auto row too; without a player, or for sound alone, it asks for nothing.<br><code>var video = new VideoView { Player = await MediaPlayer.OpenAsync("Assets/clip.mp4") };</code><br>When the app draws on the GPU (<a href="../Adk360.Platform/#xboxapp"><code>XboxApp.Gpu</code></a>), the GPU converts the frames from YUV to RGB as it draws them; otherwise the player converts them on the CPU.</td>
+<td>Shows a <a href="../Adk360.Platform/#mediaplayer"><code>MediaPlayer</code></a>'s video: each new frame, copied once a frame of the app's (<a href="../Adk360.Platform/#xboxapp"><code>XboxApp.Frame</code></a>), drawn at the shape it's meant to have (<a href="../Adk360.Platform/#mediaplayer"><code>MediaPlayer.AspectRatio</code></a>), as large as the control's room allows, on black. Without a player, or before its first frame, it's black. Without a Width and Height of its own it asks for the player's video size (<a href="../Adk360.Platform/#mediaplayer"><code>MediaPlayer.Height</code></a>, and the width that goes with it), scaled to fit its room (<a href="#videoview"><code>VideoView.MeasureOverride</code></a>), so it shows in a StackPanel or an Auto row too; without a player, or for sound alone, it asks for nothing. It draws the player's subtitles (<a href="../Adk360.Platform/#mediaplayer"><code>MediaPlayer.SubtitleTrack</code></a>) over the picture, at the bottom: text in the view's font (<code>TextElement.FontFamily</code>, which it inherits), white with a black outline, and pictures where the disc or broadcast has them. <a href="#videoview"><code>VideoView.SubtitleBottomMargin</code></a> keeps them above an app's controls.<br><code>var video = new VideoView { Player = await MediaPlayer.OpenAsync("Assets/clip.mp4") };</code><br>When the app draws on the GPU (<a href="../Adk360.Platform/#xboxapp"><code>XboxApp.Gpu</code></a>), the GPU converts the frames from YUV to RGB as it draws them; otherwise the player converts them on the CPU.</td>
 </tr>
 <tr>
 <td><a href="#xboxtheme"><code>XboxTheme</code></a></td>
@@ -3547,8 +3577,8 @@
 <h2 id="onscreenkeyboard">OnScreenKeyboard<a class="headerlink" href="#onscreenkeyboard" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">OnScreenKeyboard</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">TileGrid</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyPropertyChanged</span><span class="p">,</span><span class="w"> </span><span class="n">IDataContextProvider</span><span class="p">,</span><span class="w"> </span><span class="n">ILogical</span><span class="p">,</span><span class="w"> </span><span class="n">IThemeVariantHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceNode</span><span class="p">,</span><span class="w"> </span><span class="n">IStyleHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetLogicalParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISetInheritanceParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISupportInitialize</span><span class="p">,</span><span class="w"> </span><span class="n">INamed</span><span class="p">,</span><span class="w"> </span><span class="n">IInputElement</span><span class="p">,</span><span class="w"> </span><span class="n">IDataTemplateHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetterValue</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Controls</code> · inherits <a href="#tilegrid"><code>TileGrid</code></a> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/OnScreenKeyboard.cs#L30">source</a></p>
-<p>A grid of keys for typing with the controller. The D-pad moves over the keys, A types the selected one, X deletes the last character, and space, delete and clear are keys of their own. <a href="#onscreenkeyboard"><code>OnScreenKeyboard.TextChanged</code></a> is raised on every key, so a search can update as the user types. Y opens the console's own keyboard with the text so far (see <a href="#onscreenkeyboard"><code>OnScreenKeyboard.SystemKeyboard</code></a>).</p>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <a href="#tilegrid"><code>TileGrid</code></a> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/OnScreenKeyboard.cs#L35">source</a></p>
+<p>A grid of keys for typing with the controller. The D-pad moves over the keys, A types the selected one, X deletes the last character, and space, delete and clear are keys of their own. <a href="#onscreenkeyboard"><code>OnScreenKeyboard.TextChanged</code></a> is raised on every key, so a search can update as the user types. Y opens the console's own keyboard with the text so far (see <a href="#onscreenkeyboard"><code>OnScreenKeyboard.SystemKeyboard</code></a>). A USB keyboard and a controller's chatpad type straight into the text, any character they have, with Backspace or Delete to delete and Enter to finish (<a href="#onscreenkeyboard"><code>OnScreenKeyboard.Submitted</code></a>).</p>
 <p>The keyboard is a <a href="#tilegrid"><code>TileGrid</code></a> of 10 columns of 50 by 50 pixel keys; its items are the key names (each character, then <a href="#onscreenkeyboard"><code>OnScreenKeyboard.Space</code></a>, <a href="#onscreenkeyboard"><code>OnScreenKeyboard.Delete</code></a> and <a href="#onscreenkeyboard"><code>OnScreenKeyboard.Clear</code></a>). Set <a href="#onscreenkeyboard"><code>OnScreenKeyboard.Letters</code></a> to change the characters, for example for a language with letters of its own.</p>
 <p><strong>Constructors</strong></p>
 <table>
@@ -3622,6 +3652,14 @@
 </thead>
 <tbody>
 <tr>
+<td><code>protected override void OnKeyDown(KeyEventArgs e)</code></td>
+<td>Takes a USB keyboard's or a chatpad's Backspace, Delete and Enter.</td>
+</tr>
+<tr>
+<td><code>protected override void OnTextInput(TextInputEventArgs e)</code></td>
+<td>Adds the characters a USB keyboard or a chatpad types.</td>
+</tr>
+<tr>
 <td><code>public Task&lt;bool&gt; OpenSystemKeyboard()</code></td>
 <td>Opens the console's keyboard with the text so far. What the user types there replaces <a href="#onscreenkeyboard"><code>OnScreenKeyboard.Text</code></a>; cancelling it leaves the text as it was.</td>
 </tr>
@@ -3640,6 +3678,10 @@
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>public event EventHandler Submitted</code></td>
+<td>Raised when Enter is pressed on a USB keyboard or a chatpad: the text is done. An app moves on to the results, say.</td>
+</tr>
 <tr>
 <td><code>public event EventHandler TextChanged</code></td>
 <td>Raised each time <a href="#onscreenkeyboard"><code>OnScreenKeyboard.Text</code></a> is set, by a key or by the app, even when the text is the same.</td>
@@ -4472,8 +4514,8 @@
 <h2 id="videoview">VideoView<a class="headerlink" href="#videoview" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">VideoView</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Control</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyPropertyChanged</span><span class="p">,</span><span class="w"> </span><span class="n">IDataContextProvider</span><span class="p">,</span><span class="w"> </span><span class="n">ILogical</span><span class="p">,</span><span class="w"> </span><span class="n">IThemeVariantHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceNode</span><span class="p">,</span><span class="w"> </span><span class="n">IStyleHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetLogicalParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISetInheritanceParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISupportInitialize</span><span class="p">,</span><span class="w"> </span><span class="n">INamed</span><span class="p">,</span><span class="w"> </span><span class="n">IInputElement</span><span class="p">,</span><span class="w"> </span><span class="n">IDataTemplateHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetterValue</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Controls</code> · inherits <code>Control</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/VideoView.cs#L42">source</a></p>
-<p>Shows a <a href="../Adk360.Platform/#mediaplayer"><code>MediaPlayer</code></a>'s video: each new frame, copied once a frame of the app's (<a href="../Adk360.Platform/#xboxapp"><code>XboxApp.Frame</code></a>), drawn at the video's pixel shape (square pixels: a sample aspect ratio isn't applied yet), as large as the control's room allows, on black. Without a player, or before its first frame, it's black. Without a Width and Height of its own it asks for the player's video size (<a href="../Adk360.Platform/#mediaplayer"><code>MediaPlayer.Width</code></a> by <a href="../Adk360.Platform/#mediaplayer"><code>MediaPlayer.Height</code></a>), scaled to fit its room (<a href="#videoview"><code>VideoView.MeasureOverride</code></a>), so it shows in a StackPanel or an Auto row too; without a player, or for sound alone, it asks for nothing.</p>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <code>Control</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/VideoView.cs#L49">source</a></p>
+<p>Shows a <a href="../Adk360.Platform/#mediaplayer"><code>MediaPlayer</code></a>'s video: each new frame, copied once a frame of the app's (<a href="../Adk360.Platform/#xboxapp"><code>XboxApp.Frame</code></a>), drawn at the shape it's meant to have (<a href="../Adk360.Platform/#mediaplayer"><code>MediaPlayer.AspectRatio</code></a>), as large as the control's room allows, on black. Without a player, or before its first frame, it's black. Without a Width and Height of its own it asks for the player's video size (<a href="../Adk360.Platform/#mediaplayer"><code>MediaPlayer.Height</code></a>, and the width that goes with it), scaled to fit its room (<a href="#videoview"><code>VideoView.MeasureOverride</code></a>), so it shows in a StackPanel or an Auto row too; without a player, or for sound alone, it asks for nothing. It draws the player's subtitles (<a href="../Adk360.Platform/#mediaplayer"><code>MediaPlayer.SubtitleTrack</code></a>) over the picture, at the bottom: text in the view's font (<code>TextElement.FontFamily</code>, which it inherits), white with a black outline, and pictures where the disc or broadcast has them. <a href="#videoview"><code>VideoView.SubtitleBottomMargin</code></a> keeps them above an app's controls.</p>
 <div class="highlight"><pre><span></span><code><span class="kt">var</span><span class="w"> </span><span class="n">video</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">VideoView</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Player</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">MediaPlayer</span><span class="p">.</span><span class="n">OpenAsync</span><span class="p">(</span><span class="s">"Assets/clip.mp4"</span><span class="p">)</span><span class="w"> </span><span class="p">};</span>
 </code></pre></div>
 <p>When the app draws on the GPU (<a href="../Adk360.Platform/#xboxapp"><code>XboxApp.Gpu</code></a>), the GPU converts the frames from YUV to RGB as it draws them; otherwise the player converts them on the CPU.</p>
@@ -4497,6 +4539,14 @@
 <tr>
 <td><code>public MediaPlayer Player { get; set; }</code></td>
 <td>The player whose video it shows, or null for black. Setting it on an app that draws on the GPU sets the player's <a href="../Adk360.Platform/#mediaplayer"><code>MediaPlayer.Output</code></a> to <a href="../Adk360.Platform/#videooutput"><code>VideoOutput.Planes</code></a>. Setting it lays the view out again, for the new video's size. The view doesn't dispose the player.</td>
+</tr>
+<tr>
+<td><code>public double SubtitleBottomMargin { get; set; }</code></td>
+<td>The room kept free of subtitles at the view's bottom, for controls shown over it: set it to their height while they show, and back to 0 after. The subtitles keep clear of the edge a TV may hide anyway, 5% of the view's height.</td>
+</tr>
+<tr>
+<td><code>public double SubtitleFontSize { get; set; }</code></td>
+<td>The size of the subtitles' text, or 0, the default, for one that goes with the view's height: 37 on a whole screen. Subtitles that are pictures have their own.</td>
 </tr>
 </tbody>
 </table>
@@ -4524,6 +4574,25 @@
 <tr>
 <td><code>public override void Render(DrawingContext context)</code></td>
 <td>Renders the visual to a <code>DrawingContext</code>.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fields</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static readonly StyledProperty&lt;double&gt; SubtitleBottomMarginProperty</code></td>
+<td>Defines <a href="#videoview"><code>VideoView.SubtitleBottomMargin</code></a>.</td>
+</tr>
+<tr>
+<td><code>public static readonly StyledProperty&lt;double&gt; SubtitleFontSizeProperty</code></td>
+<td>Defines <a href="#videoview"><code>VideoView.SubtitleFontSize</code></a>.</td>
 </tr>
 </tbody>
 </table>

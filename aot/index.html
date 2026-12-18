@@ -889,6 +889,8 @@
       
         
       
+        
+      
     
     
     
@@ -947,6 +949,34 @@
     
   
     Controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../input/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Input
   
 
     
@@ -1578,6 +1608,8 @@ at once, with XAM's notification queued to say to read the log; XAM shows it aft
 <div class="highlight"><pre><span></span><code>host: the JIT's pool is full: 8192 KB of 8192 KB used, 65536 bytes more wanted, so the app ends here.
 host: give it room: build with a larger pool (-p:Adk360AotJitPool=0x1000000 for 16 MB), or compile more of its ...
 </code></pre></div>
+<p>The host also writes why to <code>game:\last-exit.txt</code>, as for any end but Main's return or an exit with 0, and
+<code>XboxApp.Run</code> says so at the next start. The log of the run that ended is <code>default.log.last</code> by then.</p>
 <p>Before 0.2.1 the runtime aborted instead (<code>has no room for 65536 more</code>, then an assertion in <code>mini.c</code>), and when that
 happened after the first frame the console hung: the abort's exit wrote into the GPU's ring while the render thread
 was writing its own packets. xsdk now ends the GPU's work from another thread without writing to it. On the devkit,
@@ -1817,25 +1849,53 @@ console itself, and load it before the assembly loads. Mono's AOT compiler is pa
 host compiles, and <code>NiDll.cs</code>, the same C# as the PC's nidll, writes the <code>.ni.dll</code>. The app references
 <code>library\Adk360.NativeImages</code> and is built with <code>-Aot</code>, not <code>-NoDll</code> (its host has the compiler and loads <code>.ni.dll</code>
 images):</p>
-<div class="highlight"><pre><span></span><code><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">NativeImages</span><span class="p">.</span><span class="n">Load</span><span class="p">(</span><span class="s">"Plugin"</span><span class="p">))</span><span class="w">           </span><span class="c1">// before the assembly loads</span>
-<span class="w">    </span><span class="n">NativeImages</span><span class="p">.</span><span class="n">CompileAndRestart</span><span class="p">(</span><span class="s">"Plugin"</span><span class="p">);</span><span class="w"> </span><span class="c1">// or run it through the JIT this time</span>
-<span class="n">Assembly</span><span class="w"> </span><span class="n">plugin</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Assembly</span><span class="p">.</span><span class="n">Load</span><span class="p">(</span><span class="s">"Plugin"</span><span class="p">);</span>
+<div class="highlight"><pre><span></span><code><span class="n">List</span><span class="o">&lt;</span><span class="kt">string</span><span class="o">&gt;</span><span class="w"> </span><span class="n">missing</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">plugins</span><span class="p">.</span><span class="n">Where</span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="o">!</span><span class="n">NativeImages</span><span class="p">.</span><span class="n">Load</span><span class="p">(</span><span class="n">p</span><span class="p">)).</span><span class="n">ToList</span><span class="p">();</span><span class="w"> </span><span class="c1">// before the assemblies load</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">missing</span><span class="p">.</span><span class="n">Count</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+<span class="w">    </span><span class="n">NativeImages</span><span class="p">.</span><span class="n">CompileAndRestart</span><span class="p">(</span><span class="n">missing</span><span class="p">,</span><span class="w"> </span><span class="s">"Compiling plugins"</span><span class="p">);</span><span class="w">          </span><span class="c1">// or run them through the JIT this time</span>
 </code></pre></div>
 <ul>
-<li><strong><code>CompileAndRestart</code></strong> writes <code>game:\aot\job.txt</code>, an <code>app.txt</code> for the compiler (<code>--aot=static,asmonly,hybrid</code>
-    with the app's own images' options, then the assembly, <code>game:\&lt;name&gt;.dll</code>), and starts the title again. The host
-    (dotnet-runtime-xenon <code>tests/host.c</code>) runs the job in place of the app: it deletes the file first, so a crash
-    doesn't run it again; the compiler's output goes to <code>aot\job.log</code> and <code>aot\job.err</code> (<code>NativeImages.LastCompileLog</code>),
-    not <code>default.log</code>; and however the run ends, the compiler's own <code>exit(1)</code> included, xsdk's <code>xsdk_launch_at_exit</code>
-    starts the title again as the app. Meanwhile the screen shows "Compiling, please wait" under the app's splash image
-    (or on black), for at least 2 s, as a compile from the PC does (below).</li>
-<li><strong><code>Load</code></strong> turns <code>aot\&lt;name&gt;.s</code> into <code>aot\&lt;name&gt;.ni.dll</code> on the app's next start, placed above the app's images
-    (<code>ni.txt</code> now gives each one's range) and the other plugins' (<code>aot\images.txt</code>), below 0x8C000000, then loads and
-    registers it (the host's <code>xsdk_host_ni_load</code>; Mono takes an image registered while it runs). It says no, and the
-    assembly goes to the JIT, when there is no image compiled from the file as it is now (its SHA-1 is kept beside it),
-    or the host can't load images. Mono itself leaves out an image whose framework changed.</li>
+<li><strong><code>CompileAndRestart</code></strong> takes one name or a list. It writes <code>game:\aot\job.txt</code>, an <code>app.txt</code> for the compiler
+    (<code>--aot=static,asmonly,hybrid</code> with the app's own images' options, then the assemblies, <code>game:\&lt;name&gt;.dll</code> each), and
+    starts the title again. The host (dotnet-runtime-xenon <code>tests/host.c</code>) runs the job in place of the app: one start of
+    the title and one run of the compiler, whatever the number of assemblies. However the run ends, the compiler's own
+    <code>exit(1)</code> included, xsdk's <code>xsdk_launch_at_exit</code> starts the title again as the app.</li>
+<li><strong>One that fails</strong> doesn't stop the others: what can't be opened or compiled is left out, and one whose compile ends
+    the title costs one more start, which goes on with those after it. The compiler's output goes to <code>aot\job.log</code> and
+    <code>aot\job.err</code> (<code>NativeImages.LastCompileLog</code>), not <code>default.log</code>. An app should count its tries, so that an assembly that
+    never compiles doesn't restart it for ever.</li>
+<li><strong><code>Load</code></strong> turns <code>aot\&lt;name&gt;.s</code> into <code>aot\&lt;name&gt;.ni.dll</code> on the app's next start, at the first address from 0x89000000
+    clear of the app's images (<code>ni.txt</code> gives each one's range) and the other plugins' (<code>aot\images.txt</code>), below
+    0x8C000000, then loads and registers it (the host's <code>xsdk_host_ni_load</code>; Mono takes an image registered while it
+    runs). It never throws: false leaves the assembly to the JIT.</li>
+<li><strong>What an image fits.</strong> <code>aot\&lt;name&gt;.hash</code> keeps the SHA-1 of the assembly file and of what it was compiled against: the
+    package's <code>mvids.txt</code> (the compiler's id, and the name and module version id of every assembly in it, which the build
+    writes) with the running CoreLib's and app's own ids. <code>Load</code> says no when any of it has changed, so a new version of
+    the app compiles its plugins again. Mono leaves out an image whose references changed too, but only its log says so.</li>
+<li><strong>Broken files.</strong> Each is written under another name and renamed once it's whole, and <code>Load</code> checks that the compiler's
+    output runs to its last line and that the image is as long as it was written. An image that's lost or that the console
+    refuses is written again from the <code>.s</code>; when that's broken as well, all of the assembly's image files go, and <code>Load</code>
+    returns false.</li>
+<li><strong><code>Remove(name)</code></strong> deletes an assembly's image files and frees its addresses, for a plugin that's taken off.
+    <strong><code>Prune(names)</code></strong> does so for all but the names given, and forgets images whose files are gone.</li>
+<li><strong><code>MissingAppImages</code></strong> names the app's own images (<code>ni.txt</code>) that didn't load at the start. One compiled from another
+    build of its assembly loads and isn't named: Mono leaves it out later, and only its log says so.</li>
 </ul>
-<p><code>tests\PluginCheck</code> checks it: its first run compiles <code>PluginCheck.Plugin</code> and the title starts again, the second
+<p><strong>The screen while it compiles</strong> has "Compiling, please wait" under the app's splash image (or on black), for at least
+2 s, as a compile from the PC does (below). <code>CompileAndRestart</code>'s <code>message</code> replaces the text: one line of at most 58
+characters of printable ASCII, as the host draws it with a small font of its own. A longer one is cut, and one with any
+other character shows the English text. An app in another language draws the text itself and hands it over as a picture:</p>
+<div class="highlight"><pre><span></span><code><span class="c1">// bitmap: an SKBitmap with the text, such as 600x60</span>
+<span class="n">NativeImages</span><span class="p">.</span><span class="n">CompileScreen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">NativeImages</span><span class="p">.</span><span class="n">PackCompileScreen</span><span class="p">(</span>
+<span class="w">    </span><span class="n">MemoryMarshal</span><span class="p">.</span><span class="n">Cast</span><span class="o">&lt;</span><span class="n">SKColor</span><span class="p">,</span><span class="w"> </span><span class="kt">uint</span><span class="o">&gt;</span><span class="p">(</span><span class="n">bitmap</span><span class="p">.</span><span class="n">Pixels</span><span class="p">),</span><span class="w"> </span><span class="n">bitmap</span><span class="p">.</span><span class="n">Width</span><span class="p">,</span><span class="w"> </span><span class="n">bitmap</span><span class="p">.</span><span class="n">Height</span><span class="p">);</span>
+<span class="n">NativeImages</span><span class="p">.</span><span class="n">CompileAndRestart</span><span class="p">(</span><span class="n">missing</span><span class="p">);</span>
+</code></pre></div>
+<p><code>CompileScreen</code> is the picture's file, <code>game:\aot\compile.raw</code>, in <code>splash.raw</code>'s format: the width and the height, 32 bits
+each, big-endian, at most 1280x720, then each pixel as 0x00RRGGBB, big-endian, row by row. It's drawn as it is, centred
+low on the screen where the text would be, on a darkened box 16 pixels wider all round and with no counting dots; one of
+1280x720 is the whole screen. (The several-at-once compile, the message and the picture are from 2026-12-16, and haven't
+run on a console yet.)</p>
+<p><code>tests\NativeImagesCheck</code> checks the files, ranges and broken images on the PC, and <code>tests\PluginCheck</code> the whole chain
+on the console: its first run compiles <code>PluginCheck.Plugin</code> and the title starts again, the second
 loads its image (<code>Mono: AOT: PluginCheck.Plugin's PLT</code>) and runs it. 2026-12-09:</p>
 <table>
 <thead>

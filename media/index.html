@@ -712,6 +712,61 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-pictures-shape" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The picture's shape
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#audio-and-subtitle-tracks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Audio and subtitle tracks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#waiting-for-a-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Waiting for a server
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#protected-media" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Protected media
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#screen-dimming" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Screen dimming
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#network-memory" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -749,6 +804,17 @@
     <span class="md-ellipsis">
       
         Sounds
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#trying-it-on-a-pc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Trying it on a PC
       
     </span>
   </a>
@@ -933,6 +999,8 @@
       
         
       
+        
+      
     
     
     
@@ -991,6 +1059,34 @@
     
   
     Controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../input/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Input
   
 
     
@@ -1512,6 +1608,61 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-pictures-shape" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The picture's shape
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#audio-and-subtitle-tracks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Audio and subtitle tracks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#waiting-for-a-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Waiting for a server
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#protected-media" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Protected media
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#screen-dimming" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Screen dimming
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#network-memory" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1549,6 +1700,17 @@
     <span class="md-ellipsis">
       
         Sounds
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#trying-it-on-a-pc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Trying it on a PC
       
     </span>
   </a>
@@ -1607,24 +1769,31 @@ An app that plays nothing doesn't carry it, and the host XEX is the same for eve
 </code></pre></div>
 <p>A <code>VideoView</code> without a <code>Width</code> and <code>Height</code> of its own asks for the video's size once its <code>Player</code> is set: no larger
 than the video down a <code>StackPanel</code> or in an <code>Auto</code> row, scaled to fit when its room is limited both ways. Without a
-player, or for sound alone, it asks for nothing. Stretched or given a size, it draws the video at its pixel shape
-inside, on black. Pixels are taken as square: a video whose sample aspect ratio isn't 1:1 (anamorphic DVD video,
-say) shows narrower or wider than meant.</p>
+player, or for sound alone, it asks for nothing. Stretched or given a size, it draws the video at the shape it's meant
+to have inside, on black, with its subtitles over it ("The picture's shape" and "Audio and subtitle tracks" below).</p>
 <p>Status: VideoApp's 18 checks pass on the devkit (2026-12-08, the GPU conversion included) and in xenia-edge, with
 the DLL over FFmpeg-xenon e157248 (HEVC's faster motion compensation): the clip opens in 329 ms on the devkit, plays
 with its sound and no frame dropped, pauses, seeks, ends and plays again, and closing a player gives the DLL's heap
 back. On an RGH console it hasn't run yet. The Windows Media set and the other formats below (since 17dc4b7) have
-played only in Xenia (FFmpeg-xenon's decode checks, and WMV and WMA playing in Silverdash360); HEVC's decode checks
-pass on the devkit.</p>
+played only in Xenia (FFmpeg-xenon's decode checks, and WMV and WMA playing in Silverdash360), but for WMV 8 at 480p,
+WMV 9 and VC-1, whose decode checks pass on the devkit (2026-12-16), as HEVC's do; VC-1 with WMA 2 plays there too. The picture's shape, the tracks and subtitles, <code>MediaOptions</code>, the check for protected media and
+<code>ScreenSaver</code> (2026-12-16) have been tried on a PC only ("Trying it on a PC" below), on no console yet.</p>
 <h2 id="what-plays">What plays<a class="headerlink" href="#what-plays" title="Permanent link">&para;</a></h2>
 <p>FFmpeg-xenon's build: H.264, HEVC, MPEG-4 Part 2, MPEG-1/2, VP8, VP9, WMV 7/8/9 and VC-1, Flash video (Sorenson),
 Motion JPEG and Theora video; AAC, MP3, MP2, AC-3, E-AC-3, DTS, Vorbis, Opus, FLAC, WMA (1/2, Pro, Lossless), ALAC,
-ADPCM and PCM sound; in MP4/MOV, Matroska/WebM, AVI, ASF (.wmv, .wma), xWMA, FLV, MPEG-TS/PS, MP3, Ogg, WAV, AIFF, CAF
+ADPCM and PCM sound; SubRip, ASS/SSA, MP4 timed text, WebVTT, Blu-ray (PGS), DVD (VobSub) and DVB subtitles; in MP4/MOV, Matroska/WebM, AVI, ASF (.wmv, .wma), xWMA, FLV, MPEG-TS/PS, MP3, Ogg, WAV, AIFF, CAF
 and HLS playlists (no RealMedia), from a file (any drive:
 <code>Assets/clip.mp4</code> in the app's folder, <code>usb:/Videos/a.mkv</code>, <code>hdd:/...</code>) or over <code>http://</code> (<code>https://</code> through callback I/O, below). Its
 decoders decode bit-exactly as FFmpeg does on a PC, in Xenia (FFmpeg-xenon's <code>xsdk/README.md</code> has the checks and their
-speeds). In Xenia, H.264 decoded 854x480 at about 450 frames a second and 1920x1080 at about 105 with 6 threads; the
-console's speed is still to be measured.</p>
+speeds).</p>
+<p><strong>On the console</strong> (2026-12-18; FFmpeg-xenon's <code>xsdk/README.md</code>, "Every decoder on the devkit", has the table): at
+1080p with six threads, H.264 decodes 29.8 frames a second (interlaced 24.3), VP9 35.4 (10-bit 25.9), VP8 47.7,
+VC-1 48.9, WMV 9 50.4, MPEG-2 76.9, MPEG-1 60.6, Theora 67.8, so these keep up with a film's 24 or 25. Below it at
+1080p: 8-bit HEVC 20.6 (25.7 with the loop filter skipped, which the player does when it falls behind, below),
+HEVC Main 10 13.3, interlaced VC-1 12-16, WMV 8 21 and Motion JPEG 17.4 (no threading). MPEG-4 Part 2 does 24.5
+with the packed B-frames of Xvid or DivX, which keep it to one frame at a time, and 28.8 with them unpacked. At 720p
+every codec measured does 28 (HEVC Main 10) or more. Sound decodes 5 times real time or more on one thread.</p>
+<p>A cover picture in a sound file (MP3, M4A, FLAC) isn't a video track: <code>Width</code> is 0 and the file plays as sound.</p>
 <p>Over <code>http://</code>, the player asks for a 128 KB receive buffer on its connection (FFmpeg's <code>recv_buffer_size</code>): the TCP
 window, which bounds a download per round trip. From a server 15 ms away a socket read 1.15 MB/s with XAM's 16 KB, 4.2
 with 63 KB and 10.4 with 255 KB, the most the console gives a socket (dotnet-runtime-xenon's <code>src/mono/xsdk/CONSOLE.md</code>,
@@ -1679,8 +1848,8 @@ other. In xenia-edge loading the DLL and starting its runtime took 74 ms.</p>
 <li><strong>Its log</strong> goes to the app's (<code>default.log</code>): xsdk's log in the DLL would open the app's log file afresh, so its
     lines, and FFmpeg's errors, go through a function of the host's (<code>adk_native_log_sink</code>, <code>native\xenon_display.c</code>)
     that <code>MediaPlayer</code> hands to <code>adk_media_init</code>.</li>
-<li><strong>Its base</strong> is 0x88000000, and the image (10.1 MB of file, 12.75 MB loaded, with FFmpeg's tables) ends at
-    0x88CC0000. The console's loader doesn't relocate a XEX: it maps one at its base or answers
+<li><strong>Its base</strong> is 0x88000000, and the image (10.2 MB of file, 12.9 MB loaded, with FFmpeg's tables) ends at
+    0x88CF0000 (0x88CC0000 before the subtitle decoders and zlib). The console's loader doesn't relocate a XEX: it maps one at its base or answers
     <code>STATUS_CONFLICTING_ADDRESSES</code> (0xC0000018), so the base has to be free in every app. At 0x8F000000, where xsdk's
     small <code>dll_target</code> loads, the devkit refused it: while an ADK app runs, 64 KB pages are mapped at 0x8C000000,
     0x8E000000 to 0x8E060000 and 0x8F040000 (XBDM's <code>walkmem</code>; none of them the app's own, and a Silverlight app's
@@ -1688,8 +1857,8 @@ other. In xenia-edge loading the DLL and starting its runtime took 74 ms.</p>
     the host's image (0x84350000 for VideoApp's) to 0x8C000000 nothing is mapped; 0x88000000 leaves the host's image
     room to grow to 96 MB. Which bases an RGH console's system takes is still to check.</li>
 <li><strong>It moves when its range is taken.</strong> The link keeps its relocations (<code>-Wl,-q</code>, which leaves the DLL as it was), and
-    <code>tools\xex-relocs.py</code> writes the 32,897 a move of whole 64 KB pages changes (addresses into the image, and their
-    high halves) to <code>adkmedia.relocs</code>, 80 KB, which ships beside the DLL. When an app's package is made, and again after
+    <code>tools\xex-relocs.py</code> writes the 33,657 a move of whole 64 KB pages changes (addresses into the image, and their
+    high halves) to <code>adkmedia.relocs</code>, 82 KB, which ships beside the DLL. When an app's package is made, and again after
     <code>adk360 aot</code> puts its host in, adk360 checks every native DLL beside <code>default.xex</code> (each <code>*.dll</code> that is a XEX)
     against the host's image, the system's pages above and each other (<code>msbuild\Adk360.Build\NativeDlls.cs</code>). A DLL
     whose range is taken and that has its <code>.relocs</code> moves to the highest free range below 0x8C000000, the AOT images
@@ -1709,17 +1878,21 @@ other. In xenia-edge loading the DLL and starting its runtime took 74 ms.</p>
 <h2 id="how-it-plays">How it plays<a class="headerlink" href="#how-it-plays" title="Permanent link">&para;</a></h2>
 <p><code>adk_media.c</code> runs four threads of its own for a player beside FFmpeg's decoding threads:</p>
 <ul>
-<li><strong>The demuxer</strong> reads packets ahead into a queue for each stream (up to 8 MB of video and 1 MB of sound), and seeks.</li>
+<li><strong>The demuxer</strong> reads packets ahead into a queue for each stream (up to 8 MB of video and 1 MB of sound), and seeks.
+    The audio tracks not playing have a queue each too, so that a change of track has its sound at hand.</li>
 <li><strong>The audio thread</strong> decodes, converts with libswresample to the console's audio frames (256 samples of 6 channels
     at 48 kHz, planar float; stereo goes to the front pair) and queues them through xsdk (<code>xsdk/audio.h</code>). The frames
     the console has taken say which samples are playing, and that sets the clock.</li>
 <li><strong>The video thread</strong> decodes ahead of the clock into a queue of frames, waiting only while it's full: as many as
-    48 MB holds, from 4 to 16 (16 at 1080p, two thirds of a second; 7 at 1080p and 10 bits). A run of frames slower to
+    48 MB holds, from 4 to 16 (16 at 1080p, two thirds of a second; 7 at 1080p and 10 bits), and no more than it has
+    once the title has less than 40 MB free. A run of frames slower to
     decode than their rate, as a scene with a high bit rate is, comes out of that queue instead of late.</li>
 <li><strong>The present thread</strong> waits for each queued frame's time on the clock and hands it out: as its Y, U and V planes
     for the GPU to convert (<code>MediaPlayer.Output</code> <code>Planes</code>, what <code>VideoView</code> asks for when the app draws on the GPU), or
     converted to BGRA with libswscale (<code>Bgra</code>, the default). A frame more than 40 ms late is dropped before either.</li>
 </ul>
+<p>Subtitles have no thread: the demuxer decodes them as it reads them, into a list with their times, and
+<code>adk_media_subtitle</code> looks up the clock's time in it.</p>
 <p>The clock runs from the time it was last set at by the wall clock: the sound sets it as each frame plays, so the
 pictures follow the sound, and it goes on by itself where there's no sound, or none left. Seeking goes to the key
 frame at or before the time and drops what decodes before it.</p>
@@ -1732,8 +1905,11 @@ a second on 1-5 and 29 on all six.</p>
 <p><strong>Keeping up.</strong> A frame more than 40 ms late is dropped when a newer one is decoded already; with none newer it's
 shown anyway, being newer than the one on the screen. Every late frame counts two and every frame on time takes one
 away, so the count grows while more than a third come late. At 6 the decoder skips the loop filter (deblocking, and
-SAO in HEVC). At 24 more it skips the frames nothing refers to as well, which halves the frame rate, so only to catch
-up: until frames come on time again, for as long as each 2 s brings them 0.2 s nearer. In HEVC the reference frames
+SAO in HEVC). At 24 more it skips every other frame nothing refers to as well, so that the frames
+shown miss one in three or four, evenly, not every other one: of H.264 and HEVC it knows those frames from their slices'
+NAL headers, of other codecs it asks the decoder to skip them on every other packet. If 2 s of that don't bring the
+frames 0.2 s nearer, it skips all of them, which halves the frame rate. Either only to catch up: until frames come on
+time again, for as long as each 2 s brings them 0.2 s nearer. In HEVC the reference frames
 left each wait for the one before, so frame threading has little to run at once and that may not catch up at all;
 after a catch-up that didn't, the next waits 10 s, then twice as long each time, up to 60 s. Frames more than 0.75 s
 late make the video thread jump to a key frame among the packets queued, up to 0.5 s past the clock and 0.5 s or more
@@ -1772,6 +1948,12 @@ video's last texels. vulkan4xenon uploads a texture through xsdk, which tiles ro
 any other row a texel at a time. With the 854x480 clip's planes as they were (rows of 854 and 427 bytes), Skia's flush
 took 224 ms a frame on the devkit and the screen showed 7 frames in 2 s of play; padded, 53 ms and 39 frames, where the
 BGRA path showed 31 (2026-12-08, all 18 checks passing).</p>
+<p><strong>VC-1.</strong> A 1080p VC-1 film (Advanced profile, about 10 Mbit/s, WMA 2, .wmv) decoded at 10 frames a second on the
+devkit, and in Silverdash showed 9-10 with the picture jumping to keep up. With FFmpeg-xenon's frame threading for VC-1
+and its VMX128 functions (its <code>xsdk/README.md</code>, "VC-1"; 2026-12-16) the decoder alone does 51, and VideoApp played its
+first 19 seconds at the film's 24: 461 frames decoded, 461 shown, none late, nothing skipped, from a file and through
+callback I/O alike. Interlaced VC-1 with frame threads decodes the same frames as on one thread (checked on the PC),
+but slowly: 12-16 frames a second at 1080p, as a picture of two fields gains nothing from frame threading.</p>
 <p><strong>Uploads from cached memory.</strong> Most of what was left was the copies reading Skia's staging buffers: its memory
 allocator (skia-xenon's <code>XenosMemoryAllocator</code> in <code>GrVkGpu.cpp</code>) put them in vulkan4xenon's write-combined memory,
 which the CPU reads at about 21 MB/s, and vulkan4xenon draws an upload on the GPU only for an 8888 image with rows of
@@ -1783,12 +1965,78 @@ the ones the GPU draws where they were (its <code>xsdk/README.md</code>, "Upload
 passing; the BGRA path's flush from 59 to 3.6 ms. VideoApp logs the flush's mean and longest while it plays. A
 runtime profile has it once it's made from a Skia built at that commit (<code>tools\New-RuntimeProfile.ps1</code>); on the
 devkit, the profile remade so (2026-12-09, the no-lha GCC) gave a 3.4 ms flush and 18 of 18 checks.</p>
+<p><strong>Subtitles.</strong> <code>VideoView</code> asks the player once a frame whether the subtitle has changed, which compares a number. Only
+when it has, or the view's size, its margin or font, does it make a bitmap of it: the text in white over eight copies in
+black, each moved outwards by 7% of its size, or the picture as it is. Each frame then draws that one bitmap, no wider
+than the text, over the video.</p>
 <p><strong>Memory.</strong> A player holds up to three frames for the screen: the decoder's own, referenced, for planes, or BGRA at
 the video's size (1.6 MB each at 480p, 8 MB at 1080p, allocated only once BGRA is asked for); the queue of frames
 decoded ahead (up to 48 MB, the decoder's own frames, referenced); the packet
-queues, and FFmpeg's decoder with its reference frames for each decoding thread (FFmpeg-xenon's README has the peaks:
+queues, with up to 4 MB for the audio tracks not playing and 4 MB for the subtitles, and FFmpeg's decoder with its reference frames for each decoding thread (FFmpeg-xenon's README has the peaks:
 H.264 at 1080p with 6 threads, 54 MB). Closing the player frees all of it: VideoApp opens and closes it five times
 and checks that the DLL's heap is back where it was (<code>MediaPlayer.NativeHeapKB</code>; in Xenia 15.9 MB with the 480p clip open, 0 KB after each close).</p>
+<h2 id="the-pictures-shape">The picture's shape<a class="headerlink" href="#the-pictures-shape" title="Permanent link">&para;</a></h2>
+<p>Video's pixels needn't be square: a widescreen DVD has 720x576 of them, meant to be seen 16:9. <code>MediaPlayer.AspectRatio</code>
+is the shape the picture is meant to have, its width over its height, from the container or else the codec, and
+<code>VideoView</code> draws the video so. It can change while playing, as in a broadcast recorded from one programme into the
+next; the view follows, and asks for its new size if it has none of its own. <code>Width</code> and <code>Height</code> stay the pixels.</p>
+<p><strong>A 4:3 television.</strong> The console shows an app's 16:9 frame on a 4:3 screen between black bars above and below. A 4:3
+video is then between bars on all four sides, on 56% of the screen. <code>VideoView</code> can't fill the screen with it: the app
+draws a 1280x720 frame, and the bars are outside it, made by the console's scaler, whose window xsdk plans as it opens
+the display. Showing a 4:3 video across the whole screen means changing that window while the app runs, with everything
+else the app draws then stretched too unless it's laid out anew. xsdk has no call for it yet.</p>
+<h2 id="audio-and-subtitle-tracks">Audio and subtitle tracks<a class="headerlink" href="#audio-and-subtitle-tracks" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="kt">var</span><span class="w"> </span><span class="n">player</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">MediaPlayer</span><span class="p">.</span><span class="n">OpenAsync</span><span class="p">(</span><span class="s">"usb:/Videos/a.mkv"</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">MediaOptions</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">PreferredLanguages</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s">"fi"</span><span class="p">,</span><span class="w"> </span><span class="s">"en"</span><span class="p">],</span><span class="w">                    </span><span class="c1">// the app's language first</span>
+<span class="w">    </span><span class="n">SubtitleFiles</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s">"usb:/Videos/a.fi.srt"</span><span class="p">],</span>
+<span class="p">},</span><span class="w"> </span><span class="n">cancellation</span><span class="p">);</span>
+<span class="k">foreach</span><span class="w"> </span><span class="p">(</span><span class="n">MediaTrack</span><span class="w"> </span><span class="n">track</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">player</span><span class="p">.</span><span class="n">SubtitleTracks</span><span class="p">)</span>
+<span class="w">    </span><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">$"{track.Language} {track.Title} {track.Codec} forced: {track.IsForced}"</span><span class="p">);</span>
+<span class="n">player</span><span class="p">.</span><span class="n">SubtitleTrack</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w">                                 </span><span class="c1">// -1 for none</span>
+<span class="n">player</span><span class="p">.</span><span class="n">AudioTrack</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</code></pre></div>
+<p><code>AudioTracks</code> and <code>SubtitleTracks</code> list what there is, the media's own tracks in the file's order and after them the
+options' subtitle files. <code>AudioTrack</code> and <code>SubtitleTrack</code> are indexes into them, and can be set at any time.</p>
+<ul>
+<li><strong>Audio.</strong> It starts with the first of <code>PreferredLanguages</code> there is a track for, else the one the file marks. "fi",
+    "fin" and "fi-FI" are the same language. A track set while playing goes on from where the sound was, the picture not
+    stopping: the player keeps the other tracks' packets too. Past 4 MB of those, which takes a file with many large
+    tracks, and in an HLS stream with separate audio playlists, it reads again from the key frame before: the picture
+    hesitates. A live HLS stream that can't seek changes once what's queued has played.</li>
+<li><strong>Subtitles</strong> are off at the start, except a forced track in the audio's language when <code>PreferredLanguages</code> are
+    given. Text keeps its line breaks and italics; ASS's positions, colours and other tags are dropped. A text file that
+    isn't UTF-8 or UTF-16 is read as Windows-1252. A subtitle file's language comes from its name ("film.fi.srt", "film.forced.en.srt"), its title is the
+    name. A VobSub .idx finds the .sub beside it. At most 32 tracks of each kind are listed.</li>
+<li><strong>On the screen</strong> <code>VideoView</code> draws text at the bottom in the middle, white with a black outline, 37 high on a whole
+    screen (<code>SubtitleFontSize</code> for another), in the font it inherits (<code>TextElement.FontFamily</code>), 5% of the view clear of
+    its edges. Characters the app's fonts haven't got don't show. Pictures go where the disc or broadcast has them. Set
+    <code>SubtitleBottomMargin</code> to the height of the controls while they're shown, and both kinds stay above them.</li>
+<li><strong>An app that draws its own</strong> takes <code>MediaPlayer.Subtitle</code> (the text, its italics, or a picture's place, whose pixels
+    <code>CopySubtitle</code> gives), or <code>SubtitleText</code>. They change with the frame (<code>XboxApp.Frame</code>).</li>
+</ul>
+<p>In an HLS stream, WebVTT's times are taken to count from the stream's start; its <code>X-TIMESTAMP-MAP</code> isn't read.</p>
+<h2 id="waiting-for-a-server">Waiting for a server<a class="headerlink" href="#waiting-for-a-server" title="Permanent link">&para;</a></h2>
+<p><code>OpenAsync(url, options, cancellation)</code> opens on a thread of its own. Cancelled, the task ends at once and another open
+can start, even while the first still waits on its server. <code>MediaOptions.Timeout</code>, 15 seconds by default, is how long
+the player waits for a server that sends nothing before it connects again; an open is given up at the latest after four
+times that, and a player that's playing after three, with <code>Failed</code>. A connection that drops is made again from where it
+was. <code>Dispose</code> doesn't wait for a server: what is still waiting is freed on a thread of its own a moment later.
+<code>UserAgent</code> is sent with each http request. With callback I/O the options mean the same, the timeout being how long a
+fetch may take to begin and to bring its next bytes; <code>Open(url, fetch)</code> without options leaves that to the fetch.</p>
+<h2 id="protected-media">Protected media<a class="headerlink" href="#protected-media" title="Permanent link">&para;</a></h2>
+<p>Encrypted media (Windows Media DRM in .wmv and .wma, common encryption and FairPlay in .mp4 and .m4v) can't be played.
+Opening it throws a <code>MediaException</code> whose <code>IsProtected</code> is true, so the app can say that rather than "can't play". An
+HLS stream encrypted by other than AES-128 isn't recognised as such: it fails as media that can't be played.</p>
+<h2 id="screen-dimming">Screen dimming<a class="headerlink" href="#screen-dimming" title="Permanent link">&para;</a></h2>
+<p>The console dims the screen after a few minutes without a button pressed, and can turn itself off after some hours. A
+video needs neither:</p>
+<div class="highlight"><pre><span></span><code><span class="n">player</span><span class="p">.</span><span class="n">StateChanged</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">state</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">ScreenSaver</span><span class="p">.</span><span class="n">Suppressed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">state</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">MediaState</span><span class="p">.</span><span class="n">Playing</span><span class="p">;</span>
+</code></pre></div>
+<p>Set it false when the player is paused or closed, as the dimming protects the television from a still picture. It also
+starts the time to the next dimming afresh then. The app's end sets it false by itself. It calls xam.xex by ordinal:
+416 with (0, 0) and (0, 1) to hold the dimming off and let it back, and 417 to start the time afresh. 417 comes before
+letting it back, or the screen would dim at once after a film.</p>
 <h2 id="network-memory">Network memory<a class="headerlink" href="#network-memory" title="Permanent link">&para;</a></h2>
 <p>XAM keeps what a title's sockets have received and not yet read in one pool for all of them, about 270 KB, loopback
 connections included, and drops a segment that finds no room; the acknowledgements a socket sends come from the same
@@ -1883,12 +2131,36 @@ plugins (https, HLS, request headers) to the player this way (its <code>LocalMed
 <td>opens a file or an <code>http://</code> URL, paused at its start; <code>MediaException</code> if it can't, or while another player is open</td>
 </tr>
 <tr>
-<td><code>MediaPlayer.Open(url, fetch)</code></td>
+<td><code>OpenAsync(path, options, cancellation)</code></td>
+<td>the same with <code>MediaOptions</code> (<code>UserAgent</code>, <code>Timeout</code>, <code>PreferredLanguages</code>, <code>SubtitleFiles</code>), and can be cancelled</td>
+</tr>
+<tr>
+<td><code>MediaPlayer.Open(url, fetch)</code>, <code>OpenAsync(url, fetch, options, cancellation)</code></td>
 <td>the same, with every byte fetched by the app (callback I/O, above)</td>
+</tr>
+<tr>
+<td><code>MediaException.Error</code>, <code>IsProtected</code></td>
+<td>FFmpeg's error, and whether it's that the media is protected</td>
 </tr>
 <tr>
 <td><code>Width</code>, <code>Height</code>, <code>FrameRate</code>, <code>AudioChannels</code>, <code>AudioRate</code>, <code>Duration</code>, <code>Codecs</code></td>
 <td>the streams (0 for a stream it hasn't)</td>
+</tr>
+<tr>
+<td><code>AspectRatio</code></td>
+<td>the picture's shape as it's meant to be seen, width over height; can change while playing</td>
+</tr>
+<tr>
+<td><code>AudioTracks</code>, <code>SubtitleTracks</code></td>
+<td>lists of <code>MediaTrack</code> (<code>Index</code>, <code>Language</code>, <code>Title</code>, <code>Codec</code>, <code>IsDefault</code>, <code>IsForced</code>)</td>
+</tr>
+<tr>
+<td><code>AudioTrack</code>, <code>SubtitleTrack</code></td>
+<td>the one playing and the one showing (-1 for none), changed by setting them</td>
+</tr>
+<tr>
+<td><code>SubtitleText</code>, <code>Subtitle</code>, <code>CopySubtitle(subtitle, pixels, stride)</code></td>
+<td>the subtitle showing now</td>
 </tr>
 <tr>
 <td><code>Play()</code>, <code>Pause()</code>, <code>Seek(time)</code>, <code>Position</code>, <code>Volume</code> (0-1)</td>
@@ -1914,8 +2186,18 @@ plugins (https, HLS, request headers) to the player this way (its <code>LocalMed
 <td><code>Dispose()</code></td>
 <td>stops and frees the player</td>
 </tr>
+<tr>
+<td><code>VideoView.SubtitleBottomMargin</code>, <code>SubtitleFontSize</code></td>
+<td>the room kept free of subtitles at the view's bottom, and their text's size</td>
+</tr>
+<tr>
+<td><code>ScreenSaver.Suppressed</code></td>
+<td>whether the console's screen dimming is held off</td>
+</tr>
 </tbody>
 </table>
+<p>With an <code>adkmedia.dll</code> older than <code>MediaOptions</code> media still opens, without them: no tracks are listed and pixels are
+taken as square.</p>
 <h2 id="sounds">Sounds<a class="headerlink" href="#sounds" title="Permanent link">&para;</a></h2>
 <p><code>Sound</code> plays short sounds for a UI, a click or a swish, over whatever else plays, a player's sound included:</p>
 <div class="highlight"><pre><span></span><code><span class="n">Sound</span><span class="w"> </span><span class="n">click</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Sound</span><span class="p">.</span><span class="n">FromWav</span><span class="p">(</span><span class="n">File</span><span class="p">.</span><span class="n">ReadAllBytes</span><span class="p">(</span><span class="s">"Assets/click.wav"</span><span class="p">));</span><span class="w">   </span><span class="c1">// starts loading adkmedia.dll</span>
@@ -1933,6 +2215,22 @@ sound loads the DLL, and its 64 MB heap, even if the sound never plays. Where th
 <code>Sound.Available</code> turns false and nothing plays.
 <code>Sound.Volume</code> (0 to 1) is theirs apart from a player's.</p>
 <p>Not checked yet beyond the DLL loading for them in Xenia: whether they're heard, in Xenia or on a console, is still to see.</p>
+<h2 id="trying-it-on-a-pc">Trying it on a PC<a class="headerlink" href="#trying-it-on-a-pc" title="Permanent link">&para;</a></h2>
+<p><code>native\media\test</code> builds <code>adk_media.c</code> for Linux with a pretend console under it (its audio takes frames at the
+real pace, and keeps what it's given), and plays files it makes up, from disk, from servers that stall, drop or
+answer nothing, and through callback I/O:</p>
+<div class="highlight"><pre><span></span><code>~/build/ffmpeg-xenon/xsdk/tests/build_host.sh<span class="w">        </span><span class="c1"># the same FFmpeg for the PC</span>
+<span class="nb">cd</span><span class="w"> </span>native/media/test<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>make<span class="w"> </span><span class="nv">FFMPEG_HOST</span><span class="o">=</span>~/build/ffmpeg-host<span class="w"> </span><span class="nv">BUILD</span><span class="o">=</span>~/build/mediatest
+python3<span class="w"> </span>run.py<span class="w"> </span>~/build/mediatest/mediatest<span class="w"> </span>ffmpeg<span class="w"> </span>~/build/mediatest/files<span class="w">        </span><span class="c1"># a minute or more; names after it run only those</span>
+</code></pre></div>
+<p>It's built with the address and undefined-behaviour sanitizers, and its <code>ffmpeg</code> needs the usual encoders. What it
+doesn't reach is the console's own side: big-endian and vector code, XAM's audio, the display and the speed.</p>
+<p>On 2026-12-16 all of it passed: the shape, also changing midway; tracks, languages and changing them while playing, with
+no frame dropped and no gap in the sound; every subtitle format above but VobSub's .idx files; protected MP4 and WMV;
+timeouts, cancelling and reconnecting; HLS with audio and subtitle playlists. So did
+<code>native\media\test\windows</code>, which runs the kit's own <code>MediaPlayer</code> and <code>VideoView</code> on Windows with Avalonia's headless
+platform, over the same code built for it (<code>build.sh</code> in WSL, with mingw-w64, then <code>dotnet run -c Release -- FILES SHOTS</code>
+with the files <code>run.py</code> made), and saves pictures of the view to look at.</p>
 <h2 id="licence">Licence<a class="headerlink" href="#licence" title="Permanent link">&para;</a></h2>
 <p>FFmpeg is licensed under the LGPL 2.1 or later, so an app that's handed out with it carries the LGPL's obligations
 (FFmpeg-xenon's <code>xsdk/README.md</code>, "Licence", has them in full). FFmpeg is linked into <code>adkmedia.dll</code>, not into the
@@ -1946,6 +2244,8 @@ the copy present on the user's system at run time). The DLL keeps its ordinals a
     the source of both is, at the commits they were built from: FFmpeg-xenon's, and the kit's <code>native\media</code>, which
     holds the playback code linked with it.</li>
 </ul>
+<p>zlib, which FFmpeg unpacks some Matroska subtitles with, is linked in too. Its own licence asks for nothing in a build's
+papers.</p>
 <p>Whoever hands out an app with media still has to offer that source as the LGPL says (a link to the commits is the
 usual way while they're public).</p>
 

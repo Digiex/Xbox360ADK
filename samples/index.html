@@ -1010,6 +1010,8 @@
       
         
       
+        
+      
     
     
     
@@ -1068,6 +1070,34 @@
     
   
     Controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../input/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Input
   
 
     
@@ -1931,7 +1961,8 @@ layout in a <code>.Layout.cs</code> beside it.</p>
 lights while the button is held (<code>GamePad.ButtonDownEvent</code>, <code>ButtonUpEvent</code>), each stick moves a dot in its pad
 (<code>ThumbStickMovedEvent</code>, -1 to 1, up positive), and each trigger fills a bar (<code>TriggerMovedEvent</code>, 0 to 1). The events
 go to the focused element and bubble up, so the view, focused, takes them all with <code>AddHandler</code>. Any of the four
-controllers drives it, and the line under the keys says which one an event came from (<code>UserIndex</code>). Its check also
+controllers drives it, and the line under the keys says which one an event came from (<code>UserIndex</code>). The line also names
+the media remote's buttons (<code>GamePad.MediaCommandEvent</code>) and shows what a USB keyboard or a chatpad types. Its check also
 logs which slots have a controller in them (<code>GamePadInput.ReadController</code>).</p>
 <p><img alt="InputApp: a key for each of the controller's buttons, two stick pads and two trigger bars" class="adk-sample-shot" height="540" loading="lazy" src="../images/input.png" width="960" /></p>
 <h2 id="listapp">ListApp<a class="headerlink" href="#listapp" title="Permanent link">&para;</a></h2>
@@ -2004,9 +2035,10 @@ bar's style when the count is full. The button legend's texts are attached prope
 <li><strong>ControlsCheck</strong>: checks the controls on the console and logs PASS or FAIL for each (<a href="../controls/">Controls</a>).</li>
 <li><strong>LongNames</strong>: checks that an app and an assembly whose file names were cut to the console's 42 characters still
     start and load by their names.</li>
-<li><strong>PluginCheck</strong>: compiles a plugin's native image on the console and runs the plugin from it (<a href="../aot/">AOT</a>,
-    "Compiling on the console").</li>
+<li><strong>PluginCheck</strong>: compiles a plugin's native image on the console, beside a broken one that mustn't stop it, and runs
+    the plugin from it (<a href="../aot/">AOT</a>, "Compiling on the console").</li>
 </ul>
+<p><strong>NativeImagesCheck</strong> runs on the PC: the files, the address ranges and the broken images of the same.</p>
 
 
 
