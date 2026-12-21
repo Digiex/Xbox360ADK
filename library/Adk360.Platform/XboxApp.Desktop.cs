@@ -11,6 +11,7 @@
 // - The mouse: the kit's controls take clicks, hover and the wheel themselves (IsDesktop); the right button, and a
 //   mouse's own Back button, are B.
 using System;
+using System.IO;
 using System.Threading;
 using Adk360.Input;
 using Avalonia;
@@ -30,8 +31,8 @@ public sealed class DesktopOptions
     /// <summary>The window's title.</summary>
     public string Title { get; set; } = "";
 
-    /// <summary>The window's and the taskbar's icon, or null.</summary>
-    public WindowIcon Icon { get; set; }
+    /// <summary>The window's and the taskbar's icon (an .ico or a PNG), or null.</summary>
+    public Stream Icon { get; set; }
 
     /// <summary>Whether the window opens full screen. F11 and Alt+Enter change it.</summary>
     public bool FullScreen { get; set; }
@@ -92,7 +93,7 @@ public static partial class XboxApp
         Window = new Window
         {
             Title = desktop.Title,
-            Icon = desktop.Icon,
+            Icon = desktop.Icon == null ? null : new WindowIcon(desktop.Icon),
             Width = Width,
             Height = Height,
             MinWidth = Width / 4,

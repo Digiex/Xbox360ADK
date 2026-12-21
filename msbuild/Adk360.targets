@@ -32,7 +32,9 @@
                             else the kit's "Powered by" one, msbuild\DefaultSplashScreen.png; none: no splash)
       Adk360TitleId         the title ID the console takes the app for, eight hex digits (default: the Xbox
                             Dashboard's, FFFE07D1; docs/getting-started.md, "The title ID")
-      Adk360TitleName       with Adk360TitleId, the title's name, which the console shows friends and in its lists
+      Adk360TitleName       the title's name, which file managers and launchers show, and with an Adk360TitleId of the app's own
+                            the console too, to friends and in its lists
+      Adk360TitleIcon       the title's icon, a 64x64 PNG, kept in default.xex for the same (default: none)
       Adk360Media           true: media playback (MediaPlayer), adkmedia.dll and FFmpeg's licence and notice beside
                             default.xex, from runtime\media (tools\Build-MediaDll.ps1 builds it; docs/media.md)
       Adk360MediaDir        where adkmedia.dll and the two files are (default: the ADK's runtime\media)
@@ -194,6 +196,7 @@
       <!-- The title, in the host's XEX (msbuild/Adk360.Build/HostXex.cs); aot keeps it in the host it puts in its place. -->
       <_Adk360Title Condition="'$(Adk360TitleId)' != ''">--title-id &quot;$(Adk360TitleId)&quot;</_Adk360Title>
       <_Adk360Title Condition="'$(Adk360TitleName)' != ''">$(_Adk360Title) --title-name &quot;$(Adk360TitleName)&quot;</_Adk360Title>
+      <_Adk360Title Condition="'$(Adk360TitleIcon)' != ''">$(_Adk360Title) --title-icon &quot;$([System.IO.Path]::GetFullPath('$(Adk360TitleIcon)', '$(MSBuildProjectDirectory)'))&quot;</_Adk360Title>
     </PropertyGroup>
   </Target>
 

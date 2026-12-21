@@ -141,7 +141,7 @@ static class Aot
             throw new InvalidOperationException($"the runtime profile {runtimeProfile} has no aot/host.xex: make it again with tools/New-RuntimeProfile.ps1 -Aot, or link the host in a clone (tools/Aot-XboxApp.ps1 -Relink)");
         string defaultXex = Path.Combine(package, "default.xex");
         // The title the package step gave the app (HostXex.cs), which the host it replaces has.
-        var title = File.Exists(defaultXex) ? HostXex.Title(File.ReadAllBytes(defaultXex)) : (null, null);
+        var title = File.Exists(defaultXex) ? HostXex.Title(File.ReadAllBytes(defaultXex)) : new HostXex.TitleInfo(null);
         File.Copy(host, defaultXex, true);
         Console.WriteLine($"the host: the profile's aot/host.xex, every native entry point in it; {images.Count} images into .ni.dll files");
         // Its pool, from the least it was linked with to what the app wants. A profile made before profile.json said how
@@ -152,7 +152,7 @@ static class Aot
         else if (jitPool != null)
             throw new InvalidOperationException($"the runtime profile {runtimeProfile} has a host whose JIT pool can't be set: make it again " +
                 "with tools/New-RuntimeProfile.ps1 -Aot (a release from 0.2.1 on has one), or build without Adk360AotJitPool");
-        HostXex.SetTitle(defaultXex, title.Id, title.Name);
+        HostXex.SetTitle(defaultXex, title);
         Console.WriteLine($"the host's title: {HostXex.Describe(title)}");
         // Native DLLs clear of this host, which isn't the package's JIT host (NativeDlls.cs); then the images from the
         // host's end, around them and past what xenia-edge keeps for itself (NiDll.cs).

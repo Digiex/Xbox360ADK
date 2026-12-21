@@ -9,8 +9,10 @@
 // stored data doesn't grow: the loader fills the image past the last block with zeros.
 //
 // The title is the execution info header's title ID: the Xbox Dashboard's, FFFE07D1, unless the project sets another
-// (docs/getting-started.md, "The title ID"). Without that header the title runs as 00000000. A title's name is a small database in the image's first page, after the PE
-// headers, which the resource info header names after the title ID. Both as elf2xex's --title-id and --title-name.
+// (docs/getting-started.md, "The title ID"). Without that header the title runs as 00000000. A title's name and icon are a
+// small database in the image, which the resource info header names after the title ID. The ID and a name alone are as
+// elf2xex's --title-id and --title-name write them, the database right after the PE headers. An icon makes it too large
+// for there, so it goes in the unused end of the read-only data's or the code's last page.
 using System;
 using System.Collections.Generic;
 using System.Buffers.Binary;
@@ -228,53 +230,89 @@ static class HostXex
         text.Length == 8 && text.All(char.IsAsciiHexDigit) && Convert.ToUInt32(text, 16) is var id and not 0 ? id
             : throw new ArgumentException($"the title ID (Adk360TitleId) is eight hex digits, such as 41444B01, not \"{text}\"");
 
-    // The title ID the XEX declares, or null where it has none, and the name it gives the title, or null.
-    public static (uint? Id, string Name) Title(byte[] xex)
+    // What the console takes the app for: its title ID (null: none declared), the name and the icon (a PNG) it gives
+    // itself, or null.
+    public sealed record TitleInfo(uint? Id, string Name = null, byte[] Icon = null)
+    {
+        public bool Same(TitleInfo other) =>
+            Id == other.Id && Name == other.Name && (Icon ?? Array.Empty<byte>()).AsSpan().SequenceEqual(other.Icon ?? Array.Empty<byte>());
+    }
+
+    // The kinds of a title database's entries, and what its image and its string for the title itself are numbered.
+    const int DatabaseMetadata = 1, DatabaseImage = 2, DatabaseStrings = 3;
+    const uint TitleItem = 0x8000;
+    // The console shows a title's icon at 64 by 64. The limit is this tool's: more than any such picture needs.
+    const int IconSide = 64, IconMaxBytes = 0x8000;
+
+    // The title the XEX declares.
+    public static TitleInfo Title(byte[] xex)
     {
         Parts parts = Read(xex);
         uint? id = parts.Blocks.TryGetValue(HeaderExecutionInfo, out byte[] info) ? Be(info, 12) : null;
         if (!parts.Blocks.TryGetValue(HeaderResourceInfo, out byte[] resources))
-            return (id, null);
-        // elf2xex's database: the XSTR block holds one string, the title's name.
-        int at = (int)(Be(resources, 12) - parts.Values[HeaderImageBase]), end = at + (int)Be(resources, 16);
-        int strings = parts.Image.AsSpan(at, end - at).IndexOf("XSTR"u8);
-        if (strings < 0)
-            return (id, null);
-        strings += at + 14;
-        return (id, Encoding.UTF8.GetString(parts.Image, strings + 4, BinaryPrimitives.ReadUInt16BigEndian(parts.Image.AsSpan(strings + 2))));
+            return new TitleInfo(id);
+        byte[] database = parts.Image.AsSpan((int)(Be(resources, 12) - parts.Values[HeaderImageBase]), (int)Be(resources, 16)).ToArray();
+        // The header, then the entries (18 bytes each) and the free space's (8 each) up to the counts given, and the data.
+        int data = 24 + 18 * (int)Be(database, 8) + 8 * (int)Be(database, 16);
+        string name = null;
+        byte[] icon = null;
+        for (int i = 0; i < Be(database, 12); i++)
+        {
+            int entry = 24 + 18 * i;
+            int kind = BinaryPrimitives.ReadUInt16BigEndian(database.AsSpan(entry));
+            uint item = Be(database, entry + 6);
+            byte[] value = database.AsSpan(data + (int)Be(database, entry + 10), (int)Be(database, entry + 14)).ToArray();
+            if (kind == DatabaseImage && item == TitleItem)
+                icon = value;
+            else if (kind == DatabaseStrings)
+                // elf2xex's and this tool's block holds one string, the title's name.
+                name = Encoding.UTF8.GetString(value, 18, BinaryPrimitives.ReadUInt16BigEndian(value.AsSpan(16)));
+        }
+        return new TitleInfo(id, name, icon);
     }
 
-    // The XEX as the title id, or as none (null), named name (null: no name of its own).
-    public static byte[] WithTitle(byte[] xex, uint? id, string name)
+    // An icon as a project gives it: a PNG of 64 by 64.
+    public static byte[] ReadIcon(string path)
     {
-        if (name != null && id == null)
-            throw new ArgumentException("a title's name (Adk360TitleName) needs a title ID of the app's own (Adk360TitleId): the Xbox Dashboard's has its own name");
+        if (!File.Exists(path))
+            throw new FileNotFoundException($"the title's icon (Adk360TitleIcon) {path} isn't there");
+        if (!Png.IsPng(path))
+            throw new InvalidDataException($"the title's icon (Adk360TitleIcon) {path} must be a PNG");
+        Png.Image image = Png.Decode(path);
+        if (image.Width != IconSide || image.Height != IconSide)
+            throw new InvalidDataException($"the title's icon (Adk360TitleIcon) {path} must be {IconSide}x{IconSide}, the size the console shows it at, not {image.Width}x{image.Height}");
+        byte[] icon = File.ReadAllBytes(path);
+        if (icon.Length > IconMaxBytes)
+            throw new InvalidDataException($"the title's icon (Adk360TitleIcon) {path} is {icon.Length} bytes: at most {IconMaxBytes}");
+        return icon;
+    }
+
+    // The XEX as the title given.
+    public static byte[] WithTitle(byte[] xex, TitleInfo title)
+    {
+        if ((title.Name != null || title.Icon != null) && title.Id == null)
+            throw new ArgumentException("a title's name or icon needs a title ID: the console looks for them by it");
         Parts parts = Read(xex);
         uint imageBase = parts.Values[HeaderImageBase];
-        if (id == null)
+        if (title.Id == null)
             parts.Blocks.Remove(HeaderExecutionInfo);
         else
         {
             // Media ID, version, base version, title ID, platform, executable type, disc 1 of 1, save game ID.
             if (!parts.Blocks.TryGetValue(HeaderExecutionInfo, out byte[] info))
                 parts.Blocks[HeaderExecutionInfo] = info = new byte[24] { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0 };
-            PutBe(info, 12, id.Value);
+            PutBe(info, 12, title.Id.Value);
         }
         if (parts.Blocks.Remove(HeaderResourceInfo, out byte[] old))
             parts.Image.AsSpan((int)(Be(old, 12) - imageBase), (int)Be(old, 16)).Clear();
-        if (name != null)
+        if (title.Name != null || title.Icon != null)
         {
-            byte[] database = TitleDatabase(name);
-            var (_, sections, count) = PeHeaders(parts.Image);
-            int at = Align(sections + count * 40, 16);
-            if (at + database.Length > TitleNameEnd)
-                throw new ArgumentException($"the title's name (Adk360TitleName) is too long by {at + database.Length - TitleNameEnd} bytes");
-            if (parts.Image.AsSpan(at, database.Length).ContainsAnyExcept((byte)0))
-                throw new InvalidDataException("the image has no room for a title's name after its PE headers");
+            byte[] database = TitleDatabase(title.Name, title.Icon);
+            int at = title.Icon == null ? NameRoom(parts, database.Length) : IconRoom(parts, database.Length);
             database.CopyTo(parts.Image, at);
             var resource = new byte[20];
             PutBe(resource, 0, 20);
-            Encoding.ASCII.GetBytes($"{id:X8}").CopyTo(resource, 4);
+            Encoding.ASCII.GetBytes($"{title.Id:X8}").CopyTo(resource, 4);
             PutBe(resource, 12, imageBase + (uint)at);
             PutBe(resource, 16, (uint)database.Length);
             parts.Blocks[HeaderResourceInfo] = resource;
@@ -282,42 +320,110 @@ static class HostXex
         return Write(parts);
     }
 
-    // The database the console reads a title's name from, as elf2xex writes it: English as the default language, and one
-    // string, the name.
-    static byte[] TitleDatabase(string name)
+    // Where a database of a name alone goes: after the PE headers, as elf2xex puts it.
+    static int NameRoom(Parts parts, int bytes)
     {
-        byte[] text = Encoding.UTF8.GetBytes(name);
+        var (_, sections, count) = PeHeaders(parts.Image);
+        int at = Align(sections + count * 40, 16);
+        if (at + bytes > TitleNameEnd)
+            throw new ArgumentException($"the title's name (Adk360TitleName) is too long by {at + bytes - TitleNameEnd} bytes");
+        if (parts.Image.AsSpan(at, bytes).ContainsAnyExcept((byte)0))
+            throw new InvalidDataException("the image has no room for a title's name after its PE headers");
+        return at;
+    }
+
+    // Where a database with an icon goes, too large for that: what's left of a section's last 64 KB page. The read-only
+    // data's comes first, then the code's. The data's isn't used, as the program's own memory may start there.
+    static int IconRoom(Parts parts, int bytes)
+    {
+        const uint WritableSection = 0x80000000;
+        byte[] image = parts.Image;
+        var (_, sections, count) = PeHeaders(image);
+        for (int section = 0; section + 1 < count; section++)
+        {
+            int header = sections + section * 40;
+            int end = (int)(Le(image, header + 12) + Math.Max(Le(image, header + 8), Le(image, header + 16)));
+            int at = Align(end, 16), next = (int)Le(image, header + 40 + 12);
+            if ((Le(image, header + 36) & WritableSection) != 0 || at + bytes > next || Align(end, (int)PageBytes) < at + bytes ||
+                image.AsSpan(end, at + bytes - end).ContainsAnyExcept((byte)0))
+                continue;
+            Store(parts, at + bytes);
+            return at;
+        }
+        throw new InvalidDataException($"the host has no room for the title's icon (Adk360TitleIcon): it takes {bytes} bytes with the name. A smaller PNG may fit");
+    }
+
+    // Has the file store the image up to end, which the zeros after a run of data may cover.
+    static void Store(Parts parts, int end)
+    {
+        end = Align(end, (int)HeaderAlignBytes);
+        int at = 0;
+        for (int i = 0; i < parts.Stored.Count; at += parts.Stored[i].Data + parts.Stored[i].Zeros, i++)
+        {
+            var (data, zeros) = parts.Stored[i];
+            if (end <= at + data || end > at + data + zeros)
+                continue;
+            parts.Stored[i] = (end - at, at + data + zeros - end);
+            // The file format's own list of the runs, from its ninth byte.
+            byte[] format = parts.Blocks[HeaderFileFormat];
+            PutBe(format, 8 + 8 * i, (uint)parts.Stored[i].Data);
+            PutBe(format, 12 + 8 * i, (uint)parts.Stored[i].Zeros);
+        }
+    }
+
+    // The database the console reads a title's name and icon from: English as the default language, the icon as the
+    // title's image, and one string, the name. Without an icon it's what elf2xex writes.
+    static byte[] TitleDatabase(string name, byte[] icon)
+    {
+        static byte[] Block(string kind, params byte[][] content)
+        {
+            byte[] body = content.SelectMany(part => part).ToArray();
+            return Encoding.ASCII.GetBytes(kind).Concat(U32(1)).Concat(U32((uint)body.Length)).Concat(body).ToArray();
+        }
+        static byte[] U16(int value) => new[] { (byte)(value >> 8), (byte)value };
+        static byte[] U32(uint value) => new[] { (byte)(value >> 24), (byte)(value >> 16), (byte)(value >> 8), (byte)value };
+
+        // The entries in the console's order, by kind and then ID.
+        var entries = new List<(int Kind, uint Item, byte[] Value)> { (DatabaseMetadata, 0x58535443, Block("XSTC", U32(1))) };
+        if (icon != null)
+            entries.Add((DatabaseImage, TitleItem, icon));
+        if (name != null)
+        {
+            byte[] text = Encoding.UTF8.GetBytes(name);
+            entries.Add((DatabaseStrings, 1, Block("XSTR", U16(1), U16((int)TitleItem), U16(text.Length), text)));
+        }
+
         using var stream = new MemoryStream();
-        void U16(int value) { stream.WriteByte((byte)(value >> 8)); stream.WriteByte((byte)value); }
-        void U32(uint value) { U16((int)(value >> 16)); U16((int)(value & 0xFFFF)); }
-        const uint ContentBytes = 16;
-        uint stringBytes = 14 + 4 + (uint)text.Length;
         stream.Write("XDBF"u8);
-        foreach (uint value in new uint[] { 0x10000, 2, 2, 1, 1 })
-            U32(value);
-        // Its two entries: the kind, the 64-bit ID, where it is and its size; and the free space after them.
-        U16(1); U32(0); U32(0x58535443); U32(0); U32(ContentBytes);
-        U16(3); U32(0); U32(1); U32(ContentBytes); U32(stringBytes);
-        U32(ContentBytes + stringBytes); U32(0xFFFFFFFF - (ContentBytes + stringBytes));
-        stream.Write("XSTC"u8);
-        U32(1); U32(4); U32(1);
-        stream.Write("XSTR"u8);
-        U32(1); U32(2 + 4 + (uint)text.Length); U16(1); U16(0x8000); U16(text.Length);
-        stream.Write(text);
+        foreach (uint value in new uint[] { 0x10000, (uint)entries.Count, (uint)entries.Count, 1, 1 })
+            stream.Write(U32(value));
+        uint at = 0;
+        foreach (var (kind, item, value) in entries)
+        {
+            stream.Write(U16(kind));
+            foreach (uint field in new uint[] { 0, item, at, (uint)value.Length })
+                stream.Write(U32(field));
+            at += (uint)value.Length;
+        }
+        // The free space after them.
+        stream.Write(U32(at));
+        stream.Write(U32(0xFFFFFFFF - at));
+        foreach (var entry in entries)
+            stream.Write(entry.Value);
         return stream.ToArray();
     }
 
     // Sets the title of the host at path.
-    public static void SetTitle(string path, uint? id, string name)
+    public static void SetTitle(string path, TitleInfo title)
     {
         byte[] xex = File.ReadAllBytes(path);
-        if (Title(xex) != (id, name))
-            File.WriteAllBytes(path, WithTitle(xex, id, name));
+        if (!Title(xex).Same(title))
+            File.WriteAllBytes(path, WithTitle(xex, title));
     }
 
-    public static string Describe((uint? Id, string Name) title) =>
+    public static string Describe(TitleInfo title) =>
         title.Id == null ? "no title ID (it runs as 00000000)" :
-            $"title ID {title.Id:X8}" + (title.Name != null ? $", {title.Name}" : "");
+            $"title ID {title.Id:X8}" + (title.Name != null ? $", {title.Name}" : "") + (title.Icon != null ? $", an icon of {title.Icon.Length} bytes" : "");
 
     // Sets the pool of the host at path, linked with linkedPool bytes, to poolBytes; prints what it did.
     public static void SetJitPool(string path, uint linkedPool, uint poolBytes)

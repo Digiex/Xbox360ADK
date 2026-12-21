@@ -198,9 +198,15 @@ devkit, 2026-12-16). To give the app an ID, and a name with it:
 ```xml
 <Adk360TitleId>41444B01</Adk360TitleId>
 <Adk360TitleName>My App</Adk360TitleName>
+<Adk360TitleIcon>icon.png</Adk360TitleIcon>
 ```
 
-- **Where it goes:** the build writes both into the package's `default.xex`, and an ahead-of-time build keeps them in
+- **The icon:** a 64x64 PNG of at most 32 KB, by its path from the project; the build stops on any other. It's kept in
+  the XEX with the name, where file managers and dashboards look for a title's icon.
+- **A name or an icon without an ID:** both can be set without `Adk360TitleId`. The app still runs as the Xbox
+  Dashboard, and the console's own screens and friends show that; only what reads the XEX itself, such as
+  Silverdash360's file browser, shows the app's own. An icon with no name set goes with the app's name.
+- **Where it goes:** the build writes them into the package's `default.xex`, and an ahead-of-time build keeps them in
   the host it puts there, with no relinking (`adk360 title <default.xex>` shows what a package has).
 - **No ID at all:** an XEX without one runs as `00000000` on the console; the build never makes one.
 - **Apps from before this:** every app was `5853444B`. What such an app saved through the console's own storage

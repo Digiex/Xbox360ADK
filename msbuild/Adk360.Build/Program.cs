@@ -119,25 +119,27 @@ static class Program
                 case "package" when args.Length >= 5:
                 {
                     string[] rest = args.Skip(5).ToArray();
-                    string splash = null, titleId = null, titleName = null;
+                    string splash = null, titleId = null, titleName = null, titleIcon = null;
                     // Up to the first that isn't one of these: Main's arguments can be anything.
-                    for (; rest.Length >= 2 && rest[0] is "--splash" or "--title-id" or "--title-name"; rest = rest.Skip(2).ToArray())
+                    for (; rest.Length >= 2 && rest[0] is "--splash" or "--title-id" or "--title-name" or "--title-icon"; rest = rest.Skip(2).ToArray())
                     {
                         if (rest[0] == "--splash")
                             splash = rest[1];
                         else if (rest[0] == "--title-id")
                             titleId = rest[1];
+                        else if (rest[0] == "--title-icon")
+                            titleIcon = rest[1];
                         else
                             titleName = rest[1];
                     }
-                    return Package(args[1], args[2], args[3], args[4], splash, titleId, titleName, rest);
+                    return Package(args[1], args[2], args[3], args[4], splash, titleId, titleName, titleIcon, rest);
                 }
                 case "title" when args.Length >= 2:
                     return Title(args[1], args.Skip(2).ToArray());
                 default:
                     Console.Error.WriteLine("usage: adk360 configure | run <package> | devkit <package> | aot <package> --runtime-profile <profile> " +
                         "| store <package> <out folder> --manifest <silverdash-app.json> [--version <version>] " +
-                        "| package <profile> <app output> <package> <app name> [--splash <png>] [--title-id <id>] [--title-name <name>] [argument...] | title <xex> [--title-id <id> [--title-name <name>] | --like <xex>] | splash <png> <out> " +
+                        "| package <profile> <app output> <package> <app name> [--splash <png>] [--title-id <id>] [--title-name <name>] [--title-icon <png>] [argument...] | title <xex> [--title-id <id> [--title-name <name>] [--title-icon <png>] | --like <xex>] | splash <png> <out> " +
                         "| place <package> | rebase <dll> <relocs> <base> <out> | nidll ... | nativecalls ... | publicize ... | mvid <assembly>... (Program.cs says what each does)");
                     return 2;
             }
@@ -151,7 +153,7 @@ static class Program
 
     static int Title(string xex, string[] options)
     {
-        string id = null, name = null, like = null;
+        string id = null, name = null, icon = null, like = null;
         for (int i = 0; i < options.Length; i += 2)
         {
             string value = i + 1 < options.Length ? options[i + 1] : throw new ArgumentException($"title: {options[i]} needs a value");
@@ -159,17 +161,15 @@ static class Program
             {
                 case "--title-id": id = value; break;
                 case "--title-name": name = value; break;
+                case "--title-icon": icon = value; break;
                 case "--like": like = value; break;
                 default: throw new ArgumentException($"title: unexpected {options[i]}");
             }
         }
         if (like != null)
-        {
-            var title = HostXex.Title(File.ReadAllBytes(like));
-            HostXex.SetTitle(xex, title.Id, title.Name);
-        }
-        else if (id != null || name != null)
-            HostXex.SetTitle(xex, id == null ? null : HostXex.ParseTitleId(id), name);
+            HostXex.SetTitle(xex, HostXex.Title(File.ReadAllBytes(like)));
+        else if (id != null || name != null || icon != null)
+            HostXex.SetTitle(xex, new HostXex.TitleInfo(id == null ? null : HostXex.ParseTitleId(id), name, icon == null ? null : HostXex.ReadIcon(icon)));
         Console.WriteLine($"{xex}: {HostXex.Describe(HostXex.Title(File.ReadAllBytes(xex)))}");
         return 0;
     }
@@ -241,13 +241,15 @@ static class Program
         }
     }
 
-    static int Package(string profile, string appOutput, string package, string appName, string splash, string titleId, string titleName, string[] arguments)
+    static int Package(string profile, string appOutput, string package, string appName, string splash, string titleId, string titleName, string titleIcon, string[] arguments)
     {
         // An empty property is none. Checked before the old package goes.
         uint title = string.IsNullOrEmpty(titleId) ? HostXex.DashboardTitleId : HostXex.ParseTitleId(titleId);
         titleName = string.IsNullOrEmpty(titleName) ? null : titleName;
-        if (titleName != null && title == HostXex.DashboardTitleId)
-            throw new ArgumentException("Adk360TitleName needs Adk360TitleId, a title ID of the app's own");
+        byte[] icon = string.IsNullOrEmpty(titleIcon) ? null : HostXex.ReadIcon(titleIcon);
+        // What reads an icon from an XEX reads the name beside it, so an app with an icon always has one.
+        if (icon != null)
+            titleName ??= appName;
         string profilePackage = Path.Combine(profile, "package"), libraries = Path.Combine(profile, "libraries");
         if (!File.Exists(Path.Combine(profilePackage, "default.xex")))
             throw new InvalidOperationException($"no runtime profile at {profile}: run tools\\New-RuntimeProfile.ps1 first (docs\\getting-started.md)");
@@ -255,7 +257,7 @@ static class Program
             Directory.Delete(package, true);
         CopyTree(profilePackage, package, _ => true);
         // The title before anything else reads the host: aot takes it from here (Aot.cs).
-        HostXex.SetTitle(Path.Combine(package, "default.xex"), title, titleName);
+        HostXex.SetTitle(Path.Combine(package, "default.xex"), new HostXex.TitleInfo(title, titleName, icon));
         // The app's output, without what's only for the PC that built it, nor other builds of the app inside it: its
         // publish folder (bin\<Configuration>\<framework>\publish, a package itself), or a build for a runtime
         // identifier (linux-x64\), each a folder with the app's assembly in it.
