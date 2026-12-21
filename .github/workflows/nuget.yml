@@ -43,8 +43,9 @@ jobs:
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "*.$version.nupkg" --dir nupkgs
           ls -l nupkgs
           count=$(ls nupkgs/*.nupkg | wc -l)
-          # Adk360.Sdk, .Runtime.Xenon, .Media, .NativeImages, .Platform, .Controls, .Templates and .Tool.
-          if [ "$count" -ne 8 ]; then echo "::error::expected 8 packages at $version, found $count"; exit 1; fi
+          # Adk360.Sdk, .Runtime.Xenon, .Media, .NativeImages, .Platform, .Controls, .Templates, .Tool and, from 1.1.0,
+          # .Preview.
+          if [ "$count" -ne 9 ]; then echo "::error::expected 9 packages at $version, found $count"; exit 1; fi
 
       - name: NuGet login (OIDC to a temporary API key)
         uses: NuGet/login@v1
