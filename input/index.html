@@ -938,10 +938,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#the-media-remote" class="md-nav__link">
+  <a href="#the-remotes" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The media remote
+        The remotes
       
     </span>
   </a>
@@ -953,6 +953,17 @@
     <span class="md-ellipsis">
       
         Keyboards and chatpads
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#which-device-was-used-last" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which device was used last
       
     </span>
   </a>
@@ -1454,10 +1465,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#the-media-remote" class="md-nav__link">
+  <a href="#the-remotes" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The media remote
+        The remotes
       
     </span>
   </a>
@@ -1469,6 +1480,17 @@
     <span class="md-ellipsis">
       
         Keyboards and chatpads
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#which-device-was-used-last" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which device was used last
       
     </span>
   </a>
@@ -1526,8 +1548,8 @@
 <td><code>GamePad.ButtonDownEvent</code>, <code>ButtonUpEvent</code>, <code>ThumbStickMovedEvent</code>, <code>TriggerMovedEvent</code></td>
 </tr>
 <tr>
-<td>The media remote</td>
-<td>the same button events for the buttons a controller has too, <code>GamePad.MediaCommandEvent</code> for the rest, its digits as keys</td>
+<td>The media remote, a Windows Media Center remote</td>
+<td>the same button events for the buttons a controller has too, <code>GamePad.MediaCommandEvent</code> for the rest, which then act as buttons where nothing handles them, and the digits as keys</td>
 </tr>
 <tr>
 <td>A USB keyboard, a controller's chatpad</td>
@@ -1554,7 +1576,8 @@ the one that last pressed a button.</p>
     triggers' repeats.</li>
 <li><strong>The Guide button</strong> belongs to the console, and raises nothing.</li>
 </ul>
-<h2 id="the-media-remote">The media remote<a class="headerlink" href="#the-media-remote" title="Permanent link">&para;</a></h2>
+<h2 id="the-remotes">The remotes<a class="headerlink" href="#the-remotes" title="Permanent link">&para;</a></h2>
+<p>The console takes the Xbox's own media remotes and those made for Windows Media Center, on the same infrared receiver:</p>
 <table>
 <thead>
 <tr>
@@ -1564,7 +1587,7 @@ the one that last pressed a button.</p>
 </thead>
 <tbody>
 <tr>
-<td>Arrows, A, B, X, Y</td>
+<td>Arrows, and the Xbox remotes' A, B, X, Y</td>
 <td>the controller's own; a held arrow repeats after 400 ms, then every 150 ms</td>
 </tr>
 <tr>
@@ -1576,8 +1599,16 @@ the one that last pressed a button.</p>
 <td>B</td>
 </tr>
 <tr>
-<td>Channel up, channel down</td>
+<td>Channel up, channel down on an Xbox remote</td>
 <td>the left and the right trigger, pulled and let go</td>
+</tr>
+<tr>
+<td>Channel up, channel down, Live TV, Guide on a Media Center remote</td>
+<td>A, X, B and Y: the console's own choice for the buttons it lacks</td>
+</tr>
+<tr>
+<td>Green, blue, red, yellow on a Media Center remote</td>
+<td>A, X, B and Y</td>
 </tr>
 <tr>
 <td>Play, Pause, Stop, Record, Fast forward, Rewind, Next, Previous</td>
@@ -1593,6 +1624,39 @@ the one that last pressed a button.</p>
 </tr>
 </tbody>
 </table>
+<p>A remote has no shoulders, triggers, START or BACK. So a <code>MediaCommandEvent</code> that nothing handled (<code>e.Handled</code>) acts as a
+button, and an app made for a controller can be used from the sofa:</p>
+<table>
+<thead>
+<tr>
+<th>Button</th>
+<th>Acts as</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Play</td>
+<td>A</td>
+</tr>
+<tr>
+<td>Previous, Next</td>
+<td>LB, RB, and again while held</td>
+</tr>
+<tr>
+<td>Rewind, Fast forward</td>
+<td>the left and the right trigger, pulled and let go, and again while held</td>
+</tr>
+<tr>
+<td>Info, Display</td>
+<td>START</td>
+</tr>
+<tr>
+<td>DVD Menu</td>
+<td>BACK</td>
+</tr>
+</tbody>
+</table>
+<p>An app that takes a media command itself sets <code>e.Handled</code>, or its button comes too.</p>
 <h2 id="keyboards-and-chatpads">Keyboards and chatpads<a class="headerlink" href="#keyboards-and-chatpads" title="Permanent link">&para;</a></h2>
 <p>A key goes the way it does in an Avalonia app on a PC:</p>
 <ol>
@@ -1630,8 +1694,24 @@ repeats a held key after 400 ms, then every 100 ms.</p>
 <td>the left and the right trigger</td>
 </tr>
 <tr>
+<td>F1, F2</td>
+<td>X, Y</td>
+</tr>
+<tr>
+<td>F3, F4</td>
+<td>LB, RB</td>
+</tr>
+<tr>
+<td>F5, F6 or the Menu key</td>
+<td>START, BACK</td>
+</tr>
+<tr>
+<td>F7, F8</td>
+<td>the left and the right stick, pressed</td>
+</tr>
+<tr>
 <td>Media keys</td>
-<td><code>MediaCommandEvent</code></td>
+<td><code>MediaCommandEvent</code>, as from a remote</td>
 </tr>
 </tbody>
 </table>
@@ -1639,6 +1719,18 @@ repeats a held key after 400 ms, then every 100 ms.</p>
 window <code>KeyBindings</code>. <code>OnScreenKeyboard</code> takes typed characters, Backspace and Delete, and raises <code>Submitted</code> for Enter.</p>
 <p>The controllers' buttons also reach a title as keystrokes; the kit doesn't ask for those, so a press comes once. The
 Big Button pads aren't read.</p>
+<h2 id="which-device-was-used-last">Which device was used last<a class="headerlink" href="#which-device-was-used-last" title="Permanent link">&para;</a></h2>
+<p><code>LastInput.Device</code> is what the last press came from: <code>Controller</code>, <code>Keyboard</code>, <code>Remote</code>, <code>XboxRemote</code> or
+<code>MediaCenterRemote</code>, and <code>LastInput.DeviceChanged</code> says when it changes. A chatpad counts as its controller. A stick or a
+trigger counts as it leaves its rest.</p>
+<p>A <code>ButtonLegend</code> follows it by itself: written for the controller (<code>A select   LB RB sections</code>), it shows Enter, F3 and
+F4 after a key, and OK and the skip buttons after a remote's button. For text of the app's own, <code>ButtonGlyph.NameOf(button,
+device)</code> is the button's name on that device. Where a page takes keys its own way, the attached <code>ButtonLegend.Keys</code> says
+so: <code>Keys="A= X=Backspace"</code> leaves A out under a keyboard, and has Backspace for X.</p>
+<p>Most buttons send the same code from either kind of remote. The ones only one kind has tell which it is: A, X and the
+channel buttons of an Xbox remote, and the channel buttons, the colours and My TV, Music, Pictures and Videos of a Media
+Center remote. Until one of them has been pressed the device is <code>Remote</code>, and the legend has both ways for X and Y: the
+Xbox remotes' X and Y, and Media Center's CH - and Guide. After that it's remembered.</p>
 <h2 id="the-guide">The Guide<a class="headerlink" href="#the-guide" title="Permanent link">&para;</a></h2>
 <p>As the Guide or one of the console's dialogs opens, everything held is let go in the app at once: button ups, sticks at
 0, 0 and triggers at 0. Nothing reaches the app while it's open, or after it closes until every button, stick and trigger

@@ -2198,7 +2198,7 @@
 </tr>
 <tr>
 <td><a href="#buttonglyph"><code>ButtonGlyph</code></a></td>
-<td>Draws the controller's buttons: A, B, X and Y as their coloured faces, and the shoulders, triggers, START and BACK as labelled grey shapes. <a href="#buttonlegend"><code>ButtonLegend</code></a> uses it; an app can put a glyph anywhere.</td>
+<td>Draws the controller's buttons: A, B, X and Y as their coloured faces, and the shoulders, triggers, START and BACK as labelled grey shapes; and the keys of a USB keyboard and the buttons of a remote that do the same. <a href="#buttonlegend"><code>ButtonLegend</code></a> uses it; an app can put a glyph anywhere.</td>
 </tr>
 <tr>
 <td><a href="#buttonlegend"><code>ButtonLegend</code></a></td>
@@ -2541,8 +2541,8 @@
 <h2 id="buttonglyph">ButtonGlyph<a class="headerlink" href="#buttonglyph" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">ButtonGlyph</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/ButtonLegend.cs#L32">source</a></p>
-<p>Draws the controller's buttons: A, B, X and Y as their coloured faces, and the shoulders, triggers, START and BACK as labelled grey shapes. <a href="#buttonlegend"><code>ButtonLegend</code></a> uses it; an app can put a glyph anywhere.</p>
+<p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/ButtonLegend.cs#L36">source</a></p>
+<p>Draws the controller's buttons: A, B, X and Y as their coloured faces, and the shoulders, triggers, START and BACK as labelled grey shapes; and the keys of a USB keyboard and the buttons of a remote that do the same. <a href="#buttonlegend"><code>ButtonLegend</code></a> uses it; an app can put a glyph anywhere.</p>
 <p><strong>Methods</strong></p>
 <table>
 <thead>
@@ -2554,7 +2554,7 @@
 <tbody>
 <tr>
 <td><code>public static bool IsButton(string word)</code></td>
-<td>Whether a word names a button the kit draws: A, B, X, Y, LB, RB, LT, RT, START or BACK.</td>
+<td>Whether a word names a button the kit draws: A, B, X, Y, LB, RB, LT, RT, START, BACK, or LEFT, RIGHT, UP and DOWN for the D-pad.</td>
 </tr>
 <tr>
 <td><code>public static Control Make(GamePadButton button, double size = 22)</code></td>
@@ -2565,8 +2565,20 @@
 <td>Makes a button's glyph by the button's name (see <a href="#buttonglyph"><code>ButtonGlyph.IsButton</code></a>). Any other name is drawn as a grey shape with the name on it.</td>
 </tr>
 <tr>
+<td><code>public static Control Make(string button, InputDevice device, double size = 22)</code></td>
+<td>Makes the glyph of what does a button's work on a device: the button itself on a controller, a key of a USB keyboard, or a button of the media remote. It doesn't change with <a href="../Adk360.Input/#lastinput"><code>LastInput.Device</code></a>; <a href="#buttonlegend"><code>ButtonLegend</code></a>'s do.</td>
+</tr>
+<tr>
+<td><code>public static Control MakeKey(string key, double size = 22)</code></td>
+<td>Makes a keyboard's key: a light keycap with the key's name, or an arrow for LEFT, RIGHT, UP and DOWN.</td>
+</tr>
+<tr>
 <td><code>public static string NameOf(GamePadButton button)</code></td>
-<td>Gets the name the kit draws a button by: "LB", "RB", "START" and "BACK" for the shoulders, START and BACK, and the <a href="../Adk360.Input/#gamepadbutton"><code>GamePadButton</code></a> value's name for the others ("A", "B" and so on).</td>
+<td>Gets the name the kit draws a button by: "LB", "RB", "START" and "BACK" for the shoulders, START and BACK, "LEFT", "RIGHT", "UP" and "DOWN" for the D-pad, and the <a href="../Adk360.Input/#gamepadbutton"><code>GamePadButton</code></a> value's name for the others ("A", "B" and so on).</td>
+</tr>
+<tr>
+<td><code>public static string NameOf(GamePadButton button, InputDevice device)</code></td>
+<td>Gets the name of what does a button's work on a device, for a sentence such as "Press A to pick another": "Enter" on a keyboard and "OK" on the media remote for A.</td>
 </tr>
 </tbody>
 </table>
@@ -2600,9 +2612,10 @@
 <h2 id="buttonlegend">ButtonLegend<a class="headerlink" href="#buttonlegend" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">ButtonLegend</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">StackPanel</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyPropertyChanged</span><span class="p">,</span><span class="w"> </span><span class="n">IDataContextProvider</span><span class="p">,</span><span class="w"> </span><span class="n">ILogical</span><span class="p">,</span><span class="w"> </span><span class="n">IThemeVariantHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceNode</span><span class="p">,</span><span class="w"> </span><span class="n">IStyleHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetLogicalParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISetInheritanceParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISupportInitialize</span><span class="p">,</span><span class="w"> </span><span class="n">INamed</span><span class="p">,</span><span class="w"> </span><span class="n">IInputElement</span><span class="p">,</span><span class="w"> </span><span class="n">IDataTemplateHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetterValue</span><span class="p">,</span><span class="w"> </span><span class="n">IChildIndexProvider</span><span class="p">,</span><span class="w"> </span><span class="n">INavigableContainer</span><span class="p">,</span><span class="w"> </span><span class="n">IScrollSnapPointsInfo</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Controls</code> · inherits <code>StackPanel</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/ButtonLegend.cs#L147">source</a></p>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <code>StackPanel</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/ButtonLegend.cs#L309">source</a></p>
 <p>A row of controller buttons and what they do, at the foot of a page. Set <a href="#buttonlegend"><code>ButtonLegend.Text</code></a> to items three spaces apart, each the buttons and then what they do: <code>"A play   START details   LB RB sections"</code>.</p>
 <p>With <a href="#buttonlegend"><code>ButtonLegend.FollowsFocus</code></a>, the legend shows what the focused control says instead: the <code>AButtonText</code>, <code>BButtonText</code>, <code>XButtonText</code> and <code>YButtonText</code> attached properties of the focused control, or of the nearest control above it that has them (they're inherited down the tree), and <code>MoreText</code> for other buttons in the <a href="#buttonlegend"><code>ButtonLegend.Text</code></a> form (<code>"LB RB sections"</code>). An empty or missing text hides that button. Any control can carry them.</p>
+<p>The buttons are drawn as the device last pressed has them (<a href="../Adk360.Input/#lastinput"><code>LastInput.Device</code></a>), and drawn again as the user picks up another: "A play" is a green A, a keyboard's Enter key or the media remote's OK. The text always names the controller's buttons. A control that takes some keys itself says so with <code>Keys</code>.</p>
 <p><strong>Constructors</strong></p>
 <table>
 <thead>
@@ -2667,6 +2680,10 @@
 <td>Gets what B does on a control, set on it or on a control above it; <code>null</code> when none says.</td>
 </tr>
 <tr>
+<td><code>public static string GetKeys(Control c)</code></td>
+<td>Gets the keys that do a button's work on a control where they aren't the usual ones; <code>null</code> when none says.</td>
+</tr>
+<tr>
 <td><code>public static string GetMoreText(Control c)</code></td>
 <td>Gets what other buttons do on a control, set on it or on a control above it; <code>null</code> when none says.</td>
 </tr>
@@ -2693,6 +2710,10 @@
 <tr>
 <td><code>public static void SetBButtonText(Control c, string value)</code></td>
 <td>Sets what B does on a control and the controls in it; <code>null</code> or empty hides B in the legend.</td>
+</tr>
+<tr>
+<td><code>public static void SetKeys(Control c, string value)</code></td>
+<td>Sets the keys that do a button's work on a control and the controls in it, such as <code>"X=Backspace A="</code>.</td>
 </tr>
 <tr>
 <td><code>public static void SetMoreText(Control c, string value)</code></td>
@@ -2728,6 +2749,10 @@
 <tr>
 <td><code>public static readonly AttachedProperty&lt;string&gt; BButtonTextProperty</code></td>
 <td>Defines the <code>BButtonText</code> attached property: what B does on a control and the controls in it.</td>
+</tr>
+<tr>
+<td><code>public static readonly AttachedProperty&lt;string&gt; KeysProperty</code></td>
+<td>Defines the <code>Keys</code> attached property: the keys that do a button's work on a control and the controls in it, where they aren't the usual ones, such as <code>"X=Backspace A="</code>: each a button, "=" and what's on the key, or nothing for a button no key does, which hides it. Set on a legend, or with <a href="#buttonlegend"><code>ButtonLegend.FollowsFocus</code></a> on the controls it follows.</td>
 </tr>
 <tr>
 <td><code>public static readonly AttachedProperty&lt;string&gt; MoreTextProperty</code></td>

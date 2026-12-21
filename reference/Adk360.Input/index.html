@@ -1173,10 +1173,32 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#inputdevice" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        InputDevice
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#keystroke" class="md-nav__link">
     <span class="md-ellipsis">
       
         Keystroke
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lastinput" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LastInput
       
     </span>
   </a>
@@ -1641,10 +1663,32 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#inputdevice" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        InputDevice
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#keystroke" class="md-nav__link">
     <span class="md-ellipsis">
       
         Keystroke
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lastinput" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LastInput
       
     </span>
   </a>
@@ -1737,8 +1781,16 @@
 <td>The data of <a href="#gamepad"><code>GamePad.TriggerMovedEvent</code></a>: which trigger, and how far it's pulled.</td>
 </tr>
 <tr>
+<td><a href="#inputdevice"><code>InputDevice</code></a></td>
+<td>A kind of device a press comes from, as <a href="#lastinput"><code>LastInput.Device</code></a> gives it.</td>
+</tr>
+<tr>
 <td><a href="#keystroke"><code>Keystroke</code></a></td>
 <td>A key or a button going down, repeating or coming up on the media remote, a USB keyboard or a chatpad, as XAM gives it. <a href="#gamepadinputs"><code>GamePadInputs.Update</code></a> turns it into events; a test can make one to script typing.</td>
+</tr>
+<tr>
+<td><a href="#lastinput"><code>LastInput</code></a></td>
+<td>The kind of device that was last pressed. <code>ButtonLegend</code> draws its buttons as that device has them.</td>
 </tr>
 <tr>
 <td><a href="#mediacommand"><code>MediaCommand</code></a></td>
@@ -1772,7 +1824,7 @@
 </tr>
 <tr>
 <td><code>public static readonly RoutedEvent&lt;GamePadMediaCommandEventArgs&gt; MediaCommandEvent</code></td>
-<td>A media button pressed, on the console's media remote or a USB keyboard, and a held one's repeats (<a href="#gamepadmediacommandeventargs"><code>GamePadMediaCommandEventArgs.IsRepeat</code></a>). The remote's buttons that a controller has too (the arrows, OK, Back, A, B, X, Y) raise <a href="#gamepad"><code>GamePad.ButtonDownEvent</code></a> and <a href="#gamepad"><code>GamePad.ButtonUpEvent</code></a> instead.</td>
+<td>A media button pressed, on the console's media remote or a USB keyboard, and a held one's repeats (<a href="#gamepadmediacommandeventargs"><code>GamePadMediaCommandEventArgs.IsRepeat</code></a>). The remote's buttons that a controller has too (the arrows, OK, Back, A, B, X, Y) raise <a href="#gamepad"><code>GamePad.ButtonDownEvent</code></a> and <a href="#gamepad"><code>GamePad.ButtonUpEvent</code></a> instead. A command no handler set <code>Handled</code> for then acts as the controller's button that does the nearest thing: Play is A, Previous and Next LB and RB, Rewind and Fast forward the left and the right trigger, Info and Display START, and Menu BACK.</td>
 </tr>
 <tr>
 <td><code>public static readonly RoutedEvent&lt;GamePadThumbStickMovedEventArgs&gt; ThumbStickMovedEvent</code></td>
@@ -1906,7 +1958,7 @@
 <h2 id="gamepadinput">GamePadInput<a class="headerlink" href="#gamepadinput" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">GamePadInput</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/GamePad.cs#L346">source</a></p>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/GamePad.cs#L349">source</a></p>
 <p>Turns a controller's states, read once a frame, into <a href="#gamepad"><code>GamePad</code></a>'s routed events on the window's focused element. <a href="../Adk360.Platform/#xboxapp"><code>XboxApp</code></a> runs one for each of the four controllers itself (<a href="#gamepadinputs"><code>GamePadInputs</code></a>); an app makes its own only to raise events from states of its own, such as a bench's scripted input.</p>
 <p><strong>Constructors</strong></p>
 <table>
@@ -2003,7 +2055,7 @@
 <h2 id="gamepadinputs">GamePadInputs<a class="headerlink" href="#gamepadinputs" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">GamePadInputs</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/GamePad.cs#L605">source</a></p>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/GamePad.cs#L608">source</a></p>
 <p>The four controllers' input, as <a href="../Adk360.Platform/#xboxapp"><code>XboxApp</code></a> takes it once a frame: a <a href="#gamepadinput"><code>GamePadInput</code></a> for each, so any controller drives the app, as on the Silverlight runtime, and each event says which one it came from (<a href="#gamepadbuttoneventargs"><code>GamePadButtonEventArgs.UserIndex</code></a>); and the media remote's, USB keyboard's and chatpads' keystrokes. As the Guide or one of XAM's dialogs comes up, what was held is let go in the app at once; until it closes, and until everything on a controller is let go after that (buttons, sticks and triggers), none of that controller's input reaches the app. BACK and START held together for a second on one controller ask the app to end.</p>
 <p><strong>Properties</strong></p>
 <table>
@@ -2144,7 +2196,7 @@
 <h2 id="gamepadstate">GamePadState<a class="headerlink" href="#gamepadstate" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">GamePadState</span>
 </code></pre></div>
-<p>Struct in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/GamePad.cs#L315">source</a></p>
+<p>Struct in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/GamePad.cs#L318">source</a></p>
 <p>One controller's state as the console reads it: the buttons held, and the triggers' and sticks' raw positions. <a href="#gamepadinput"><code>GamePadInput.ReadController</code></a> fills it in; a bench or a test can make one to script input.</p>
 <p><strong>Fields</strong></p>
 <table>
@@ -2335,10 +2387,46 @@
 </tr>
 </tbody>
 </table>
+<h2 id="inputdevice">InputDevice<a class="headerlink" href="#inputdevice" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="n">InputDevice</span>
+</code></pre></div>
+<p>Enum in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/LastInput.cs#L16">source</a></p>
+<p>A kind of device a press comes from, as <a href="#lastinput"><code>LastInput.Device</code></a> gives it.</p>
+<p><strong>Values</strong></p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Controller</code></td>
+<td>A controller, or the chatpad on one.</td>
+</tr>
+<tr>
+<td><code>Keyboard</code></td>
+<td>A USB keyboard.</td>
+</tr>
+<tr>
+<td><code>MediaCenterRemote</code></td>
+<td>A remote for Windows Media Center: its channel up and down, Live TV and Guide buttons are A, X, B and Y, and so are green, blue, red and yellow where it has them.</td>
+</tr>
+<tr>
+<td><code>Remote</code></td>
+<td>An infrared remote, not yet known to be the Xbox's or a Windows Media Center one.</td>
+</tr>
+<tr>
+<td><code>XboxRemote</code></td>
+<td>One of the Xbox's own media remotes, which have A, B, X and Y.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="keystroke">Keystroke<a class="headerlink" href="#keystroke" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">readonly</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">Keystroke</span>
 </code></pre></div>
-<p>Struct in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/Keystrokes.cs#L33">source</a></p>
+<p>Struct in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/Keystrokes.cs#L37">source</a></p>
 <p>A key or a button going down, repeating or coming up on the media remote, a USB keyboard or a chatpad, as XAM gives it. <a href="#gamepadinputs"><code>GamePadInputs.Update</code></a> turns it into events; a test can make one to script typing.</p>
 <p><strong>Constructors</strong></p>
 <table>
@@ -2370,7 +2458,7 @@
 </tr>
 <tr>
 <td><code>public int Code { get; }</code></td>
-<td>The key's USB usage code, which says where it is on the keyboard; 0 when it isn't known.</td>
+<td>The key's USB usage code, which says where it is on the keyboard, or a remote's button's infrared code; 0 when it isn't known.</td>
 </tr>
 <tr>
 <td><code>public int Flags { get; }</code></td>
@@ -2438,6 +2526,42 @@
 <tr>
 <td><code>public const int Up = 2</code></td>
 <td>The bits of <a href="#keystroke"><code>Keystroke.Flags</code></a>. <a href="#keystroke"><code>Keystroke.Down</code></a>: the key went down, with <a href="#keystroke"><code>Keystroke.Repeat</code></a> when it's held and this is a repeat; <a href="#keystroke"><code>Keystroke.Up</code></a>: it came up; <a href="#keystroke"><code>Keystroke.Shift</code></a> to <a href="#keystroke"><code>Keystroke.NumLock</code></a>: the keys held and the locks on; <a href="#keystroke"><code>Keystroke.Remote</code></a>: it's the media remote's.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="lastinput">LastInput<a class="headerlink" href="#lastinput" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">LastInput</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/LastInput.cs#L39">source</a></p>
+<p>The kind of device that was last pressed. <code>ButtonLegend</code> draws its buttons as that device has them.</p>
+<p>A stick or a trigger counts as it leaves its rest, not while it's held. A chatpad counts as its controller where the console says it's one; a chatpad on the controller that last pressed a button can't be told from a USB keyboard, and counts as a keyboard until that controller is pressed again. Events an app raises itself don't count.</p>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static InputDevice Device { get; }</code></td>
+<td>The kind of device last pressed; <a href="#inputdevice"><code>InputDevice.Controller</code></a> before the first press.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Events</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static event Action DeviceChanged</code></td>
+<td>Raised on the UI thread as <a href="#lastinput"><code>LastInput.Device</code></a> changes, before the events of the press that changed it. It's static: a control takes its handler off again as it leaves the screen.</td>
 </tr>
 </tbody>
 </table>
