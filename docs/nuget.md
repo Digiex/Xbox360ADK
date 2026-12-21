@@ -172,7 +172,7 @@ Then, for each release, once its packages are attached:
 gh workflow run nuget.yml -R Digiex/Xbox360ADK -f tag=v0.2.1
 ```
 
-(or Actions > Publish to nuget.org > Run workflow). The run stops unless it finds all eight packages at the tag's
+(or Actions > Publish to nuget.org > Run workflow). The run stops unless it finds all nine packages at the tag's
 version, and `--skip-duplicate` makes a second run push only what the first didn't.
 
 By hand instead, with an API key from nuget.org: `dotnet nuget push dist\nuget\*.<version>.nupkg -s
