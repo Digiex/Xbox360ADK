@@ -7,10 +7,14 @@
 //   Shift, Caps Lock, AltGr, the chatpad's coloured keys and the keyboard's layout are already in it, and it repeats a
 //   held key (after 400 ms, then every 100 ms).
 // - A key nothing handled then acts as the controller's button, as keys do in the console's own UI: the arrows are the
-//   D-pad, Enter and Space A, Esc and Backspace B, Page Up and Page Down the left and right triggers. An app written
-//   for a controller is driven by a keyboard that way. Its D-pad directions repeat as the D-pad's do, not as the key.
+//   D-pad, Enter and Space A, Esc and Backspace B, Page Up and Page Down the left and right triggers. The buttons it
+//   gives no key are F1 to F8: X, Y, LB, RB, START, BACK and the two sticks; function keys, as letters would clash
+//   with typing. An app written for a controller is driven by a keyboard that way. Its D-pad directions repeat as the
+//   D-pad's do, not as the key.
 // - The remote's buttons that a controller has too raise GamePad's button events (OK is A, Back is B, channel up and
-//   down the triggers), its digits are keys, and its media buttons raise GamePad.MediaCommandEvent.
+//   down the triggers), its digits are keys, and its media buttons raise GamePad.MediaCommandEvent. One nothing
+//   handled acts as a button too: the remote has no shoulders, START or BACK, so Previous and Next, Info and Menu are
+//   those.
 //
 // XAM also gives the controllers' own buttons as keystrokes to a title that asks for them. Read never asks, so a press
 // doesn't come twice: once from the controller's state and once from here.
@@ -47,7 +51,7 @@ public readonly struct Keystroke
     /// of a remote.</param>
     /// <param name="character">The character the key types, or 0.</param>
     /// <param name="flags">The flags: <see cref="Down"/>, <see cref="Up"/> and the others.</param>
-    /// <param name="code">The key's USB usage code, or 0 when it isn't known.</param>
+    /// <param name="code">The key's USB usage code or the remote's button's infrared code, or 0 when it isn't known.</param>
     /// <param name="userIndex">The controller it's from, 0 to 3.</param>
     /// <param name="isChatpad">Whether it's from that controller's chatpad.</param>
     public Keystroke(int key, char character, int flags, int code = 0, int userIndex = 0, bool isChatpad = false)
@@ -73,7 +77,8 @@ public readonly struct Keystroke
     /// </summary>
     public int Flags { get; }
     /// <summary>
-    /// The key's USB usage code, which says where it is on the keyboard; 0 when it isn't known.
+    /// The key's USB usage code, which says where it is on the keyboard, or a remote's button's infrared code; 0 when it
+    /// isn't known.
     /// </summary>
     public int Code { get; }
     /// <summary>
@@ -141,6 +146,9 @@ sealed class KeystrokeInput
         [0x5813] = GamePadButton.DPadRight,
         // OK and Back: the console gives them as START and BACK, and takes them as A and B.
         [0x5814] = GamePadButton.A, [0x5815] = GamePadButton.B,
+        // The colour buttons some Media Center remotes have (red, green, yellow, blue), as the controller's colours. Its
+        // channel up and down, Live TV and Guide come as A, X, B and Y from the console itself.
+        [0x588B] = GamePadButton.B, [0x588C] = GamePadButton.A, [0x588D] = GamePadButton.Y, [0x588E] = GamePadButton.X,
     };
     const int RemoteLeftTrigger = 0x5806, RemoteRightTrigger = 0x5807;
 
@@ -259,7 +267,8 @@ sealed class KeystrokeInput
         }
         if (stroke.Key is RemoteLeftTrigger or RemoteRightTrigger)
         {
-            // Channel up and down: a trigger pulled and let go at once, and again for each repeat, so a grid pages once
+            // The Xbox remote's channel up and down: a trigger pulled and let go at once, and again for each repeat, so a
+            // grid pages once
             // for each.
             if (isDown)
             {
@@ -272,7 +281,7 @@ sealed class KeystrokeInput
         if (remoteCommands.TryGetValue(stroke.Key, out MediaCommand command))
         {
             if (isDown)
-                GamePadInput.Raise(window, new GamePadMediaCommandEventArgs(command, repeat) { UserIndex = user });
+                Command(command, repeat, window, user);
             return true;
         }
         return stroke.Key > 0xFF;
@@ -326,7 +335,7 @@ sealed class KeystrokeInput
             return;
         if (keyCommands.TryGetValue(key, out MediaCommand command))
         {
-            GamePadInput.Raise(window, new GamePadMediaCommandEventArgs(command, repeat) { UserIndex = user });
+            Command(command, repeat, window, user);
             return;
         }
         // A repeat of a key that was handled until now (the caret at the end of a text box) isn't a press.
@@ -337,7 +346,38 @@ sealed class KeystrokeInput
         pad.Update(state, window, nowMs);
     }
 
-    // The controller's button a key acts as, as the console's own UI takes it.
+    // A media button: its event, then the controller's button that does the nearest thing when nothing handled it.
+    static void Command(MediaCommand command, bool repeat, TopLevel window, int user)
+    {
+        var args = new GamePadMediaCommandEventArgs(command, repeat) { UserIndex = user };
+        GamePadInput.Raise(window, args);
+        if (args.Handled)
+            return;
+        if (command is MediaCommand.FastForward or MediaCommand.Rewind)
+        {
+            GamePadSide side = command == MediaCommand.Rewind ? GamePadSide.Left : GamePadSide.Right;
+            GamePadInput.Raise(window, new GamePadTriggerMovedEventArgs(side, 1) { UserIndex = user });
+            GamePadInput.Raise(window, new GamePadTriggerMovedEventArgs(side, 0) { UserIndex = user });
+            return;
+        }
+        GamePadButton? button = command switch
+        {
+            MediaCommand.Play or MediaCommand.PlayPause => GamePadButton.A,
+            MediaCommand.Previous => GamePadButton.LeftShoulder,
+            MediaCommand.Next => GamePadButton.RightShoulder,
+            MediaCommand.Info or MediaCommand.Display => GamePadButton.Start,
+            MediaCommand.Menu => GamePadButton.Back,
+            _ => null,
+        };
+        // Held, only the two that move along repeat.
+        if (button is not GamePadButton pressed || (repeat && command is not (MediaCommand.Previous or MediaCommand.Next)))
+            return;
+        GamePadInput.Raise(window, new GamePadButtonEventArgs(GamePad.ButtonDownEvent, pressed, false) { UserIndex = user });
+        GamePadInput.Raise(window, new GamePadButtonEventArgs(GamePad.ButtonUpEvent, pressed, false) { UserIndex = user });
+    }
+
+    // The controller's button a key acts as, as the console's own UI takes it, and the function keys for the buttons
+    // it has no key for. ButtonGlyph.KeyOf (Adk360.Controls) names them for the legends.
     static bool Acts(int key, out GamePadState state)
     {
         state = default;
@@ -351,6 +391,15 @@ sealed class KeystrokeInput
             case 0x1B or 0x08: state.Buttons = GamePadState.B; return true;
             case 0x21: state.LeftTrigger = 255; return true;
             case 0x22: state.RightTrigger = 255; return true;
+            case 0x70: state.Buttons = GamePadState.X; return true;
+            case 0x71: state.Buttons = GamePadState.Y; return true;
+            case 0x72: state.Buttons = GamePadState.LeftShoulder; return true;
+            case 0x73: state.Buttons = GamePadState.RightShoulder; return true;
+            case 0x74: state.Buttons = GamePadState.Start; return true;
+            // The Menu key too: BACK is mostly an options button.
+            case 0x75 or 0x5D: state.Buttons = GamePadState.Back; return true;
+            case 0x76: state.Buttons = GamePadState.LeftThumb; return true;
+            case 0x77: state.Buttons = GamePadState.RightThumb; return true;
             default: return false;
         }
     }

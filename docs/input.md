@@ -5,7 +5,7 @@ What a person presses reaches the app as routed events on the focused element, f
 | From | Events |
 |---|---|
 | A controller | `GamePad.ButtonDownEvent`, `ButtonUpEvent`, `ThumbStickMovedEvent`, `TriggerMovedEvent` |
-| The media remote | the same button events for the buttons a controller has too, `GamePad.MediaCommandEvent` for the rest, its digits as keys |
+| The media remote, a Windows Media Center remote | the same button events for the buttons a controller has too, `GamePad.MediaCommandEvent` for the rest, which then act as buttons where nothing handles them, and the digits as keys |
 | A USB keyboard, a controller's chatpad | Avalonia's `KeyDown`, `TextInput` and `KeyUp`, as on a PC; a key nothing handles then acts as a controller's button |
 
 ```csharp
@@ -30,17 +30,34 @@ the one that last pressed a button.
   triggers' repeats.
 - **The Guide button** belongs to the console, and raises nothing.
 
-## The media remote
+## The remotes
+
+The console takes the Xbox's own media remotes and those made for Windows Media Center, on the same infrared receiver:
 
 | Button | Event |
 |---|---|
-| Arrows, A, B, X, Y | the controller's own; a held arrow repeats after 400 ms, then every 150 ms |
+| Arrows, and the Xbox remotes' A, B, X, Y | the controller's own; a held arrow repeats after 400 ms, then every 150 ms |
 | OK | A |
 | Back | B |
-| Channel up, channel down | the left and the right trigger, pulled and let go |
+| Channel up, channel down on an Xbox remote | the left and the right trigger, pulled and let go |
+| Channel up, channel down, Live TV, Guide on a Media Center remote | A, X, B and Y: the console's own choice for the buttons it lacks |
+| Green, blue, red, yellow on a Media Center remote | A, X, B and Y |
 | Play, Pause, Stop, Record, Fast forward, Rewind, Next, Previous | `MediaCommandEvent`, with `IsRepeat` while held |
 | Display, Title, DVD Menu, Info, Angle, Audio, Subtitle, the volume | `MediaCommandEvent` |
 | 0 to 9, Clear, Enter | the keys 0 to 9, Esc and Enter |
+
+A remote has no shoulders, triggers, START or BACK. So a `MediaCommandEvent` that nothing handled (`e.Handled`) acts as a
+button, and an app made for a controller can be used from the sofa:
+
+| Button | Acts as |
+|---|---|
+| Play | A |
+| Previous, Next | LB, RB, and again while held |
+| Rewind, Fast forward | the left and the right trigger, pulled and let go, and again while held |
+| Info, Display | START |
+| DVD Menu | BACK |
+
+An app that takes a media command itself sets `e.Handled`, or its button comes too.
 
 ## Keyboards and chatpads
 
@@ -63,13 +80,33 @@ A key that nothing handled acts as a controller's button, as in the console's ow
 | Enter, Space | A |
 | Esc, Backspace | B |
 | Page Up, Page Down | the left and the right trigger |
-| Media keys | `MediaCommandEvent` |
+| F1, F2 | X, Y |
+| F3, F4 | LB, RB |
+| F5, F6 or the Menu key | START, BACK |
+| F7, F8 | the left and the right stick, pressed |
+| Media keys | `MediaCommandEvent`, as from a remote |
 
 Letters don't press buttons, as they don't on a PC. An app that wants its own shortcuts takes `KeyDown`, or gives the
 window `KeyBindings`. `OnScreenKeyboard` takes typed characters, Backspace and Delete, and raises `Submitted` for Enter.
 
 The controllers' buttons also reach a title as keystrokes; the kit doesn't ask for those, so a press comes once. The
 Big Button pads aren't read.
+
+## Which device was used last
+
+`LastInput.Device` is what the last press came from: `Controller`, `Keyboard`, `Remote`, `XboxRemote` or
+`MediaCenterRemote`, and `LastInput.DeviceChanged` says when it changes. A chatpad counts as its controller. A stick or a
+trigger counts as it leaves its rest.
+
+A `ButtonLegend` follows it by itself: written for the controller (`A select   LB RB sections`), it shows Enter, F3 and
+F4 after a key, and OK and the skip buttons after a remote's button. For text of the app's own, `ButtonGlyph.NameOf(button,
+device)` is the button's name on that device. Where a page takes keys its own way, the attached `ButtonLegend.Keys` says
+so: `Keys="A= X=Backspace"` leaves A out under a keyboard, and has Backspace for X.
+
+Most buttons send the same code from either kind of remote. The ones only one kind has tell which it is: A, X and the
+channel buttons of an Xbox remote, and the channel buttons, the colours and My TV, Music, Pictures and Videos of a Media
+Center remote. Until one of them has been pressed the device is `Remote`, and the legend has both ways for X and Y: the
+Xbox remotes' X and Y, and Media Center's CH - and Guide. After that it's remembered.
 
 ## The Guide
 

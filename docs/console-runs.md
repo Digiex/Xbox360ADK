@@ -699,7 +699,7 @@ slot 1 reads as connected and slots 2 to 4 as not, as InputApp's check logs.
 
 ## Keystrokes, dead zones and the Guide's pause (2026-12-16; not run on a console yet)
 
-What [input.md](input.md) describes, checked on a PC with scripted input (`tests\InputCheck`, 92 checks), not yet with a
+What [input.md](input.md) describes, checked on a PC with scripted input (`tests\InputCheck`, 116 checks), not yet with a
 real remote, keyboard or chatpad. What it's built on, from reading how the console gives its input:
 
 - **Keystrokes.** The media remote, USB keyboards and chatpads come through one call, which also gives the controllers'
@@ -709,6 +709,12 @@ real remote, keyboard or chatpad. What it's built on, from reading how the conso
 - **Repeats** come from the console, for the last key pressed: after 400 ms, then every 100 ms, or 150 ms on the remote.
   The remote's button comes up 150 ms after its last signal, so the kit uses the console's repeats for it, where the
   D-pad's every 30 ms would run on for five steps.
+- **The remote's codes.** A stroke has the button's infrared code beside its key. Two codes make most of the keys that
+  matter: X is 0x68 on an Xbox remote and 0x13, channel down, on a Media Center one; the same goes for A (0x66, 0x12). B
+  and Live TV are both 0x25, Y and Guide both 0x26, and the code is all a title gets, so those don't tell the remotes
+  apart. The Xbox remotes' channel buttons are 0x6C and 0x6D; the four colours are 0x5B to 0x5E.
+- **The console acts on some buttons too**, whatever the title does: Play, Pause, Next and Previous also work the
+  background music.
 - **An unplugged keyboard** gives no up for a key that's down: the kit lets go of one that has had no repeat for 1 s.
 - **While the console's UI has the input** a title gets no strokes, and its controllers read as at rest.
 - **The message box** takes 42 characters of title, 42 of a button and 383 of text.
@@ -730,8 +736,9 @@ font has isn't possible from outside Avalonia, whose lookup doesn't ask the app'
 file, and took 13 us on the PC with both fonts read, 56 with ranges to go through.
 
 To check on a console:
-- a remote's every button, and one held; a USB keyboard's letters, shifted, with AltGr and another layout; a chatpad's
-  with both coloured keys; a keyboard unplugged with a key down;
+- an Xbox remote's and a Media Center remote's every button, and one held, with the legends following;
+- a USB keyboard's letters, shifted, with AltGr and another layout, and its function keys; a chatpad's with both
+  coloured keys; a keyboard unplugged with a key down;
 - typing in a `TextBox` and in `OnScreenKeyboard`, with the Guide opened in the middle;
 - the press that closes the Guide or a dialog not reaching the app;
 - the Guide over an animation, and a dialog given to the second controller;

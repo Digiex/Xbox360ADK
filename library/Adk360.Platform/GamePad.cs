@@ -303,6 +303,9 @@ public static class GamePad
     /// A media button pressed, on the console's media remote or a USB keyboard, and a held one's repeats
     /// (<see cref="GamePadMediaCommandEventArgs.IsRepeat"/>). The remote's buttons that a controller has too (the
     /// arrows, OK, Back, A, B, X, Y) raise <see cref="ButtonDownEvent"/> and <see cref="ButtonUpEvent"/> instead.
+    /// A command no handler set <c>Handled</c> for then acts as the controller's button that does the nearest thing:
+    /// Play is A, Previous and Next LB and RB, Rewind and Fast forward the left and the right trigger, Info and Display
+    /// START, and Menu BACK.
     /// </summary>
     public static readonly RoutedEvent<GamePadMediaCommandEventArgs> MediaCommandEvent =
         RoutedEvent.Register<Interactive, GamePadMediaCommandEventArgs>("GamePadMediaCommand", RoutingStrategies.Bubble);
@@ -751,6 +754,13 @@ public sealed class GamePadInputs
             if ((stroke.Flags & Keystroke.Down) != 0)
                 LastUserIndex = stroke.UserIndex;
         }
+        if ((stroke.Flags & Keystroke.Down) != 0)
+        {
+            if ((stroke.Flags & Keystroke.Remote) != 0)
+                LastInput.SetRemote(stroke.Code);
+            else
+                LastInput.Set(stroke.IsChatpad ? InputDevice.Controller : InputDevice.Keyboard);
+        }
         keys.Update(stroke, window, nowMs, stroke.IsChatpad || UserIndex >= 0 ? stroke.UserIndex : LastUserIndex);
     }
 
@@ -789,6 +799,10 @@ public sealed class GamePadInputs
             // Before the events, so a handler of the press sees it.
             if ((given.Buttons & ~input.LastButtons) != 0)
                 LastUserIndex = userIndex;
+            // A press, or a stick or a trigger leaving its rest: not one that's held, or a worn stick that never rests
+            // would take the legends back from the keyboard on each frame.
+            if ((given.Buttons & ~input.LastButtons) != 0 || (input.AtRest && !GamePadInput.IsRest(given)))
+                LastInput.Set(InputDevice.Controller);
             input.Update(given, window, nowMs);
         }
         // Not while the controller is XAM's: in its keyboard BACK and START are editing keys.

@@ -123,6 +123,7 @@ static class Check
         GuideHold();
         Remote();
         Keyboard();
+        Legends();
         Boxes();
         Grid();
         Pause();
@@ -305,7 +306,14 @@ static class Check
         foreach (int vk in new[] { 0xFA, 0x13, 0x5876, 0x5878, 0x5879, 0x587A, 0x587B, 0x587C, 0x5875, 0x5887, 0x5870 })
             Key(vk, flags: down);
         Key(0x5878, flags: repeat);
-        Is("media buttons", Events(), "Play Pause Stop FastForward Rewind Next Previous Info Display Title Menu ~FastForward");
+        Is("media buttons", Events(), "Play +A0 -A Pause Stop FastForward RightT1.00 RightT0.00 Rewind LeftT1.00 LeftT0.00 " +
+            "Next +RightShoulder0 -RightShoulder Previous +LeftShoulder0 -LeftShoulder Info +Start0 -Start Display +Start0 -Start " +
+            "Title Menu +Back0 -Back ~FastForward RightT1.00 RightT0.00");
+        EventHandler<GamePadMediaCommandEventArgs> takes = (_, e) => e.Handled = true;
+        window.AddHandler(GamePad.MediaCommandEvent, takes);
+        Key(0x587A, flags: down);
+        window.RemoveHandler(GamePad.MediaCommandEvent, takes);
+        Is("one the app handles is no button", Events(), "Next");
         Key(0x5800);
         Is("a controller's button as a keystroke is passed over", Events(), "");
         pads.Update(new Keystroke(0x5810, '\0', down), window, now, false);
@@ -360,7 +368,11 @@ static class Check
         Tap(0x58, 'x');
         Is("A and X are letters, not buttons", Events(), "A/None 'a' ^A X/None 'x' ^X");
         Tap(0xB3);
-        Is("a media key", Events(), "MediaPlayPause/None PlayPause ^MediaPlayPause");
+        Is("a media key", Events(), "MediaPlayPause/None PlayPause +A0 -A ^MediaPlayPause");
+        for (int vk = 0x70; vk <= 0x77; vk++)
+            Tap(vk);
+        Is("F1 to F8", Events(), "F1/None +X0 ^F1 -X F2/None +Y0 ^F2 -Y F3/None +LeftShoulder0 ^F3 -LeftShoulder F4/None +RightShoulder0 ^F4 -RightShoulder " +
+            "F5/None +Start0 ^F5 -Start F6/None +Back0 ^F6 -Back F7/None +LeftStick0 ^F7 -LeftStick F8/None +RightStick0 ^F8 -RightStick");
         Tap(0x64);
         Is("the number pad with Num Lock off", Events(), "Left/None +DPadLeft0 ^Left -DPadLeft");
         Tap(0x64, '4', Keystroke.NumLock);
@@ -399,6 +411,128 @@ static class Check
         Tap(0x74);
         Is("a window's key binding", Events(), "F5! ^F5");
         window.KeyBindings.Clear();
+    }
+
+    // What a legend shows: its glyphs' texts in brackets, an arrow or a mark as [*], and its labels.
+    static string Shown(ButtonLegend legend)
+    {
+        var shown = new StringBuilder();
+        void Walk(Control c)
+        {
+            if (!c.IsVisible)
+                return;
+            if (c is TextBlock text)
+                shown.Append(c.Parent is StackPanel ? text.Text + "; " : "[" + text.Text + "] ");
+            else if (c is Avalonia.Controls.Shapes.Path)
+                shown.Append("[*] ");
+            else if (c is Panel panel)
+                foreach (Control child in panel.Children)
+                    Walk(child);
+            else if (c is Border { Child: Control inside })
+                Walk(inside);
+        }
+        Walk(legend);
+        return shown.ToString().Trim();
+    }
+
+    static void Legends()
+    {
+        const int remote = Keystroke.Down | Keystroke.Remote;
+        script.States[0] = script.States[1] = default;
+        poller.PollOnce();
+        Frame();
+        var legend = new ButtonLegend { Text = "A play   LB RB sections   START details   X search" };
+        var follower = new ButtonLegend { FollowsFocus = true };
+        var typed = new OnScreenKeyboard { Height = 200 };
+        var plain = new Border { Focusable = true, Width = 10, Height = 10 };
+        ButtonLegend.SetAButtonText(plain, "open");
+        ButtonLegend.SetMoreText(plain, "LEFT RIGHT next");
+        window.Content = new StackPanel { Children = { legend, follower, plain, typed } };
+        Jobs();
+        plain.Focus();
+        Jobs();
+        script.States[0] = new GamePadState { Buttons = GamePadState.RightThumb };
+        poller.PollOnce();
+        Frame();
+        script.States[0] = default;
+        poller.PollOnce();
+        Frame();
+        Is("a controller's press", LastInput.Device, InputDevice.Controller);
+        Is("its legend", Shown(legend), "[A] play; [LB] [RB] sections; [START] details; [X] search;");
+        Is("its legend following the focus", Shown(follower), "[A] open; [*] [*] next;");
+        int changes = 0;
+        InputDevice during = default;
+        Action changed = () => changes++;
+        EventHandler<KeyEventArgs> sees = (_, _) => during = LastInput.Device;
+        LastInput.DeviceChanged += changed;
+        plain.KeyDown += sees;
+        Tap(0x41, 'a');
+        Tap(0x42, 'b');
+        plain.KeyDown -= sees;
+        Is("a key: the device changes once, before the key's event", (LastInput.Device, changes, during), (InputDevice.Keyboard, 1, InputDevice.Keyboard));
+        Is("the keyboard's legend", Shown(legend), "[Enter] play; [F3] [F4] sections; [F5] details; [F1] search;");
+        Is("following the focus", Shown(follower), "[Enter] open; [*] [*] next;");
+        typed.Focus();
+        Jobs();
+        Is("the on-screen keyboard's own keys", Shown(follower), "[Backspace] delete; [F2] keyboard;");
+        Key(0x5814, flags: remote);
+        Key(0x5814, flags: Keystroke.Up | Keystroke.Remote);
+        Is("the remote's legend", (LastInput.Device, Shown(legend)), (InputDevice.Remote, "[OK] play; [*] [*] sections; [Info] details; [X] [CH -] search;"));
+        Is("and the on-screen keyboard's", Shown(follower), "[OK] type; [X] [CH -] delete; [Y] [Guide] keyboard;");
+        plain.Focus();
+        Jobs();
+        Events();
+        Key(0x5802, '\0', remote, 0x13);
+        Key(0x5802, '\0', Keystroke.Up | Keystroke.Remote, 0x13);
+        Is("a Media Center remote's channel down is X", (Events(), LastInput.Device), ("+X0 -X", InputDevice.MediaCenterRemote));
+        typed.Focus();
+        Jobs();
+        Is("its legend", Shown(follower), "[OK] type; [CH -] delete; [Guide] keyboard;");
+        Tap(0x41, 'a');
+        Events();
+        Key(0x5814, '\0', remote, 0x22);
+        Key(0x5814, '\0', Keystroke.Up | Keystroke.Remote, 0x22);
+        Is("which remote it is is remembered", LastInput.Device, InputDevice.MediaCenterRemote);
+        plain.Focus();
+        Jobs();
+        Events();
+        foreach (int colour in new[] { 0x588B, 0x588C, 0x588D, 0x588E })
+        {
+            Key(colour, '\0', remote, colour - 0x5830);
+            Key(colour, '\0', Keystroke.Up | Keystroke.Remote, colour - 0x5830);
+        }
+        Is("red, green, yellow and blue", Events(), "+B0 -B +A0 -A +Y0 -Y +X0 -X");
+        typed.Focus();
+        Jobs();
+        Key(0x5802, '\0', remote, 0x68);
+        Key(0x5802, '\0', Keystroke.Up | Keystroke.Remote, 0x68);
+        Is("the Xbox remote's X", (LastInput.Device, Shown(follower)), (InputDevice.XboxRemote, "[OK] type; [X] delete; [Y] keyboard;"));
+        legend.Text = "B back";
+        Is("a text set since", Shown(legend), "[Back] back;");
+        ((Panel)window.Content).Children.Remove(legend);
+        script.States[0] = new GamePadState { LeftX = 32767 };
+        poller.PollOnce();
+        Frame();
+        Is("a stick pushed", LastInput.Device, InputDevice.Controller);
+        Tap(0x41, 'a');
+        Frame();
+        Is("one still held doesn't take it back", LastInput.Device, InputDevice.Keyboard);
+        ((Panel)window.Content).Children.Add(legend);
+        Jobs();
+        Is("a legend put back", Shown(legend), "[Esc] back;");
+        pads.Update(new Keystroke(0x41, 'a', Keystroke.Down, 0, 1, true), window, now, false);
+        Is("another controller's chatpad is a controller", LastInput.Device, InputDevice.Controller);
+        pads.Update(new Keystroke(0x41, 'a', Keystroke.Down), window, now, true);
+        Is("nothing changes under the Guide", LastInput.Device, InputDevice.Controller);
+        Is("names for a sentence", (ButtonGlyph.NameOf(GamePadButton.A, InputDevice.Keyboard), ButtonGlyph.NameOf(GamePadButton.A, InputDevice.Remote),
+            ButtonGlyph.NameOf(GamePadButton.A, InputDevice.Controller)), ("Enter", "OK", "A"));
+        Is("Y's on the remotes", (ButtonGlyph.NameOf(GamePadButton.Y, InputDevice.Remote), ButtonGlyph.NameOf(GamePadButton.Y, InputDevice.XboxRemote),
+            ButtonGlyph.NameOf(GamePadButton.Y, InputDevice.MediaCenterRemote)), ("Y / Guide", "Y", "Guide"));
+        LastInput.DeviceChanged -= changed;
+        script.States[0] = default;
+        poller.PollOnce();
+        Frame();
+        Events();
     }
 
     sealed class Run(Action action) : System.Windows.Input.ICommand

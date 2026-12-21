@@ -60,6 +60,8 @@ namespace Adk360.Controls
             ButtonLegend.SetAButtonText(this, "type");
             ButtonLegend.SetXButtonText(this, "delete");
             ButtonLegend.SetYButtonText(this, KeyboardText);
+            // A keyboard types straight in: no key presses the selected letter.
+            ButtonLegend.SetKeys(this, "A= X=Backspace");
             ItemInvoked += (_, e) => Press((string)e.Item);
             ItemButton += (_, e) =>
             {
