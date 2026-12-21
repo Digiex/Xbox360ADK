@@ -1841,7 +1841,7 @@ workflow for an hour. No key is kept anywhere. A version published to nuget.org 
 <p>Then, for each release, once its packages are attached:</p>
 <div class="highlight"><pre><span></span><code>gh<span class="w"> </span>workflow<span class="w"> </span>run<span class="w"> </span>nuget.yml<span class="w"> </span>-R<span class="w"> </span>Digiex/Xbox360ADK<span class="w"> </span>-f<span class="w"> </span><span class="nv">tag</span><span class="o">=</span>v0.2.1
 </code></pre></div>
-<p>(or Actions &gt; Publish to nuget.org &gt; Run workflow). The run stops unless it finds all eight packages at the tag's
+<p>(or Actions &gt; Publish to nuget.org &gt; Run workflow). The run stops unless it finds all nine packages at the tag's
 version, and <code>--skip-duplicate</code> makes a second run push only what the first didn't.</p>
 <p>By hand instead, with an API key from nuget.org: <code>dotnet nuget push dist\nuget\*.&lt;version&gt;.nupkg -s
 https://api.nuget.org/v3/index.json -k &lt;key&gt;</code>.</p>
