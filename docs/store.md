@@ -29,7 +29,8 @@ An app made with `dotnet new xbox360app` ([NuGet packages](nuget.md)) has all it
   `minSilverdash`.
 - `icon` and `screenshots` name files by their paths from the manifest's folder, such as `"icon": "Assets/icon.png"`:
   the icon is a square PNG of 64 to 512 pixels.
-- Leave out `version`, `format`, `package` and `launch`: the build fills them in.
+- Leave out `version`, `format`, `package` and `launch`: the build fills them in. Leave out `platform` too: an `xex`
+  runs on the Xbox 360 (`xbox360`), which the store takes as given.
 
 ## Making the release's assets
 
