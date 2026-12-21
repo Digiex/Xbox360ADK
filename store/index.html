@@ -1579,7 +1579,8 @@ and listed by itself. What a release carries is in the store's
     <code>minSilverdash</code>.</li>
 <li><code>icon</code> and <code>screenshots</code> name files by their paths from the manifest's folder, such as <code>"icon": "Assets/icon.png"</code>:
     the icon is a square PNG of 64 to 512 pixels.</li>
-<li>Leave out <code>version</code>, <code>format</code>, <code>package</code> and <code>launch</code>: the build fills them in.</li>
+<li>Leave out <code>version</code>, <code>format</code>, <code>package</code> and <code>launch</code>: the build fills them in. Leave out <code>platform</code> too: an <code>xex</code>
+    runs on the Xbox 360 (<code>xbox360</code>), which the store takes as given.</li>
 </ul>
 <h2 id="making-the-releases-assets">Making the release's assets<a class="headerlink" href="#making-the-releases-assets" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="n">dotnet</span> <span class="n">publish</span> <span class="n">-c</span> <span class="n">Release</span> <span class="n">-p</span><span class="p">:</span><span class="n">Adk360Store</span><span class="p">=</span><span class="n">true</span> <span class="n">-p</span><span class="p">:</span><span class="n">Version</span><span class="p">=</span><span class="n">1</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span>
