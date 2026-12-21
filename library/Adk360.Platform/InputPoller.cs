@@ -38,7 +38,11 @@ sealed class InputPoller
     sealed class Console360 : IReader
     {
         public bool ReadController(int user, out GamePadState state) => GamePadInput.ReadController(user, out state);
-        public bool ReadKeystroke(int user, out Keystroke stroke) => KeystrokeInput.Read(user, out stroke);
+        public bool ReadKeystroke(int user, out Keystroke stroke)
+        {
+            stroke = default;
+            return !Adk360.Platform.XboxApp.IsDesktop && KeystrokeInput.Read(user, out stroke);
+        }
     }
 
     readonly GamePadInputs inputs;
@@ -89,7 +93,7 @@ sealed class InputPoller
     {
         try
         {
-            if (xenon_thread_move(HardwareThread) is int status && status != 0)
+            if (!Adk360.Platform.XboxApp.IsDesktop && xenon_thread_move(HardwareThread) is int status && status != 0)
                 Console.WriteLine($"InputPoller: xenon_thread_move({HardwareThread}) failed: 0x{status:X8}");
         }
         catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException)

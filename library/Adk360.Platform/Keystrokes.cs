@@ -208,7 +208,9 @@ sealed class KeystrokeInput
     {
         if (actingKey == 0)
             return;
-        if (nowMs - actingSince > LostKeyMs)
+        // On a PC a key held stops repeating when another is pressed, and always comes up: the window losing the
+        // keyboard lets go of it too (Release).
+        if (nowMs - actingSince > LostKeyMs && !Adk360.Platform.XboxApp.IsDesktop)
             LetGo(window, nowMs);
         else
             pad.Update(acting, window, nowMs);
@@ -321,6 +323,13 @@ sealed class KeystrokeInput
             handled = Send(window, symbol);
         if (key is >= 0xA0 and <= 0xA5)
             return;
+        Act(key, repeat, handled, modifiers, window, nowMs, user);
+    }
+
+    // What a key does past its own events: nothing when they were handled, else the button it stands for. Whether it
+    // did something.
+    bool Act(int key, bool repeat, bool handled, RawInputModifiers modifiers, TopLevel window, long nowMs, int user)
+    {
         if (!repeat)
             LetGo(window, nowMs);
         else if (key == actingKey)
@@ -329,21 +338,43 @@ sealed class KeystrokeInput
             if (handled)
                 LetGo(window, nowMs);
             actingSince = nowMs;
-            return;
+            return true;
         }
         if (handled)
-            return;
+            return false;
         if (keyCommands.TryGetValue(key, out MediaCommand command))
         {
             Command(command, repeat, window, user);
-            return;
+            return true;
         }
         // A repeat of a key that was handled until now (the caret at the end of a text box) isn't a press.
         if (repeat || (modifiers & ~RawInputModifiers.Shift) != 0 || !Acts(key, out GamePadState state))
-            return;
+            return false;
         pad.UserIndex = user;
         (actingKey, acting, actingSince) = (key, state, nowMs);
         pad.Update(state, window, nowMs);
+        return true;
+    }
+
+    // A key on a PC, by Avalonia's name for it: its own events have been.
+    public bool DesktopDown(Key named, KeyModifiers modifiers, bool handled, TopLevel window, long nowMs, int user)
+    {
+        int key = Array.IndexOf(keys, named);
+        if (key <= 0 || key is >= 0xA0 and <= 0xA5)
+            return false;
+        bool repeat = IsDown(key);
+        down[key >> 5] |= 1u << (key & 31);
+        return Act(key, repeat, handled, (RawInputModifiers)modifiers, window, nowMs, user);
+    }
+
+    public void DesktopUp(Key named, TopLevel window, long nowMs)
+    {
+        int key = Array.IndexOf(keys, named);
+        if (key <= 0)
+            return;
+        down[key >> 5] &= ~(1u << (key & 31));
+        if (key == actingKey)
+            LetGo(window, nowMs);
     }
 
     // A media button: its event, then the controller's button that does the nearest thing when nothing handled it.

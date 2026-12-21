@@ -380,7 +380,7 @@ namespace Adk360.Controls
     /// that: a width or a stretched place sideways, a height or a star row down.
     /// </para>
     /// </remarks>
-    public class TileGrid : UserControl
+    public partial class TileGrid : UserControl
     {
         // Past the dead zone, as GamePad's events have them: with the Silverlight runtime's dead zones a stick moves the
         // selection at 76% of its way and is let go at 62%, and a trigger pages at 56% and is let go at 38%.
@@ -532,6 +532,8 @@ namespace Adk360.Controls
             AddHandler(GamePad.ButtonDownEvent, OnButtonDown);
             AddHandler(GamePad.ThumbStickMovedEvent, OnThumbStickMoved);
             AddHandler(GamePad.TriggerMovedEvent, OnTriggerMoved);
+            if (XboxApp.IsDesktop)
+                TakeMouse();
             triggerRepeat.Interval = TimeSpan.FromMilliseconds(GlideTickMs);
             triggerRepeat.Tick += (_, _) =>
             {

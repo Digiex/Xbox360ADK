@@ -221,6 +221,8 @@ public static unsafe class Guide
     {
         if (maxLength < 1)
             throw new ArgumentOutOfRangeException(nameof(maxLength));
+        if (XboxApp.IsDesktop && DesktopKeyboard != null)
+            return DesktopKeyboard(title, description, defaultText, maxLength);
         Call call = Call.Begin((maxLength + 1) * sizeof(char));
         char* text = (char*)call.Answer;
         uint returned = XamShowKeyboardUI(User(userIndex), 0, call.String(defaultText), call.String(title),
@@ -230,6 +232,13 @@ public static unsafe class Guide
         call.Start(returned);
         return answer.Task;
     }
+
+    /// <summary>
+    /// On a PC (<see cref="XboxApp.RunDesktop{TApp}"/>), where there's no console's keyboard: what
+    /// <see cref="ShowKeyboardAsync"/> shows, given the title, the description, the text to start with and the most
+    /// characters. Adk360.Controls' OverlayKeyboard has one.
+    /// </summary>
+    public static Func<string, string, string, int, Task<string>> DesktopKeyboard { get; set; }
 
     /// <summary>
     /// Takes XAM's notifications and completes the dialogs that have been answered. <see cref="XboxApp"/> calls it once a

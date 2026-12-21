@@ -54,7 +54,9 @@ public static class SplashScreen
     static volatile bool held;
     static double heldUntil;
     static Border overlay;
-    static WriteableBitmap overlayImage;
+    static Bitmap overlayImage;
+    // On a PC (XboxApp.RunDesktop): the image's file, in place of the package's splash.raw.
+    internal static string DesktopImage { get; set; }
     // The app's content, hidden under the splash in frames rendered while it's held; the frames presented by then.
     static Control appContent;
     static int presentedAtDismiss;
@@ -159,7 +161,7 @@ public static class SplashScreen
     // hidden: the app's own content within it, hidden in frames rendered while the splash is held.
     internal static Control Wrap(Control content, Control hidden)
     {
-        if (FadeOutMs <= 0 || !(LoadRaw() is WriteableBitmap image))
+        if (FadeOutMs <= 0 || !((XboxApp.IsDesktop ? LoadFile() : LoadRaw()) is Bitmap image))
             return content;
         appContent = hidden;
         var size = image.PixelSize;
@@ -210,6 +212,19 @@ public static class SplashScreen
             overlayImage = null;
         }
         DispatcherTimer.RunOnce(Done, TimeSpan.FromMilliseconds(FadeOutMs + 100));
+    }
+
+    static Bitmap LoadFile()
+    {
+        try
+        {
+            return DesktopImage != null && File.Exists(DesktopImage) ? new Bitmap(DesktopImage) : null;
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"SplashScreen: {DesktopImage}: {e.Message}");
+            return null;
+        }
     }
 
     // splash.raw: the width and height, big-endian, then each pixel as 0x00RRGGBB (bytes 0, R, G, B), row by row.

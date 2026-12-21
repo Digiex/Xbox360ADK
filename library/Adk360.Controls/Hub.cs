@@ -22,6 +22,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Adk360.Input;
+using Adk360.Platform;
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Controls;
@@ -403,7 +404,14 @@ namespace Adk360.Controls
                     IsHitTestVisible = false,
                 };
                 boldHeaders.Add(boldWidth);
-                headersPanel.Children.Add(new Panel { Margin = new Thickness(0, 0, headerSpacing, 0), Children = { boldWidth, header } });
+                var cell = new Panel { Margin = new Thickness(0, 0, headerSpacing, 0), Children = { boldWidth, header } };
+                headersPanel.Children.Add(cell);
+                if (XboxApp.IsDesktop)
+                {
+                    // On a PC a click on a section's name shows it.
+                    int index = headers.Count - 1;
+                    Mouse.Clicked(cell, () => ShowSection(index));
+                }
             }
             // What the focused control's buttons do, as each says, then the bumpers.
             ButtonLegend.SetMoreText(this, "LB RB  sections");

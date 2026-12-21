@@ -77,7 +77,7 @@ namespace Adk360.Platform;
 /// public static int Main(string[] args) => XboxApp.Run&lt;App&gt;(() => new MainView());
 /// </code>
 /// </example>
-public static class XboxApp
+public static partial class XboxApp
 {
     /// <summary>
     /// The screen's size in Avalonia's units: 1280x720. Where the console's output is 1080p and widescreen, the app draws
@@ -170,7 +170,7 @@ public static class XboxApp
     /// Frames that presented something new since <see cref="Run{TApp}"/> started. A frame where nothing changed
     /// presents nothing and isn't counted.
     /// </summary>
-    public static int Presented => XsdkPlatform.Window?.Frames ?? 0;
+    public static int Presented => IsDesktop ? (int)Frames : XsdkPlatform.Window?.Frames ?? 0;
 
     // How long a still screen goes without a frame: well inside the 5 s XAM allows when the console is turned off.
     const int StillPresentMs = 1000;

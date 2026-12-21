@@ -63,6 +63,9 @@ public static class LastInput
         Set(remote);
     }
 
+    // The mouse has no legends of its own: whoever uses it is at the keyboard.
+    internal static void PointerUsed() => Set(InputDevice.Keyboard);
+
     internal static void Set(InputDevice device)
     {
         if (Device == device)

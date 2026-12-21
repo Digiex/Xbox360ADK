@@ -478,7 +478,11 @@ public sealed class GamePadInput
     public static unsafe bool ReadController(int userIndex, out GamePadState state)
     {
         state = default;
-        if (noController || (uint)userIndex > 3)
+        if ((uint)userIndex > 3)
+            return false;
+        if (Adk360.Platform.XboxApp.IsDesktop)
+            return XInput.Read(userIndex, out state);
+        if (noController)
             return false;
         InputState raw;
         try
@@ -730,6 +734,16 @@ public sealed class GamePadInputs
             keys.Frame(window, nowMs);
         return chord;
     }
+
+    // On a PC (XboxApp.RunDesktop) a key's events are Avalonia's own: these take it after them, and say whether it
+    // acted as a button.
+    internal bool KeyDown(Avalonia.Input.Key key, Avalonia.Input.KeyModifiers modifiers, bool handled, TopLevel window, long nowMs)
+    {
+        LastInput.Set(InputDevice.Keyboard);
+        return keys.DesktopDown(key, modifiers, handled, window, nowMs, Math.Max(LastUserIndex, 0));
+    }
+
+    internal void KeyUp(Avalonia.Input.Key key, TopLevel window, long nowMs) => keys.DesktopUp(key, window, nowMs);
 
     /// <summary>
     /// Takes one keystroke, read or scripted, and raises its events on the window's focused element, unless the Guide

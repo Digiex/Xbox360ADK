@@ -25,6 +25,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Adk360.Input;
+using Adk360.Platform;
 
 namespace Adk360.Controls
 {
@@ -64,6 +65,24 @@ namespace Adk360.Controls
         /// DOWN for the D-pad.
         /// </summary>
         public static bool IsButton(string word) => Array.IndexOf(names, word) >= 0;
+
+        // Does what the button drawn does, for a click on it (a PC's).
+        internal static void Press(string name)
+        {
+            if (name is "LT" or "RT")
+            {
+                XboxApp.PullTrigger(name == "LT" ? GamePadSide.Left : GamePadSide.Right);
+                return;
+            }
+            foreach (GamePadButton button in Enum.GetValues<GamePadButton>())
+            {
+                if (NameOf(button) == name)
+                {
+                    XboxApp.PressButton(button);
+                    return;
+                }
+            }
+        }
 
         /// <summary>
         /// Gets the name the kit draws a button by: "LB", "RB", "START" and "BACK" for the shoulders, START and BACK,
@@ -681,6 +700,15 @@ namespace Adk360.Controls
             {
                 Control glyph = Glyph(words[i]);
                 glyph.Margin = new Thickness(i == 0 ? 0 : GlyphSize * 0.18, 0, 0, 0);
+                if (XboxApp.IsDesktop)
+                {
+                    // On a PC each button's drawing, and an item's label for its first button, is clicked to press it.
+                    string button = words[i];
+                    glyph = new Panel { Children = { glyph } };
+                    Mouse.Clicked(glyph, () => ButtonGlyph.Press(button));
+                    if (i == 0)
+                        Mouse.Clicked(row, () => ButtonGlyph.Press(button));
+                }
                 row.Children.Add(glyph);
                 i++;
             }
