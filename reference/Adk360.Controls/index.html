@@ -497,6 +497,8 @@
       
         
       
+        
+      
     
     
     
@@ -667,6 +669,34 @@
     
   
     Previewing layouts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../desktop/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running on a PC
   
 
     
@@ -1322,6 +1352,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#mouse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mouse
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#navigationargs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1348,6 +1389,17 @@
     <span class="md-ellipsis">
       
         OverlayDialog
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#overlaykeyboard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        OverlayKeyboard
       
     </span>
   </a>
@@ -2004,6 +2056,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#mouse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mouse
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#navigationargs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2030,6 +2093,17 @@
     <span class="md-ellipsis">
       
         OverlayDialog
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#overlaykeyboard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        OverlayKeyboard
       
     </span>
   </a>
@@ -2265,6 +2339,10 @@
 <td>The kit's timings and easing, shared by <a href="#tilegrid"><code>TileGrid</code></a>, <a href="#hub"><code>Hub</code></a> and the other controls, as the console's dashboard moves. Set them at startup to change how all the controls move.</td>
 </tr>
 <tr>
+<td><a href="#mouse"><code>Mouse</code></a></td>
+<td>Clicks with a PC's mouse, for controls made for a controller.</td>
+</tr>
+<tr>
 <td><a href="#navigationargs"><code>NavigationArgs</code></a></td>
 <td>What <a href="#apppage"><code>AppPage.OnNavigatedTo</code></a> is told about a navigation to a page.</td>
 </tr>
@@ -2275,6 +2353,10 @@
 <tr>
 <td><a href="#overlaydialog"><code>OverlayDialog</code></a></td>
 <td>A message with buttons over the page, drawn in the kit's look (<a href="#palette"><code>Palette</code></a>) and answered with the controller. The page goes dim under it; its buttons are a column the D-pad moves through, A picks one, and B, when the dialog allows it, answers nothing.<br><code>int? answer = await OverlayDialog.ShowAsync("Delete this?", "It can't be brought back.", new[] { "Delete", "Keep" }, focusButton: 1);</code><br>While it's up it has the focus, so the page under it gets none of the controller's input; when it closes, focus goes back to what had it. For the console's own message box, with the system's look, use <a href="../Adk360.Platform/#guide"><code>Guide.ShowMessageBoxAsync</code></a>; use this one for more than three buttons, the app's theme, or a dialog that can't be cancelled.</td>
+</tr>
+<tr>
+<td><a href="#overlaykeyboard"><code>OverlayKeyboard</code></a></td>
+<td>A keyboard over the page that asks for a line of text, for <a href="../Adk360.Platform/#guide"><code>Guide.DesktopKeyboard</code></a>.</td>
 </tr>
 <tr>
 <td><a href="#palette"><code>Palette</code></a></td>
@@ -2541,7 +2623,7 @@
 <h2 id="buttonglyph">ButtonGlyph<a class="headerlink" href="#buttonglyph" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">ButtonGlyph</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/ButtonLegend.cs#L36">source</a></p>
+<p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/ButtonLegend.cs#L37">source</a></p>
 <p>Draws the controller's buttons: A, B, X and Y as their coloured faces, and the shoulders, triggers, START and BACK as labelled grey shapes; and the keys of a USB keyboard and the buttons of a remote that do the same. <a href="#buttonlegend"><code>ButtonLegend</code></a> uses it; an app can put a glyph anywhere.</p>
 <p><strong>Methods</strong></p>
 <table>
@@ -2612,7 +2694,7 @@
 <h2 id="buttonlegend">ButtonLegend<a class="headerlink" href="#buttonlegend" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">ButtonLegend</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">StackPanel</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyPropertyChanged</span><span class="p">,</span><span class="w"> </span><span class="n">IDataContextProvider</span><span class="p">,</span><span class="w"> </span><span class="n">ILogical</span><span class="p">,</span><span class="w"> </span><span class="n">IThemeVariantHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceNode</span><span class="p">,</span><span class="w"> </span><span class="n">IStyleHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetLogicalParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISetInheritanceParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISupportInitialize</span><span class="p">,</span><span class="w"> </span><span class="n">INamed</span><span class="p">,</span><span class="w"> </span><span class="n">IInputElement</span><span class="p">,</span><span class="w"> </span><span class="n">IDataTemplateHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetterValue</span><span class="p">,</span><span class="w"> </span><span class="n">IChildIndexProvider</span><span class="p">,</span><span class="w"> </span><span class="n">INavigableContainer</span><span class="p">,</span><span class="w"> </span><span class="n">IScrollSnapPointsInfo</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Controls</code> · inherits <code>StackPanel</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/ButtonLegend.cs#L309">source</a></p>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <code>StackPanel</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/ButtonLegend.cs#L328">source</a></p>
 <p>A row of controller buttons and what they do, at the foot of a page. Set <a href="#buttonlegend"><code>ButtonLegend.Text</code></a> to items three spaces apart, each the buttons and then what they do: <code>"A play   START details   LB RB sections"</code>.</p>
 <p>With <a href="#buttonlegend"><code>ButtonLegend.FollowsFocus</code></a>, the legend shows what the focused control says instead: the <code>AButtonText</code>, <code>BButtonText</code>, <code>XButtonText</code> and <code>YButtonText</code> attached properties of the focused control, or of the nearest control above it that has them (they're inherited down the tree), and <code>MoreText</code> for other buttons in the <a href="#buttonlegend"><code>ButtonLegend.Text</code></a> form (<code>"LB RB sections"</code>). An empty or missing text hides that button. Any control can carry them.</p>
 <p>The buttons are drawn as the device last pressed has them (<a href="../Adk360.Input/#lastinput"><code>LastInput.Device</code></a>), and drawn again as the user picks up another: "A play" is a green A, a keyboard's Enter key or the media remote's OK. The text always names the controller's buttons. A control that takes some keys itself says so with <code>Keys</code>.</p>
@@ -2885,7 +2967,7 @@
 <h2 id="focushelper">FocusHelper<a class="headerlink" href="#focushelper" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">FocusHelper</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Hub.cs#L42">source</a></p>
+<p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Hub.cs#L43">source</a></p>
 <p>Gives a control focus once it can take it. A control's <code>Focus()</code> fails while a control isn't attached or laid out yet, and the controller's input goes to the focused control only, so this tries again each frame for up to about a second. The latest request wins.</p>
 <p><strong>Methods</strong></p>
 <table>
@@ -2987,7 +3069,7 @@
 <h2 id="hub">Hub<a class="headerlink" href="#hub" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Hub</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">UserControl</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyPropertyChanged</span><span class="p">,</span><span class="w"> </span><span class="n">IDataContextProvider</span><span class="p">,</span><span class="w"> </span><span class="n">ILogical</span><span class="p">,</span><span class="w"> </span><span class="n">IThemeVariantHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceNode</span><span class="p">,</span><span class="w"> </span><span class="n">IStyleHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetLogicalParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISetInheritanceParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISupportInitialize</span><span class="p">,</span><span class="w"> </span><span class="n">INamed</span><span class="p">,</span><span class="w"> </span><span class="n">IInputElement</span><span class="p">,</span><span class="w"> </span><span class="n">IDataTemplateHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetterValue</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Controls</code> · inherits <code>UserControl</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Hub.cs#L163">source</a></p>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <code>UserControl</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Hub.cs#L164">source</a></p>
 <p>The dashboard's hub: the sections' names along the top, one section shown at a time, and LB and RB, or a D-pad push past a section's left or right edge, moving to the next. The new section slides in from its side and fades in, and each section's wallpaper fades into the next one's (see <a href="#motion"><code>Motion</code></a> for the timings).</p>
 <p>A section is any control with a <a href="#tilegrid"><code>TileGrid</code></a> to focus (<a href="#hubsection"><code>HubSection</code></a>). It's built the first time the user stops on it, 300 ms after the last move, and shown meanwhile as an empty view, then faded in; <a href="#hub"><code>Hub.Prebuild</code></a> builds one ahead, out of sight. A push past an edge moves to the next section only as a press of its own, at least 400 ms after the move before it, so a held D-pad or stick stops at the end of a section.</p>
 <p>The app fills in the rest: <a href="#hub"><code>Hub.TopRight</code></a>, <a href="#hub"><code>Hub.Footer</code></a>, <a href="#hub"><code>Hub.Logo</code></a>, the brushes, and <a href="#hub"><code>Hub.SectionShown</code></a> to follow the section. The section shown is kept for all hubs, so a hub page made again comes back to it (<a href="#hub"><code>Hub.Reset</code></a> goes back to the first).</p>
@@ -3169,7 +3251,7 @@
 <h2 id="hubsection">HubSection<a class="headerlink" href="#hubsection" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">HubSection</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Hub.cs#L89">source</a></p>
+<p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Hub.cs#L90">source</a></p>
 <p>One of a <a href="#hub"><code>Hub</code></a>'s sections: its name, and how to build its view. The hub builds it the first time the user stops on it, or ahead with <a href="#hub"><code>Hub.Prebuild</code></a>.</p>
 <p><strong>Methods</strong></p>
 <table>
@@ -3571,6 +3653,26 @@
 </tr>
 </tbody>
 </table>
+<h2 id="mouse">Mouse<a class="headerlink" href="#mouse" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Mouse</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Mouse.cs#L13">source</a></p>
+<p>Clicks with a PC's mouse, for controls made for a controller.</p>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static void Clicked(Control control, Action click)</code></td>
+<td>Does something when the control is clicked with the left button: pressed and let go over it. The focus stays where it is.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="navigationargs">NavigationArgs<a class="headerlink" href="#navigationargs" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">NavigationArgs</span>
 </code></pre></div>
@@ -3806,6 +3908,57 @@
 <tr>
 <td><code>public static string SelectText</code></td>
 <td>What A does in a dialog's legend, for all dialogs: "select" by default. Set it for another language before a dialog opens; <code>null</code> or empty leaves A out of the legend.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="overlaykeyboard">OverlayKeyboard<a class="headerlink" href="#overlaykeyboard" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">OverlayKeyboard</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Panel</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyPropertyChanged</span><span class="p">,</span><span class="w"> </span><span class="n">IDataContextProvider</span><span class="p">,</span><span class="w"> </span><span class="n">ILogical</span><span class="p">,</span><span class="w"> </span><span class="n">IThemeVariantHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceNode</span><span class="p">,</span><span class="w"> </span><span class="n">IStyleHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetLogicalParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISetInheritanceParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISupportInitialize</span><span class="p">,</span><span class="w"> </span><span class="n">INamed</span><span class="p">,</span><span class="w"> </span><span class="n">IInputElement</span><span class="p">,</span><span class="w"> </span><span class="n">IDataTemplateHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetterValue</span><span class="p">,</span><span class="w"> </span><span class="n">IChildIndexProvider</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <code>Panel</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/OverlayKeyboard.cs#L20">source</a></p>
+<p>A keyboard over the page that asks for a line of text, for <a href="../Adk360.Platform/#guide"><code>Guide.DesktopKeyboard</code></a>.</p>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static Task&lt;string&gt; ShowAsync(string title, string description, string text, int maxLength)</code></td>
+<td>Shows the keyboard over the page (<a href="../Adk360.Platform/#xboxapp"><code>XboxApp.Overlay</code></a>).</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fields</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static string ClearText</code></td>
+<td>The keyboard's letters, and the names of its other keys.</td>
+</tr>
+<tr>
+<td><code>public static string DeleteText</code></td>
+<td>The keyboard's letters, and the names of its other keys.</td>
+</tr>
+<tr>
+<td><code>public static string LegendText</code></td>
+<td>The legend: what the buttons do.</td>
+</tr>
+<tr>
+<td><code>public static string Letters</code></td>
+<td>The keyboard's letters, and the names of its other keys.</td>
+</tr>
+<tr>
+<td><code>public static string SpaceText</code></td>
+<td>The keyboard's letters, and the names of its other keys.</td>
 </tr>
 </tbody>
 </table>
@@ -4104,7 +4257,7 @@
 <h2 id="tilegrid">TileGrid<a class="headerlink" href="#tilegrid" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">TileGrid</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">UserControl</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyPropertyChanged</span><span class="p">,</span><span class="w"> </span><span class="n">IDataContextProvider</span><span class="p">,</span><span class="w"> </span><span class="n">ILogical</span><span class="p">,</span><span class="w"> </span><span class="n">IThemeVariantHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceNode</span><span class="p">,</span><span class="w"> </span><span class="n">IStyleHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetLogicalParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISetInheritanceParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISupportInitialize</span><span class="p">,</span><span class="w"> </span><span class="n">INamed</span><span class="p">,</span><span class="w"> </span><span class="n">IInputElement</span><span class="p">,</span><span class="w"> </span><span class="n">IDataTemplateHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetterValue</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Controls</code> · inherits <code>UserControl</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/TileGrid.cs#L383">source</a></p>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <code>UserControl</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/TileGrid.Mouse.cs#L13">source</a></p>
 <p>A scrolling grid or list of tiles, moved through with the D-pad or the left stick, paging with the triggers; one line or many, horizontal or vertical. It takes focus as one control, draws the selection itself, and only makes tiles for the part on screen, so large libraries stay fast. A opens the selected item (<a href="#tilegrid"><code>TileGrid.ItemInvoked</code></a>); other buttons are offered to the page through <a href="#tilegrid"><code>TileGrid.ItemButton</code></a>. Moving past an edge raises <a href="#tilegrid"><code>TileGrid.EdgeReached</code></a>.</p>
 <p>Set <a href="#tilegrid"><code>TileGrid.TileTemplate</code></a> to make the tiles, then <a href="#tilegrid"><code>TileGrid.Items</code></a>. A held D-pad or stick speeds up the longer it's held; fast enough, the grid quick-scrolls (<a href="#tilegrid"><code>TileGrid.QuickScroll</code></a>).</p>
 <p>Across the scroll the grid asks for its lines' room: a grid scrolling sideways is as tall as <a href="#tilegrid"><code>TileGrid.Lines</code></a> tiles and the spaces between them unless it's given a height, and one scrolling down, with a <a href="#tilegrid"><code>TileGrid.TileWidth</code></a>, as wide. Along the scroll it asks for nothing and takes the room it's given, so give it that: a width or a stretched place sideways, a height or a star row down.</p>

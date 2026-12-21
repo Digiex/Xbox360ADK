@@ -497,6 +497,8 @@
       
         
       
+        
+      
     
     
     
@@ -667,6 +669,34 @@
     
   
     Previewing layouts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../desktop/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running on a PC
   
 
     
@@ -2055,7 +2085,7 @@
 <h2 id="gamepadinputs">GamePadInputs<a class="headerlink" href="#gamepadinputs" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">GamePadInputs</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/GamePad.cs#L608">source</a></p>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/GamePad.cs#L612">source</a></p>
 <p>The four controllers' input, as <a href="../Adk360.Platform/#xboxapp"><code>XboxApp</code></a> takes it once a frame: a <a href="#gamepadinput"><code>GamePadInput</code></a> for each, so any controller drives the app, as on the Silverlight runtime, and each event says which one it came from (<a href="#gamepadbuttoneventargs"><code>GamePadButtonEventArgs.UserIndex</code></a>); and the media remote's, USB keyboard's and chatpads' keystrokes. As the Guide or one of XAM's dialogs comes up, what was held is let go in the app at once; until it closes, and until everything on a controller is let go after that (buttons, sticks and triggers), none of that controller's input reaches the app. BACK and START held together for a second on one controller ask the app to end.</p>
 <p><strong>Properties</strong></p>
 <table>

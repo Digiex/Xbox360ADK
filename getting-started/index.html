@@ -677,6 +677,8 @@
       
         
       
+        
+      
     
     
     
@@ -847,6 +849,34 @@
     
   
     Previewing layouts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../desktop/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running on a PC
   
 
     
@@ -1845,9 +1875,15 @@ its name to friends. An app has none of its own by default: it runs as the Xbox 
 devkit, 2026-12-16). To give the app an ID, and a name with it:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">&lt;Adk360TitleId&gt;</span>41444B01<span class="nt">&lt;/Adk360TitleId&gt;</span>
 <span class="nt">&lt;Adk360TitleName&gt;</span>My<span class="w"> </span>App<span class="nt">&lt;/Adk360TitleName&gt;</span>
+<span class="nt">&lt;Adk360TitleIcon&gt;</span>icon.png<span class="nt">&lt;/Adk360TitleIcon&gt;</span>
 </code></pre></div>
 <ul>
-<li><strong>Where it goes:</strong> the build writes both into the package's <code>default.xex</code>, and an ahead-of-time build keeps them in
+<li><strong>The icon:</strong> a 64x64 PNG of at most 32 KB, by its path from the project; the build stops on any other. It's kept in
+    the XEX with the name, where file managers and dashboards look for a title's icon.</li>
+<li><strong>A name or an icon without an ID:</strong> both can be set without <code>Adk360TitleId</code>. The app still runs as the Xbox
+    Dashboard, and the console's own screens and friends show that; only what reads the XEX itself, such as
+    Silverdash360's file browser, shows the app's own. An icon with no name set goes with the app's name.</li>
+<li><strong>Where it goes:</strong> the build writes them into the package's <code>default.xex</code>, and an ahead-of-time build keeps them in
     the host it puts there, with no relinking (<code>adk360 title &lt;default.xex&gt;</code> shows what a package has).</li>
 <li><strong>No ID at all:</strong> an XEX without one runs as <code>00000000</code> on the console; the build never makes one.</li>
 <li><strong>Apps from before this:</strong> every app was <code>5853444B</code>. What such an app saved through the console's own storage
