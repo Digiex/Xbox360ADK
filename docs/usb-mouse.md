@@ -8,10 +8,12 @@ built with [xsdk](https://github.com/xenosworks/xsdk), and xsdk itself has nothi
 
 | | Development kernel | Retail kernel |
 |---|---|---|
-| Finding the mouse, plugged in before the title starts | Works | Not run yet |
-| Reading its descriptors | Works | Not run yet |
-| Movement, buttons and wheel | Set up; nobody has moved the mouse yet | Not run yet |
-| Ending the title, or starting another over it | Works | Not run yet |
+| Finding the mouse, plugged in before the title starts | Works | Works |
+| Reading its descriptors | Works | Works |
+| Taking its reports | The kernel's | The driver opens the endpoint and waits, without an error |
+| Movement, buttons and wheel | Nobody has moved the mouse yet | Nobody has moved the mouse yet |
+| Ending the title, and running it again | Works | Works |
+| Starting another title over it | Works | Not tried |
 | Unplugging and plugging in again | Not tried | Not tried |
 
 Run on 2026-12-23 with kernel 2.0.17559 and a wireless keyboard-and-mouse set on one USB receiver.
