@@ -7,6 +7,7 @@ What a person presses reaches the app as routed events on the focused element, f
 | A controller | `GamePad.ButtonDownEvent`, `ButtonUpEvent`, `ThumbStickMovedEvent`, `TriggerMovedEvent` |
 | The media remote, a Windows Media Center remote | the same button events for the buttons a controller has too, `GamePad.MediaCommandEvent` for the rest, which then act as buttons where nothing handles them, and the digits as keys |
 | A USB keyboard, a controller's chatpad | Avalonia's `KeyDown`, `TextInput` and `KeyUp`, as on a PC; a key nothing handles then acts as a controller's button |
+| A USB mouse | Avalonia's pointer events, as on a PC; the right button is also B |
 
 ```csharp
 AddHandler(GamePad.ButtonDownEvent, (object _, GamePadButtonEventArgs e) => { if (e.Button == GamePadButton.X) ... });
@@ -91,6 +92,23 @@ window `KeyBindings`. `OnScreenKeyboard` takes typed characters, Backspace and D
 
 The controllers' buttons also reach a title as keystrokes; the kit doesn't ask for those, so a press comes once. The
 Big Button pads aren't read.
+
+## The mouse
+
+A USB mouse works as it does in an Avalonia app on a PC: `PointerMoved`, `PointerPressed`, `PointerReleased` and
+`PointerWheelChanged`, hover, clicks, dragging, text selection, the wheel in a `ScrollViewer`. An app does nothing for it.
+The kit's controls take it too: pointing at a tile selects it, a click is A, the wheel moves a grid a line, a hub's
+section names and a `ButtonLegend`'s buttons are clicked, and the right button or the mouse's Back button is B anywhere.
+
+- **The cursor** is a round, see-through spot, smaller and fuller while a button is down. It shows once the mouse is moved
+  or clicked, and goes as soon as a controller, a keyboard or a remote is used, or the Guide opens. A knock on the table
+  doesn't bring it back.
+- **`MouseInput`** (`Adk360.Input`) says whether a mouse is there (`IsConnected`), whether the cursor shows
+  (`IsCursorVisible`) and where (`Position`). `Speed` is how far it goes. `Send` does what a mouse's report does, for tests.
+- **The screen** isn't dimmed while the mouse is used, though the console itself doesn't see it.
+
+The mouse may be plugged in before the app starts or while it runs. [USB mice](usb-mouse.md) has how it's read, and what
+has been tried.
 
 ## Which device was used last
 

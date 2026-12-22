@@ -8,8 +8,8 @@
 //   app too.
 // - The keyboard: Avalonia's own key events. A key nothing handled acts as the controller's button it is on the console
 //   (Keystrokes.cs), and types first where the focused control takes text. F11 and Alt+Enter: full screen.
-// - The mouse: the kit's controls take clicks, hover and the wheel themselves (IsDesktop); the right button, and a
-//   mouse's own Back button, are B.
+// - The mouse: the kit's controls take clicks, hover and the wheel themselves; the right button, and a mouse's own
+//   Back button, are B. The same on the console (MouseInput.cs).
 using System;
 using System.IO;
 using System.Threading;
@@ -48,7 +48,7 @@ public sealed class DesktopOptions
 public static partial class XboxApp
 {
     /// <summary>
-    /// Whether the app runs on a PC, by <see cref="RunDesktop{TApp}"/>. The kit's controls take the mouse there.
+    /// Whether the app runs on a PC, by <see cref="RunDesktop{TApp}"/>.
     /// </summary>
     public static bool IsDesktop { get; private set; }
 
@@ -207,6 +207,12 @@ public static partial class XboxApp
                 spaceDown = false;
             pads.KeyUp(e.Key, window, (long)Now);
         }, RoutingStrategies.Bubble, handledEventsToo: true);
+        TakePointer(window);
+    }
+
+    // The mouse, on a PC and on the console: the right button, and a mouse's own Back button, are B.
+    internal static void TakePointer(Window window)
+    {
         window.AddHandler(InputElement.PointerPressedEvent, (_, e) =>
         {
             LastInput.PointerUsed();

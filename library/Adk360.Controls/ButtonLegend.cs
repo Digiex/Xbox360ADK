@@ -700,15 +700,12 @@ namespace Adk360.Controls
             {
                 Control glyph = Glyph(words[i]);
                 glyph.Margin = new Thickness(i == 0 ? 0 : GlyphSize * 0.18, 0, 0, 0);
-                if (XboxApp.IsDesktop)
-                {
-                    // On a PC each button's drawing, and an item's label for its first button, is clicked to press it.
-                    string button = words[i];
-                    glyph = new Panel { Children = { glyph } };
-                    Mouse.Clicked(glyph, () => ButtonGlyph.Press(button));
-                    if (i == 0)
-                        Mouse.Clicked(row, () => ButtonGlyph.Press(button));
-                }
+                // With a mouse each button's drawing, and an item's label for its first button, is clicked to press it.
+                string button = words[i];
+                glyph = new Panel { Children = { glyph } };
+                Mouse.Clicked(glyph, () => ButtonGlyph.Press(button));
+                if (i == 0)
+                    Mouse.Clicked(row, () => ButtonGlyph.Press(button));
                 row.Children.Add(glyph);
                 i++;
             }

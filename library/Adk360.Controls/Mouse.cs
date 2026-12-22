@@ -1,4 +1,4 @@
-// Clicks, on a PC (XboxApp.RunDesktop), for the kit's controls that aren't tile grids.
+// A mouse's clicks, for the kit's controls that aren't tile grids.
 using System;
 using Avalonia;
 using Avalonia.Controls;
@@ -8,7 +8,7 @@ using Avalonia.Media;
 namespace Adk360.Controls
 {
     /// <summary>
-    /// Clicks with a PC's mouse, for controls made for a controller.
+    /// Clicks with a mouse, for controls made for a controller.
     /// </summary>
     public static class Mouse
     {

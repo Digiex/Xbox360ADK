@@ -1,22 +1,30 @@
 # USB mice
 
-**An experiment: apps can't use a mouse on the console yet.** `native/usbmouse` has a small driver that finds a USB
-mouse and reads it, and a test title, `usbmouse.xex`, that logs what the mouse does and draws a cursor. Both are plain C
-built with [xsdk](https://github.com/xenosworks/xsdk), and xsdk itself has nothing of it.
+An app takes a USB mouse without doing anything for it ([Input](input.md#the-mouse)). This page is about how the kit reads
+one: the console's kernel knows a mouse when it's plugged in, but gives a title nothing of it. The driver is in
+`native/usbmouse`, with a test title, `usbmouse.xex`, that logs what the mouse does. `native/xenon_mouse.c` puts it in the
+app's host, and `MouseInput` (`library/Adk360.Platform/MouseInput.cs`) turns its reports into Avalonia's events. It's plain
+C built with [xsdk](https://github.com/xenosworks/xsdk), and xsdk itself has nothing of it.
 
-## What works
+## What has been tried
+
+On 2026-12-23, kernel 2.0.17559, with a wireless keyboard-and-mouse set on one USB receiver. **Nobody has moved the mouse
+yet:** its movement, buttons and wheel have been tried with reports made up in the app (`MouseInput.Send`), not with the
+mouse's own.
 
 | | Development kernel | Retail kernel |
 |---|---|---|
 | Finding the mouse, plugged in before the title starts | Works | Works |
 | Reading its descriptors | Works | Works |
-| Taking its reports | The kernel's | The driver opens the endpoint and waits, without an error |
-| Movement, buttons and wheel | Nobody has moved the mouse yet | Nobody has moved the mouse yet |
-| Ending the title, and running it again | Works | Works |
-| Starting another title over it | Works | Not tried |
+| Waiting for its reports | Works, the kernel's way and the retail way | Works |
+| The cursor, clicks, the wheel, made up in the app | Works, 60 frames a second while it moves | Works, 60 frames a second |
+| Ending the title | Works | Works |
+| Starting another title with the mouse held | Works: 23 of 23 in a row in the test title, 8 of 8 in Silverdash360, read the retail way | Not known, below |
 | Unplugging and plugging in again | Not tried | Not tried |
 
-Run on 2026-12-23 with kernel 2.0.17559 and a wireless keyboard-and-mouse set on one USB receiver.
+Starting a title from another one hung the retail console several times that night. It did so with a build of the test
+title that had started three times earlier the same evening, and with the mouse left alone, so the mouse isn't what
+hangs it; what does isn't known. It kept the last line of the table from being tried there.
 
 ## Building and running it
 
@@ -33,7 +41,12 @@ one and red with one it can't read. The cursor follows the mouse: the left butto
 the middle one yellow, and the wheel moves the bar at the right. It ends with Back on controller 1, with the three mouse
 buttons held together, with Xbox Home, or after the seconds in a `seconds.txt` beside it.
 
-`usbmouse.log`, beside the `.xex`, has the mouse's descriptors, the first 200 reports and every click.
+`usbmouse.log`, beside the `.xex`, has the mouse's descriptors, the first 200 reports and every click. A `mode.txt` beside
+it changes the run: `off` leaves the mouse alone, and `leave` ends by starting the title again with the mouse still held,
+over and over with a `seconds.txt`.
+
+Built with `make TRACE="-DUSB_MOUSE_TRACE -DUSB_MOUSE_AS_RETAIL"` it says over the debug channel how the mouse was let go,
+and has a development kernel give the mouse up first, so that the driver reads it as it does on a retail one.
 
 ## How it works
 
@@ -60,18 +73,12 @@ Rules the driver keeps:
 - **The slot isn't exported.** Its address is read out of `HidReadMouseChanges`'s first instructions, and only kernels
   2.0.17489 to 2.0.17559 are accepted. On any other `usb_mouse_start` fails and there's no mouse.
 
-## What an app would need
-
-- The driver in the app's host, or in a DLL as [media playback](media.md) has.
-- Its reports given to Avalonia's `MouseDevice`, none while the Guide is open.
-- A cursor drawn over the app, hidden when the mouse is still.
-- The controls' mouse handling, now on a PC only, on the console too (`XboxApp.IsDesktop` in the hub, the tile grid, the
-  button legend and the dialogs).
-
 ## Limits
 
 One mouse at a time, and it has to be a boot mouse, as nearly all are. A Bluetooth mouse needs its own USB receiver that
-shows up as a mouse. Games don't see the mouse: this is for titles that read it themselves.
+shows up as a mouse. Games don't see the mouse, only apps built with the kit.
+Ctrl and Shift held on a keyboard don't reach
+the mouse's events, so a click with one of them is a plain click.
 
 ## Sources
 

@@ -41,10 +41,12 @@ typedef struct {
 
 // Finds the kernel's side of it. Negative where this kernel isn't one we know: then there's no mouse.
 int32_t usb_mouse_start(void);
-// Takes a mouse that has come and lets one go that has left. A few times a second is enough.
-void usb_mouse_poll(void);
+// Has the reports the kernel read ready for usb_mouse_read, where it's the kernel that reads the mouse. With `look`, first
+// takes a mouse that has come and lets one go that has left: a few times a second is enough.
+void usb_mouse_poll(bool look);
 // The next report, oldest first; false when there's none.
 bool usb_mouse_read(HidMouseReport *report);
+UsbMouseState usb_mouse_state(void);
 void usb_mouse_info(UsbMouseInfo *info);
 // Lets the mouse go. False when the kernel still holds a request of ours after a second.
 bool usb_mouse_stop(void);

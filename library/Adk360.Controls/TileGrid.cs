@@ -532,8 +532,7 @@ namespace Adk360.Controls
             AddHandler(GamePad.ButtonDownEvent, OnButtonDown);
             AddHandler(GamePad.ThumbStickMovedEvent, OnThumbStickMoved);
             AddHandler(GamePad.TriggerMovedEvent, OnTriggerMoved);
-            if (XboxApp.IsDesktop)
-                TakeMouse();
+            TakeMouse();
             triggerRepeat.Interval = TimeSpan.FromMilliseconds(GlideTickMs);
             triggerRepeat.Tick += (_, _) =>
             {

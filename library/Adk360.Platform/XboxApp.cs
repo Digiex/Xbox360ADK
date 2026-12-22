@@ -145,7 +145,7 @@ public static partial class XboxApp
     /// <summary>
     /// The app's window, once <see cref="Run{TApp}"/> has made it; null before.
     /// </summary>
-    public static Window Window { get; private set; }
+    public static Window Window { get; internal set; }
 
     /// <summary>
     /// The GPU the app draws with, once <see cref="Run{TApp}"/> has opened it: its display counts
@@ -359,6 +359,8 @@ public static partial class XboxApp
         Window.Show();
         Mark("window shown");
 
+        TakePointer(Window);
+
         // The four controllers, each holding its input back from the app while the Guide is up, and until everything on
         // it is let go after it closes; a thread of their own reads them between the frames.
         var pads = GamePads = new GamePadInputs { UserIndex = gamePadUserIndex };
@@ -392,6 +394,7 @@ public static partial class XboxApp
                     keepPresenting.Background = keepBrushes[Frames & 1];
                 if (pads.Poll(Window, (long)now, Guide.IsVisible) && ExitOnBackAndStart)
                     exitCode = 0;
+                MouseInput.Frame(XsdkPlatform.Window, Window, Guide.IsVisible || !firstPresented);
                 XsdkPlatform.RunJobs();
                 long jobsDone = Stopwatch.GetTimestamp();
                 UiMicroseconds += (long)Stopwatch.GetElapsedTime(frameStart, jobsDone).TotalMicroseconds;
@@ -463,6 +466,7 @@ public static partial class XboxApp
             }
         }
         poller.Stop();
+        MouseInput.Stop();
         // A player still open is closed, so adkmedia.dll's threads have ended before the host does.
         MediaPlayer.CloseOpen();
         if (crash != null)

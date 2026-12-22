@@ -1,5 +1,5 @@
-// The mouse in a tile grid, on a PC (XboxApp.RunDesktop): the tile under the pointer is selected as the pointer moves
-// over it, a click is A on it, and the wheel scrolls the grid, a line a notch. Nothing here runs on the console.
+// The mouse in a tile grid: the tile under the pointer is selected as the pointer moves over it, a click is A on it, and
+// the wheel scrolls the grid, a line a notch.
 using System;
 using Adk360.Input;
 using Adk360.Platform;

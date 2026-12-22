@@ -405,6 +405,32 @@ static volatile MouseSlot *find_slot(const uint32_t *code)
 	return lock && connected && kernel_data ? (volatile MouseSlot *)address : NULL;
 }
 
+#ifdef USB_MOUSE_AS_RETAIL
+// For a test on a development kernel: has it stop reading the mouse, so that the driver reads it as on a retail one. The
+// kernel's own completion asks for the next report unless the mouse is leaving, which it's told until its endpoint has
+// closed.
+static void taken_from_kernel(Transfer *transfer, int32_t status)
+{
+	(void)transfer, (void)status;
+	slot->kernel_reads = 0;
+	slot->leaving = 0;
+	close_queued = false;
+}
+
+static void take_from_kernel(void *dpc, void *context, void *argument_1, void *argument_2)
+{
+	(void)dpc, (void)context, (void)argument_1, (void)argument_2;
+	if (!slot->connected || !slot->kernel_reads || !slot->interrupt.endpoint)
+		return;
+	slot->leaving = 1;
+	closing.queued_endpoint = slot->interrupt.endpoint;
+	closing.done = taken_from_kernel;
+	slot->interrupt.endpoint = 0;
+	close_queued = true;
+	kernel.queue_close(slot->node, &closing);
+}
+#endif
+
 int32_t usb_mouse_start(void)
 {
 	if (XboxKrnlVersion->build < FIRST_BUILD || XboxKrnlVersion->build > LAST_BUILD)
@@ -438,14 +464,23 @@ int32_t usb_mouse_start(void)
 	info.report_descriptor = report_descriptor;
 	stopping = false;
 	slot = found;
+#ifdef USB_MOUSE_AS_RETAIL
+	kernel.call_on_processor(take_from_kernel, NULL, USBD_PROCESSOR, NULL, NULL);
+	const int64_t interval = -10000LL * POLL_MS;
+	for (uint32_t i = 0; i < STOP_POLLS && close_queued; i++)
+		KeDelayExecutionThread(0, 0, &interval);
+	if (close_queued)
+		return STATUS_IN_USE;
+#endif
 	return 0;
 }
 
-void usb_mouse_poll(void)
+void usb_mouse_poll(bool look)
 {
 	if (!slot || stopping)
 		return;
-	kernel.call_on_processor(poll_on_processor, NULL, USBD_PROCESSOR, NULL, NULL);
+	if (look)
+		kernel.call_on_processor(poll_on_processor, NULL, USBD_PROCESSOR, NULL, NULL);
 	if (info.state != USB_MOUSE_KERNEL_READING)
 		return;
 	for (uint32_t i = 0; i < QUEUED_REPORTS; i++) {
@@ -468,19 +503,34 @@ bool usb_mouse_read(HidMouseReport *report)
 	return true;
 }
 
+UsbMouseState usb_mouse_state(void)
+{
+	return *(volatile UsbMouseState *)&info.state;
+}
+
 void usb_mouse_info(UsbMouseInfo *copy_to)
 {
 	*copy_to = info;
 }
 
+#ifdef USB_MOUSE_TRACE
+#define TRACE(...) DbgPrint(__VA_ARGS__)
+#else
+#define TRACE(...) ((void)0)
+#endif
+
 bool usb_mouse_stop(void)
 {
 	if (!slot)
 		return true;
+	TRACE("[usbmouse] stop: control %d interrupt %d endpoint %08X\n", control_queued, interrupt_queued, (unsigned)endpoint);
 	kernel.call_on_processor(stop_on_processor, NULL, USBD_PROCESSOR, NULL, NULL);
+	TRACE("[usbmouse] stop: queued: control %d interrupt %d close %d\n", control_queued, interrupt_queued, close_queued);
 	const int64_t interval = -10000LL * POLL_MS;
-	for (uint32_t i = 0; i < STOP_POLLS && (control_queued || interrupt_queued || close_queued); i++)
+	uint32_t i = 0;
+	for (; i < STOP_POLLS && (control_queued || interrupt_queued || close_queued); i++)
 		KeDelayExecutionThread(0, 0, &interval);
+	TRACE("[usbmouse] stop: after %u waits: control %d interrupt %d close %d\n", (unsigned)i, control_queued, interrupt_queued, close_queued);
 	const bool let_go = !control_queued && !interrupt_queued && !close_queued;
 	if (let_go)
 		slot = NULL;

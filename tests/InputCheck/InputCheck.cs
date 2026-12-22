@@ -23,6 +23,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 static class Check
 {
@@ -126,6 +127,7 @@ static class Check
         Legends();
         Boxes();
         Grid();
+        Mouse();
         Pause();
         Crash();
         Fonts(later);
@@ -612,6 +614,194 @@ static class Check
         poller.PollOnce();
         Frame();
         Is("A types the selected key", keyboard.Text, "B");
+        window.Content = null;
+        Jobs();
+        Events();
+    }
+
+    static void MouseFrame(bool guide = false)
+    {
+        MouseInput.Frame(XsdkPlatform.Window, window, guide);
+        Jobs();
+        XsdkPlatform.Render();
+    }
+
+    // Moves the mouse to a place in the window, with these buttons down.
+    static void MouseTo(double x, double y, int buttons = 0, int wheel = 0)
+    {
+        MouseInput.Send(buttons, x - MouseInput.Position.X, y - MouseInput.Position.Y, wheel);
+        MouseFrame();
+    }
+
+    static void Click(double x, double y, int button = 1)
+    {
+        MouseTo(x, y);
+        MouseInput.Send(button, 0, 0);
+        MouseInput.Send(0, 0, 0);
+        MouseFrame();
+    }
+
+    static Color PixelAt(int x, int y)
+    {
+        XsdkWindowImpl to = XsdkPlatform.Window;
+        uint value = (uint)System.Runtime.InteropServices.Marshal.ReadInt32(to.Framebuffer, y * to.RowBytes + x * 4);
+        return Color.FromUInt32(value);
+    }
+
+    // A USB mouse's reports, scripted, as Avalonia's pointer events.
+    static void Mouse()
+    {
+        Is("a slow mouse goes less far a count than a quick one", MouseInput.Gain(1, 0) < 0.5 && MouseInput.Gain(-40, 30) > 1.4, true);
+        XboxApp.Window = window;
+        XboxApp.TakePointer(window);
+        int clicks = 0, dialogs = 0;
+        var button = new Button { Content = "x", Width = 200, Height = 60 };
+        button.Click += (_, _) => clicks++;
+        var typed = new TextBox { Width = 200, Height = 40, Text = "hello world" };
+        var slider = new Slider { Width = 200, Minimum = 0, Maximum = 100, Height = 30 };
+        var tall = new ScrollViewer { Width = 200, Height = 100, Content = new Border { Height = 1000, Background = Brushes.Navy } };
+        var grid = new TileGrid { Width = 400, Height = 200, TileWidth = 90, TileHeight = 90, Spacing = 10, Lines = 4, Direction = ScrollDirection.Vertical };
+        grid.TileTemplate = new RowTemplate(o => new RowData { Title = (string)o });
+        grid.Items = Enumerable.Range(0, 40).Select(i => (object)("Tile " + i)).ToList();
+        int invoked = -1;
+        grid.ItemInvoked += (_, e) => invoked = grid.SelectedIndex;
+        var canvas = new Canvas { Background = Brushes.Black };
+        void Put(Control control, double x, double y)
+        {
+            Canvas.SetLeft(control, x);
+            Canvas.SetTop(control, y);
+            canvas.Children.Add(control);
+        }
+        Put(button, 100, 100);
+        Put(typed, 100, 200);
+        Put(slider, 100, 300);
+        Put(tall, 100, 400);
+        Put(grid, 500, 100);
+        window.Content = canvas;
+        Jobs();
+        Events();
+
+        MouseFrame();
+        Is("no cursor before the mouse is used", MouseInput.IsCursorVisible, false);
+        MouseInput.Send(0, 1, 1);
+        MouseFrame();
+        Is("nor for a knock", MouseInput.IsCursorVisible, false);
+        MouseInput.Send(0, 5, 0);
+        MouseFrame();
+        Is("moved, it shows", MouseInput.IsCursorVisible, true);
+        Is("near the middle", Math.Abs(MouseInput.Position.X - 640) < 8 && Math.Abs(MouseInput.Position.Y - 360) < 8, true);
+
+        MouseTo(200, 130);
+        Is("the button is under it", button.IsPointerOver, true);
+        Color rim = PixelAt(200 - 15, 130), middle = PixelAt(200, 130);
+        Is("the cursor is drawn: a light rim", rim.R > 200 && rim.G > 200, true);
+        MouseTo(200, 130, 1);
+        Is("the button is pressed", button.IsPressed, true);
+        Is("and the cursor fuller", PixelAt(200, 130 - 5).R > 150, true);
+        MouseTo(200, 130);
+        Is("a click", clicks, 1);
+        MouseInput.Send(1, 0, 0);
+        MouseInput.Send(0, 0, 0);
+        MouseInput.Send(1, 0, 0);
+        MouseInput.Send(0, 0, 0);
+        MouseFrame();
+        Is("two clicks between two frames", clicks, 3);
+        MouseTo(200, 130, 1);
+        MouseTo(900, 600, 1);
+        MouseTo(900, 600);
+        Is("let go elsewhere, it's no click", clicks, 3);
+        Is("the button isn't under it any more", button.IsPointerOver, false);
+
+        Click(150, 220);
+        Is("a click focuses a text box", typed.IsFocused, true);
+        MouseTo(107, 220);
+        MouseTo(107, 220, 1);
+        MouseTo(290, 220, 1);
+        MouseTo(290, 220);
+        Is("dragging selects its text", typed.SelectedText, "hello world");
+        var thumb = slider.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.Thumb>().First();
+        Point grip = thumb.TranslatePoint(new Point(thumb.Bounds.Width / 2, thumb.Bounds.Height / 2), window).Value;
+        MouseTo(grip.X, grip.Y);
+        MouseTo(grip.X, grip.Y, 1);
+        MouseTo(grip.X + 60, grip.Y, 1);
+        MouseTo(grip.X + 140, grip.Y, 1);
+        MouseTo(grip.X + 140, grip.Y);
+        Is("dragging moves a slider", slider.Value > 50, true);
+        MouseTo(200, 450);
+        MouseTo(200, 450, 0, -2);
+        Is("the wheel scrolls", tall.Offset.Y > 50, true);
+
+        Events();
+        MouseTo(650, 140);
+        Is("a tile under it is selected", grid.SelectedIndex, 1);
+        Click(750, 140);
+        Is("a click is A on the tile", (invoked, Events()), (2, "-A"));
+        MouseTo(750, 140, 0, -1);
+        Is("the wheel goes a line on", grid.SelectedIndex, 6);
+        Click(750, 140, 2);
+        Is("the right button is B", Events(), "+B0 -B");
+        Click(750, 140, 8);
+        Is("so is the mouse's Back button", Events(), "+B0 -B");
+        Is("whoever clicks is at the keyboard", LastInput.Device, InputDevice.Keyboard);
+
+        Tap('A', 'a');
+        Is("a key hides it", MouseInput.IsCursorVisible, false);
+        MouseTo(200, 130);
+        Is("moved, it's back", (MouseInput.IsCursorVisible, button.IsPointerOver), (true, true));
+        script.States[0] = new GamePadState { Buttons = GamePadState.Y };
+        poller.PollOnce();
+        Frame();
+        Is("a controller hides it", MouseInput.IsCursorVisible, false);
+        MouseFrame();
+        Is("and nothing is under it", button.IsPointerOver, false);
+        Is("nor drawn", PixelAt(900, 600), PixelAt(1000, 650));
+        script.States[0] = default;
+        poller.PollOnce();
+        Frame();
+        MouseTo(200, 130);
+        pads.Update(new Keystroke(0x5814, '\0', Keystroke.Down | Keystroke.Remote, 0x22), window, now, false);
+        pads.Update(new Keystroke(0x5814, '\0', Keystroke.Up | Keystroke.Remote, 0x22), window, now, false);
+        Is("so does a remote", MouseInput.IsCursorVisible, false);
+
+        clicks = 0;
+        MouseTo(200, 130);
+        MouseTo(200, 130, 1);
+        MouseFrame(guide: true);
+        Is("the Guide lets go of the button and hides the cursor", (button.IsPressed, MouseInput.IsCursorVisible), (false, false));
+        clicks = 0;
+        MouseInput.Send(1, 20, 0);
+        MouseFrame(guide: true);
+        MouseInput.Send(1, 8, 0);
+        MouseFrame();
+        Is("one still held after it isn't a press", (button.IsPressed, clicks), (false, 0));
+        MouseInput.Send(0, 0, 0);
+        MouseInput.Send(1, 0, 0);
+        MouseInput.Send(0, 0, 0);
+        MouseFrame();
+        Is("the next one is", clicks, 1);
+        MouseInput.Send(0, -5000, -5000);
+        MouseFrame();
+        Is("it stays in the window", MouseInput.Position, new Point(0, 0));
+
+        var combo = new ComboBox { ItemsSource = new[] { "one", "two", "three" }, SelectedIndex = 0, Width = 200, Height = 40 };
+        combo.SelectionChanged += (_, _) => dialogs++;
+        Put(combo, 500, 400);
+        Jobs();
+        Click(600, 420);
+        Is("a click opens a combo box", combo.IsDropDownOpen, true);
+        MouseTo(560, 480);
+        Color over = PixelAt(560 - 15, 480);
+        Is("the cursor is over its list", over.R > 200, true);
+        Click(560, 480);
+        Is("and a click picks from it", (dialogs, combo.IsDropDownOpen), (1, false));
+
+        MouseTo(300, 300);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 1000; i++)
+            MouseInput.Frame(XsdkPlatform.Window, window, false);
+        Is("no memory allocated in 1000 frames with the mouse still", GC.GetAllocatedBytesForCurrentThread() - before < 100, true);
+        pads.Update(new Keystroke(0x0D, '\r', Keystroke.Down), window, now, false);
+        pads.Update(new Keystroke(0x0D, '\r', Keystroke.Up), window, now, false);
         window.Content = null;
         Jobs();
         Events();

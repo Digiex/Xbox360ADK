@@ -383,6 +383,9 @@ public sealed class XsdkWindowImpl : IWindowImpl, IFramebufferPlatformSurface
     internal bool SendText(string text) =>
         Send(new RawTextInputEventArgs(keyboard, (ulong)clock.ElapsedMilliseconds, InputRoot, text));
 
+    // The clock the window's input events are timed by.
+    internal ulong InputTime => (ulong)clock.ElapsedMilliseconds;
+
     bool Send(RawInputEventArgs e)
     {
         Input?.Invoke(e);
@@ -419,7 +422,7 @@ public sealed class XsdkWindowImpl : IWindowImpl, IFramebufferPlatformSurface
     /// </summary>
     public IInputRoot InputRoot { get; private set; }
     /// <summary>
-    /// A mouse device, as Avalonia asks of a window; the console has no mouse.
+    /// The window's mouse, which a USB mouse's events come from (<see cref="Adk360.Input.MouseInput"/>).
     /// </summary>
     public IMouseDevice MouseDevice { get; }
     /// <inheritdoc/>

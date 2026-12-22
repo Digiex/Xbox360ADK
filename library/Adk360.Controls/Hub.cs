@@ -406,12 +406,9 @@ namespace Adk360.Controls
                 boldHeaders.Add(boldWidth);
                 var cell = new Panel { Margin = new Thickness(0, 0, headerSpacing, 0), Children = { boldWidth, header } };
                 headersPanel.Children.Add(cell);
-                if (XboxApp.IsDesktop)
-                {
-                    // On a PC a click on a section's name shows it.
-                    int index = headers.Count - 1;
-                    Mouse.Clicked(cell, () => ShowSection(index));
-                }
+                // A mouse's click on a section's name shows it.
+                int index = headers.Count - 1;
+                Mouse.Clicked(cell, () => ShowSection(index));
             }
             // What the focused control's buttons do, as each says, then the bumpers.
             ButtonLegend.SetMoreText(this, "LB RB  sections");

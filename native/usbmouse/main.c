@@ -4,6 +4,7 @@
 // mouse buttons together with the middle one, Xbox Home, or the seconds in seconds.txt beside the .xex.
 #include <stdbool.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "usb_mouse.h"
 #include "xsdk/gpu.h"
@@ -23,6 +24,7 @@ enum {
 	WHEEL_STEP = 16,
 	LOGGED_REPORTS = 200,
 	ALL_BUTTONS = 7,
+	ORDINAL_XAM_LOADER_LAUNCH_TITLE_EX = 0x1A5,
 	SCREEN_NONE = 0xFF303030,
 	SCREEN_MOUSE = 0xFF102860,
 	SCREEN_FAILED = 0xFF601010,
@@ -100,8 +102,15 @@ static uint64_t now_ms(void)
 
 static void on_home(void)
 {
+#ifdef USB_MOUSE_TRACE
+	DbgPrint("[usbmouse] the title is ending\n");
+#endif
 	usb_mouse_stop();
+#ifdef USB_MOUSE_TRACE
+	DbgPrint("[usbmouse] the terminate routine is done\n");
+#endif
 }
+
 
 static bool run(uint32_t width, uint32_t height)
 {
@@ -117,7 +126,7 @@ static bool run(uint32_t width, uint32_t height)
 		return false;
 
 	for (;;) {
-		usb_mouse_poll();
+		usb_mouse_poll(true);
 		usb_mouse_info(&info);
 		if (info.state != before.state)
 			log_state(&info);
@@ -169,11 +178,38 @@ static bool run(uint32_t width, uint32_t height)
 	return reached;
 }
 
+// Starts this title again by XAM's own call, which ends it where it stands: no exit, so nothing lets the mouse go first.
+static void leave(void)
+{
+	void (*launch)(const char *path, const char *drive, const char *command_line, uint32_t flags) = NULL;
+	HANDLE xam;
+	char folder[256];
+	snprintf(folder, sizeof folder, "%s", ExLoadedImageName);
+	char *const last = strrchr(folder, '\\');
+	if (!last || XexGetModuleHandle("xam.xex", &xam) != 0
+		|| !NT_SUCCESS(XexGetProcedureAddress(xam, ORDINAL_XAM_LOADER_LAUNCH_TITLE_EX, (void **)&launch)))
+		return;
+	*last = 0;
+	xsdk_log_write("usbmouse: starting %s again with the mouse held", ExLoadedImageName);
+	launch(ExLoadedImageName, folder, NULL, 0);
+	KeDelayExecutionThread(0, 0, &(const int64_t){ -10000LL * 60000 });
+}
+
 int main(void)
 {
 	xsdk_log_write("usbmouse: kernel %u.%u.%u.%u", XboxKrnlVersion->major, XboxKrnlVersion->minor,
 		XboxKrnlVersion->build, XboxKrnlVersion->qfe);
-	const int32_t started = usb_mouse_start();
+	// mode.txt beside the .xex: "off" leaves the mouse alone, to tell what it changes; "leave" ends by starting another
+	// title with the mouse still held, as Xbox Home does.
+	char mode[16] = "";
+	FILE *const file = fopen("game:\\mode.txt", "r");
+	if (file) {
+		if (fscanf(file, "%15s", mode) != 1)
+			mode[0] = 0;
+		fclose(file);
+	}
+	xsdk_log_write("usbmouse: mode '%s'", mode);
+	const int32_t started = strcmp(mode, "off") == 0 ? -1 : usb_mouse_start();
 	xsdk_log_write("usbmouse: usb_mouse_start returned 0x%08X", (unsigned)started);
 	check("the kernel's mouse slot was found", started >= 0);
 	xsdk_on_terminate(on_home);
@@ -185,6 +221,8 @@ int main(void)
 		return 1;
 	}
 	check("a mouse was ready to read", run(width, height));
+	if (strcmp(mode, "leave") == 0)
+		leave();
 	check("the mouse was let go", usb_mouse_stop());
 	xsdk_present_close();
 	xsdk_gpu_close();

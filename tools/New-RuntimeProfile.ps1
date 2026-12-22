@@ -83,9 +83,9 @@ $libraryDir = New-Item -ItemType Directory -Force (Join-Path $profileDir 'librar
 $xsdk = & $config Xsdk
 $distro = & $config WslDistro -Optional
 $runtimeWsl = ConvertTo-WslPath $runtime
-# The kit's native platform (native\), linked into the host, and the function that registers its P/Invokes.
-$nativeWsl = ConvertTo-WslPath (Resolve-Path (Join-Path $PSScriptRoot '..\native')).Path
-$native = "NATIVE='$nativeWsl/xenon_display.c $nativeWsl/xenon_display_shaders.c' NATIVE_REGISTER=adk_native_register"
+# The kit's native platform (native\), linked into the host, and the functions that register its P/Invokes.
+. (Join-Path $PSScriptRoot 'Native.ps1')
+$native = Get-AdkNative $distro $xsdk
 if ($JitAvoid84) { $native += ' JIT_AVOID_84=1' }
 
 if ($HostXex) {
@@ -145,7 +145,7 @@ $commit = (git -C $runtime rev-parse --short HEAD 2>$null)
     Runtime = $runtime
     Commit = $commit
     Made = (Get-Date).ToString('yyyy-MM-dd HH:mm')
-    Host = $(if ($HostXex) { $HostXex } else { "linked: host.c, SKIA=1, V4X=1, CRYPTO=1, native\xenon_display.c" })
+    Host = $(if ($HostXex) { $HostXex } else { "linked: host.c, SKIA=1, V4X=1, CRYPTO=1, native\xenon_display.c, native\xenon_mouse.c" })
     JitAvoid84 = [bool]$JitAvoid84
     Xsdk = $xsdkCommit
     SkiaOut = $SkiaOut

@@ -135,12 +135,12 @@ $tool = Get-Adk360Tool
 # linked in.
 # The host with the images, as the profile's default.xex is linked, over the AOT runtime.
 $runtimeWsl = ConvertTo-WslPath $profileJson.Runtime
-$nativeWsl = ConvertTo-WslPath (Resolve-Path (Join-Path $PSScriptRoot '..\native')).Path
-$native = "NATIVE='$nativeWsl/xenon_display.c $nativeWsl/xenon_display_shaders.c' NATIVE_REGISTER=adk_native_register"
-# As tools\New-RuntimeProfile.ps1 linked the profile's host (an older profile.json has no JitAvoid84).
-if ($profileJson.PSObject.Properties['JitAvoid84'] -and $profileJson.JitAvoid84) { $native += ' JIT_AVOID_84=1' }
 $xsdk = & $config Xsdk
 $distro = & $config WslDistro -Optional
+. (Join-Path $PSScriptRoot 'Native.ps1')
+$native = Get-AdkNative $distro $xsdk
+# As tools\New-RuntimeProfile.ps1 linked the profile's host (an older profile.json has no JitAvoid84).
+if ($profileJson.PSObject.Properties['JitAvoid84'] -and $profileJson.JitAvoid84) { $native += ' JIT_AVOID_84=1' }
 $asm = ($images.Values | ForEach-Object { ConvertTo-WslPath $_ }) -join ' '
 $keep = ''
 if (-not $KeepNative) {

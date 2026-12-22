@@ -92,11 +92,8 @@ namespace Adk360.Controls
                 };
                 int index = buttons.Count;
                 buttons.Add(button);
-                if (XboxApp.IsDesktop)
-                {
-                    button.PointerMoved += (_, _) => Select(index);
-                    Mouse.Clicked(button, () => Close(index));
-                }
+                button.PointerMoved += (_, _) => Select(index);
+                Mouse.Clicked(button, () => Close(index));
                 column.Children.Add(button);
             }
             var legend = new ButtonLegend

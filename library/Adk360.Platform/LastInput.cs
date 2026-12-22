@@ -64,9 +64,16 @@ public static class LastInput
     }
 
     // The mouse has no legends of its own: whoever uses it is at the keyboard.
-    internal static void PointerUsed() => Set(InputDevice.Keyboard);
+    internal static void PointerUsed() => Change(InputDevice.Keyboard);
 
+    // Anything but the mouse was used.
     internal static void Set(InputDevice device)
+    {
+        MouseInput.OtherUsed();
+        Change(device);
+    }
+
+    static void Change(InputDevice device)
     {
         if (Device == device)
             return;

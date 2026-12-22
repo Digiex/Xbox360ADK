@@ -55,6 +55,19 @@ public static class ScreenSaver
         }
     }
 
+    // Something XAM doesn't see was used, such as a mouse: the time without a button starts again.
+    internal static void Used()
+    {
+        try
+        {
+            RestartIdleTime();
+        }
+        catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException)
+        {
+            // Not on the console.
+        }
+    }
+
     const uint Dimming = 0;
 
     [DllImport("xam.xex", EntryPoint = "#416")] static extern uint SetIdleAction(uint kind, uint enable);

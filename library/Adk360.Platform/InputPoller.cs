@@ -1,5 +1,5 @@
-// Reads the controllers and the keystrokes (the media remote, a USB keyboard, chatpads) on a thread of its own, every
-// 8 ms, so that a button pressed and let go between two of the UI thread's frames isn't lost: a frame that takes 100 ms
+// Reads the controllers and the keystrokes (the media remote, a USB keyboard, chatpads), and a USB mouse (MouseInput.cs),
+// on a thread of its own, every 8 ms, so that a button pressed and let go between two of the UI thread's frames isn't lost: a frame that takes 100 ms
 // while a page is made would otherwise miss a quick tap. The thread keeps what changed, in order, in a ring made once;
 // the UI thread takes all of it once a frame (GamePadInputs.Poll), under one lock, and raises the events. Nothing is
 // allocated after the start.
@@ -100,11 +100,16 @@ sealed class InputPoller
         {
             // Not the console.
         }
+        bool mouse = reader is Console360 && !Adk360.Platform.XboxApp.IsDesktop;
         try
         {
+            if (mouse)
+                MouseInput.Start();
             while (!stopping)
             {
                 PollOnce();
+                if (mouse)
+                    MouseInput.Read();
                 Thread.Sleep(PollMs);
             }
         }
