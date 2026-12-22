@@ -12,3 +12,4 @@ preview/
 dist/
 tools/__pycache__/
 /docs/reference/
+/native/usbmouse/build/

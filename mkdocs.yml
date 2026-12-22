@@ -82,6 +82,7 @@ nav:
       - Running on a PC: desktop.md
       - Samples: samples.md
       - The Silverdash360 store: store.md
+      - USB mice: usb-mouse.md
       - XAML or code: xaml.md
   - Reference:
       - Controls: controls.md
