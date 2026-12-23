@@ -499,6 +499,8 @@
       
         
       
+        
+      
     
     
     
@@ -773,6 +775,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../usb-mouse/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    USB mice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../xaml/" class="md-nav__link">
         
   
@@ -983,6 +1013,17 @@
     <span class="md-ellipsis">
       
         Keyboards and chatpads
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-mouse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The mouse
       
     </span>
   </a>
@@ -1517,6 +1558,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-mouse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The mouse
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#which-device-was-used-last" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1584,6 +1636,10 @@
 <tr>
 <td>A USB keyboard, a controller's chatpad</td>
 <td>Avalonia's <code>KeyDown</code>, <code>TextInput</code> and <code>KeyUp</code>, as on a PC; a key nothing handles then acts as a controller's button</td>
+</tr>
+<tr>
+<td>A USB mouse</td>
+<td>Avalonia's pointer events, as on a PC; the right button is also B</td>
 </tr>
 </tbody>
 </table>
@@ -1749,6 +1805,21 @@ repeats a held key after 400 ms, then every 100 ms.</p>
 window <code>KeyBindings</code>. <code>OnScreenKeyboard</code> takes typed characters, Backspace and Delete, and raises <code>Submitted</code> for Enter.</p>
 <p>The controllers' buttons also reach a title as keystrokes; the kit doesn't ask for those, so a press comes once. The
 Big Button pads aren't read.</p>
+<h2 id="the-mouse">The mouse<a class="headerlink" href="#the-mouse" title="Permanent link">&para;</a></h2>
+<p>A USB mouse works as it does in an Avalonia app on a PC: <code>PointerMoved</code>, <code>PointerPressed</code>, <code>PointerReleased</code> and
+<code>PointerWheelChanged</code>, hover, clicks, dragging, text selection, the wheel in a <code>ScrollViewer</code>. An app does nothing for it.
+The kit's controls take it too: pointing at a tile selects it, a click is A, the wheel moves a grid a line, a hub's
+section names and a <code>ButtonLegend</code>'s buttons are clicked, and the right button or the mouse's Back button is B anywhere.</p>
+<ul>
+<li><strong>The cursor</strong> is a round, see-through spot, smaller and fuller while a button is down. It shows once the mouse is moved
+    or clicked, and goes as soon as a controller, a keyboard or a remote is used, or the Guide opens. A knock on the table
+    doesn't bring it back.</li>
+<li><strong><code>MouseInput</code></strong> (<code>Adk360.Input</code>) says whether a mouse is there (<code>IsConnected</code>), whether the cursor shows
+    (<code>IsCursorVisible</code>) and where (<code>Position</code>). <code>Speed</code> is how far it goes. <code>Send</code> does what a mouse's report does, for tests.</li>
+<li><strong>The screen</strong> isn't dimmed while the mouse is used, though the console itself doesn't see it.</li>
+</ul>
+<p>The mouse may be plugged in before the app starts or while it runs. <a href="../usb-mouse/">USB mice</a> has how it's read, and what
+has been tried.</p>
 <h2 id="which-device-was-used-last">Which device was used last<a class="headerlink" href="#which-device-was-used-last" title="Permanent link">&para;</a></h2>
 <p><code>LastInput.Device</code> is what the last press came from: <code>Controller</code>, <code>Keyboard</code>, <code>Remote</code>, <code>XboxRemote</code> or
 <code>MediaCenterRemote</code>, and <code>LastInput.DeviceChanged</code> says when it changes. A chatpad counts as its controller. A stick or a

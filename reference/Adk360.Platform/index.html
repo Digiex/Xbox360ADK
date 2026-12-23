@@ -499,6 +499,8 @@
       
         
       
+        
+      
     
     
     
@@ -753,6 +755,34 @@
     
   
     The Silverdash360 store
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../usb-mouse/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    USB mice
   
 
     
@@ -3323,7 +3353,7 @@
 </tr>
 <tr>
 <td><code>public static bool IsDesktop { get; }</code></td>
-<td>Whether the app runs on a PC, by <a href="#xboxapp"><code>XboxApp.RunDesktop&lt;TApp&gt;</code></a>. The kit's controls take the mouse there.</td>
+<td>Whether the app runs on a PC, by <a href="#xboxapp"><code>XboxApp.RunDesktop&lt;TApp&gt;</code></a>.</td>
 </tr>
 <tr>
 <td><code>public static bool Native1080p { get; set; }</code></td>
@@ -3775,7 +3805,7 @@
 </tr>
 <tr>
 <td><code>public IMouseDevice MouseDevice { get; }</code></td>
-<td>A mouse device, as Avalonia asks of a window; the console has no mouse.</td>
+<td>The window's mouse, which a USB mouse's events come from (<a href="../Adk360.Input/#mouseinput"><code>MouseInput</code></a>).</td>
 </tr>
 <tr>
 <td><code>public bool NeedsManagedDecorations { get; }</code></td>

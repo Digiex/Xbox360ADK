@@ -499,6 +499,8 @@
       
         
       
+        
+      
     
     
     
@@ -753,6 +755,34 @@
     
   
     The Silverdash360 store
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../usb-mouse/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    USB mice
   
 
     
@@ -1240,6 +1270,17 @@
     <span class="md-ellipsis">
       
         MediaCommand
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mouseinput" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MouseInput
       
     </span>
   </a>
@@ -1736,6 +1777,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#mouseinput" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MouseInput
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1825,6 +1877,10 @@
 <tr>
 <td><a href="#mediacommand"><code>MediaCommand</code></a></td>
 <td>What a media button asks for, as <a href="#gamepadmediacommandeventargs"><code>GamePadMediaCommandEventArgs.Command</code></a> gives it: a button of the console's media remote that a controller doesn't have, or a media key on a USB keyboard.</td>
+</tr>
+<tr>
+<td><a href="#mouseinput"><code>MouseInput</code></a></td>
+<td>A USB mouse on the console. The app gets Avalonia's own pointer events from it, as on a PC, and the kit draws a round cursor; the right button and a mouse's Back button are B. On a PC the mouse is Windows' and none of this is used.</td>
 </tr>
 </tbody>
 </table>
@@ -2684,6 +2740,53 @@
 <tr>
 <td><code>VolumeUp</code></td>
 <td>Louder.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="mouseinput">MouseInput<a class="headerlink" href="#mouseinput" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">MouseInput</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MouseInput.cs#L30">source</a></p>
+<p>A USB mouse on the console. The app gets Avalonia's own pointer events from it, as on a PC, and the kit draws a round cursor; the right button and a mouse's Back button are B. On a PC the mouse is Windows' and none of this is used.</p>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static bool IsConnected { get; }</code></td>
+<td>Whether a mouse is plugged into the console and can be read.</td>
+</tr>
+<tr>
+<td><code>public static bool IsCursorVisible { get; }</code></td>
+<td>Whether the cursor is showing: from the mouse being moved or clicked until a controller, a keyboard or a remote is used, or the Guide opens.</td>
+</tr>
+<tr>
+<td><code>public static Point Position { get; }</code></td>
+<td>Where the cursor is, or was last, in the window's units.</td>
+</tr>
+<tr>
+<td><code>public static double Speed { get; set; }</code></td>
+<td>How far the cursor goes for the same movement of the mouse: 1 at the start, 2 for twice as far. Quick movements go further than slow ones at any speed.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static void Send(int buttons, double x, double y, int wheel = 0)</code></td>
+<td>Does what a mouse's report does, for a test or an app's remote control: call it from any thread. It works without a mouse too.</td>
 </tr>
 </tbody>
 </table>

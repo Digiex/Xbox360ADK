@@ -501,6 +501,8 @@
       
         
       
+        
+      
     
     
     
@@ -871,6 +873,34 @@
     
   
     The Silverdash360 store
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../usb-mouse/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    USB mice
   
 
     
@@ -1615,10 +1645,10 @@ below). A DLL without relocations stays at its base, and a build that would load
 <li><strong>Write the relocations file</strong> from the ELF with <code>xex-relocs.py</code>: in the kit's <code>tools</code> folder, and in the
       Adk360.Sdk NuGet package's <code>tools</code> folder. It needs only Python 3.</li>
 </ol>
-<div class="highlight"><pre><span></span><code><span class="k">$(</span><span class="nv">CC</span><span class="k">)</span><span class="w"> </span><span class="err">-static</span><span class="w"> </span><span class="err">-nostdlib</span><span class="w"> </span><span class="err">-T</span><span class="w"> </span><span class="k">$(</span><span class="nv">XSDK</span><span class="k">)</span><span class="err">/src/xsdk_dll.ld</span><span class="w"> </span><span class="err">-Wl,</span><span class="nv">--defsym</span><span class="o">=</span><span class="nv">xsdk_dll_base</span><span class="o">=</span>0x8A000000<span class="w"> </span>-Wl,-q<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>-o<span class="w"> </span>mylib.elf<span class="w"> </span>mylib.o<span class="w"> </span><span class="k">$(</span>LIBS<span class="k">)</span>
-<span class="err">python3</span><span class="w"> </span><span class="k">$(</span><span class="nv">XSDK</span><span class="k">)</span><span class="err">/tools/elf2xex.py</span><span class="w"> </span><span class="err">--title-dll</span><span class="w"> </span><span class="err">mylib.elf</span><span class="w"> </span><span class="err">mylib.dll</span>
-<span class="err">python3</span><span class="w"> </span><span class="k">$(</span><span class="nv">ADK</span><span class="k">)</span><span class="err">/tools/xex-relocs.py</span><span class="w"> </span><span class="err">mylib.elf</span><span class="w"> </span><span class="err">mylib.relocs</span>
+<div class="highlight"><pre><span></span><code><span class="k">$(</span><span class="nv">CC</span><span class="k">)</span><span class="w"> </span><span class="err">-static -nostdlib -T $(XSDK)/src/xsdk_dll.ld -Wl,--defsym=xsdk_dll_base=0x8A000000 -Wl,-q \</span>
+<span class="w">    </span><span class="err">-o mylib.elf mylib.o $(LIBS)</span>
+<span class="err">python3 $(XSDK)/tools/elf2xex.py --title-dll mylib.elf mylib.dll</span>
+<span class="err">python3 $(ADK)/tools/xex-relocs.py mylib.elf mylib.relocs</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>  It prints how many relocations it kept. It stops if the link has a relocation that a move can't change (a whole
   address in the DLL kept in 16 bits or fewer, such as an absolute branch into it); compile such code
