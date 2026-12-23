@@ -28,6 +28,8 @@ enum {
 
 	REQUEST_GET_DESCRIPTOR = 6,
 	REQUEST_SET_PROTOCOL = 0x0B,
+	PROTOCOL_BOOT = 0,
+	PROTOCOL_REPORT = 1,
 	FROM_DEVICE = 0x80,
 	FROM_INTERFACE = 0x81,
 	TO_INTERFACE = 0x21,
@@ -120,7 +122,7 @@ static volatile MouseSlot *slot;
 
 // All of this is the DPC's, but for the reports' tail.
 static UsbMouseInfo info;
-static enum { ASK_DEVICE, ASK_CONFIGURATION_HEAD, ASK_CONFIGURATION, ASK_REPORTS, ASK_BOOT } asking;
+static enum { ASK_DEVICE, ASK_CONFIGURATION_HEAD, ASK_CONFIGURATION, ASK_REPORTS, ASK_REPORT_PROTOCOL, ASK_BOOT } asking;
 static ControlTransfer control;
 static Transfer interrupt, closing;
 static volatile bool control_queued, interrupt_queued, close_queued, stopping;
@@ -236,7 +238,8 @@ static void control_done(Transfer *transfer, int32_t status)
 	if (stopping || !here())
 		return;
 	info.status = status;
-	if (status < 0) {
+	// A mouse that refuses to change its protocol has only the one its descriptor tells of.
+	if (status < 0 && asking != ASK_REPORT_PROTOCOL) {
 		fail(status);
 		return;
 	}
@@ -281,12 +284,23 @@ static void control_done(Transfer *transfer, int32_t status)
 		copy(report_descriptor, descriptor, info.report_descriptor_bytes);
 		if (hid_parse_layout(report_descriptor, info.report_descriptor_bytes, &info.layout)
 			&& (!slot->kernel_reads || is_boot_layout(&info.layout))) {
-			read_reports();
+			if (slot->kernel_reads) {
+				read_reports();
+				break;
+			}
+			// The kernel asked for the boot protocol as the mouse came, also where it doesn't read it. Its reports have
+			// no report ID and other fields than the descriptor's.
+			asking = ASK_REPORT_PROTOCOL;
+			ask("ask for the report protocol", TO_INTERFACE, REQUEST_SET_PROTOCOL, PROTOCOL_REPORT,
+				info.interface.interface_number, 0);
 			break;
 		}
 		// The kernel that reads mice takes every report for a boot one, so it would misread one with a report ID.
 		asking = ASK_BOOT;
-		ask("ask for the boot protocol", TO_INTERFACE, REQUEST_SET_PROTOCOL, 0, info.interface.interface_number, 0);
+		ask("ask for the boot protocol", TO_INTERFACE, REQUEST_SET_PROTOCOL, PROTOCOL_BOOT, info.interface.interface_number, 0);
+		break;
+	case ASK_REPORT_PROTOCOL:
+		read_reports();
 		break;
 	case ASK_BOOT:
 		hid_boot_layout(&info.layout);

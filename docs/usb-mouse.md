@@ -8,23 +8,23 @@ C built with [xsdk](https://github.com/xenosworks/xsdk), and xsdk itself has not
 
 ## What has been tried
 
-On 2026-12-23, kernel 2.0.17559, with a wireless keyboard-and-mouse set on one USB receiver. **Nobody has moved the mouse
-yet:** its movement, buttons and wheel have been tried with reports made up in the app (`MouseInput.Send`), not with the
-mouse's own.
+On 2026-12-23, kernel 2.0.17559, with a wireless keyboard-and-mouse set on one USB receiver (Logitech Unifying,
+046D:C52B). On the retail kernel the mouse was moved, clicked and scrolled by hand; on the development kernel its reports
+were made up in the app (`MouseInput.Send`).
 
 | | Development kernel | Retail kernel |
 |---|---|---|
 | Finding the mouse, plugged in before the title starts | Works | Works |
 | Reading its descriptors | Works | Works |
 | Waiting for its reports | Works, the kernel's way and the retail way | Works |
+| Movement, the left and right buttons and the wheel, from the mouse | Not tried | Works |
 | The cursor, clicks, the wheel, made up in the app | Works, 60 frames a second while it moves | Works, 60 frames a second |
 | Ending the title | Works | Works |
-| Starting another title with the mouse held | Works: 23 of 23 in a row in the test title, 8 of 8 in Silverdash360, read the retail way | Not known, below |
+| Starting another title with the mouse held | Works: 23 of 23 in a row in the test title, 8 of 8 in Silverdash360, read the retail way | Not tried enough to say |
 | Unplugging and plugging in again | Not tried | Not tried |
 
-Starting a title from another one hung the retail console several times that night. It did so with a build of the test
-title that had started three times earlier the same evening, and with the mouse left alone, so the mouse isn't what
-hangs it; what does isn't known. It kept the last line of the table from being tried there.
+Starting a title from another one hung the retail console several times that night. That wasn't the mouse: the system was
+waiting for an answer to its own "Update Required" message, and it stopped once the update was in.
 
 ## Building and running it
 
@@ -58,6 +58,8 @@ The console's kernel claims a mouse that's plugged in, in a slot of its own besi
 - **A retail kernel** does nothing more: `HidReadMouseChanges` says only whether there's a mouse. There the driver opens
   the mouse's interrupt endpoint itself and puts it in the kernel's slot, so the kernel closes it should the mouse be
   unplugged. It reads the reports by the mouse's own report descriptor, or in the boot protocol where that can't be read.
+  The kernel has asked for the boot protocol as the mouse came, though it reads nothing, so the driver first asks for the
+  report protocol: a mouse left in the other sends reports that don't fit its descriptor, and nothing moves.
 
 Nothing in the kernel is patched and no driver is registered with it. A mouse plugged in before the title started is read
 like any other, and the keyboard of a shared receiver stays the kernel's, so its keys come as before ([Input](input.md)).
