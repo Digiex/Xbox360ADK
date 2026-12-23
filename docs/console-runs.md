@@ -812,3 +812,39 @@ To check on a console:
   box at the next start after a full JIT pool and after an exception on another thread; a crash while a video plays; four
   quick ends in a row;
 - how long a fallback lookup takes with all of Silverdash's read-later fonts unread (about 12,000 ranges to go through).
+
+## Methods resolved ahead, and what else a start is made of (2026-12-23)
+
+Silverdash on the devkit, AOT from its profile, the console's output at 640x480 (comparisons within the session
+only). `main` to the first frame with no debug server, launches taken in turn:
+
+| | `main` to the first frame |
+|---|---|
+| before | 3.47-3.66 s |
+| the images' methods resolved ahead on a thread of the host's, CoreLib first | 3.21-3.23 s |
+| the app's assembly first, CoreLib last (the order the build writes to `ahead.txt`) | 3.12-3.14 s |
+| and xsdk's locks trying 100 times before they wait | 2.93-3.00 s |
+| the locks alone, no thread | 3.38-3.39 s |
+
+The thread resolves 11 000 to 14 000 methods in 1.2-1.7 s (docs\aot.md, "Resolved ahead"). Memory available at the
+hub is 10 MB less (325.5 to 315.5 MB), for the classes it sets up that a session wouldn't have reached that early;
+after a tour of the app the two are 1.6 MB apart.
+
+What didn't help:
+
+- Two or three threads resolving ahead: 3.31-3.42 s without the locks' change (they queue on the runtime's locks),
+  2.90-2.99 s with it against 2.93-2.95 for one.
+- Trying a lock 400 or 1500 times: the same as 100. 6000 times: 3.00-3.02 s.
+- Two or three threads loading the images: 622-627 and 642-681 ms against 601-609 for one. The console loads one
+  image at a time, about 36 ms a megabyte of file.
+- The splash picture drawn faster (xsdk: `xsdk_splash_begin` 50 to 28 ms for a 1280x720 picture): nothing at the
+  start, where the images' loading runs beside it and takes longer.
+
+A start sampled over XBDM has no hot function: half the main thread's samples are the runtime loading compiled
+methods and setting classes up, spread over hundreds of functions. Moving that work to another core is what paid.
+
+Without a splash picture the first frame came 1.7 s later in one comparison (the window shown to the first frame 2.5 s
+instead of 0.75): not looked into.
+
+HubApp in xenia with the same host, which gets no `ahead.txt` (its images are whole assemblies): 12 of 12 in two
+runs of three; the third, a run 1.6 times slower from its first line, missed seven of the input checks.
