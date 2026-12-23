@@ -34,7 +34,7 @@ Avalonia's version is the one the kit is built against. `XboxApp.IsDesktop` says
 ## What's the same, and what isn't
 
 - **The screen** stays 1280 by 720 (`XboxApp.Width` and `Height`), scaled to the window or, with F11 or Alt+Enter, to the whole display.
-- **Controllers** come through XInput as the same `GamePad` events, up to four. They count only while the window is the active one, as XInput gives every program the same state: a game started from the app would otherwise drive the app too.
+- **Controllers** come through XInput as the same `GamePad` events, up to four. They count only while the window is the active one, as XInput gives every program the same state: a game started from the app would otherwise drive the app too. `DesktopOptions.Controllers = false` reads none, for a run on Avalonia's headless platform (tests), whose window always counts as active.
 - **The keyboard** types where the focused control takes text, and otherwise acts as the controller's buttons, with the keys a USB keyboard has on the console ([Input](input.md)). A `ButtonLegend` shows the keys once one is used, from the start on a PC.
 - **The mouse** works in the kit's controls: pointing at a tile selects it, a click is A, the wheel moves, a hub's section names are clicked, and the right button or a mouse's Back button is B anywhere, except where a grid's page takes the right button on a tile for the tile's menu (`TileGrid.ItemMenu`). The [console](input.md#the-mouse) has the same.
 - **The Guide**: messages show in the app, as `OverlayDialog` does. For text, set `Guide.DesktopKeyboard = OverlayKeyboard.ShowAsync`, an on-screen keyboard that a real one types into.
