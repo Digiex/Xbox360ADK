@@ -848,3 +848,29 @@ instead of 0.75): not looked into.
 
 HubApp in xenia with the same host, which gets no `ahead.txt` (its images are whole assemblies): 12 of 12 in two
 runs of three; the third, a run 1.6 times slower from its first line, missed seven of the input checks.
+
+## Large objects, and what a collection of everything costs (2026-12-23)
+
+An app's first scroll through pictures it reads from files ran at 28-32 ms a frame in most runs, 19-21 in some.
+The difference was three or four collections of the whole heap, each stopping the app twice for 15-40 ms, and what
+asked for them was `FileStream`: opened with a 64 KB buffer, it allocates that buffer anew for every file, and an
+array of 8 000 bytes or more is a large object, freed only by a collection of everything. 280 files opened that way
+are 18 MB, and the collector starts such a collection when the large objects since the last pass a third of the heap
+(16 MB at least).
+
+For an app that reads many files: open the stream with a buffer of 1 (which turns `FileStream`'s own off) and read
+through a buffer from `ArrayPool<byte>.Shared`, given back when the stream is closed; or read a small file whole
+into a pooled array. Silverdash's `XboxFileSystem.OpenStream` does the first: 28.4-32.1 ms a frame to 20.4-24.1 at
+1080p over four runs each, with no collection of everything during the scroll.
+
+To see an app's collections, put `env:XSDK_GC_LOG=1` in app.txt: as the app returns from `Main` the host lists each
+with what asked for it, how long it stopped the app, and for a collection of everything the large objects allocated
+before it by class and size. `env:XSDK_ALLOC_TRACE=<bytes>` adds the managed stacks that allocate arrays of one size
+(dotnet-runtime-xenon's CONSOLE.md, "Collections listed").
+
+Other figures from the same runs, Silverdash at its hub at 1080p: 88 MB of virtual pages (the C heap 25 MB and 20 MB
+more in large blocks; the collector 31 MB for 15 MB of live objects; its card table 8 MB, whatever the app), 47 MB
+of images (the XEX 30 MB, of which the JIT's pool is 8; the .ni.dll files 17), 296 MB free. A collection of the
+nursery, 4 MB, stops the app for 20-35 ms; smaller nurseries stopped it for less, more often, and scrolled slower.
+
+HubApp in xenia with the host these runs used: 12 of 12.
