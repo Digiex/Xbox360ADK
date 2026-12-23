@@ -20,8 +20,8 @@ were made up in the app (`MouseInput.Send`).
 | Movement, the left and right buttons and the wheel, from the mouse | Not tried | Works |
 | The cursor, clicks, the wheel, made up in the app | Works, 60 frames a second while it moves | Works, 60 frames a second |
 | Ending the title | Works | Works |
-| Starting another title with the mouse held | Works: 23 of 23 in a row in the test title, 8 of 8 in Silverdash360, read the retail way | Not tried enough to say |
-| Unplugging and plugging in again | Not tried | Not tried |
+| Starting another title with the mouse held | Works: 23 of 23 in a row in the test title, 8 of 8 in Silverdash360, read the retail way | Works: a game started from Silverdash360, and Silverdash360 again after it |
+| Unplugging and plugging in again | Not tried | Works |
 
 Starting a title from another one hung the retail console several times that night. That wasn't the mouse: the system was
 waiting for an answer to its own "Update Required" message, and it stopped once the update was in.
