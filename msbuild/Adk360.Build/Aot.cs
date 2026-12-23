@@ -4,7 +4,8 @@
 // For each assembly (--assembly, repeated; by default the app's own, the ADK's libraries, Avalonia's and Skia's that the
 // UI runs on, and CoreLib, System.Linq and System.Collections):
 // 1. Its image is looked up in the image cache (--image-cache; <Settings.UserFolder>/aot-images/<the profile's
-//    AotCompiler id, CacheFolder>, since an image fits only the runtime that compiled it), by the assembly's module version id.
+//    AotCompiler id, CacheFolder>, since an image fits only the runtime that compiled it), by the assembly's module version id
+//    and those of the package's assemblies it references.
 // 2. A missing image is compiled by the runtime itself: the profile's aot/compiler.xex runs over a copy of the package,
 //    in xenia-edge (--compile-on Xenia, the default) or on a devkit (--compile-on Devkit), with
 //    "--aot=static,asmonly,<options>", and writes PowerPC assembly text.
@@ -114,6 +115,43 @@ static class Aot
             how += $"|{Convert.ToHexString(SHA1.HashData(File.ReadAllBytes(profile)))}|{(profileOnly ? "True" : "False")}";
         string variant = how == $"{DefaultOptions}|{string.Join(";", DefaultEnv)}" ? "" :
             "-" + Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes(how)).AsSpan(0, 4)).ToLowerInvariant();
+        // An image also names the build of every assembly its code reaches, and Mono leaves the whole image unused, its
+        // assembly to the JIT, once one of them is another build: Adk360.Controls' image compiled before a change to
+        // Adk360.Platform that left Adk360.Controls.dll as it was. So an image is cached by its assembly's references
+        // as well: a hash of the module version ids of the package's assemblies it references, and of theirs. CoreLib
+        // isn't among them; the cache's folder is one CoreLib's.
+        var references = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+        var mvids = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
+        string References(string name, string path)
+        {
+            var reached = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+            var pending = new Queue<(string Name, string Path)>();
+            pending.Enqueue((name, path));
+            while (pending.Count > 0)
+            {
+                var from = pending.Dequeue();
+                if (!references.TryGetValue(from.Name, out string[] names))
+                    references[from.Name] = names = Program.References(from.Path).ToArray();
+                foreach (string reference in names)
+                {
+                    if (reference.Equals("System.Private.CoreLib", StringComparison.OrdinalIgnoreCase) ||
+                        reference.Equals(name, StringComparison.OrdinalIgnoreCase) || reached.Contains(reference))
+                        continue;
+                    string file = PackageFile(reference);
+                    if (file == null)
+                        continue;
+                    reached.Add(reference);
+                    if (!mvids.ContainsKey(reference))
+                        mvids[reference] = Program.Mvid(file);
+                    pending.Enqueue((reference, file));
+                }
+            }
+            if (reached.Count == 0)
+                return "";
+            string all = string.Join(";", reached.Select(r => $"{r.ToLowerInvariant()}={mvids[r]}"));
+            return "-" + Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes(all)).AsSpan(0, 6)).ToLowerInvariant();
+        }
+
         var images = new List<(string Name, string Image)>();
         foreach (string name in assemblies.Distinct())
         {
@@ -123,7 +161,7 @@ static class Aot
                 Console.WriteLine($"not in the package, left to the JIT: {name}");
                 continue;
             }
-            images.Add((name, Path.Combine(imageCache, $"{name}-{Program.Mvid(path)}{variant}.s")));
+            images.Add((name, Path.Combine(imageCache, $"{name}-{Program.Mvid(path)}{References(name, path)}{variant}.s")));
         }
 
         var missing = images.Where(i => !File.Exists(i.Image)).ToList();

@@ -124,9 +124,14 @@ An app that reaches an entry point in a way the walk can't see (reflection over 
 gets `EntryPointNotFoundException`. `-KeepNative` links every entry point, as the profile's own host does.
 
 **The image cache.** Images are kept in `%LOCALAPPDATA%\Adk360\aot-images\<id>` (`~/.local/share/Adk360` on Linux;
-`-ImageCache` for another folder; `adk360 aot-cache <profile>` prints it), named by each assembly's module version id;
-the profile itself, which may be a NuGet package's, isn't written. An image fits only the exact build of the assembly
-it was compiled from, and only the runtime that compiled it. The id stands for that runtime: `profile.json`'s
+`-ImageCache` for another folder; `adk360 aot-cache <profile>` prints it), named by each assembly's module version id
+and a hash of those of the package's assemblies it references, directly or through others; the profile itself, which
+may be a NuGet package's, isn't written. An image fits only the exact build of the assembly it was compiled from and of
+every assembly its code reaches, and only the runtime that compiled it. (Until 2026-12-23 the name had only the
+assembly's own id. A change to Adk360.Platform that left Adk360.Controls.dll byte for byte the same then kept
+Adk360.Controls' old image, which Mono leaves unused once it sees another Adk360.Platform, saying so only in its AOT
+trace: the whole assembly ran through the JIT, and Silverdash drew its hub 0.6 s later, 5.93 s against 5.32, with
+128 KB more in the JIT pool and one more full collection before the first frame.) The id stands for that runtime: `profile.json`'s
 `AotCompiler`, a hash of Mono's AOT runtime (the contents of `libmonosgen-2.0.a` in `-AotOut`) and CoreLib, which
 `tools\New-RuntimeProfile.ps1 -Aot` records. The host's own code (`host.c`, xsdk) isn't in it: it changes
 `compiler.xex` but not the images, so a profile made again after a change there keeps its images. (A profile made

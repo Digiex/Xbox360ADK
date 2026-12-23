@@ -216,7 +216,7 @@ static class Program
         return metadata.GetGuid(metadata.GetModuleDefinition().Mvid);
     }
 
-    static IEnumerable<string> References(string path)
+    internal static IEnumerable<string> References(string path)
     {
         using var stream = File.OpenRead(path);
         using var pe = new PEReader(stream);
