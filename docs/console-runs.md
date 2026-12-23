@@ -598,6 +598,50 @@ The shelves scrolled as before: games 19.4 ms a frame the first pass and 17.0–
 17.3–17.7. A 32 MB budget alone held the cache at 32 MB after the tour (212 MB available), and a 24 MB budget with
 the ten seconds did no better than the ten seconds alone, so the budget stays at 64 MB.
 
+## The nursery and the stacks, left as they are (2026-12-23)
+
+Two settings an app can make in `app.txt` were measured on Silverdash (devkit, 1080p, one run each of the same build:
+the hub, both shelves scrolled twice, a tour of its pages) and left at their defaults:
+
+| | hub drawn | available at the hub / after the tour | collections to the hub, young / full | longest frame, first scroll of games / apps |
+|---|---|---|---|---|
+| nursery 4 MB (the default) | 5.30 s | 288 / 235 MB | 13 / 9 | 66 / 96 ms |
+| `env:MONO_GC_PARAMS=nursery-size=8m` | 5.32 s | 282 / 234 MB | 6 / 5 | 50 / 155 ms |
+| `env:MONO_GC_PARAMS=nursery-size=16m` | 5.22 s | 270 / 221 MB | 4 / 3 | 50 / 146 ms |
+| 8 MB and `env:XSDK_THREAD_STACK=262144` | 5.26 s | 286 / 232 MB | 6 / 5 | 51 / 90 ms |
+
+A larger nursery is collected less often and each collection takes longer: the average frame was the same (19.1-19.5
+ms on games, 21.7-24.4 on apps, 17.0-18.4 warm), fewer frames went over 50 ms on the first pass through apps (9, 5,
+5, 2), and the warm passes got a frame of 117-131 ms they didn't have. Three interleaved launches of an earlier build
+put 8 MB 60 ms and 16 MB 135 ms ahead from `main` to the first frame. That isn't worth 6 or 18 MB and the longer
+frames. Stacks of 256 KB gave back 4 MB; Silverdash's threads used at most 55 KB in a tour, but plugins' code runs on
+them too, so they stay 512 KB.
+
+## From a slow drive, and what compressing the XEX files does (2026-12-23)
+
+Silverdash from a slow USB stick (about 9 MB/s read, against the hard drive's 23 MB/s that the XEX loader's own
+checking allows), the same package and the same saved data, devkit at 1080p, three interleaved launches each:
+
+| | launch to `main` | `main` to .NET started | .NET started to the first frame | hub drawn |
+|---|---|---|---|---|
+| hard drive | 1.1 s | 0.62 s | 3.6 s | 5.34 s |
+| hard drive, `default.xex` and the images compressed | 1.6 s | 0.79 s | 3.7 s | 6.10 s |
+| USB stick | 2.3 s | 2.43 s | 6.3 s | 11.1 s (11.04-11.16) |
+| USB stick, `default.xex` and the images compressed | 1.8 s | 1.79 s | 6.5 s | 10.1 s (9.46-10.95) |
+
+Compressed means the XEX format's LZX, which the console's loader expands itself: `default.xex` went from 20.7 to
+8.4 MB and the 20 `.ni.dll` images from 13.3 to 3.5 MB. On the stick that saved about a second, half of it in each;
+on the hard drive it cost 0.76 s, 0.54 of it in `default.xex` and 0.17 in the images, since the loader is bound by the
+CPU there and expanding is more work for it. The images alone are the better half of the trade: 0.17 s slower from
+the hard drive, 0.64 s faster from the stick.
+
+The kit can't make such files: `elf2xex.py` and `NiDll.cs` write the format's other kind, which only leaves out runs
+of zeros, and the test's files were made with a third-party tool that isn't part of any build. An app meant for a USB
+drive would need an LZX compressor in `Adk360.Build`. The larger part of what the stick costs is after .NET starts
+(6.3 s against 3.6): the assemblies, which Mono reads whole (26.9 MB in Silverdash's package, about half of them by
+the first frame; 10.4 MB deflated), the fonts and the pictures. Compressing the assemblies would need the runtime to
+expand them as it reads them, and wasn't tried.
+
 ## The render's wait for its batch without reflection (2026-12-08)
 
 `RenderThread.Begin` waits for the render to take the batch the UI thread committed. It read Avalonia's private
