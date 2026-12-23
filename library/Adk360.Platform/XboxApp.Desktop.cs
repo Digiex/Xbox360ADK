@@ -210,15 +210,18 @@ public static partial class XboxApp
         TakePointer(window);
     }
 
-    // The mouse, on a PC and on the console: the right button, and a mouse's own Back button, are B.
+    // The mouse, on a PC and on the console: the right button, and a mouse's own Back button, are B. The right button
+    // is first offered to what's under the pointer, as a request for its menu (PointerMenu): B only when nothing took it.
     internal static void TakePointer(Window window)
     {
         window.AddHandler(InputElement.PointerPressedEvent, (_, e) =>
         {
             LastInput.PointerUsed();
-            if (e.GetCurrentPoint(window).Properties.PointerUpdateKind is PointerUpdateKind.RightButtonPressed or PointerUpdateKind.XButton1Pressed)
+            PointerUpdateKind kind = e.GetCurrentPoint(window).Properties.PointerUpdateKind;
+            if (kind is PointerUpdateKind.RightButtonPressed or PointerUpdateKind.XButton1Pressed)
             {
-                PressButton(GamePadButton.B);
+                if (kind != PointerUpdateKind.RightButtonPressed || !PointerMenu.Request(e))
+                    PressButton(GamePadButton.B);
                 e.Handled = true;
             }
         }, RoutingStrategies.Tunnel);

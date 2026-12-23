@@ -100,6 +100,15 @@ A USB mouse works as it does in an Avalonia app on a PC: `PointerMoved`, `Pointe
 The kit's controls take it too: pointing at a tile selects it, a click is A, the wheel moves a grid a line, a hub's
 section names and a `ButtonLegend`'s buttons are clicked, and the right button or the mouse's Back button is B anywhere.
 
+The right button is offered first to what's under the pointer. A `TileGrid` whose page handles `ItemMenu` selects the
+tile there and raises it with the tile's item, for opening the item's menu or details; set `Handled` on its
+`ItemEventArgs` and the press isn't B. A control of your own takes it by handling `PointerMenu.RequestedEvent`, which
+bubbles from the control under the pointer.
+
+```csharp
+grid.ItemMenu += (_, e) => { OpenMenuOf(e.Item); e.Handled = true; };
+```
+
 - **The cursor** is a round, see-through spot, smaller and fuller while a button is down. It shows once the mouse is moved
   or clicked, and goes as soon as a controller, a keyboard or a remote is used, or the Guide opens. A knock on the table
   doesn't bring it back.

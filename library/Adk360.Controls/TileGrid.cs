@@ -1181,6 +1181,12 @@ namespace Adk360.Controls
         /// </summary>
         public event EventHandler<ItemEventArgs> ItemButton;
         /// <summary>
+        /// Raised when the mouse's right button is pressed on a tile, with its item, which is selected first: for
+        /// opening the item's menu or details. Set <see cref="ItemEventArgs.Handled"/> when it was taken; otherwise,
+        /// and anywhere but on a tile, the right button is B. <see cref="ItemEventArgs.Button"/> is B.
+        /// </summary>
+        public event EventHandler<ItemEventArgs> ItemMenu;
+        /// <summary>
         /// Raised when the D-pad or the stick moves the selection past an edge, for moving to another control. Set
         /// <see cref="EdgeEventArgs.Handled"/> when the move was taken.
         /// </summary>
