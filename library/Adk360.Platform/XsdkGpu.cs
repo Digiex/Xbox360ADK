@@ -56,7 +56,23 @@ public sealed unsafe class XsdkGpu : ISkiaGpu, IPlatformGraphics
     // images are only drawn into, but a capture copies one out, which vulkan4xenon allows.
     const uint VkImageUsage = 0x10 | 0x1 | 0x2;
     const uint VkQueueFamilyIgnored = ~0u;
-    const long ResourceCacheBytes = 64L << 20;
+
+    /// <summary>
+    /// Skia's budget for the textures and buffers it keeps on the GPU, in bytes; set it before
+    /// <see cref="XboxApp.Run{TApp}"/>. What's drawn with stays whatever the budget; past it, the textures used
+    /// longest ago are dropped and uploaded again when next drawn. <c>ADK360_GPU_CACHE_MB</c> in the environment (an
+    /// <c>env:</c> line in app.txt) sets it in megabytes.
+    /// </summary>
+    public static long ResourceCacheBytes { get; set; } = 64L << 20;
+    /// <summary>
+    /// Textures and buffers Skia hasn't drawn with for this long are freed, checked every two seconds; 0 keeps them
+    /// until the budget (<see cref="ResourceCacheBytes"/>) is passed. Set it before <see cref="XboxApp.Run{TApp}"/>.
+    /// <c>ADK360_GPU_PURGE_MS</c> in the environment sets it. Ten seconds keeps what a page scrolls through and
+    /// gives back what the pages left behind were drawn with.
+    /// </summary>
+    public static int PurgeUnusedAfterMs { get; set; } = 10000;
+    const long PurgeEveryMs = 2000;
+    long lastPurge = Stopwatch.GetTimestamp();
 
     readonly object gate = new();
     readonly Dictionary<ulong, SKSurface> surfaces = new();
@@ -122,7 +138,32 @@ public sealed unsafe class XsdkGpu : ISkiaGpu, IPlatformGraphics
             ?? throw new InvalidOperationException("GRContext.CreateVulkan failed");
         // Skia's default budget for cached textures and buffers is 256 MB, half the console's memory: covers and layers
         // past this are dropped and uploaded again when drawn.
+        if (long.TryParse(Environment.GetEnvironmentVariable("ADK360_GPU_CACHE_MB"), out long megabytes) && megabytes > 0)
+            ResourceCacheBytes = megabytes << 20;
+        if (int.TryParse(Environment.GetEnvironmentVariable("ADK360_GPU_PURGE_MS"), out int purge) && purge >= 0)
+            PurgeUnusedAfterMs = purge;
         GrContext.SetResourceCacheLimit(ResourceCacheBytes);
+    }
+
+    /// <summary>
+    /// How many textures and buffers Skia keeps on the GPU now, and their bytes. It waits for the frame being drawn.
+    /// </summary>
+    public (int Count, long Bytes) ResourceCacheUsage()
+    {
+        lock (gate)
+        {
+            GrContext.GetResourceCacheUsage(out int count, out long bytes);
+            return (count, bytes);
+        }
+    }
+
+    // After a frame, on the render thread, under the lock: frees what Skia hasn't drawn with for PurgeUnusedAfterMs.
+    void PurgeUnused()
+    {
+        if (PurgeUnusedAfterMs <= 0 || Stopwatch.GetElapsedTime(lastPurge).TotalMilliseconds < PurgeEveryMs)
+            return;
+        lastPurge = Stopwatch.GetTimestamp();
+        GrContext.PurgeUnusedResources(PurgeUnusedAfterMs);
     }
 
     static nint Proc(string name, nint instance, nint device)
@@ -369,6 +410,7 @@ public sealed unsafe class XsdkGpu : ISkiaGpu, IPlatformGraphics
                 if (presented != 0)
                     throw new InvalidOperationException($"xenon_gpu_present returned {presented}");
                 window.FrameDone();
+                gpu.PurgeUnused();
             }
             finally
             {

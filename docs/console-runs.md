@@ -576,6 +576,28 @@ The console holds every thread's whole stack in memory, with no paging. The runt
 went from 14.9 to 6.9 MB. An app whose threads recurse deeply can ask for more with `env:XSDK_THREAD_STACK=<bytes>`
 in `app.txt`, or give a thread its own size (`new Thread(start, maxStackSize)`).
 
+## Skia's unused textures given back (2026-12-23)
+
+Skia keeps the textures and buffers it drew with, up to its budget (64 MB, `XsdkGpu.ResourceCacheBytes`), and nothing
+left it before that: every cover of every page visited stayed on the GPU, whose memory is the title's own. After a
+frame, every two seconds, the kit now frees what Skia hasn't drawn with for ten seconds
+(`XsdkGpu.PurgeUnusedAfterMs`; 0 keeps them as before). `env:ADK360_GPU_CACHE_MB` and `env:ADK360_GPU_PURGE_MS` in
+`app.txt` set the two without a build, and `XsdkGpu.ResourceCacheUsage()` says what the cache holds.
+
+Silverdash on the devkit at 1080p, one run each of the same build (the hub, both shelves scrolled twice, a tour of
+its pages, 25 s idle, the shelves again):
+
+| | hub | after the shelves | after the tour | idle | 
+|---|---|---|---|---|
+| kept until the budget: GPU cache | 17 MB | 28 MB | 47 MB | 47 MB |
+| title memory available | 284 MB | 248 MB | 195 MB | 198 MB |
+| freed after 10 s: GPU cache | 9 MB | 20 MB | 11 MB | 8 MB |
+| title memory available | 291 MB | 254 MB | 240 MB | 243 MB |
+
+The shelves scrolled as before: games 19.4 ms a frame the first pass and 17.0–18.5 warm either way, apps 23.6–24.0 and
+17.3–17.7. A 32 MB budget alone held the cache at 32 MB after the tour (212 MB available), and a 24 MB budget with
+the ten seconds did no better than the ten seconds alone, so the budget stays at 64 MB.
+
 ## The render's wait for its batch without reflection (2026-12-08)
 
 `RenderThread.Begin` waits for the render to take the batch the UI thread committed. It read Avalonia's private
