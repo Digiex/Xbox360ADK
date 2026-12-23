@@ -199,7 +199,7 @@ static class Aot
         // A previous build's image DLLs go.
         foreach (string old in Directory.GetFiles(package, "*.ni.dll"))
             File.Delete(old);
-        foreach (string old in new[] { "aot.dll", "ni.txt" })
+        foreach (string old in new[] { "aot.dll", "ni.txt", "ahead.txt" })
             File.Delete(Path.Combine(package, old));
         // A DLL an image, as Silverlight's .ni.dll: the framework's first from the base, the app's own last, so a rebuilt
         // app moves no other (unless its host's pool grows). They end below 0x8C000000, where the devkit maps pages in an
@@ -230,6 +230,19 @@ static class Aot
         // "<file> <base> <end>": the host reads the file, Adk360.NativeImages the range, to place a plugin's image above.
         File.WriteAllText(Path.Combine(package, "ni.txt"), string.Join("\r\n", lines) + "\r\n", Encoding.ASCII);
         File.WriteAllText(Path.Combine(package, "aot.txt"), string.Join("\r\n", images.Select(i => i.Name)) + "\r\n", Encoding.ASCII);
+        // Images made from a profile hold the methods the app runs, so the host resolves what they reach (classes,
+        // vtables, strings) ahead of their first calls, on a core of its own while the app starts: ahead.txt names the
+        // assemblies in the order to go through them. The app's own first and CoreLib last: the thread and the app's
+        // wait on each other's locks, and the app has been through most of CoreLib by the time the thread would
+        // (docs/aot.md, "Resolved ahead"). Whole assemblies' images get none: all their methods would bring in classes
+        // the app never uses.
+        if (profile != null && profileOnly)
+        {
+            const string coreLib = "System.Private.CoreLib";
+            var ahead = images.Where(i => i.Name == app).Concat(images.Where(i => i.Name != app && i.Name != coreLib))
+                .Concat(images.Where(i => i.Name == coreLib)).Select(i => i.Name);
+            File.WriteAllText(Path.Combine(package, "ahead.txt"), string.Join("\r\n", ahead) + "\r\n", Encoding.ASCII);
+        }
         Program.WriteFileList(package);
         Console.WriteLine($"{app} compiled ahead of time: {string.Join(", ", images.Select(i => i.Name))} (aot.txt)");
         return 0;

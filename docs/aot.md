@@ -212,6 +212,33 @@ frame, the AOT build's 67 ms.
 **Record the profile again** when the app changes much. A method the profile doesn't name still works, through the
 JIT, but a screen added since the profile was recorded starts as slowly as it would without AOT.
 
+### Resolved ahead
+
+Compiled code reaches classes, method tables, strings and the like through a table in its image, and the runtime
+fills a method's entries the first time the method is called. At a start that is most of the work: on Silverdash's,
+over half of the main thread's time went to it rather than to the app's code. So for an app built from a profile the
+build also writes `ahead.txt` into the package, the assemblies with images in the order to go through them, and the
+host starts a thread that fills the entries of their methods ahead of the calls, on a core of its own, while the app
+starts. Static constructors still run at the first use, on the app's thread.
+
+| Silverdash on the devkit, 2026-12-23 (640x480 output) | before | resolved ahead |
+|---|---|---|
+| `main` to the first frame, no debug server (3 launches each, in turn) | 3.49–3.66 s | 2.98–2.99 s |
+| launch to the hub drawn, with the tests' debug server | 4.93–4.96 s | 4.66–4.76 s |
+| memory available at the hub | 325.5 MB | 315.5 MB |
+| memory available after a tour of the pages | 265.7 MB | 264.1 MB |
+
+The thread goes through 14 000 methods in about 1.2 s. What it resolves the app would mostly have resolved by the end
+of a tour, which is why the memory it takes at the hub is nearly all there after the tour either way. The order
+counts: the thread and the app wait on each other's locks, so the build lists the app's own assembly first and
+CoreLib last, which the app has been through itself by the time the thread would. The figures need the host of a
+runtime profile made from xsdk's `adk` branch at f4c45a7 or later, whose locks try a few times before they wait:
+without that the first frame came at 3.12 s.
+
+An app built without a profile gets no `ahead.txt`: its images hold every method of their assemblies (HubApp's:
+80 000), and resolving them all would load classes the app never uses. A line `env:XSDK_AOT_AHEAD=0` in the package's
+`app.txt`, after the app's name, turns the thread off in a profile build.
+
 ## Images in .ni.dll files
 
 By default an AOT build writes each image as a title DLL beside the host, `<assembly>.ni.dll` (`ni<n>.ni.dll` if the
