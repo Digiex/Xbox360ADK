@@ -126,7 +126,8 @@ package's `default.xex` instead.
 **Native code nothing calls** (when the host is linked: `-p:Adk360AotDll=false`, or `-p:Adk360AotRelink=true`, which
 is `-Relink` with the scripts and keeps the images in `.ni.dll` files; both need WSL and the runtime built from
 source). The console loads `default.xex` at about 25 MB/s, so each megabyte the host loses is about 39 ms sooner in
-`main`: Silverdash's host went from 20.7 MB to 18.6 MB and its load from 793 ms to 736 ms (devkit, 2026-12-24). Skia and HarfBuzz are linked into the XEX statically, with a table of their entry points
+`main`: Silverdash's host went from 20.7 MB to 18.6 MB and its load from 793 ms to 736 ms (devkit, 2026-12-24). The
+host is linked against the xsdk checkout `tools\Config.ps1` names (`Xsdk`), as the profile's own was. Skia and HarfBuzz are linked into the XEX statically, with a table of their entry points
 for the runtime's P/Invoke lookup, and every function in that table stays in the XEX. SkiaSharp declares a DllImport
 for nearly all of Skia's C API, but an app calls only some of it. So `Aot-XboxApp.ps1` makes the tables from what the
 package's assemblies can call: `Adk360.Build nativecalls` walks their IL from every method of the assemblies that
