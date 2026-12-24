@@ -922,5 +922,6 @@ What a start of Silverdash showed, which holds for any app (its AVALONIA.md has 
 - **Read files whole.** A read call costs 0.03–0.12 ms whatever its size; a 3.7 MB picture read 1 KB at a time was
   450 ms, in one read 40 ms. An open or a stat is 0.1–0.3 ms on the hard drive, and 25–30 ms on an empty DVD drive.
 - **Most of a start is first calls.** On the main thread, 4 000 compiled methods were called for the first time
-  before the hub showed, 0.8 s with the classes they bring in, against 0.14 s in the JIT and 0.27 s reading files.
+  before the hub showed, 0.8 s with everything they set off (classes brought in, an assembly read), against 0.14 s
+  in the JIT and 0.27 s reading files; the first figure holds part of the last, so they don't add up.
   The main thread waits for the native images (0.6 s for 14 MB) before the runtime starts.
