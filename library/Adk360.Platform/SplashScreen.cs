@@ -167,7 +167,11 @@ public static class SplashScreen
     internal static Control Wrap(Control content, Control hidden)
     {
         if (FadeOutMs <= 0 || !((XboxApp.IsDesktop ? LoadFile() : LoadRaw()) is Bitmap image))
+        {
+            // Hold's read is not used: with no fade there is no image to draw, and on a PC it's a file's.
+            ReleaseRaw();
             return content;
+        }
         appContent = hidden;
         var size = image.PixelSize;
         overlayImage = image;
@@ -277,6 +281,22 @@ public static class SplashScreen
             Console.WriteLine($"SplashScreen: splash.raw: {e.Message}");
             return null;
         }
+    }
+
+    // Frees the pixels of a read Hold started that nothing took (LoadRaw takes it): no fade, or Run ended before the
+    // window was made. Once the read is done, if it is still under way.
+    internal static unsafe void ReleaseRaw()
+    {
+        Task<Raw> read = rawRead;
+        rawRead = null;
+        read?.ContinueWith(static done =>
+        {
+            if (done.Status == TaskStatus.RanToCompletion && done.Result is Raw raw)
+            {
+                NativeMemory.Free(raw.Pixels);
+                raw.Pixels = null;
+            }
+        }, TaskScheduler.Default);
     }
 
     static unsafe WriteableBitmap LoadRaw()

@@ -894,7 +894,8 @@ Silverdash at its hub has about 45 MB in the C heap, which until now had no owne
 The JIT pool's use is in [aot.md](aot.md), "Sizing it".
 
 For an app's own large objects, `xsdk_host_large_objects` (`[DllImport("__Internal")]`, a byte buffer, its size, and
-1 to reset the count) gives what was allocated since the last reset by class. Silverdash's were the pixels of its
+1 to reset the count) gives what was allocated since the last reset by class. The runtime counts them from the first
+call on, so call it once with reset where the count should begin. Silverdash's were the pixels of its
 tiles' pictures, an `int[]` of 262 KB each: borrowed from a small `ArrayPool<int>` of the app's own now, since the
 shared pool keeps what it is given for each thread and core (32 arrays a size and core), which is no bound
 at all for arrays this size.
@@ -936,9 +937,11 @@ Since then (2026-12-24, the same day's second pass; Silverdash's AVALONIA.md, "A
   lays out and commits the splash's image, begins the frame, and runs the jobs while the render thread works:
   Silverdash's splash was released 0.2 s sooner. An app that holds no splash starts as before. `FirstPresented` can
   therefore come while the first page is still being built: work meant for "once the app is on screen" belongs on
-  `SplashScreen.Dismissed` when a splash is held.
+  `SplashScreen.Dismissed` when a splash is held. The mouse stays blocked until the splash is dismissed, as it is
+  before the first frame.
 - **`splash.raw` is read once, off the main thread**, into native memory (`SplashScreen.Hold` starts the read), in
-  place of a 3.7 MB managed array on the large object heap.
+  place of a 3.7 MB managed array on the large object heap. The pixels are freed where nothing takes them too: with
+  `FadeOutMs` at 0, or when `Run` ends before it has made the window.
 - **Under a held splash nothing is on screen to disturb**: work that stands aside for the user
   (`UiIdle.WaitWhileMoving`) can skip its wait until `SplashScreen.Dismissed`. Silverdash's covers did, 0.25 s each
   batch, and decoded only when the UI was idle.

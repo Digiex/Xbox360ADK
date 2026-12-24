@@ -241,8 +241,11 @@ SplashScreen.Dismiss();              // once the first screen has what it shows
 - **A time limit:** `Hold()` dismisses it after 60 seconds, with a line in the log, in case the app never does.
   `Hold(maxSeconds: 20)` sets another limit, and `Hold(0)` holds it until `Dismiss`, however long that takes.
   `Hold(LoadAsync())` has no limit unless it's given one.
-- **While it's held:** `XboxApp.Run` keeps running the app's jobs, its timers and input once a vblank, but draws and
-  presents nothing. The console keeps showing the splash itself, so the GPU isn't drawing it.
+- **While it's held:** `XboxApp.Run` keeps running the app's jobs, its timers and the controllers once a vblank. It
+  draws one frame of the splash's image alone at the start, while the first page is being built, and then nothing
+  more (but for frames of that same image while a console notification shows). `XboxApp.FirstPresented` is raised
+  for that frame, so it doesn't mean the app's own content is on screen: `SplashScreen.Dismissed` does. The mouse is
+  not read until then.
 - **When it goes:** the first frame after `Dismiss` replaces it. `SplashScreen.Dismissed` is raised just before.
 
 **Fading.** The splash fades in over half a second as the app starts, as the vulkan4xenon logo does. When the app's

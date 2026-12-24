@@ -234,8 +234,11 @@ public static partial class XboxApp
     public static void Exit(int code = 0) => exitCode = code;
 
     /// <summary>
-    /// Raised on the UI thread once the first frame has been presented: the app is on screen. A handler's exception
-    /// goes to <see cref="Dispatcher.UnhandledException"/>, as <see cref="Frame"/>'s do.
+    /// Raised on the UI thread once the first frame has been presented: the app is on screen, or, while the app holds
+    /// its splash (<see cref="SplashScreen.Hold(double)"/>), the splash's image alone, drawn by the app in place of the
+    /// host's while the first page is still being built. <see cref="SplashScreen.Dismissed"/> then says when the app's
+    /// own frames show. A handler's exception goes to <see cref="Dispatcher.UnhandledException"/>, as
+    /// <see cref="Frame"/>'s do.
     /// </summary>
     public static event Action FirstPresented;
 
@@ -335,6 +338,8 @@ public static partial class XboxApp
         finally
         {
             AppDomain.CurrentDomain.UnhandledException -= CrashReport.OnUnhandled;
+            // A held splash's image, read ahead and never taken: Run failed before it made the window.
+            SplashScreen.ReleaseRaw();
         }
     }
 
@@ -473,7 +478,9 @@ public static partial class XboxApp
                     keepPresenting.Background = keepBrushes[Frames & 1];
                 if (pads.Poll(Window, (long)now, Guide.IsVisible) && ExitOnBackAndStart)
                     exitCode = 0;
-                MouseInput.Frame(XsdkPlatform.Window, Window, Guide.IsVisible || !firstPresented);
+                // No mouse input under a held splash either, whose own frames count as presented: the page beneath
+                // it is not on screen yet.
+                MouseInput.Frame(XsdkPlatform.Window, Window, Guide.IsVisible || !firstPresented || SplashScreen.IsHeld);
                 if (!warmedUp)
                 {
                     warmedUp = true;
