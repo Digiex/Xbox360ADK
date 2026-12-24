@@ -14,6 +14,7 @@
 // - BackSelection, which selects a list's row again when B comes back to its page, is Silverdash's.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using Adk360.Input;
 using Avalonia;
@@ -266,6 +267,22 @@ namespace Adk360.Controls
             BackSelection.Opening(address);
             backStack.Add(address);
             Show(address, false);
+        }
+
+        /// <summary>
+        /// Starts over at a page: the back stack is emptied and the pages kept (<see cref="AppPage.KeepWhenLeft"/>)
+        /// are let go of, then the page is gone to afresh, as the first. For when what the frame's pages are made
+        /// from was replaced while the app runs.
+        /// </summary>
+        /// <param name="address">The page's path, with a query string if needed.</param>
+        public void Restart(string address)
+        {
+            backStack.Clear();
+            kept.Clear();
+            Navigate(address);
+            // A page that was kept, the one left just now too, is still in the frame, hidden.
+            foreach (Control old in layers.Children.Where(c => c != page).ToList())
+                layers.Children.Remove(old);
         }
 
         /// <summary>

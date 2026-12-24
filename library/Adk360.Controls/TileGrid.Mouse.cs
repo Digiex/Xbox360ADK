@@ -1,5 +1,5 @@
-// The mouse in a tile grid: the tile under the pointer is selected as the pointer moves over it, a click is A on it, and
-// the wheel scrolls the grid, a line a notch.
+// The mouse in a tile grid: the tile under the pointer is selected as the pointer moves over it, a click is A on it, the
+// right button asks for the tile's menu (ItemMenu) where the page has one, and the wheel scrolls the grid, a line a notch.
 using System;
 using Adk360.Input;
 using Adk360.Platform;
@@ -50,6 +50,17 @@ namespace Adk360.Controls
                 Select(tile, true);
                 RaiseEvent(new GamePadButtonEventArgs(GamePad.ButtonDownEvent, GamePadButton.A, false) { UserIndex = 0 });
                 RaiseEvent(new GamePadButtonEventArgs(GamePad.ButtonUpEvent, GamePadButton.A, false) { UserIndex = 0 });
+            });
+            // The right button on a tile: the tile is selected and offered to the page (ItemMenu). Not taken, it's B.
+            AddHandler(PointerMenu.RequestedEvent, (_, e) =>
+            {
+                int tile = ItemMenu == null ? -1 : TileAt(e.Pointer);
+                if (tile < 0 || tile >= items.Count)
+                    return;
+                PointAt(tile);
+                var args = new ItemEventArgs(items[tile], GamePadButton.B);
+                ItemMenu(this, args);
+                e.Handled = args.Handled;
             });
             AddHandler(PointerWheelChangedEvent, (_, e) =>
             {

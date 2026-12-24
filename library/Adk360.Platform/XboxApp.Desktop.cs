@@ -41,6 +41,11 @@ public sealed class DesktopOptions
     /// null for none.</summary>
     public string SplashImage { get; set; }
 
+    /// <summary>Whether the PC's controllers are read; true unless set. False for a run with no window on the screen
+    /// (Avalonia's headless platform, for tests): its window always counts as the active one, so a controller in use
+    /// for something else on the PC would drive the app.</summary>
+    public bool Controllers { get; set; } = true;
+
     /// <summary>Called with true or false when the user goes to full screen or back to a window.</summary>
     public Action<bool> FullScreenChanged { get; set; }
 }
@@ -159,7 +164,7 @@ public static partial class XboxApp
         double now = Now;
         // Another window's input isn't the app's, as the Guide's isn't on the console: what was held is let go, and
         // nothing comes until everything on the controller has been let go after the window is active again.
-        if (pads.Poll(Window, (long)now, !Window.IsActive) && ExitOnBackAndStart)
+        if (pads.Poll(Window, (long)now, !Window.IsActive || !desktop.Controllers) && ExitOnBackAndStart)
             Exit();
         RaiseFrame();
         SplashScreen.Rendering(now);
@@ -210,15 +215,18 @@ public static partial class XboxApp
         TakePointer(window);
     }
 
-    // The mouse, on a PC and on the console: the right button, and a mouse's own Back button, are B.
+    // The mouse, on a PC and on the console: the right button, and a mouse's own Back button, are B. The right button
+    // is first offered to what's under the pointer, as a request for its menu (PointerMenu): B only when nothing took it.
     internal static void TakePointer(Window window)
     {
         window.AddHandler(InputElement.PointerPressedEvent, (_, e) =>
         {
             LastInput.PointerUsed();
-            if (e.GetCurrentPoint(window).Properties.PointerUpdateKind is PointerUpdateKind.RightButtonPressed or PointerUpdateKind.XButton1Pressed)
+            PointerUpdateKind kind = e.GetCurrentPoint(window).Properties.PointerUpdateKind;
+            if (kind is PointerUpdateKind.RightButtonPressed or PointerUpdateKind.XButton1Pressed)
             {
-                PressButton(GamePadButton.B);
+                if (kind != PointerUpdateKind.RightButtonPressed || !PointerMenu.Request(e))
+                    PressButton(GamePadButton.B);
                 e.Handled = true;
             }
         }, RoutingStrategies.Tunnel);
