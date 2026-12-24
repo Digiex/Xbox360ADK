@@ -135,6 +135,7 @@ public static class SplashScreen
             if (wasHeld)
             {
                 Console.WriteLine($"SplashScreen: dismissed at {now / 1000:0.0} s");
+                XboxApp.TraceMark("splash: the app's frames let through");
                 Dispatcher.UIThread.VerifyAccess();
                 Dismissed?.Invoke();
             }
@@ -192,6 +193,7 @@ public static class SplashScreen
             return;
         overlay = null;
         Console.WriteLine($"SplashScreen: fading out at {now / 1000:0.0} s over {FadeOutMs} ms");
+        XboxApp.TraceMark("splash: the app's first frame is on screen, fading out");
         faded.Transitions = new Transitions
         {
             new DoubleTransition { Property = Visual.OpacityProperty, Duration = TimeSpan.FromMilliseconds(FadeOutMs) },
@@ -207,6 +209,8 @@ public static class SplashScreen
                 return;
             }
             Console.WriteLine($"SplashScreen: faded out, {XboxApp.Presented - presented} frames shown");
+            XboxApp.TraceMark("splash: faded out");
+            XboxApp.WriteStartFiles();
             (faded.Parent as Panel)?.Children.Remove(faded);
             overlayImage?.Dispose();
             overlayImage = null;

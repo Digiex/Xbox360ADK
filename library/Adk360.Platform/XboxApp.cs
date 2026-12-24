@@ -28,6 +28,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Adk360.Input;
@@ -246,7 +247,60 @@ public static partial class XboxApp
     /// (docs/console-runs.md, "Startup").
     /// </summary>
     /// <param name="what">The step, as the log shows it.</param>
-    public static void Mark(string what) => Console.WriteLine($"startup: {what} at {Environment.TickCount64} ms");
+    public static void Mark(string what) => Console.WriteLine(StartTrace
+        ? $"startup: {what} at {Environment.TickCount64} ms; thread {Environment.CurrentManagedThreadId}{StartCounters()}"
+        : $"startup: {what} at {Environment.TickCount64} ms");
+
+    /// <summary>
+    /// Whether the start is traced: <c>env:XSDK_START_TRACE=1</c> in <c>app.txt</c>. Each mark then names its thread and
+    /// carries the host's counters (what the JIT, compiled methods' first calls, file reads and opens and the
+    /// collector have cost so far, on the main thread and on the others), and the kit marks more steps: the first
+    /// layout, the first jobs, the render thread's first frame, the splash going (docs/console-runs.md, "A start, step by step").
+    /// </summary>
+    public static bool StartTrace { get; } = Environment.GetEnvironmentVariable("XSDK_START_TRACE") != null;
+
+    [DllImport("__Internal")] static extern int xsdk_host_start_counters(long[] values, int count);
+
+    static string StartCounters()
+    {
+        try
+        {
+            long[] values = new long[40];
+            int count = xsdk_host_start_counters(values, values.Length);
+            return count > 0 ? "; counters " + string.Join(' ', values.AsSpan(0, Math.Min(count, values.Length)).ToArray()) : "";
+        }
+        catch (Exception)
+        {
+            // A host without them (an older one, or the desktop).
+            return "";
+        }
+    }
+
+    // A step only a traced start marks.
+    internal static void TraceMark(string what)
+    {
+        if (StartTrace)
+            Mark(what);
+    }
+
+    /// <summary>
+    /// Ends a traced start's list of files: the host writes <c>start-files.txt</c> beside <c>default.xex</c>, a line for each
+    /// file opened, looked for or listed since the start, with when, how long it took, on which thread and what was read
+    /// from it. The kit calls it when the splash has faded out; an app that holds no splash can call it itself. Does
+    /// nothing in a start that isn't traced.
+    /// </summary>
+    public static void WriteStartFiles()
+    {
+        if (!StartTrace)
+            return;
+        try
+        {
+            xsdk_host_start_counters(null, -1);
+        }
+        catch (Exception)
+        {
+        }
+    }
 
     /// <summary>
     /// Runs the app full screen until it ends, and returns its exit code for <c>Main</c> to return to the host.
@@ -356,6 +410,13 @@ public static partial class XboxApp
             Content = SplashScreen.Wrap(root, appContent),
         };
         Mark("window made");
+        if (StartTrace)
+        {
+            EventHandler layout = null;
+            layout = (_, _) => { Window.LayoutUpdated -= layout; Mark("first layout done"); };
+            Window.LayoutUpdated += layout;
+            Window.Opened += (_, _) => Mark("window opened");
+        }
         Window.Show();
         Mark("window shown");
 
@@ -370,6 +431,8 @@ public static partial class XboxApp
         bool inFlight = false, renders = true;
         int lastPresented = 0;
         long lastPresentAt = Environment.TickCount64;
+        bool firstJobs = StartTrace;
+        TraceMark("frame loop entered");
         try
         {
             if (crash != null)
@@ -396,6 +459,11 @@ public static partial class XboxApp
                     exitCode = 0;
                 MouseInput.Frame(XsdkPlatform.Window, Window, Guide.IsVisible || !firstPresented);
                 XsdkPlatform.RunJobs();
+                if (firstJobs)
+                {
+                    firstJobs = false;
+                    Mark("first jobs run");
+                }
                 long jobsDone = Stopwatch.GetTimestamp();
                 UiMicroseconds += (long)Stopwatch.GetElapsedTime(frameStart, jobsDone).TotalMicroseconds;
                 if (inFlight)

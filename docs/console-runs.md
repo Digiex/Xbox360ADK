@@ -898,3 +898,29 @@ For an app's own large objects, `xsdk_host_large_objects` (`[DllImport("__Intern
 tiles' pictures, an `int[]` of 262 KB each: borrowed from a small `ArrayPool<int>` of the app's own now, since the
 shared pool keeps what it is given for each thread and core (32 arrays a size and core), which is no bound
 at all for arrays this size.
+
+## A start, step by step (2026-12-24)
+
+To see where an app's start goes, put `env:XSDK_START_TRACE=1` in its `app.txt` and read `default.log` after a run.
+Every `startup:` line (`XboxApp.Mark`) then names its thread and carries the host's counters, and the kit marks more
+of its own steps: the window opened and the first layout done, the frame loop entered and its first jobs run, the
+render thread's first two frames begun, drawn and past their vertical blank, and the splash released, faded and
+gone. When the splash has faded the host writes `start-files.txt` beside `default.xex`: each file opened, looked for
+or listed, with when, how long, on which thread and what was read from it (`XboxApp.WriteStartFiles` for an app that
+holds no splash). `XboxApp.StartTrace` tells an app the trace is on, for marks of its own. The runtime port's
+CONSOLE.md, under the same heading, has the counters' order and what the host prints. The trace costs a start about
+70 ms; without the line in `app.txt` nothing is counted.
+
+What a start of Silverdash showed, which holds for any app (its AVALONIA.md has the whole table):
+
+- **A held splash hides the first frame.** With `SplashScreen.Hold`, "first frame presented" is a frame of the
+  splash alone: the app is on screen when the splash is released. Time that, not the first frame.
+- **Showing a page counts as a move.** `Hub` and `Pages` call `UiIdle.Input` when they show something, the first
+  time too, so background work that waits with `UiIdle.WaitWhileMoving` stands still for its quiet time right after
+  the start. Work the first screen needs shouldn't wait there: Silverdash's library took a second longer to appear
+  for it.
+- **Read files whole.** A read call costs 0.03–0.12 ms whatever its size; a 3.7 MB picture read 1 KB at a time was
+  450 ms, in one read 40 ms. An open or a stat is 0.1–0.3 ms on the hard drive, and 25–30 ms on an empty DVD drive.
+- **Most of a start is first calls.** On the main thread, 4 000 compiled methods were called for the first time
+  before the hub showed, 0.8 s with the classes they bring in, against 0.14 s in the JIT and 0.27 s reading files.
+  The main thread waits for the native images (0.6 s for 14 MB) before the runtime starts.

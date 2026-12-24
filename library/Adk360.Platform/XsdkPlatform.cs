@@ -177,6 +177,7 @@ public static class XsdkPlatform
         }
 
         bool finished;
+        int tracedRenders;
 
         /// <summary>
         /// Waits for the render <see cref="Begin"/> started to finish, for a caller that wants the render done before
@@ -216,8 +217,15 @@ public static class XsdkPlatform
                 try
                 {
                     part.Restart();
+                    bool traced = XboxApp.StartTrace && tracedRenders < 2;
+                    if (traced)
+                        XboxApp.Mark($"render {tracedRenders + 1} begun");
                     timer.Fire();
+                    if (traced)
+                        XboxApp.Mark($"render {++tracedRenders} drawn");
                     after?.Invoke(part.Elapsed.Ticks / 10);
+                    if (traced)
+                        XboxApp.Mark($"render {tracedRenders} past its vblank");
                 }
                 catch (Exception e)
                 {
