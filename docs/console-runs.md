@@ -874,3 +874,27 @@ of images (the XEX 30 MB, of which the JIT's pool is 8; the .ni.dll files 17), 2
 nursery, 4 MB, stops the app for 20-35 ms; smaller nurseries stopped it for less, more often, and scrolled slower.
 
 HubApp in xenia with the host these runs used: 12 of 12.
+
+## Who holds an app's memory (2026-12-24)
+
+Silverdash at its hub has about 45 MB in the C heap, which until now had no owners. A host linked to count them
+(dotnet-runtime-xenon's CONSOLE.md, "Who holds the C heap") says:
+
+- **22 MB is the app's assemblies**, 53 of the package's 94 by the hub. The console maps no files, so each assembly
+  is read whole into memory at its load and stays: `System.Private.CoreLib.dll` 4.9 MB, `System.Private.Xml.dll`
+  3.1 MB, `Avalonia.Base.dll` 2.6 MB. An AOT image doesn't replace its assembly, whose metadata the runtime still
+  reads, and a package isn't trimmed, since plug-ins may call anything. An assembly the app doesn't reference isn't
+  loaded; one it references is, soon after start, whether its code runs or not (loading them at first use was tried
+  in the runtime and gained nothing). So the cheap megabytes are in the references: a package reference used on one
+  rare page costs its DLL's size from the start.
+- **19 MB is the runtime's own data** about the classes and methods in use, 3.8 MB of it the tables that answer
+  "does this class implement that interface".
+- **Skia has 2.6 MB** at the hub and 14.6 MB after a tour of the pages; vulkan4xenon under 1 MB.
+
+The JIT pool's use is in [aot.md](aot.md), "Sizing it".
+
+For an app's own large objects, `xsdk_host_large_objects` (`[DllImport("__Internal")]`, a byte buffer, its size, and
+1 to reset the count) gives what was allocated since the last reset by class. Silverdash's were the pixels of its
+tiles' pictures, an `int[]` of 262 KB each: borrowed from a small `ArrayPool<int>` of the app's own now, since the
+shared pool keeps what it is given for each thread and core (32 arrays a size and core), which is no bound
+at all for arrays this size.

@@ -84,6 +84,15 @@ setting the size needs no WSL, from a release's profile or the NuGet packages, f
 code ([media.md](media.md)): the build warns, and such an app runs on a console but crashes in xenia once its JIT
 reaches that address.
 
+**Sizing it.** The host logs the pool's use when the app ends (`host: JIT pool 1280 KB used of 8192 KB` in
+`default.log`), so an app's own figure is a session away. Silverdash, compiled from its profile with the default
+8 MB, over 61 runs on the devkit (2026-12-23/24): 0.6-0.7 MB by its hub, 1.0-1.3 MB after a tour of its pages, and
+1.5-1.9 MB after the tour and its six test suites, which load plug-ins that have no images and are compiled into the
+pool whole. A pool of 4 MB would hold twice the most it has used and give 4 MB of memory back; it wasn't built that
+way, since a full pool ends the app and what a plug-in from someone else needs is not the app's to know. As a rule:
+twice the largest use the app's longest session logs, and 8 MB or more for an app that loads code it wasn't compiled
+with.
+
 **When the pool is full**, the app ends: its `default.log` says how much of the pool was used and the two ways to give
 it room (a larger `Adk360AotJitPool`, or more assemblies in `aot-assemblies.txt`), and the app exits with status 3
 at once, with XAM's notification queued to say to read the log; XAM shows it after the app has ended.
