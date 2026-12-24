@@ -2341,6 +2341,10 @@
 </thead>
 <tbody>
 <tr>
+<td><code>public bool Controllers { get; set; }</code></td>
+<td>Whether the PC's controllers are read; true unless set. False for a run with no window on the screen (Avalonia's headless platform, for tests): its window always counts as the active one, so a controller in use for something else on the PC would drive the app.</td>
+</tr>
+<tr>
 <td><code>public bool FullScreen { get; set; }</code></td>
 <td>Whether the window opens full screen. F11 and Alt+Enter change it.</td>
 </tr>
@@ -2365,7 +2369,7 @@
 <h2 id="displayreset">DisplayReset<a class="headerlink" href="#displayreset" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="n">DisplayReset</span>
 </code></pre></div>
-<p>Enum in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/XsdkGpu.cs#L413">source</a></p>
+<p>Enum in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/XsdkGpu.cs#L455">source</a></p>
 <p>What <a href="#xsdkgpu"><code>XsdkGpu.ResetDisplay</code></a> did.</p>
 <p><strong>Values</strong></p>
 <table>
@@ -3136,7 +3140,7 @@
 <h2 id="splashscreen">SplashScreen<a class="headerlink" href="#splashscreen" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">SplashScreen</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/SplashScreen.cs#L52">source</a></p>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/SplashScreen.cs#L53">source</a></p>
 <p>The app's splash screen: the host shows the package's splash image (SplashScreenImage.png beside the project) as the app starts, and by default the app's first frame takes it down. An app with more to load holds the splash until it's ready.</p>
 <p>While the splash is held, <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> keeps running the dispatcher's jobs (input, layout, the app's own work, timers) once a vblank, but presents nothing, so the console keeps showing the splash. Once the app's frames show, the splash fades out over <a href="#splashscreen"><code>SplashScreen.FadeOutMs</code></a>.</p>
 <p><strong>Properties</strong></p>
@@ -3309,7 +3313,7 @@
 <h2 id="xboxapp">XboxApp<a class="headerlink" href="#xboxapp" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">XboxApp</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/XboxApp.Desktop.cs#L48">source</a></p>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/XboxApp.Desktop.cs#L53">source</a></p>
 <p>Runs an Avalonia app full screen on the console: one window, drawn by Skia on the GPU, with the controllers' input as <a href="../Adk360.Input/#gamepad"><code>GamePad</code></a>'s routed events. An app's <code>Main</code> calls <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>, which returns when the app ends.</p>
 <p>Each frame, once a vblank, Run raises <a href="#xboxapp"><code>XboxApp.Frame</code></a>, turns the four controllers' states into events (any of them drives the app unless <a href="#xboxapp"><code>XboxApp.GamePadUserIndex</code></a> picks one; each event's <code>UserIndex</code> says which) and the media remote's, USB keyboards' and chatpads' keys into events, runs the dispatcher's jobs (input, layout, animation, the app's own) and starts the render on a thread of its own, which draws while the next frame's jobs run. A frame where nothing changed draws and presents nothing.</p>
 <p>The splash screen stays up until the first frame, or longer while the app holds it (<a href="#splashscreen"><code>SplashScreen</code></a>). The app ends when it calls <a href="#xboxapp"><code>XboxApp.Exit</code></a>, or when BACK and START are held together on one controller for a second (<a href="#xboxapp"><code>XboxApp.ExitOnBackAndStart</code></a>).</p>
@@ -3376,6 +3380,10 @@
 <td>Microseconds the render thread has spent drawing since <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> started, not counting its wait for the vblank.</td>
 </tr>
 <tr>
+<td><code>public static bool StartTrace { get; }</code></td>
+<td>Whether the start is traced: <code>env:XSDK_START_TRACE=1</code> in <code>app.txt</code>. Each mark then names its thread and carries the host's counters (what the JIT, compiled methods' first calls, file reads and opens and the collector have cost so far, on the main thread and on the others), and the kit marks more steps: the first layout, the first jobs, the render thread's first frame, the splash going (docs/console-runs.md, "A start, step by step").</td>
+</tr>
+<tr>
 <td><code>public static long UiMicroseconds { get; }</code></td>
 <td>Microseconds the UI thread has spent on its part of the frames since <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> started: the <a href="#xboxapp"><code>XboxApp.Frame</code></a> event, input and the dispatcher's jobs (layout, animation, the app's own). A counter takes the difference over a stretch.</td>
 </tr>
@@ -3426,6 +3434,10 @@
 <td><code>public static void ToggleFullScreen()</code></td>
 <td>On a PC, goes to full screen, or back to a window.</td>
 </tr>
+<tr>
+<td><code>public static void WriteStartFiles()</code></td>
+<td>Ends a traced start's list of files: the host writes <code>start-files.txt</code> beside <code>default.xex</code>, a line for each file opened, looked for or listed since the start, with when, how long it took, on which thread and what was read from it. The kit calls it when the splash has faded out; an app that holds no splash can call it itself. Does nothing in a start that isn't traced.</td>
+</tr>
 </tbody>
 </table>
 <p><strong>Events</strong></p>
@@ -3443,7 +3455,7 @@
 </tr>
 <tr>
 <td><code>public static event Action FirstPresented</code></td>
-<td>Raised on the UI thread once the first frame has been presented: the app is on screen. A handler's exception goes to <code>Dispatcher.UnhandledException</code>, as <a href="#xboxapp"><code>XboxApp.Frame</code></a>'s do.</td>
+<td>Raised on the UI thread once the first frame has been presented: the app is on screen, or, while the app holds its splash (<a href="#splashscreen"><code>SplashScreen.Hold</code></a>), the splash's image alone, drawn by the app in place of the host's while the first page is still being built. <a href="#splashscreen"><code>SplashScreen.Dismissed</code></a> then says when the app's own frames show. A handler's exception goes to <code>Dispatcher.UnhandledException</code>, as <a href="#xboxapp"><code>XboxApp.Frame</code></a>'s do.</td>
 </tr>
 <tr>
 <td><code>public static event Action Frame</code></td>
@@ -3542,6 +3554,14 @@
 <td>The last frame's present, in microseconds.</td>
 </tr>
 <tr>
+<td><code>public static int PurgeUnusedAfterMs { get; set; }</code></td>
+<td>Textures and buffers Skia hasn't drawn with for this long are freed, checked every two seconds; 0 keeps them until the budget (<a href="#xsdkgpu"><code>XsdkGpu.ResourceCacheBytes</code></a>) is passed. Set it before <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>. <code>ADK360_GPU_PURGE_MS</code> in the environment sets it. Ten seconds keeps what a page scrolls through and gives back what the pages left behind were drawn with.</td>
+</tr>
+<tr>
+<td><code>public static long ResourceCacheBytes { get; set; }</code></td>
+<td>Skia's budget for the textures and buffers it keeps on the GPU, in bytes; set it before <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>. What's drawn with stays whatever the budget; past it, the textures used longest ago are dropped and uploaded again when next drawn. <code>ADK360_GPU_CACHE_MB</code> in the environment (an <code>env:</code> line in app.txt) sets it in megabytes.</td>
+</tr>
+<tr>
 <td><code>public bool UsesSharedContext { get; }</code></td>
 <td>True: every window shares one context (there is one window).</td>
 </tr>
@@ -3595,6 +3615,10 @@
 <tr>
 <td><code>public DisplayReset ResetDisplay()</code></td>
 <td>Sets the console's output to the mode its settings and any mode override give now, while the app runs: after the app has changed the resolution setting or set an override, as a dashboard does. The Guide follows the new mode. The screen is black for a moment; frames go on at the size they're drawn at (<a href="#xsdkgpu"><code>XsdkGpu.Width</code></a> by <a href="#xsdkgpu"><code>XsdkGpu.Height</code></a>), which the console scales to the new output.<br>Call it on the UI thread or any other but the render thread: it waits for the frame being drawn, then changes the output between frames. It takes up to a second or so.</td>
+</tr>
+<tr>
+<td><code>public (int Count, long Bytes) ResourceCacheUsage()</code></td>
+<td>How many textures and buffers Skia keeps on the GPU now, and their bytes. It waits for the frame being drawn.</td>
 </tr>
 <tr>
 <td><code>public (uint Compiled, uint Read) ShaderCounts()</code></td>
@@ -3711,7 +3735,7 @@
 <h2 id="xsdkwindowimpl">XsdkWindowImpl<a class="headerlink" href="#xsdkwindowimpl" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">XsdkWindowImpl</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">IWindowImpl</span><span class="p">,</span><span class="w"> </span><span class="n">IWindowBaseImpl</span><span class="p">,</span><span class="w"> </span><span class="n">ITopLevelImpl</span><span class="p">,</span><span class="w"> </span><span class="n">IOptionalFeatureProvider</span><span class="p">,</span><span class="w"> </span><span class="n">IDisposable</span><span class="p">,</span><span class="w"> </span><span class="n">IFramebufferPlatformSurface</span><span class="p">,</span><span class="w"> </span><span class="n">IPlatformRenderSurface</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/XsdkPlatform.cs#L263">source</a></p>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/XsdkPlatform.cs#L271">source</a></p>
 <p>The platform's one window, full screen: the kit's implementation of Avalonia's window interface. Apps don't normally use it directly: <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> makes it, and <a href="#xsdkplatform"><code>XsdkPlatform.Window</code></a> is it.</p>
 <p>Drawn on the CPU, the window keeps one framebuffer for its life, and the compositor draws into it only the parts that changed since the last frame. Drawn on the GPU (<a href="#xsdkgpu"><code>XsdkGpu</code></a>), the framebuffer isn't used.</p>
 <p><strong>Properties</strong></p>

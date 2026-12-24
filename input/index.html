@@ -1810,6 +1810,12 @@ Big Button pads aren't read.</p>
 <code>PointerWheelChanged</code>, hover, clicks, dragging, text selection, the wheel in a <code>ScrollViewer</code>. An app does nothing for it.
 The kit's controls take it too: pointing at a tile selects it, a click is A, the wheel moves a grid a line, a hub's
 section names and a <code>ButtonLegend</code>'s buttons are clicked, and the right button or the mouse's Back button is B anywhere.</p>
+<p>The right button is offered first to what's under the pointer. A <code>TileGrid</code> whose page handles <code>ItemMenu</code> selects the
+tile there and raises it with the tile's item, for opening the item's menu or details; set <code>Handled</code> on its
+<code>ItemEventArgs</code> and the press isn't B. A control of your own takes it by handling <code>PointerMenu.RequestedEvent</code>, which
+bubbles from the control under the pointer.</p>
+<div class="highlight"><pre><span></span><code><span class="n">grid</span><span class="p">.</span><span class="n">ItemMenu</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="p">(</span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">OpenMenuOf</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="n">Item</span><span class="p">);</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="n">Handled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">true</span><span class="p">;</span><span class="w"> </span><span class="p">};</span>
+</code></pre></div>
 <ul>
 <li><strong>The cursor</strong> is a round, see-through spot, smaller and fuller while a button is down. It shows once the mouse is moved
     or clicked, and goes as soon as a controller, a keyboard or a remote is used, or the Guide opens. A knock on the table

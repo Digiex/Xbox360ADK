@@ -2453,7 +2453,7 @@
 <h2 id="appframe">AppFrame<a class="headerlink" href="#appframe" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">AppFrame</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ContentControl</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyPropertyChanged</span><span class="p">,</span><span class="w"> </span><span class="n">IDataContextProvider</span><span class="p">,</span><span class="w"> </span><span class="n">ILogical</span><span class="p">,</span><span class="w"> </span><span class="n">IThemeVariantHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceNode</span><span class="p">,</span><span class="w"> </span><span class="n">IStyleHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetLogicalParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISetInheritanceParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISupportInitialize</span><span class="p">,</span><span class="w"> </span><span class="n">INamed</span><span class="p">,</span><span class="w"> </span><span class="n">IInputElement</span><span class="p">,</span><span class="w"> </span><span class="n">IDataTemplateHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetterValue</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Controls</code> · inherits <code>ContentControl</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Pages.cs#L173">source</a></p>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <code>ContentControl</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Pages.cs#L174">source</a></p>
 <p>A frame of pages, navigated to by address. Register a factory for each page's path with <a href="#appframe"><code>AppFrame.Register</code></a>, then <a href="#appframe"><code>AppFrame.Navigate</code></a> to an address such as <code>"/Pages/TitlePage.xaml?id=1"</code>. The frame keeps a back stack of addresses: B, or <a href="#appframe"><code>AppFrame.GoBack</code></a>, goes back to the page before, made again by its factory. The first page stays. The page coming in slides from the side it comes from and fades in; the page left is taken away at once, or hidden if it is <a href="#apppage"><code>AppPage.KeepWhenLeft</code></a>.</p>
 <p><strong>Constructors</strong></p>
 <table>
@@ -2518,6 +2518,10 @@
 <td><code>public void Register(string path, Func&lt;AppPage&gt; make)</code></td>
 <td>Registers the factory that makes the page for a path. It is called on each visit; to keep a page, it returns the same one (see <a href="#apppage"><code>AppPage.KeepWhenLeft</code></a>). Registering a path again replaces its factory.</td>
 </tr>
+<tr>
+<td><code>public void Restart(string address)</code></td>
+<td>Starts over at a page: the back stack is emptied and the pages kept (<a href="#apppage"><code>AppPage.KeepWhenLeft</code></a>) are let go of, then the page is gone to afresh, as the first. For when what the frame's pages are made from was replaced while the app runs.</td>
+</tr>
 </tbody>
 </table>
 <p><strong>Events</strong></p>
@@ -2573,7 +2577,7 @@
 <h2 id="apppage">AppPage<a class="headerlink" href="#apppage" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">AppPage</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">UserControl</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyPropertyChanged</span><span class="p">,</span><span class="w"> </span><span class="n">IDataContextProvider</span><span class="p">,</span><span class="w"> </span><span class="n">ILogical</span><span class="p">,</span><span class="w"> </span><span class="n">IThemeVariantHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceNode</span><span class="p">,</span><span class="w"> </span><span class="n">IStyleHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetLogicalParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISetInheritanceParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISupportInitialize</span><span class="p">,</span><span class="w"> </span><span class="n">INamed</span><span class="p">,</span><span class="w"> </span><span class="n">IInputElement</span><span class="p">,</span><span class="w"> </span><span class="n">IDataTemplateHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetterValue</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Controls</code> · inherits <code>UserControl</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Pages.cs#L129">source</a></p>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <code>UserControl</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Pages.cs#L130">source</a></p>
 <p>A page of an <a href="#appframe"><code>AppFrame</code></a>. Derive from it and override <a href="#apppage"><code>AppPage.OnNavigatedTo</code></a> and <a href="#apppage"><code>AppPage.OnNavigatedFrom</code></a> to learn when the page is shown and left.</p>
 <p><strong>Properties</strong></p>
 <table>
@@ -2620,7 +2624,7 @@
 <h2 id="backselection">BackSelection<a class="headerlink" href="#backselection" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">BackSelection</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Pages.cs#L37">source</a></p>
+<p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Pages.cs#L38">source</a></p>
 <p>Keeps the row a page's list had selected when the page was left, to select it again when B comes back to the page, as the Xbox Dashboard does; a page opened afresh starts at the top. Pages are made again on each visit, so the rows are kept here, by the page's address.</p>
 <p><a href="#appframe"><code>AppFrame.Navigate</code></a> calls <a href="#backselection"><code>BackSelection.Opening</code></a> itself. A page calls <a href="#backselection"><code>BackSelection.Arrived</code></a> in <a href="#apppage"><code>AppPage.OnNavigatedTo</code></a>, <a href="#backselection"><code>BackSelection.Leaving</code></a> in <a href="#apppage"><code>AppPage.OnNavigatedFrom</code></a>, and <a href="#backselection"><code>BackSelection.Restore</code></a> each time its list gets items until it returns <code>true</code>.</p>
 <p><strong>Methods</strong></p>
@@ -3706,7 +3710,7 @@
 <h2 id="navigationargs">NavigationArgs<a class="headerlink" href="#navigationargs" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">NavigationArgs</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Pages.cs#L108">source</a></p>
+<p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/Pages.cs#L109">source</a></p>
 <p>What <a href="#apppage"><code>AppPage.OnNavigatedTo</code></a> is told about a navigation to a page.</p>
 <p><strong>Fields</strong></p>
 <table>
@@ -4480,6 +4484,10 @@
 <tr>
 <td><code>public event EventHandler&lt;ItemEventArgs&gt; ItemInvoked</code></td>
 <td>Raised when A is pressed on the selected item.</td>
+</tr>
+<tr>
+<td><code>public event EventHandler&lt;ItemEventArgs&gt; ItemMenu</code></td>
+<td>Raised when the mouse's right button is pressed on a tile, with its item, which is selected first: for opening the item's menu or details. Set <a href="#itemeventargs"><code>ItemEventArgs.Handled</code></a> when it was taken; otherwise, and anywhere but on a tile, the right button is B. <a href="#itemeventargs"><code>ItemEventArgs.Button</code></a> is B.</td>
 </tr>
 <tr>
 <td><code>public event EventHandler SelectionChanged</code></td>

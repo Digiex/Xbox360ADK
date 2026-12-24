@@ -674,6 +674,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Compiled from a profile">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#resolved-ahead" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Resolved ahead
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1544,6 +1561,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Compiled from a profile">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#resolved-ahead" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Resolved ahead
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1634,8 +1668,9 @@ then compiles it ahead of time there. <code>tools\Build-XboxApp.ps1 -Aot</code> 
 <p>While an assembly compiles, the console shows the app's splash image with "Compiling, please wait" on a
 dark box below the middle, its dots counting: the compiler's host draws it when <code>app.txt</code> starts <code>--aot=</code>.</p>
 <p>It takes files beside the project (<code>aot-assemblies.txt</code>, <code>app.aotprofile</code>, below) and properties:
-<code>Adk360AotCompileOn</code> (<code>Xenia</code> or <code>Devkit</code>), <code>Adk360AotJitPool</code> and <code>Adk360AotDll</code> (<code>false</code> links the images into
-<code>default.xex</code>).</p>
+<code>Adk360AotCompileOn</code> (<code>Xenia</code> or <code>Devkit</code>), <code>Adk360AotJitPool</code>, <code>Adk360AotDll</code> (<code>false</code> links the images into
+<code>default.xex</code>) and <code>Adk360AotRelink</code> (<code>true</code> links the host for this app alone, the images still in their files:
+"Native code nothing calls", below).</p>
 <p><strong>Which assemblies get images.</strong> By default:</p>
 <ul>
 <li>the app's own assembly;</li>
@@ -1662,6 +1697,14 @@ setting the size needs no WSL, from a release's profile or the NuGet packages, f
 0x834B0000 in 0.2.1's host, so one of more than 11.3 MB (0xB50000) holds 0x84000000, where xenia-edge doesn't run JIT
 code (<a href="../media/">media.md</a>): the build warns, and such an app runs on a console but crashes in xenia once its JIT
 reaches that address.</p>
+<p><strong>Sizing it.</strong> The host logs the pool's use when the app ends (<code>host: JIT pool 1280 KB used of 8192 KB</code> in
+<code>default.log</code>), so an app's own figure is a session away. Silverdash, compiled from its profile with the default
+8 MB, over 61 runs on the devkit (2026-12-23/24): 0.6-0.7 MB by its hub, 1.0-1.3 MB after a tour of its pages, and
+1.5-1.9 MB after the tour and its six test suites, with no plug-in installed. A pool of 4 MB would hold twice the
+most it has used and give 4 MB of memory back. It wasn't built that way: Silverdash compiles a plug-in's image on the
+console at its first use ("Compiling on the console"), so a plug-in's code comes out of the pool only when that
+leaves no image, but what one takes then hasn't been measured, and a full pool ends the app. As a rule: twice the
+largest use the app's longest session logs, and more for an app that may run code it has no image for.</p>
 <p><strong>When the pool is full</strong>, the app ends: its <code>default.log</code> says how much of the pool was used and the two ways to give
 it room (a larger <code>Adk360AotJitPool</code>, or more assemblies in <code>aot-assemblies.txt</code>), and the app exits with status 3
 at once, with XAM's notification queued to say to read the log; XAM shows it after the app has ended.</p>
@@ -1686,7 +1729,11 @@ with the 2 MB pool (about 1,000 lambdas) and the 8 MB one (123,500).</p>
 profile's <code>aot\host.xex</code>, which holds none (<a href="#images-in-nidll-files">Images in .ni.dll files</a>). Nothing runs in WSL.
 <code>-p:Adk360AotDll=false</code> (<code>-NoDll</code> with the scripts) assembles the images in WSL and links them with the host into the
 package's <code>default.xex</code> instead.</p>
-<p><strong>Native code nothing calls</strong> (when the host is linked: <code>-p:Adk360AotDll=false</code>, or <code>Aot-XboxApp.ps1 -Relink</code>). Skia and HarfBuzz are linked into the XEX statically, with a table of their entry points
+<p><strong>Native code nothing calls</strong> (when the host is linked: <code>-p:Adk360AotDll=false</code>, or <code>-p:Adk360AotRelink=true</code>, which
+is <code>-Relink</code> with the scripts and keeps the images in <code>.ni.dll</code> files; both need WSL and the runtime built from
+source). The console loads <code>default.xex</code> at about 25 MB/s, so each megabyte the host loses is about 39 ms sooner in
+<code>main</code>: Silverdash's host went from 20.7 MB to 18.6 MB and its load from 793 ms to 736 ms (devkit, 2026-12-24). The
+host is linked against the xsdk checkout <code>tools\Config.ps1</code> names (<code>Xsdk</code>), as the profile's own was. Skia and HarfBuzz are linked into the XEX statically, with a table of their entry points
 for the runtime's P/Invoke lookup, and every function in that table stays in the XEX. SkiaSharp declares a DllImport
 for nearly all of Skia's C API, but an app calls only some of it. So <code>Aot-XboxApp.ps1</code> makes the tables from what the
 package's assemblies can call: <code>Adk360.Build nativecalls</code> walks their IL from every method of the assemblies that
@@ -1696,9 +1743,14 @@ to 38.4 MB: HarfBuzz from 2.2 MB to 0.9, Skia from 8.2 MB to 8.0, because the co
 An app that reaches an entry point in a way the walk can't see (reflection over SkiaSharp's own P/Invoke methods)
 gets <code>EntryPointNotFoundException</code>. <code>-KeepNative</code> links every entry point, as the profile's own host does.</p>
 <p><strong>The image cache.</strong> Images are kept in <code>%LOCALAPPDATA%\Adk360\aot-images\&lt;id&gt;</code> (<code>~/.local/share/Adk360</code> on Linux;
-<code>-ImageCache</code> for another folder; <code>adk360 aot-cache &lt;profile&gt;</code> prints it), named by each assembly's module version id;
-the profile itself, which may be a NuGet package's, isn't written. An image fits only the exact build of the assembly
-it was compiled from, and only the runtime that compiled it. The id stands for that runtime: <code>profile.json</code>'s
+<code>-ImageCache</code> for another folder; <code>adk360 aot-cache &lt;profile&gt;</code> prints it), named by each assembly's module version id
+and a hash of those of the package's assemblies it references, directly or through others; the profile itself, which
+may be a NuGet package's, isn't written. An image fits only the exact build of the assembly it was compiled from and of
+every assembly its code reaches, and only the runtime that compiled it. (Until 2026-12-23 the name had only the
+assembly's own id. A change to Adk360.Platform that left Adk360.Controls.dll byte for byte the same then kept
+Adk360.Controls' old image, which Mono leaves unused once it sees another Adk360.Platform, saying so only in its AOT
+trace: the whole assembly ran through the JIT, and Silverdash drew its hub 0.6 s later, 5.93 s against 5.32, with
+128 KB more in the JIT pool and one more full collection before the first frame.) The id stands for that runtime: <code>profile.json</code>'s
 <code>AotCompiler</code>, a hash of Mono's AOT runtime (the contents of <code>libmonosgen-2.0.a</code> in <code>-AotOut</code>) and CoreLib, which
 <code>tools\New-RuntimeProfile.ps1 -Aot</code> records. The host's own code (<code>host.c</code>, xsdk) isn't in it: it changes
 <code>compiler.xex</code> but not the images, so a profile made again after a change there keeps its images. (A profile made
@@ -1801,6 +1853,53 @@ AOT). The first scroll after the start is where AOT counts: the JIT build's firs
 frame, the AOT build's 67 ms.</p>
 <p><strong>Record the profile again</strong> when the app changes much. A method the profile doesn't name still works, through the
 JIT, but a screen added since the profile was recorded starts as slowly as it would without AOT.</p>
+<h3 id="resolved-ahead">Resolved ahead<a class="headerlink" href="#resolved-ahead" title="Permanent link">&para;</a></h3>
+<p>Compiled code reaches classes, method tables, strings and the like through a table in its image, and the runtime
+fills a method's entries the first time the method is called. At a start that is most of the work: on Silverdash's,
+over half of the main thread's time went to it rather than to the app's code. So for an app built from a profile the
+build also writes <code>ahead.txt</code> into the package, the assemblies with images in the order to go through them, and the
+host starts a thread that fills the entries of their methods ahead of the calls, on a core of its own, while the app
+starts. Static constructors still run at the first use, on the app's thread.</p>
+<table>
+<thead>
+<tr>
+<th>Silverdash on the devkit, 2026-12-23 (640x480 output)</th>
+<th>before</th>
+<th>resolved ahead</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>main</code> to the first frame, no debug server (3 launches each, in turn)</td>
+<td>3.49–3.66 s</td>
+<td>2.98–2.99 s</td>
+</tr>
+<tr>
+<td>launch to the hub drawn, with the tests' debug server</td>
+<td>4.93–4.96 s</td>
+<td>4.66–4.76 s</td>
+</tr>
+<tr>
+<td>memory available at the hub</td>
+<td>325.5 MB</td>
+<td>315.5 MB</td>
+</tr>
+<tr>
+<td>memory available after a tour of the pages</td>
+<td>265.7 MB</td>
+<td>264.1 MB</td>
+</tr>
+</tbody>
+</table>
+<p>The thread goes through 14 000 methods in about 1.2 s. What it resolves the app would mostly have resolved by the end
+of a tour, which is why the memory it takes at the hub is nearly all there after the tour either way. The order
+counts: the thread and the app wait on each other's locks, so the build lists the app's own assembly first and
+CoreLib last, which the app has been through itself by the time the thread would. The figures need the host of a
+runtime profile made from xsdk's <code>adk</code> branch at f4c45a7 or later, whose locks try a few times before they wait:
+without that the first frame came at 3.12 s.</p>
+<p>An app built without a profile gets no <code>ahead.txt</code>: its images hold every method of their assemblies (HubApp's:
+80 000), and resolving them all would load classes the app never uses. A line <code>env:XSDK_AOT_AHEAD=0</code> in the package's
+<code>app.txt</code>, after the app's name, turns the thread off in a profile build.</p>
 <h2 id="images-in-nidll-files">Images in .ni.dll files<a class="headerlink" href="#images-in-nidll-files" title="Permanent link">&para;</a></h2>
 <p>By default an AOT build writes each image as a title DLL beside the host, <code>&lt;assembly&gt;.ni.dll</code> (<code>ni&lt;n&gt;.ni.dll</code> if the
 name would pass 42 characters); <code>-NoDll</code> links the images into <code>default.xex</code> instead. It is how Silverlight's runtime

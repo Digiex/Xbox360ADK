@@ -1287,6 +1287,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#pointermenu" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PointerMenu
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pointermenueventargs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PointerMenuEventArgs
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1788,6 +1810,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#pointermenu" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PointerMenu
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pointermenueventargs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PointerMenuEventArgs
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1881,6 +1925,14 @@
 <tr>
 <td><a href="#mouseinput"><code>MouseInput</code></a></td>
 <td>A USB mouse on the console. The app gets Avalonia's own pointer events from it, as on a PC, and the kit draws a round cursor; the right button and a mouse's Back button are B. On a PC the mouse is Windows' and none of this is used.</td>
+</tr>
+<tr>
+<td><a href="#pointermenu"><code>PointerMenu</code></a></td>
+<td>The mouse's right button on a control that has a menu for what's under the pointer.</td>
+</tr>
+<tr>
+<td><a href="#pointermenueventargs"><code>PointerMenuEventArgs</code></a></td>
+<td>The data of <a href="#pointermenu"><code>PointerMenu.RequestedEvent</code></a>: the right button's press.</td>
 </tr>
 </tbody>
 </table>
@@ -2787,6 +2839,61 @@
 <tr>
 <td><code>public static void Send(int buttons, double x, double y, int wheel = 0)</code></td>
 <td>Does what a mouse's report does, for a test or an app's remote control: call it from any thread. It works without a mouse too.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="pointermenu">PointerMenu<a class="headerlink" href="#pointermenu" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">PointerMenu</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/PointerMenu.cs#L32">source</a></p>
+<p>The mouse's right button on a control that has a menu for what's under the pointer.</p>
+<p><strong>Fields</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static readonly RoutedEvent&lt;PointerMenuEventArgs&gt; RequestedEvent</code></td>
+<td>The right button was pressed: raised on the control under the pointer, and bubbling from it. Set <code>RoutedEventArgs.Handled</code> when a menu was opened; otherwise the press is the B button.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="pointermenueventargs">PointerMenuEventArgs<a class="headerlink" href="#pointermenueventargs" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">PointerMenuEventArgs</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">RoutedEventArgs</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Platform</code> · inherits <code>RoutedEventArgs</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/PointerMenu.cs#L12">source</a></p>
+<p>The data of <a href="#pointermenu"><code>PointerMenu.RequestedEvent</code></a>: the right button's press.</p>
+<p><strong>Constructors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public PointerMenuEventArgs(PointerPressedEventArgs pointer)</code></td>
+<td>Creates the data for a press of the right button.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public PointerPressedEventArgs Pointer { get; }</code></td>
+<td>The press, for where the pointer is (<code>PointerEventArgs.GetPosition</code>).</td>
 </tr>
 </tbody>
 </table>
