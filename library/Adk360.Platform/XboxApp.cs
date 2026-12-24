@@ -432,6 +432,22 @@ public static partial class XboxApp
         int lastPresented = 0;
         long lastPresentAt = Environment.TickCount64;
         bool firstJobs = StartTrace;
+        bool warmedUp = false;
+        // One frame a vblank, drawn or not.
+        void BeginFrame()
+        {
+            long beginning = Stopwatch.GetTimestamp();
+            renderer.Begin(us =>
+            {
+                Interlocked.Add(ref renderUs, us);
+                gpu.WaitForVblank();
+            });
+            BeginMicroseconds += (long)Stopwatch.GetElapsedTime(beginning).TotalMicroseconds;
+            inFlight = true;
+            Frames++;
+            if (Frames == 1)
+                Mark("first frame begun");
+        }
         TraceMark("frame loop entered");
         try
         {
@@ -458,6 +474,19 @@ public static partial class XboxApp
                 if (pads.Poll(Window, (long)now, Guide.IsVisible) && ExitOnBackAndStart)
                     exitCode = 0;
                 MouseInput.Frame(XsdkPlatform.Window, Window, Guide.IsVisible || !firstPresented);
+                if (!warmedUp)
+                {
+                    warmedUp = true;
+                    // A held splash's first frame, the splash's image alone, is rendered before the app's first jobs
+                    // rather than after them: the first render of all takes about 0.2 s whatever it draws (Skia and
+                    // the GPU start up), and this way the render thread spends them while this one builds the first
+                    // page, where it used to wait for them afterwards. Only what lays out and commits runs first.
+                    if (SplashScreen.IsHeld && SplashScreen.ShowAloneWhileHeld())
+                    {
+                        Dispatcher.UIThread.RunJobs(DispatcherPriority.UiThreadRender);
+                        BeginFrame();
+                    }
+                }
                 XsdkPlatform.RunJobs();
                 if (firstJobs)
                 {
@@ -483,25 +512,6 @@ public static partial class XboxApp
                     inFlight = false;
                     WaitMicroseconds += (long)Stopwatch.GetElapsedTime(jobsDone).TotalMicroseconds;
                 }
-                // A held splash (SplashScreen.Hold) stays on screen: nothing renders until the app dismisses it, but while
-                // XAM may be showing a toast, frames of the splash alone, so that it moves (Guide.KeepsPresenting).
-                if (!SplashScreen.Rendering(Now) && !((Guide.KeepsPresenting || stale) && SplashScreen.ShowAloneWhileHeld()))
-                {
-                    gpu.WaitForVblank();
-                    continue;
-                }
-                // One frame a vblank, drawn or not.
-                long beginning = Stopwatch.GetTimestamp();
-                renderer.Begin(us =>
-                {
-                    Interlocked.Add(ref renderUs, us);
-                    gpu.WaitForVblank();
-                });
-                BeginMicroseconds += (long)Stopwatch.GetElapsedTime(beginning).TotalMicroseconds;
-                inFlight = true;
-                Frames++;
-                if (Frames == 1)
-                    Mark("first frame begun");
                 if (!firstPresented && Presented > 0)
                 {
                     firstPresented = true;
@@ -510,6 +520,14 @@ public static partial class XboxApp
                     if (lastExit != null)
                         Dispatcher.UIThread.Post(() => _ = ShowLastExit(lastExit));
                 }
+                // A held splash (SplashScreen.Hold) stays on screen: nothing renders until the app dismisses it, but while
+                // XAM may be showing a toast, frames of the splash alone, so that it moves (Guide.KeepsPresenting).
+                if (!SplashScreen.Rendering(Now) && !((Guide.KeepsPresenting || stale) && SplashScreen.ShowAloneWhileHeld()))
+                {
+                    gpu.WaitForVblank();
+                    continue;
+                }
+                BeginFrame();
             }
         }
         catch (Exception e)

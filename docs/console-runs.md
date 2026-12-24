@@ -925,3 +925,20 @@ What a start of Silverdash showed, which holds for any app (its AVALONIA.md has 
   before the hub showed, 0.8 s with everything they set off (classes brought in, an assembly read), against 0.14 s
   in the JIT and 0.27 s reading files; the first figure holds part of the last, so they don't add up.
   The main thread waits for the native images (0.6 s for 14 MB) before the runtime starts.
+
+Since then (2026-12-24, the same day's second pass; Silverdash's AVALONIA.md, "A fifth round", has the figures):
+
+- **The runtime starts while the images load**, and each assembly waits for its own image (the runtime port's
+  CONSOLE.md, "The runtime starts while the images load"). Nothing to do in an app.
+- **A held splash's first frame is rendered before the app's first jobs.** The first render of all takes about
+  0.2 s whatever it draws, as Skia and the GPU start up. The frame loop used to run the dispatcher's jobs first,
+  which build the app's first page, and then wait for that render. Now, with `SplashScreen.Hold`, it runs only what
+  lays out and commits the splash's image, begins the frame, and runs the jobs while the render thread works:
+  Silverdash's splash was released 0.2 s sooner. An app that holds no splash starts as before. `FirstPresented` can
+  therefore come while the first page is still being built: work meant for "once the app is on screen" belongs on
+  `SplashScreen.Dismissed` when a splash is held.
+- **`splash.raw` is read once, off the main thread**, into native memory (`SplashScreen.Hold` starts the read), in
+  place of a 3.7 MB managed array on the large object heap.
+- **Under a held splash nothing is on screen to disturb**: work that stands aside for the user
+  (`UiIdle.WaitWhileMoving`) can skip its wait until `SplashScreen.Dismissed`. Silverdash's covers did, 0.25 s each
+  batch, and decoded only when the UI was idle.

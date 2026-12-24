@@ -19,6 +19,7 @@
 // console's splash did, and fades that layer out on the GPU, the app showing through.
 using System;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Animation;
@@ -93,6 +94,9 @@ public static class SplashScreen
             throw new InvalidOperationException("SplashScreen.Hold comes before XboxApp.Run: the splash is gone once the app shows a frame.");
         heldUntil = maxSeconds > 0 ? maxSeconds * 1000 : double.PositiveInfinity;
         held = true;
+        // The image the splash fades out from is read meanwhile, off the UI thread (Wrap takes it): 3.7 MB for a
+        // 1280x720 one, 30 ms of the start when Wrap read it.
+        rawRead ??= Task.Run(ReadRaw);
     }
 
     /// <summary>
@@ -231,19 +235,60 @@ public static class SplashScreen
         }
     }
 
-    // splash.raw: the width and height, big-endian, then each pixel as 0x00RRGGBB (bytes 0, R, G, B), row by row.
-    static unsafe WriteableBitmap LoadRaw()
+    // splash.raw as read: its pixels in native memory (not a 3.7 MB array for the collector to keep and move), freed
+    // once they are in the bitmap.
+    sealed unsafe class Raw
     {
+        public int Width, Height;
+        public byte* Pixels;
+    }
+
+    static Task<Raw> rawRead;
+
+    // splash.raw: the width and height, big-endian, then each pixel as 0x00RRGGBB (bytes 0, R, G, B), row by row.
+    static unsafe Raw ReadRaw()
+    {
+        byte* pixels = null;
         try
         {
             if (!File.Exists(RawPath))
                 return null;
-            byte[] raw = File.ReadAllBytes(RawPath);
-            if (raw.Length < 8)
+            // No buffer of the stream's: the pixels come in one read.
+            using var file = new FileStream(RawPath, FileMode.Open, FileAccess.Read, FileShare.Read, 1);
+            Span<byte> header = stackalloc byte[8];
+            if (file.ReadAtLeast(header, 8, false) < 8)
                 return null;
-            int width = raw[0] << 24 | raw[1] << 16 | raw[2] << 8 | raw[3];
-            int height = raw[4] << 24 | raw[5] << 16 | raw[6] << 8 | raw[7];
-            if (width <= 0 || height <= 0 || width > XboxApp.Width || height > XboxApp.Height || raw.Length < 8 + width * height * 4)
+            int width = header[0] << 24 | header[1] << 16 | header[2] << 8 | header[3];
+            int height = header[4] << 24 | header[5] << 16 | header[6] << 8 | header[7];
+            if (width <= 0 || height <= 0 || width > 4096 || height > 4096 || file.Length < 8 + (long)width * height * 4)
+                return null;
+            int bytes = width * height * 4;
+            pixels = (byte*)NativeMemory.Alloc((nuint)bytes);
+            if (file.ReadAtLeast(new Span<byte>(pixels, bytes), bytes, false) < bytes)
+            {
+                NativeMemory.Free(pixels);
+                return null;
+            }
+            return new Raw { Width = width, Height = height, Pixels = pixels };
+        }
+        catch (Exception e)
+        {
+            NativeMemory.Free(pixels);
+            Console.WriteLine($"SplashScreen: splash.raw: {e.Message}");
+            return null;
+        }
+    }
+
+    static unsafe WriteableBitmap LoadRaw()
+    {
+        Raw raw = null;
+        try
+        {
+            // Hold's read, or one made here for a splash that isn't held.
+            raw = rawRead != null ? rawRead.GetAwaiter().GetResult() : ReadRaw();
+            rawRead = null;
+            int width = raw?.Width ?? 0, height = raw?.Height ?? 0;
+            if (raw == null || width > XboxApp.Width || height > XboxApp.Height)
                 return null;
             var bitmap = new WriteableBitmap(new PixelSize(width, height), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Opaque);
             using (ILockedFramebuffer frame = bitmap.Lock())
@@ -251,12 +296,12 @@ public static class SplashScreen
                 for (int y = 0; y < height; y++)
                 {
                     byte* row = (byte*)frame.Address + y * frame.RowBytes;
-                    int from = 8 + y * width * 4;
+                    byte* from = raw.Pixels + y * width * 4;
                     for (int x = 0; x < width; x++, from += 4)
                     {
-                        row[x * 4] = raw[from + 3];
-                        row[x * 4 + 1] = raw[from + 2];
-                        row[x * 4 + 2] = raw[from + 1];
+                        row[x * 4] = from[3];
+                        row[x * 4 + 1] = from[2];
+                        row[x * 4 + 2] = from[1];
                         row[x * 4 + 3] = 255;
                     }
                 }
@@ -267,6 +312,11 @@ public static class SplashScreen
         {
             Console.WriteLine($"SplashScreen: splash.raw: {e.Message}");
             return null;
+        }
+        finally
+        {
+            if (raw != null)
+                NativeMemory.Free(raw.Pixels);
         }
     }
 }

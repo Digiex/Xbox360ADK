@@ -54,8 +54,9 @@ While an assembly compiles, the console shows the app's splash image with "Compi
 dark box below the middle, its dots counting: the compiler's host draws it when `app.txt` starts `--aot=`.
 
 It takes files beside the project (`aot-assemblies.txt`, `app.aotprofile`, below) and properties:
-`Adk360AotCompileOn` (`Xenia` or `Devkit`), `Adk360AotJitPool` and `Adk360AotDll` (`false` links the images into
-`default.xex`).
+`Adk360AotCompileOn` (`Xenia` or `Devkit`), `Adk360AotJitPool`, `Adk360AotDll` (`false` links the images into
+`default.xex`) and `Adk360AotRelink` (`true` links the host for this app alone, the images still in their files:
+"Native code nothing calls", below).
 
 **Which assemblies get images.** By default:
 - the app's own assembly;
@@ -122,7 +123,10 @@ profile's `aot\host.xex`, which holds none ([Images in .ni.dll files](#images-in
 `-p:Adk360AotDll=false` (`-NoDll` with the scripts) assembles the images in WSL and links them with the host into the
 package's `default.xex` instead.
 
-**Native code nothing calls** (when the host is linked: `-p:Adk360AotDll=false`, or `Aot-XboxApp.ps1 -Relink`). Skia and HarfBuzz are linked into the XEX statically, with a table of their entry points
+**Native code nothing calls** (when the host is linked: `-p:Adk360AotDll=false`, or `-p:Adk360AotRelink=true`, which
+is `-Relink` with the scripts and keeps the images in `.ni.dll` files; both need WSL and the runtime built from
+source). The console loads `default.xex` at about 25 MB/s, so each megabyte the host loses is about 39 ms sooner in
+`main`: Silverdash's host went from 20.7 MB to 18.6 MB and its load from 793 ms to 736 ms (devkit, 2026-12-24). Skia and HarfBuzz are linked into the XEX statically, with a table of their entry points
 for the runtime's P/Invoke lookup, and every function in that table stays in the XEX. SkiaSharp declares a DllImport
 for nearly all of Skia's C API, but an app calls only some of it. So `Aot-XboxApp.ps1` makes the tables from what the
 package's assemblies can call: `Adk360.Build nativecalls` walks their IL from every method of the assemblies that

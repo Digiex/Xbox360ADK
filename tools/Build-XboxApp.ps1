@@ -32,7 +32,10 @@ param(
     # With -Aot: the size of the host's .jit pool, 2 MB by default (tools/Aot-XboxApp.ps1).
     [string]$JitPool,
     # With -Aot: the images linked into default.xex (in WSL), not in .ni.dll files beside the host (tools/Aot-XboxApp.ps1).
-    [switch]$NoDll
+    [switch]$NoDll,
+    # With -Aot: the host linked for this app (in WSL), the images still in .ni.dll files: without the Skia and HarfBuzz
+    # code the package can't call, a smaller default.xex that the console loads sooner (tools/Aot-XboxApp.ps1).
+    [switch]$Relink
 )
 $ErrorActionPreference = 'Stop'
 $extra = @()
@@ -47,6 +50,7 @@ if ($Aot) {
     $options = @{ Package = $package; CompileOn = $CompileOn }
     if ($JitPool) { $options.JitPool = $JitPool }
     if ($NoDll) { $options.NoDll = $true }
+    if ($Relink) { $options.Relink = $true }
     $list = Join-Path $projectDir 'aot-assemblies.txt'
     if (Test-Path $list) {
         $options.Assemblies = @(Get-Content $list | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
