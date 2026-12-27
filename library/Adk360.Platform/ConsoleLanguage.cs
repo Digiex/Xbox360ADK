@@ -29,8 +29,9 @@ namespace Adk360.Platform;
 /// </example>
 public static class ConsoleLanguage
 {
-    // xam.xex's, by ordinal: XGetLanguage gives an XC_LANGUAGE_*, XamGetLocale an XC_LOCALE_*, both from 1.
-    [DllImport("xam.xex", EntryPoint = "#973")] static extern uint XGetLanguage();
+    // xam.xex's, by ordinal: XamGetLanguage gives an XC_LANGUAGE_*, XamGetLocale an XC_LOCALE_*, both from 1. Not
+    // XGetLanguage (#973), which knows only the first nine and gives English on a console set to Polish, say.
+    [DllImport("xam.xex", EntryPoint = "#978")] static extern uint XamGetLanguage();
     [DllImport("xam.xex", EntryPoint = "#1193")] static extern uint XamGetLocale();
 
     // XC_LANGUAGE_* to a language.
@@ -122,7 +123,7 @@ public static class ConsoleLanguage
     {
         try
         {
-            string menus = LanguageOf(XGetLanguage());
+            string menus = LanguageOf(XamGetLanguage());
             uint locale = 0;
             try
             {
