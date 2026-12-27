@@ -10,7 +10,8 @@ brings it back from a devkit.
 
 | What happens | Why, and what to do |
 |---|---|
-| A `Button`, `TextBox` or `ListBox` draws nothing | `XboxTheme` has no templates for Avalonia's own controls. Use the kit's [controls](controls.md), or `SimpleTheme` ([Your own app](getting-started.md#your-own-app)) |
+| A `Button`, `TextBox` or `ListBox` draws nothing | in 1.3.1 and before `XboxTheme` has no templates for Avalonia's own controls: use the kit's [controls](controls.md), or `SimpleTheme` ([Your own app](getting-started.md#your-own-app)). After 1.3.1 it has them for [these](controls.md#avalonias-own-controls); a `Menu`, a `DatePicker`, a `TreeView` and the other controls not listed there still need `SimpleTheme` |
+| The D-pad doesn't move between Avalonia's controls, or A doesn't press one | nothing has the focus yet: give one of them the focus with `FocusHelper.Focus`. Under `SimpleTheme`, call `PadKeys.Enable()` too ([Avalonia's own controls](controls.md#avalonias-own-controls)) |
 | Characters show as empty boxes, or not at all | the app's font hasn't got them: add one that has ([Fonts](fonts.md)) |
 | Every HTTPS request fails | the package's `ssl` folder wasn't copied to the console, or the console's clock is wrong ([HTTPS](networking.md#https)). The log says which |
 | Video or sound throws a `MediaException` | the message says why. Without `<Adk360Media>true</Adk360Media>` in the project there's no `adkmedia.dll` ([Media playback](media.md)) |

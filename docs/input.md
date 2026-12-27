@@ -108,6 +108,12 @@ off unless asked for, as a game reads the stick itself. A `TileGrid` inside the 
 isn't moved twice; a push that takes the focus from one to the other goes on there as a held one, and isn't a new push. For the directions without the button events, such as in a game's menu, make a `StickDirections` and give
 it each of the stick's events: `Moved(e, out bool isRepeat)` returns the way to move now, or null.
 
+## Avalonia's own controls
+
+A `Button`, a `Slider`, a `ListBox` and Avalonia's other controls take keys, not a controller's buttons. `PadKeys`, on with
+`XboxTheme`, gives the focused one the button nobody handled as its key: A is Enter, B is Escape, and the D-pad the arrows,
+or a move of the focus to the nearest control that way ([Controls](controls.md#avalonias-own-controls)). After 1.3.1.
+
 ## Scrolling a page
 
 The right stick scrolls an Avalonia `ScrollViewer`, faster the further it's pushed, and a mouse's wheel does too. It's the

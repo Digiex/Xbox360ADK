@@ -21,6 +21,7 @@ dotnet run --project samples/input/InputApp/InputApp.csproj -c Release
 | [`input/InputApp`](#inputapp) | the controller's buttons, sticks and triggers as routed events |
 | [`ui/ListApp`](#listapp) | a thousand rows in a `TileGrid`, scrolled |
 | [`ui/TextApp`](#textapp) | sizes and weights, wrapping, text cut short, `Marquee` |
+| [`ui/FormApp`](#formapp) | Avalonia's own `Button`, `CheckBox`, `Slider`, `ComboBox`, `ListBox`, `TabControl` and the like, worked with a controller |
 | [`ui/ImagesApp`](#imagesapp) | a PNG from the app's folder, decoded on a thread, `Gradients`, placeholders |
 | [`ui/AnimationApp`](#animationapp) | a transition, a keyframe animation, motion from `XboxApp.Frame` |
 | [`system/GuideApp`](#guideapp) | XAM's message box, keyboard and notification popup (`Guide`), `OverlayDialog`, the console's language and clock, starting again |
@@ -186,6 +187,16 @@ cut short with "…", and rows whose long lines scroll in a `Marquee` while the 
 stay the same, and cuts text that doesn't fit short with "…" unless its `TextTrimming` says otherwise.
 
 ![TextApp: text in five sizes and weights, a wrapped paragraph and scrolling rows](images/text.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
+
+## FormApp
+
+[`samples/ui/FormApp`](../samples/ui/FormApp): Avalonia's own controls, in the kit after 1.3.1. Buttons, a check box,
+radio buttons, a switch, a slider with two progress bars, a drop-down list, a text box, an expander and a list, on the
+first page of a `TabControl`. Nothing in the view is set up for the controller: `XboxTheme` draws each control, with an
+accent frame on the focused one, and `PadKeys` gives it the controller ([Controls](controls.md#avalonias-own-controls)).
+The D-pad moves between them and changes the slider, A presses, opens the list or the console's keyboard, B closes.
+
+![FormApp: a page of buttons, switches, a slider, a drop-down list, a text box and a list](images/form.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
 
 ## ImagesApp
 
