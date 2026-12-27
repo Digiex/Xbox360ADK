@@ -292,10 +292,10 @@ options' subtitle files. `AudioTrack` and `SubtitleTrack` are indexes into them,
   given. Text keeps its line breaks and italics; ASS's positions, colours and other tags are dropped. A text file that
   isn't UTF-8 or UTF-16 is read as Windows-1252. A subtitle file's language comes from its name ("film.fi.srt", "film.forced.en.srt"), its title is the
   name. A VobSub .idx finds the .sub beside it. At most 32 tracks of each kind are listed.
-- **A subtitle file and seeking (1.3.1 and before):** when a subtitle file's first line starts later than 0:00, a seek to less
+- **A subtitle file and seeking (1.3.1 and before; fixed after):** when a subtitle file's first line starts later than 0:00, a seek to less
   than 30 seconds after that line doesn't take the file back, so the lines already read don't show again. Turning the track off
-  and on doesn't help. Tracks inside the video aren't affected. Until it's fixed, a file whose first line starts at
-  `00:00:00,000` works, as VideoApp's does.
+  and on doesn't help. Tracks inside the video aren't affected. In those versions, a file whose first line starts at
+  `00:00:00,000` works, as VideoApp's does. (The fix was tried on a PC and in xenia on 2026-12-28, with a file starting at 0.2 s.)
 - **On the screen** `VideoView` draws text at the bottom in the middle, white with a black outline, 37 high on a whole
   screen (`SubtitleFontSize` for another), in the font it inherits (`TextElement.FontFamily`), 5% of the view clear of
   its edges. Characters the app's fonts haven't got don't show. Pictures go where the disc or broadcast has them. Set

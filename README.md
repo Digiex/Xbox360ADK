@@ -12,7 +12,7 @@ platform, this kit brings its own runtime: .NET 10's Mono, built for the console
 the runtime is ahead of the Silverlight platform's (with XboxNGen's native images) in all six of XboxNGen's benchmark
 loops, five of them 2 to 7 times (dotnet-runtime-xenon's `src/mono/xsdk/CONSOLE.md`).
 
-Status: early. The runtime runs .NET 10 apps on the console (JIT and AOT, devkit and RGH console). The UI libraries
+The runtime runs .NET 10 apps on the console (JIT and AOT, devkit and RGH console). The UI libraries
 are ports of [Silverdash360](https://github.com/Digiex/Silverdash360)'s controls, run on a devkit with stand-in
 content. [docs/controls.md](docs/controls.md) says what's ported, what's run on a console, and what's planned.
 
@@ -66,7 +66,7 @@ public static int Main(string[] args) => XboxApp.Run<App>(() => new MainView());
   started needs none of them.
 - **An Xbox 360 that runs unsigned code** (RGH or JTAG), or a devkit, to run apps on. xenia-edge runs them on the PC
   too.
-- **Compiling ahead of time:** the packages, or a release, from 0.2.0 on, and xenia-edge or a devkit, where the images are compiled
+- **Compiling ahead of time:** a Release build does. The app's code is compiled in xenia-edge, which the build downloads if none is set, on a devkit, or on the console at the app's first start
   ([docs/aot.md](docs/aot.md)). No WSL, unless the images are linked into `default.xex` (`Adk360AotDll=false`).
 - **Changing the runtime:** WSL, with xsdk, vulkan4xenon, Skia and the runtime built from source
   ([docs/building-from-source.md](docs/building-from-source.md)).

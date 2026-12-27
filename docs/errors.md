@@ -17,7 +17,8 @@ brings it back from a devkit.
 | It fails on the console after an update | files of the old version are still there: the host loads every DLL beside `default.xex`. Copy to an empty folder, or delete what `files.txt` doesn't list |
 | The controller does nothing | nothing has the focus. `FocusHelper.Focus(control)` gives it once the control is shown ([Focus](controls.md#focus)) |
 | A timer stops | its `Tick` threw: Avalonia stops it without a word (below) |
-| It starts slowly | the console compiles the app's code as it runs. Compile it [ahead of time](aot.md) |
+| It starts slowly | the console compiles the app's code as it runs: a Debug build, or one with `Adk360Aot=false`. Build in Release, and record an [AOT profile](aot.md#compiled-from-a-profile) |
+| The first start shows "Compiling, please wait" | the PC couldn't compile the app's code (the build warned, `ADK1002`), so the console does, once ([Ahead of time](aot.md#when-the-pc-cant-compile-the-consoles-first-start)) |
 | `dotnet run` says no xenia is set | `adk360 configure --xenia <path>` ([Run it](getting-started.md#3-run-it)) |
 | Files can't be written in xenia | started by hand it needs `--allow_game_relative_writes=true`; `dotnet run` passes it |
 

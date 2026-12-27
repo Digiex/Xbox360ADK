@@ -6,13 +6,6 @@ hide:
   - toc
 ---
 
-<div class="adk-status" markdown>
-<strong>Early</strong>
-The runtime runs .NET 10 apps on the console (JIT and AOT, devkit and RGH console). The UI libraries are ports of
-Silverdash360's controls, run on a devkit with stand-in content. [Controls](controls.md) says what's ported, what's run
-on a console, and what's planned.
-</div>
-
 ## Get started in three steps
 
 On Windows, Linux or macOS, with the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). The kit comes
@@ -125,7 +118,7 @@ them again). [Samples](samples.md) says what each shows and checks.
 <div class="adk-features">
 <a class="adk-feature" href="aot/">
 <span class="adk-feature__title">.NET 10, JIT or ahead of time</span>
-<span class="adk-feature__text">.NET 10's Mono built for the console, with today's C# and .NET libraries. Compile ahead of time for faster starts.</span>
+<span class="adk-feature__text">.NET 10's Mono built for the console, with today's C# and .NET libraries. Release builds are compiled ahead of time, for faster starts.</span>
 </a>
 <a class="adk-feature" href="controls/">
 <span class="adk-feature__title">The console's look</span>
@@ -201,7 +194,7 @@ platform's (with XboxNGen's native images) in all six of XboxNGen's benchmark lo
   (`tools\*.ps1`) are for Windows; [Getting started](getting-started.md) needs none of them.
 - **An Xbox 360 that runs unsigned code** (RGH or JTAG), or a devkit, to run apps on.
   [xenia-edge](https://github.com/has207/xenia-edge) runs them on the PC too.
-- **Compiling ahead of time:** the packages, or a release, from 0.2.0 on. The images are compiled in xenia-edge, which the build downloads if none is set, or on a devkit
+- **Compiling ahead of time:** a Release build does, with nothing to set up. The app's code is compiled in xenia-edge, which the build downloads if none is set, on a devkit, or on the console at the app's first start
   ([Ahead of time](aot.md)). No WSL, unless the images are linked into `default.xex` (`Adk360AotDll=false`).
 - **Changing the runtime:** WSL, with xsdk, vulkan4xenon, Skia and the runtime built from source
   ([Building from source](building-from-source.md)).

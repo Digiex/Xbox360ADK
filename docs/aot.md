@@ -1,20 +1,105 @@
 # Ahead of time
 
-An app's code normally runs through the runtime's JIT: each method is compiled the first time it's called. Compiled
-ahead of time (AOT), the methods come already compiled, as images linked into the app's `default.xex`.
+An app's code can run two ways. Through the runtime's JIT, each method is compiled on the console the first time it's
+called. Compiled ahead of time (AOT), the methods come compiled already, as images beside the app's `default.xex`
+(`<assembly>.ni.dll`).
+
+**A Release build is compiled ahead of time.** `dotnet build -c Release`, `dotnet run -c Release` and
+`dotnet publish -c Release` all make an AOT package, with nothing to set up. A Debug build runs through the JIT, and so
+does a Release build with `-p:Adk360Aot=false`, or `<Adk360Aot>false</Adk360Aot>` in the project file.
+
+!!! note "After 1.3.1"
+    This is how the kit builds in versions after 1.3.1. In 1.3.1 and before, only `dotnet publish -p:Adk360Aot=true`
+    compiles ahead of time, it compiles the framework's images itself (two to three minutes the first time), and a
+    compile that fails stops the build.
 
 **When AOT helps:**
 - **Start-up is faster.** It also takes fewer hitches the first time each screen or animation runs. On a devkit,
   dotnet-runtime-xenon's Avalonia bench drew its first scene's first frame in 1.5 s instead of 4 s.
 - **The JIT's pool stays small**, since less code is compiled while the app runs.
 
-**Where it doesn't help yet:**
-- Once an app is running, AOT code is about as fast as the JIT's. On a devkit the Avalonia bench's managed work was a
-  little slower with AOT.
-- The details are in dotnet-runtime-xenon's `src/mono/xsdk/CONSOLE.md`, under "Ahead of time" and "Against
-  Silverlight and XboxNGen".
+**What it costs:**
+- **The package is larger.** HelloApp's is 87 MB instead of 46 MB, with every method of ten assemblies compiled. An
+  [AOT profile](#compiled-from-a-profile) recorded from the app brings that down, and starts it faster still.
+- **Once an app is running, AOT code is about as fast as the JIT's.** On a devkit the Avalonia bench's managed work was
+  a little slower with AOT. The details are in dotnet-runtime-xenon's `src/mono/xsdk/CONSOLE.md`, under "Ahead of time"
+  and "Against Silverlight and XboxNGen".
 
-## Making a profile ready for AOT
+## What a Release build does
+
+1. **It takes the images that come with the kit.** CoreLib, `System.Linq`, `System.Collections`, Avalonia's three,
+   SkiaSharp and the kit's own libraries are the same in every app, so the kit brings their images compiled already
+   ([below](#the-images-that-come-with-the-kit)).
+2. **It compiles the app's own assembly**, in xenia-edge on the PC, which it downloads if you have none set
+   ([The xenia it compiles on](#the-xenia-it-compiles-on)). HelloApp's takes about 10 seconds. The image is kept, so a
+   build with no change to the code compiles nothing.
+3. **If that compile fails**, the build warns (`ADK1002`) and still makes the package. The app then compiles its own
+   assembly on the console, at its first start ([below](#when-the-pc-cant-compile-the-consoles-first-start)).
+
+HelloApp on Windows (2026-12-28): a Release build takes 5 s when its image is kept, as the same build without AOT
+does; compiling its image adds about 10 s. In 1.3.1 an AOT publish that had to compile the framework's images took two to three
+minutes.
+
+**With an AOT profile** (`app.aotprofile` beside the project) every image is compiled from the profile instead, the
+framework's too, so the kit's own images aren't used: [Compiled from a profile](#compiled-from-a-profile). A build
+without one says so in a warning (`ADK1001`), once a build; `<Adk360AotProfileHint>false</Adk360AotProfileHint>` in the
+project file turns it off.
+
+## The images that come with the kit
+
+The runtime package (`Adk360.Runtime.Xenon`, [NuGet packages](nuget.md)) and a release's runtime have, in
+`aot\images`, the image of each assembly every app has alike: `System.Private.CoreLib`, `System.Linq`,
+`System.Collections`, `Avalonia.Base`, `Avalonia.Controls`, `Avalonia.Skia`, `SkiaSharp`, and in the package
+`Adk360.Platform`, `Adk360.Controls` and `Adk360.NativeImages`. They're 42 MB, about 12.5 MB of the package's download.
+
+- **When one is used.** An image fits one build of its assembly and of the assemblies that one references. The build
+  checks that for each (the module version ids, as for the images it keeps itself), and takes the kit's image when it
+  fits and the build has no AOT profile. One that doesn't fit is compiled on the PC, as before: after an app pins
+  another Avalonia, say.
+- **In a clone of the kit** the three libraries are built from their source, so their images are compiled at the first
+  AOT build (about 25 s, then kept). The framework's seven come with the release's runtime.
+- **Where they go.** Each image is made for the address it has in an app with the default 8 MB JIT pool and no native
+  DLL in the way, and is copied as it is there. In another layout (`Adk360AotJitPool`, `Adk360Media`'s DLL moved) the
+  build moves it, with the list of addresses in it that `<assembly>.ni.relocs` keeps. A moved image is the same file,
+  byte for byte, as one compiled for its new address (checked for all ten on 2026-12-28).
+- **Making them.** `tools\New-CoreImages.ps1` compiles them into a runtime profile; `tools\New-Release.ps1` runs it
+  for the release's runtime and again for the package, with the libraries as packed.
+
+## When the PC can't compile: the console's first start
+
+The compile on the PC can fail: there's no xenia-edge for the PC, it can't start, or the download is blocked. A build
+with no AOT profile then warns and goes on:
+
+```
+warning ADK1002: the images couldn't be compiled on Xenia: … The app is packaged without them and compiles
+them on the console at its first start, which takes a while there.
+```
+
+The package has the kit's images and `aot-pending.txt`, which names the assemblies left over (the app's own, as a
+rule). On the console:
+
+1. **The first start** shows the splash screen, then starts the title again to compile.
+2. **The compile** shows "Compiling, please wait" under the splash image, and starts the app again when it's done.
+3. **That start** writes the image beside `default.xex` and adds it to `ni.txt`. The app's own code still runs through
+   the JIT this once.
+4. **Every start after** loads the image as it loads those the build made.
+
+`XboxApp.Run` does this (`NativeImages.CompilePending`, in `Adk360.NativeImages`), so an app needs no code for it.
+Each assembly is asked for once: one that doesn't compile is left to the JIT, with the reason in `aot\job.log` in the
+app's folder. An update of the app replaces `ni.txt` and its assembly, and the first start after it compiles again.
+
+`-p:Adk360AotCompileOn=Console` leaves the compile to the console without trying the PC.
+
+**A build with an AOT profile stops instead**, with the compile's error. The console compiles whole assemblies, so
+going on would quietly ship a larger, slower app than the profile was recorded for. Fix the compile, compile on a
+devkit (`-p:Adk360AotCompileOn=Devkit`), or build without the profile.
+
+HelloApp ran the whole chain in xenia on 2026-12-28, each start begun by hand, as xenia doesn't follow a title that
+starts itself: the first start asked for the compile, the second compiled it, the third wrote the image at 0x89000000,
+and the fourth loaded it with the others. On a console the same steps run for a plugin's image
+([Compiling on the console](#compiling-on-the-console)); a whole app's first start hasn't been run on one yet.
+
+## Making a runtime profile ready for AOT
 
 A release's runtime profile from 0.2.0 on, and `Adk360.Runtime.Xenon` ([NuGet packages](nuget.md)), are ready for AOT:
 they have `aot\compiler.xex` and `aot\host.xex`, and the default build, images in `.ni.dll` files, needs nothing
@@ -43,24 +128,25 @@ made in WSL.
 ## Building an app ahead of time
 
 ```powershell
-dotnet publish samples\ui\HelloApp\HelloApp.csproj -c Release -p:Adk360Aot=true
+dotnet build samples\ui\HelloApp\HelloApp.csproj -c Release
 ```
 
-This publishes the package as usual, in the publish folder (`bin\Release\net10.0\publish`, or the folder `-o` names),
-then compiles it ahead of time there. `tools\Build-XboxApp.ps1 -Aot` does the same on the build's package
-(`bin\Release\xbox`), through `tools\Aot-XboxApp.ps1`, whose options are the properties below.
+This makes the package as usual (`bin\Release\xbox`), then compiles it ahead of time there
+([What a Release build does](#what-a-release-build-does)). `dotnet publish -c Release` does the same in the publish
+folder (`bin\Release\net10.0\publish`, or the folder `-o` names). `adk360 aot <package> --runtime-profile <profile>`
+is the step on its own, and in a clone `tools\Aot-XboxApp.ps1` runs it with the options below as its parameters.
 
 While an assembly compiles, the console shows the app's splash image with "Compiling, please wait" on a
 dark box below the middle, its dots counting: the compiler's host draws it when `app.txt` starts `--aot=`.
 
 It takes files beside the project (`aot-assemblies.txt`, `app.aotprofile`, below) and properties:
-`Adk360AotCompileOn` (`Xenia` or `Devkit`), `Adk360XeniaDownload` (below), `Adk360AotJitPool`, `Adk360AotDll` (`false` links the images into
+`Adk360AotCompileOn` (`Xenia`, `Devkit` or `Console`), `Adk360XeniaDownload` (below), `Adk360AotJitPool`, `Adk360AotDll` (`false` links the images into
 `default.xex`) and `Adk360AotRelink` (`true` links the host for this app alone, the images still in their files:
 "Native code nothing calls", below).
 
 **Which assemblies get images.** By default:
 - the app's own assembly;
-- `Adk360.Platform` and `Adk360.Controls`;
+- `Adk360.Platform`, `Adk360.Controls` and `Adk360.NativeImages`;
 - `Avalonia.Base`, `Avalonia.Controls`, `Avalonia.Skia` and `SkiaSharp`;
 - `System.Private.CoreLib`, `System.Linq` and `System.Collections`.
 
@@ -70,7 +156,7 @@ with the app's own assembly by its name. Assemblies without an image still run t
 pool (below):
 code that generates a lot of it at run time, such as `dynamic` (`Microsoft.CSharp` and `System.Linq.Expressions`) or
 Deflate, GZip and Brotli (`System.IO.Compression`, `System.IO.Compression.Brotli`), does better with its assemblies
-compiled. A test app with all four of those added to the defaults (14 images, 0x83CB0000 to 0x86FB0000) passed on the
+compiled. Those that are in the default list still come from the kit's own images. A test app with all four of those added to the defaults (14 images, 0x83CB0000 to 0x86FB0000) passed on the
 devkit and in xenia on 2026-12-10, with 1984 KB of the pool used. `aot.txt` in the package lists the assemblies that
 have images.
 
@@ -121,7 +207,7 @@ with the 2 MB pool (about 1,000 lambdas) and the 8 MB one (123,500).
 ### The xenia it compiles on
 
 If you've set a xenia-edge with `adk360 configure --xenia <path>`, the images are compiled on that one. If you haven't,
-the build downloads one, so `-p:Adk360Aot=true` needs no setup, on a PC or on a build server such as GitHub's
+the build downloads one, so a Release build needs no setup, on a PC or on a build server such as GitHub's
 ([Building on GitHub](github-actions.md)):
 
 - It's one release of [xenia-edge](https://github.com/has207/xenia-edge) that each version of the kit names
@@ -138,8 +224,8 @@ the build downloads one, so `-p:Adk360Aot=true` needs no setup, on a PC or on a 
   compiled the ten default images in about 3 minutes, and ran the app (2026-12-27).
 - **On Linux without a display** xenia still wants an X server, and the build starts Xvfb for it if it's installed:
   `sudo apt-get install xvfb` on Debian and Ubuntu.
-- `-p:Adk360XeniaDownload=false` (`--no-xenia-download` with `adk360 aot`) turns the download off: the build then
-  stops if no xenia is set.
+- `-p:Adk360XeniaDownload=false` (`--no-xenia-download` with `adk360 aot`) turns the download off: with no xenia
+  set, the app's image is then left to the console's first start, and a build with an AOT profile stops.
 
 **Where the images go.** Each image becomes a title DLL beside the host, `<assembly>.ni.dll`, and the host is the
 profile's `aot\host.xex`, which holds none ([Images in .ni.dll files](#images-in-nidll-files)). Nothing runs in WSL.
@@ -191,16 +277,33 @@ That makes a large XEX (Silverdash's twenty images: 99 MB, and the console reads
 or an interface (`ArrayPool<char>.Shared.Rent`, `StyledPropertyMetadata<bool>`), and runtime wrappers. In one start of
 Silverdash, 7848 methods came from the images and 1156 went through the JIT.
 
-An AOT profile lists the methods a run used. It's recorded on the console by Mono's AOT profiler, which the runtime
-profile's host links in:
+An AOT profile lists the methods a run used. It's recorded by Mono's AOT profiler, which the kit's hosts have, while
+you use the app. Recording one and putting it beside the project is all it takes: every build after that compiles from
+it.
 
-1. Build the app as usual (JIT) and put this line in its package's `app.txt`, after the app's name:
-   `env:XSDK_AOT_PROFILE=output=/game:/app.aotprofile,duration=150`. The profiler writes the methods run in the
-   first 150 seconds to `app.aotprofile` beside `default.xex`.
-2. Run it on the console and use the app the way its users would, every screen of it, within that time.
-3. Copy `app.aotprofile` back and put it beside the app's project.
-4. Then record once more, the same way, on the AOT build itself, and merge the two profiles:
-   `python tools\aotprofile.py merge app.aotprofile jit.aotprofile aot.aotprofile`.
+**Recording a profile**
+
+1. **Build the app to record**, without AOT:
+
+    ```sh
+    dotnet build -c Release -p:Adk360Aot=false -p:Adk360AotRecordProfile=true
+    ```
+
+    `Adk360AotRecordProfile` adds a line to the package's `app.txt`
+    (`env:XSDK_AOT_PROFILE=output=/game:/app.aotprofile,duration=150`): the profiler writes the methods run in the
+    app's first 150 seconds to `app.aotprofile` beside `default.xex`. `-p:Adk360AotRecordSeconds=300` gives it longer.
+2. **Run it and use it** the way its users would, every screen of it, within that time. On the console is best; in
+   xenia-edge (`dotnet run -c Release` with the same properties) records too, and HelloApp's profile was written there
+   on 2026-12-28.
+3. **Copy `app.aotprofile` back**, from the app's folder on the console (or `bin/Release/xbox` after xenia), and put it
+   beside the app's project file. Keep it with the app's source.
+4. **Build as usual.** `dotnet build -c Release` now compiles from the profile, and the `ADK1001` warning is gone. The
+   first such build compiles every image, the framework's too, which takes a few minutes; they're kept after.
+5. **Optional, for the last tenth of a second: record once more on that AOT build**
+   (`dotnet build -c Release -p:Adk360AotRecordProfile=true`, and run it the same way). Name the first profile
+   `jit.aotprofile` and the new one `aot.aotprofile`, and merge the two into the one the build reads:
+   `python tools/aotprofile.py merge app.aotprofile jit.aotprofile aot.aotprofile` (the script is in the kit's
+   repository, [`tools/aotprofile.py`](../tools/aotprofile.py)).
 
    The second recording matters because the JIT inlines small methods into their callers, such as
    `Visual.get_VisualParent`, so the first profile never lists them. An AOT image doesn't inline a method from another
@@ -210,6 +313,13 @@ profile's host links in:
    For Silverdash this took the methods compiled by the JIT during the start from 2243 to 198, mostly runtime
    wrappers, and the hub came up 0.05 s sooner (5.18–5.19 s against 5.22–5.29 s, both in one devkit session).
    `aotprofile.py stats A B` tells how many methods B lists that A doesn't.
+
+HelloApp, from a profile recorded over 12 seconds in xenia (2026-12-28): its eleven images are 6 MB instead of 42 MB,
+and its package 53 MB instead of 87 MB. The first build from the profile took 89 s.
+
+Take `-p:Adk360AotRecordProfile=true` off for the build you hand out: a recording app writes its profile at every run.
+
+**What a profile build does differently**
 
 An AOT build with `app.aotprofile` beside the project then compiles from it (`Aot-XboxApp.ps1 -Profile <file> -ProfileOnly`):
 - each image gets only the methods the profile lists, and the generic instances it lists
@@ -339,6 +449,10 @@ What shipping framework images with a release would take:
   is on the PC, and on the console itself for a plugin (below).
 
 ## Compiling on the console
+
+The app's own images, when its build left them to the console, need no code: `XboxApp.Run` compiles them
+([When the PC can't compile](#when-the-pc-cant-compile-the-consoles-first-start)). This section is about the assemblies
+an app gets later.
 
 An app can compile the native image of an assembly it gets after it was built, such as a downloaded plugin, on the
 console itself, and load it before the assembly loads. Mono's AOT compiler is part of the runtime, so the title's own

@@ -11,8 +11,7 @@ samples.
   that page lists. Every step below is a `dotnet` command; nothing needs PowerShell.
 - **An internet connection** for the first build, which fetches the kit's packages and Avalonia from NuGet.
 - **An Xbox 360 that runs unsigned code** (RGH or JTAG), or a devkit.
-- **Optional:** [xenia-edge](https://github.com/has207/xenia-edge), to try apps on the PC. (Compiling an app ahead of
-  time downloads one of its own.)
+- **Optional:** [xenia-edge](https://github.com/has207/xenia-edge), to try apps on the PC. (A Release build downloads one of its own to compile the app on, 18 to 33 MB, once.)
 
 That's all: the packages have the runtime built already. WSL and the runtime's sources are needed only to change the
 runtime ([Building from source](building-from-source.md)).
@@ -59,8 +58,7 @@ dotnet publish -c Release -o out
 ```
 
 The runtime comes from the kit's runtime package, not from a .NET runtime pack, so publish takes no runtime
-identifier (`-r`) and isn't self-contained. `-p:Adk360Aot=true` compiles the published package ahead of time
-([Ahead of time](aot.md)).
+identifier (`-r`) and isn't self-contained.
 
 ## 3. Run it
 
@@ -175,8 +173,10 @@ controller's events itself, and logs PASS or FAIL for each step; on the devkit (
 The other samples ([Samples](samples.md)) each show one thing: the controller, a long list, text, pictures,
 animation, XAM's dialogs, files and the network. Views can be laid out in XAML too: [XAML or code](xaml.md).
 
-Apps run on .NET 10's Mono with its JIT. Compiled ahead of time instead (`dotnet publish -c Release -p:Adk360Aot=true`), they start
-faster: [aot.md](aot.md).
+Apps run on .NET 10's Mono. A Release build is compiled ahead of time, so the app starts faster; a Debug build, or one
+with `-p:Adk360Aot=false`, has the console compile the code as it runs. An AOT profile recorded from your app makes
+its package smaller and its start faster still: [Ahead of time](aot.md). (In 1.3.1 and before, AOT is
+`dotnet publish -c Release -p:Adk360Aot=true`.)
 
 ## What else an app can do
 
@@ -194,7 +194,7 @@ What the kit adds to a plain Avalonia app, each on a page of its own:
 | play video, music and sounds | [Media playback](media.md) |
 | <a id="fonts"></a>use another font, or add one for characters Inter lacks | [Fonts](fonts.md) |
 | <a id="unhandled-exceptions"></a><a id="when-the-app-ends-by-itself"></a>handle errors, find the log, and see why an app doesn't start | [Errors and logs](errors.md) |
-| start faster | [Ahead of time](aot.md) |
+| start faster and take less room, with an AOT profile | [Ahead of time](aot.md) |
 | lay views out in XAML | [XAML or code](xaml.md) |
 
 ## The kit as a download
