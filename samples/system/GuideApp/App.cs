@@ -1,4 +1,4 @@
-// GuideApp: the console's own dialogs over the app. Guide.ShowMessageBoxAsync and Guide.ShowKeyboardAsync open XAM's
+// GuideApp: the console's own dialogs over the app, its language, its clock, and starting the app again. Guide.ShowMessageBoxAsync and Guide.ShowKeyboardAsync open XAM's
 // message box and keyboard; OverlayDialog, for comparison, is drawn by the app itself.
 //
 // The view is MainView.cs, its layout MainView.Layout.cs. An argument, a number of seconds, runs a short check

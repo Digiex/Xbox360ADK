@@ -1,5 +1,6 @@
 // VideoApp: a video with its sound. MediaPlayer plays Assets/clip.mp4 (H.264 and AAC, 854x480, 5 seconds) through
-// FFmpeg, and a VideoView shows it. A plays and pauses, the shoulder buttons seek back and on 1 second, X starts over.
+// FFmpeg, and a VideoView shows it, with the subtitles of clip.srt and the
+// sound's spectrum under it. A plays and pauses, the shoulder buttons seek back and on 1 second, X starts over, Y turns the subtitles off and on.
 //
 // It needs adkmedia.dll, which tools\Build-MediaDll.ps1 builds and the project's Adk360Media puts beside default.xex.
 // The view is MainView.cs, its layout MainView.Layout.cs. An argument, a number of seconds, runs a
@@ -27,6 +28,9 @@ public static class Program
         // "play <file>": plays a file from the package's folder, logs how it plays every 2 seconds and ends with it.
         if (args.Length > 1 && args[0] == "play")
             return XboxApp.Run<App>(() => new MainView(0, args[1]));
+        // "loop": the clip over and over, for the documentation's picture.
+        if (args.Length > 0 && args[0] == "loop")
+            return XboxApp.Run<App>(() => new MainView(0, loop: true));
         double seconds = args.Length > 0 ? double.Parse(args[0], CultureInfo.InvariantCulture) : 0;
         return XboxApp.Run<App>(() => new MainView(seconds));
     }

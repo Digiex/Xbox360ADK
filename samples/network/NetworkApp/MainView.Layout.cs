@@ -25,7 +25,7 @@ partial class MainView
                 address,
                 status,
                 new Border { Background = Palette.Panel, Padding = new Thickness(18), MinHeight = 260, Child = headers },
-                new ButtonLegend { Text = "A fetch again" },
+                new ButtonLegend { Text = "A fetch over HTTPS   X over HTTP" },
             },
         };
     }

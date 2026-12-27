@@ -6,8 +6,8 @@
     <Adk360Media>true</Adk360Media>
   </PropertyGroup>
   <ItemGroup>
-    <!-- The clip, beside default.xex in Assets\. -->
-    <None Include="Assets\*.mp4" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The clip and its subtitles, beside default.xex in Assets\. -->
+    <None Include="Assets\*.mp4;Assets\*.srt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <Import Project="..\..\..\msbuild\Adk360.targets" />
 </Project>

@@ -7,7 +7,7 @@ with no window: the view named, made in design mode, at 1280x720, scaled to 960x
 each package is run in xenia-edge with its window (the screenshot is of the window: run it when the
 window popping up over other work is fine), waits for the app to draw, captures the window's picture, and stops that
 xenia. Each is saved as a 960x540 PNG, docs\images\<name>.png. The samples run without arguments, so each shows its
-first screen and stays on it, except where $shots gives one after a '|' (StarfallApp's demo, which plays itself).
+first screen and stays on it, except where $shots gives one after a '|' (StarfallApp's demo, which plays itself, and VideoApp's loop).
 
 xenia is an emulator: its pictures are the app as xenia draws it, which for these screens is the console's drawing.
 adk360-preview's are Avalonia and Skia on the PC, with the app's theme and fonts: the console's layout.
@@ -33,10 +33,8 @@ $shots = [ordered]@{
     list = 'ui\ListApp\ListApp.csproj'
     images = 'ui\ImagesApp\ImagesApp.csproj'
     input = 'input\InputApp\InputApp.csproj'
-    video = 'media\VideoApp\VideoApp.csproj'
+    video = 'media\VideoApp\VideoApp.csproj|loop'
     animation = 'ui\AnimationApp\AnimationApp.csproj'
-    storage = 'storage\StorageApp\StorageApp.csproj'
-    network = 'network\NetworkApp\NetworkApp.csproj'
     binding = 'xaml\BindingXaml\BindingXaml.csproj'
     weather = 'xaml\WeatherApp\WeatherApp.csproj'
     starfall = 'game\StarfallApp\StarfallApp.csproj|demo'
@@ -46,6 +44,8 @@ $previews = [ordered]@{
     hub = 'ui\HubApp\HubApp.csproj|HubApp.HomePage'
     text = 'ui\TextApp\TextApp.csproj|TextApp.MainView'
     guide = 'system\GuideApp\GuideApp.csproj|GuideApp.MainView'
+    storage = 'storage\StorageApp\StorageApp.csproj|StorageApp.MainView'
+    network = 'network\NetworkApp\NetworkApp.csproj|NetworkApp.MainView'
     helloxaml = 'xaml\HelloXaml\HelloXaml.csproj|HelloXaml.MainView'
 }
 

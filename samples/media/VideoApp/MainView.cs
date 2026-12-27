@@ -2,6 +2,7 @@
 // layout is in MainView.Layout.cs.
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Adk360.Input;
 using Adk360.Platform;
@@ -19,9 +20,14 @@ sealed partial class MainView : UserControl
     readonly string playPath;
     double loggedAt;
     bool playOnceDrawn;
+    readonly bool loop;
+    readonly float[] bands = new float[BarCount];
+    readonly double[] heights = new double[BarCount];
+    double barsAt;
 
-    public MainView(double seconds, string play = null)
+    public MainView(double seconds, string play = null, bool loop = false)
     {
+        this.loop = loop;
         playPath = play == null ? null : Path.Combine(AppContext.BaseDirectory, play);
         InitializeLayout();
         XboxApp.Frame += ShowStatus;
@@ -44,6 +50,10 @@ sealed partial class MainView : UserControl
                     break;
                 case GamePadButton.RightShoulder:
                     player.Seek(player.Position + TimeSpan.FromSeconds(1));
+                    break;
+                case GamePadButton.Y when player.SubtitleTracks.Count > 0:
+                    // The next track, and after the last none (-1).
+                    player.SubtitleTrack = player.SubtitleTrack + 1 < player.SubtitleTracks.Count ? player.SubtitleTrack + 1 : -1;
                     break;
                 case GamePadButton.X:
                     player.Seek(TimeSpan.Zero);
@@ -69,7 +79,9 @@ sealed partial class MainView : UserControl
     {
         try
         {
-            Show(await MediaPlayer.OpenAsync(playPath ?? ClipPath));
+            string path = playPath ?? ClipPath;
+            // The subtitles beside the video (clip.srt), if there are any; a file that isn't there is left out.
+            Show(await MediaPlayer.OpenAsync(path, new MediaOptions { SubtitleFiles = new[] { Path.ChangeExtension(path, ".srt") } }));
             playOnceDrawn = play;
         }
         catch (MediaException e)
@@ -87,13 +99,26 @@ sealed partial class MainView : UserControl
     {
         player = opened;
         video.Player = opened;
+        if (loop)
+            opened.Ended += () =>
+            {
+                opened.Seek(TimeSpan.Zero);
+                opened.Play();
+            };
+        // Subtitles start off.
+        if (opened.SubtitleTracks.Count > 0)
+            opened.SubtitleTrack = 0;
         title.Text = $"{Path.GetFileName(playPath ?? ClipPath)}: {opened.Width}x{opened.Height}, {opened.FrameRate:0.##} fps, {opened.AudioChannels} channels at {opened.AudioRate} Hz ({opened.Codecs})";
     }
 
     void ShowStatus()
     {
+        // The console would dim the screen after a few minutes without a button. Set each frame, so it's let go however the
+        // player stops, closed too, which raises no StateChanged; setting what's set already does nothing.
+        ScreenSaver.Suppressed = player?.State == MediaState.Playing;
         if (player == null)
             return;
+        ShowSpectrum();
         // Once the app's first frame is on the screen, not before: while the app starts, decoding would take the CPU
         // from it, and the clip's first seconds would go by behind the splash screen.
         if (playOnceDrawn && XboxApp.Presented > 0)
@@ -124,6 +149,20 @@ sealed partial class MainView : UserControl
                 $"{XboxApp.Frames} frames drawn, {XboxApp.Presented} presented");
             if (player.State == MediaState.Ended)
                 XboxApp.Exit(0);
+        }
+    }
+
+    // The sound's spectrum as it's heard: each bar up at once and down slowly. A bar is scaled, not made higher, so nothing is
+    // laid out again each frame.
+    void ShowSpectrum()
+    {
+        double now = XboxApp.Now, fall = (now - barsAt) / 1000 * 1.5;
+        barsAt = now;
+        player.GetSpectrum(bands);      // zeros while paused
+        for (int i = 0; i < bars.Length; i++)
+        {
+            heights[i] = Math.Max(bands[i], heights[i] - fall);
+            bars[i].ScaleY = Math.Max(0.03, heights[i]);
         }
     }
 
@@ -233,7 +272,8 @@ sealed partial class MainView : UserControl
             flushes++;
         }
         XboxApp.Frame += TimeFlush;
-        await Checks.Wait(2000);
+        // Not longer: in xenia, while code is still compiled, a wait can take twice its time, and the clip has 5 seconds.
+        await Checks.Wait(1000);
         XboxApp.Frame -= TimeFlush;
         if (flushes > 0)
             Console.WriteLine($"VideoApp: playing, Skia's flush {flushUs / flushes / 1000.0:0.0} ms a frame on average, " +
@@ -244,6 +284,9 @@ sealed partial class MainView : UserControl
             $"{position:0} ms after {played:0} ms");
         Checks.Check("playing, frames are shown", video.FramesCopied - framesBefore >= 20 && player.State == MediaState.Playing,
             $"{video.FramesCopied - framesBefore} copied, {stats}");
+        Checks.Check("playing, the subtitle of the moment shows", player.SubtitleText == "Subtitles from clip.srt", $"'{player.SubtitleText}'");
+        Checks.Check("playing, the spectrum has the sound in it", bands.Max() > 0.1, $"loudest band {bands.Max():0.00}, level {player.Level:0.000}");
+        Checks.Check("playing, the screen is kept from dimming", ScreenSaver.Suppressed);
         Checks.Check("playing, the audio plays", stats.AudioFramesPlayed > 100, $"{stats.AudioFramesPlayed} frames played, {stats.AudioFramesSilent} silent");
 
         player.Pause();

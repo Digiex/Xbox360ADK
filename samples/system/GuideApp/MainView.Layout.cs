@@ -1,4 +1,4 @@
-// GuideApp's layout, in code: four buttons as a row of tiles, the answer under them, and the legend. What the view
+// GuideApp's layout, in code: seven buttons as a grid of tiles, the answer under them, and the legend. What the view
 // does is in MainView.cs.
 using Adk360.Controls;
 using Avalonia;
@@ -13,11 +13,10 @@ partial class MainView
         TileWidth = 268,
         TileHeight = 110,
         Spacing = 16,
-        Lines = 1,
-        Height = 130,
+        Lines = 2,
         Direction = ScrollDirection.Horizontal,
     };
-    readonly TextBlock answer = Palette.TextBlock("Pick one with A.", 24, Palette.SubText);
+    readonly TextBlock answer = new TextLabel { Text = "Pick one with A.", FontSize = 24, Foreground = Palette.SubText, TextWrapping = Avalonia.Media.TextWrapping.Wrap };
     readonly TextBlock available = Palette.TextBlock("", 18, Palette.SubText);
 
     void InitializeLayout()
@@ -28,7 +27,7 @@ partial class MainView
             Spacing = 26,
             Children =
             {
-                Palette.TextBlock("The console's dialogs", 40, Palette.Text),
+                Palette.TextBlock("The console's own features", 40, Palette.Text),
                 available,
                 actions,
                 answer,

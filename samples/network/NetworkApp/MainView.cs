@@ -1,6 +1,6 @@
-// NetworkApp's view: an HTTP request with .NET's HttpClient, made on the thread pool and awaited, so the frames go on
-// while it waits. HTTPS works the same way, with the certificate authorities the build packages
-// (docs/getting-started.md). Its layout is in MainView.Layout.cs.
+// NetworkApp's view: requests with .NET's HttpClient, awaited, so the frames go on while it waits: A over HTTPS, with the
+// certificate authorities the build packages and the console's clock set first when it's wrong, and X over plain HTTP
+// (docs/networking.md). Its layout is in MainView.Layout.cs.
 using System;
 using System.Diagnostics;
 using System.Linq;
@@ -8,27 +8,28 @@ using System.Net.Http;
 using System.Threading.Tasks;
 using Adk360.Controls;
 using Adk360.Input;
+using Adk360.Platform;
 using Avalonia.Controls;
 
 namespace NetworkApp;
 
 sealed partial class MainView : UserControl
 {
-    const string Address = "http://example.com/";
+    const string Https = "https://example.com/", Http = "http://example.com/";
 
-    static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(20) };
+    static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(20) };
     bool fetching;
 
     public MainView(double seconds)
     {
         InitializeLayout();
-        address.Text = "GET " + Address;
+        address.Text = "GET " + Https;
         AddHandler(GamePad.ButtonDownEvent, async (object _, GamePadButtonEventArgs e) =>
         {
-            if (e.Button != GamePadButton.A)
+            if (e.Button != GamePadButton.A && e.Button != GamePadButton.X)
                 return;
             e.Handled = true;
-            await Fetch();
+            await Fetch(e.Button == GamePadButton.A ? Https : Http);
         });
         Focusable = true;
         FocusHelper.Focus(this);
@@ -42,24 +43,39 @@ sealed partial class MainView : UserControl
         else if (seconds > 0)
             Checks.Run(seconds, async () =>
             {
-                bool ok = await Fetch();
-                Checks.Check("the page came back", ok, status.Text);
+                Checks.Check("the page came back over HTTPS", await Fetch(Https), status.Text + " " + (headers.Text ?? "").Split('\n')[0]);
+                Checks.Check("the page came back over HTTP", await Fetch(Http), status.Text);
             });
         else
-            _ = Fetch();
+            _ = Fetch(Https);
     }
 
-    async Task<bool> Fetch()
+    async Task<bool> Fetch(string url)
     {
         if (fetching)
             return false;
         fetching = true;
+        address.Text = "GET " + url;
         status.Text = "Fetching…";
         headers.Text = "";
         var clock = Stopwatch.StartNew();
         try
         {
-            using HttpResponseMessage response = await Http.GetAsync(Address);
+            // A certificate isn't valid before its first day, and a console without a clock battery starts in the past: the
+            // kit sets such a clock from a time server, and this waits for it, not for long. With a right clock it's done at once.
+            if (url == Https)
+            {
+                try
+                {
+                    await ConsoleClock.EnsureAsync().WaitAsync(TimeSpan.FromSeconds(10));
+                }
+                catch (TimeoutException)
+                {
+                    // The request then says what's wrong.
+                }
+                clock.Restart();
+            }
+            using HttpResponseMessage response = await Client.GetAsync(url);
             byte[] body = await response.Content.ReadAsByteArrayAsync();
             status.Text = $"{(int)response.StatusCode} {response.ReasonPhrase}: {body.Length} bytes in {clock.ElapsedMilliseconds} ms";
             headers.Text = string.Join(Environment.NewLine, response.Headers.Concat(response.Content.Headers).Take(10)

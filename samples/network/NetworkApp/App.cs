@@ -1,5 +1,5 @@
-// NetworkApp: the network. HttpClient fetches a page over HTTP and shows its status, size, headers and time; A
-// fetches it again.
+// NetworkApp: the network. HttpClient fetches a page over HTTPS and shows its status, size, headers and time; A
+// fetches it again, and X over plain HTTP.
 //
 // The view is MainView.cs, its layout MainView.Layout.cs. An argument, a number of seconds, runs a short check
 // instead, logs PASS or FAIL for each step, and ends: dotnet run -c Release -p:Adk360Arguments=20.
