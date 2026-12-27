@@ -117,6 +117,10 @@ namespace Adk360.Controls
         public GamePadButton? Moved(GamePadThumbStickMovedEventArgs e, out bool isRepeat)
         {
             isRepeat = false;
+            int now = Environment.TickCount;
+            if (now - seenAt > GoneMs)
+                direction = 0;
+            seenAt = now;
             switch (Follow(e, out double push))
             {
                 case Push.New:
@@ -142,9 +146,6 @@ namespace Adk360.Controls
         internal Push Follow(GamePadThumbStickMovedEventArgs e, out double push)
         {
             int now = Environment.TickCount;
-            if (now - seenAt > GoneMs)
-                direction = 0;
-            seenAt = now;
             int way = 0;
             double x = Math.Abs(e.XPosition), y = Math.Abs(e.YPosition), far = Math.Max(x, y);
             push = Math.Max(0, (far - LetGo) / (1 - LetGo));

@@ -764,6 +764,15 @@ static class Check
         Hold(-0.8, 0.2, 30, grid);
         Is("and back", grid.SelectedIndex, at - 1);
         Hold(0, 0, 10, grid);
+        // At its end, a held stick is still held after a second without a frame: a hub stays on its section.
+        grid.SelectedIndex = 499;
+        var edges = new List<bool>();
+        grid.EdgeReached += (_, e) => edges.Add(e.Held);
+        Hold(1, 0, 30, grid);
+        Thread.Sleep(1100);
+        Hold(1, 0, 30, grid);
+        Is("a slow frame isn't a new push", (edges.Count > 1, edges.Count(r => !r)), (true, 1));
+        Hold(0, 0, 10, grid);
 
         var button = new Border { Focusable = true, Width = 100, Height = 40 };
         var page = new StackPanel { Children = { button, new Border { Child = grid2 = new TileGrid { Width = 300, Height = 60, Items = new List<object> { "a", "b" } } } } };
