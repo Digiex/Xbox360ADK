@@ -75,7 +75,7 @@ public static int Main(string[] args) => XboxApp.Run<App>(() => new MainView());
 
 The kit is licensed under the PolyForm Noncommercial License 1.0.0. **Apps made with it can have any license**, and be
 commercial: its App Permission covers the kit's parts in them. An app includes a visible reference to
-https://github.com/Digiex/Xbox360ADK. See [LICENSE.md](LICENSE.md). The runtime, Avalonia, Skia, xsdk and vulkan4xenon have their own licenses
+https://github.com/Digiex/Xbox360ADK or https://digiex.github.io/Xbox360ADK/. See [LICENSE.md](LICENSE.md). The runtime, Avalonia, Skia, xsdk and vulkan4xenon have their own licenses
 ([THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)).
 
 Not affiliated with or endorsed by Microsoft. Xbox and Xbox 360 are trademarks of Microsoft Corporation.

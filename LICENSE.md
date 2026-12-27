@@ -87,8 +87,10 @@ The **licensor** is the individual or entity offering these terms, and the **sof
 
 In addition to the terms above, the licensor grants the licenses above only
 on this condition: any project made with the software must include a visible
-reference to https://github.com/Digiex/Xbox360ADK in its documentation,
-credits or "about" information. A project made with the software includes an
+reference to https://github.com/Digiex/Xbox360ADK or
+https://digiex.github.io/Xbox360ADK/ in its documentation, credits or "about"
+information. Either address meets this condition for every version of the
+software, earlier ones included. A project made with the software includes an
 app built with its build files, tools or templates, and any work based on its
 samples, tools or documentation.
 

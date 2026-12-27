@@ -133,7 +133,8 @@ noncommercial, but its App Permission ([Licence](license.md#app-permission)) cov
   out in the app under the app's licence. So does code from the templates and samples.
 - **GPL and similar licences** ask for the whole app's source: the source of the kit's parts in the app may be offered
   under that licence with it.
-- **The reference stays:** the app has a visible reference to <https://github.com/Digiex/Xbox360ADK> in its
+- **The reference stays:** the app has a visible reference to <https://github.com/Digiex/Xbox360ADK> or
+  <https://digiex.github.io/Xbox360ADK/> in its
   documentation, credits or "about" information.
 - **Other software in the package** keeps its own licences, whatever the app's is
   ([Third-party software](third-party.md)). With media playback, that's FFmpeg's LGPL ([Media](media.md)).

@@ -186,7 +186,7 @@ platform's (with XboxNGen's native images) in all six of XboxNGen's benchmark lo
 
 The kit is licensed under the PolyForm Noncommercial License 1.0.0. **Apps made with it can have any licence**, and be
 commercial: its App Permission covers the kit's parts in them ([Your app's licence](nuget.md#your-apps-licence)). A
-project made with it includes a visible reference to <https://github.com/Digiex/Xbox360ADK>
+project made with it includes a visible reference to <https://github.com/Digiex/Xbox360ADK> or <https://digiex.github.io/Xbox360ADK/>
 ([Licence](license.md)). The runtime,
 Avalonia, Skia, xsdk and vulkan4xenon have their own licences ([Third-party software](third-party.md)).
 
