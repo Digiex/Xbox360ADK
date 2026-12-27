@@ -46,7 +46,8 @@
 //       Lays out an app's package: the runtime profile's package folder (the host default.xex and CoreLib), the app's
 //       output (its assemblies, the libraries it uses and its files, without the PC's native libraries under
 //       runtimes\), then every framework assembly those reference, and what that references, from the profile's
-//       libraries folder. app.txt names the app's assembly for the host, then Main's arguments, a line each.
+//       libraries folder. app.txt names the app's assembly for the host, then when it was made (env:ADK360_BUILT) and
+//       Main's arguments, a line each.
 //       --splash: the app's splash screen image (a PNG, Png.cs), shown as the app starts, until its first frame:
 //       splash.raw, its pixels as the host reads them (8 bytes, the width and height, big-endian; then each pixel,
 //       0x00RRGGBB, big-endian, row by row), scaled down to fit 1280x720 if it's larger.
@@ -307,7 +308,7 @@ static class Program
             WriteSplash(splash, Path.Combine(package, "splash.raw"));
         WriteCertificates(package, certificates, defaultCertificates);
         ShortenNames(package);
-        WriteLines(Path.Combine(package, "app.txt"), new[] { appName }.Concat(arguments));
+        WriteLines(Path.Combine(package, "app.txt"), new[] { appName, BuiltLine(Path.Combine(package, appName + ".dll")) }.Concat(arguments));
         // Native DLLs clear of the host and of each other, adkmedia.dll moved if its range is taken (NativeDlls.cs).
         NativeDlls.Place(package);
         int assemblies = Directory.GetFiles(package, "*.dll").Length;
@@ -315,6 +316,16 @@ static class Program
         WriteFileList(package);
         Console.WriteLine($"Adk360.Build: {appName} packaged in {package} ({assemblies} assemblies)");
         return 0;
+    }
+
+    // app.txt's line that says when the app was made, in UTC: a console whose clock is older has a wrong one
+    // (library\Adk360.Platform\ConsoleClock.cs). The app's assembly's time, so a build that changes nothing writes the same.
+    static string BuiltLine(string app)
+    {
+        DateTime made = File.Exists(app) ? File.GetLastWriteTimeUtc(app) : DateTime.UtcNow;
+        if (made > DateTime.UtcNow)
+            made = DateTime.UtcNow;
+        return $"env:ADK360_BUILT={made.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture)}";
     }
 
     // ssl\cert.pem: the certificate authorities HTTPS trusts. The app's own (--certificates, or one its output has

@@ -340,6 +340,7 @@ public static partial class XboxApp
         try
         {
             Certificates.Watch();
+            ConsoleClock.Start();
             int code = RunApp<TApp>(content, configure, lastExit);
             if (restarting && code == 0)
                 StartAgain();

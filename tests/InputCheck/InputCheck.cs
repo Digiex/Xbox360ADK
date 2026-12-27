@@ -1,6 +1,6 @@
 // The kit's input on a PC, with the controllers' states and the keystrokes scripted: the dead zones, the presses kept
 // between frames, the Guide's hold, the remote, a keyboard typing into text boxes and driving a grid, the animations'
-// pause, the languages, the crash box's texts and the fonts. No console, no Guide: what XAM itself does is checked there
+// pause, the clock's time server, the languages, the crash box's texts and the fonts. No console, no Guide: what XAM itself does is checked there
 // (docs/console-runs.md).
 //
 //     dotnet run --project tests/InputCheck [-- <a folder of fonts>]
@@ -129,6 +129,7 @@ static class Check
         Grid();
         Mouse();
         Pause();
+        Clock();
         Languages();
         Crash();
         Fonts(later);
@@ -861,6 +862,40 @@ static class Check
         Guide.SetOpen(false);
         Is("the Guide's event, once a change", string.Join(",", told), "True,False");
         Is("toasts: a sign-in, not a friend's presence", (Guide.MayToast(0x0A), Guide.MayToast(0x04000001), Guide.MayToast(0x0A000001)), (true, false, false));
+    }
+
+    // A time server on this PC, answering a request with a stray datagram first.
+    static void Clock()
+    {
+        var wanted = new DateTime(2027, 3, 4, 5, 6, 7, DateTimeKind.Utc);
+        byte[] Answer(byte[] request, uint seconds, byte stratum = 2)
+        {
+            var reply = new byte[48];
+            reply[0] = 0x1C;
+            reply[1] = stratum;
+            request.AsSpan(40, 8).CopyTo(reply.AsSpan(24));
+            System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(reply.AsSpan(40), seconds);
+            reply[44] = 0x80;
+            return reply;
+        }
+        uint Seconds(DateTime utc) => (uint)(long)(utc - new DateTime(1900, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds;
+        using var server = new System.Net.Sockets.UdpClient(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 0));
+        var serving = System.Threading.Tasks.Task.Run(() =>
+        {
+            System.Net.IPEndPoint from = null;
+            byte[] request = server.Receive(ref from);
+            server.Send(Answer(new byte[48], Seconds(wanted.AddYears(-9))), 48, from);
+            server.Send(Answer(request, Seconds(wanted)), 48, from);
+        });
+        DateTime got = ConsoleClock.Ask((System.Net.IPEndPoint)server.Client.LocalEndPoint);
+        serving.Wait();
+        Is("clock: the server's answer, not a stray one", (got - wanted.AddMilliseconds(500)).TotalSeconds is >= 0 and < 2, true);
+        var later = new DateTime(2040, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+        Is("clock: after the seconds wrap in 2036", ConsoleClock.Read(Answer(new byte[48], Seconds(later))), later.AddMilliseconds(500));
+        string refused = null;
+        try { ConsoleClock.Read(Answer(new byte[48], Seconds(wanted), 0)); } catch (InvalidOperationException e) { refused = e.Message; }
+        Is("clock: a server that isn't set itself is refused", refused, "not a time server's answer (mode 4, stratum 0)");
+        Is("clock: nothing to do on a PC", ConsoleClock.EnsureAsync() is { IsCompletedSuccessfully: true, Result: true }, true);
     }
 
     static void Languages()

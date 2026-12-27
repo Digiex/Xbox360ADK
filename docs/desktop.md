@@ -40,5 +40,5 @@ Avalonia's version is the one the kit is built against. `XboxApp.IsDesktop` says
 - **The Guide**: messages show in the app, as `OverlayDialog` does. For text, set `Guide.DesktopKeyboard = OverlayKeyboard.ShowAsync`, an on-screen keyboard that a real one types into. `Guide.ShowNotification` shows nothing and returns false.
 - **The language**: `ConsoleLanguage` gives Windows' display language and region ([The console's language](getting-started.md#the-consoles-language)). What Windows shows comes first, whatever the region.
 - **`XboxApp.Restart`** starts the program again in a new process, with the same arguments.
-- **HTTPS** trusts what Windows trusts: `ssl\cert.pem` is the console's.
+- **HTTPS** trusts what Windows trusts: `ssl\cert.pem` is the console's. `ConsoleClock` never sets the PC's clock.
 - **Media, sounds and native images** are the console's. Nothing plays on a PC through the kit.

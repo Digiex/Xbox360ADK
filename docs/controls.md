@@ -15,6 +15,7 @@ Status:
 | Control | What it is | In place of (Silverlight) | Status |
 |---|---|---|---|
 | `XboxApp` (`Adk360.Platform`) | an app's main loop: one full-screen window, Skia on the GPU, the controller, BACK and START to leave | `XboxApplication`, the host | Run on a console (HelloApp) |
+| `ConsoleClock` (`Adk360.Platform`) | sets a console's clock that's older than the app from a time server, so HTTPS works (`EnsureAsync`) | | From Silverdash360, which sets it so; the kit's own not run on a console yet |
 | `ConsoleLanguage` (`Adk360.Platform`) | the console's language and region, and the language they suggest, also of those an app has (`Choose`) | `RuntimeHelpers.GetLanguage`, `GetLocale` | Read in xenia (2026-12-27) |
 | `GamePad`, `GamePadInput`, `GamePadInputs` (`Adk360.Input`) | the controllers as routed events: buttons (D-pad repeating), sticks and triggers, on the focused control; all four drive the app, each event's `UserIndex` saying which (`XboxApp.GamePadUserIndex` picks one); the media remote's buttons as `MediaCommandEvent`; USB keyboards and chatpads as Avalonia's keys and text ([Input](input.md)) | `UIElement.GamePadButtonDown` and the others, `PlayerIndex` | Run on a console (four slots: devkit, 2026-12-13) |
 | `TileGrid` | a scrolling grid or list of tiles, moved through with the D-pad or stick, paging with the triggers, one line or many, horizontal or vertical; across the scroll as big as its lines unless given a size, along it as big as its place | `ContinuousList`, `VirtualizingGrid` | Run on a console |

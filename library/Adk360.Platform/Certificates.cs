@@ -3,6 +3,8 @@
 // all that comes of it is an exception the app may show as "no connection", or not at all. So the kit says it: in the log,
 // and once a run in the console's message box.
 //
+// A certificate out of its dates is ConsoleClock's, which asks for the time.
+//
 // It sees the exception as it's thrown (AppDomain.FirstChanceException), whether or not the app catches it: nothing runs
 // until something throws. An app that takes such certificates itself, in a validation callback, throws none and gets no box.
 using System;
@@ -56,12 +58,14 @@ static class Certificates
     static void OnThrown(object sender, FirstChanceExceptionEventArgs e)
     {
         // By name: the type itself would load its assembly for every app's first exception of any kind.
-        if (told != 0 || e.Exception.GetType().FullName != "System.Security.Authentication.AuthenticationException" ||
-            !IsUntrusted(e.Exception.Message))
+        if (e.Exception.GetType().FullName != "System.Security.Authentication.AuthenticationException")
             return;
         try
         {
-            if (HasAny() || Interlocked.Exchange(ref told, 1) != 0)
+            // Out of its dates: the console's clock may be what's wrong.
+            if (e.Exception.Message.Contains("NotTimeValid") || ConsoleClock.IsWrong)
+                ConsoleClock.OnCertificateDates();
+            if (told != 0 || !IsUntrusted(e.Exception.Message) || HasAny() || Interlocked.Exchange(ref told, 1) != 0)
                 return;
             string shown = File.Replace("/game:/", @"game:\").Replace('/', '\\');
             Console.WriteLine($"XboxApp: HTTPS failed: no certificate file at {shown}, so no server is trusted (Adk360CertificateFile, docs/getting-started.md)");

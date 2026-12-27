@@ -201,12 +201,33 @@ Mozilla's in every package (190 KB, from [curl.se](https://curl.se/docs/caextrac
 - **None:** `Adk360CertificateFile` set to `none` leaves the kit's out. An `ssl\cert.pem` the project copies to its own output is kept.
 - **When it's missing on the console** (not copied, or deleted), no server is trusted. The first request that fails for it
   writes a line to the log and shows the console's message box, once a run.
-- **The console's clock** has to be right too: certificates aren't valid before their first day.
+- **The console's clock** has to be right too: certificates aren't valid before their first day. The kit
+  [sets a wrong one](#the-consoles-clock).
 
 ```csharp
 XboxApp.ShowsCertificateBox = false;                       // no box; the log still says it
 XboxApp.CertificateText.Title = "Ei suojattua yhteyttä";   // the box's texts, in the app's language (CertificateText)
 ```
+
+## The console's clock
+
+A console with no working clock battery starts in the past after every power cut, and then every HTTPS request fails. So
+`XboxApp.Run` checks the clock, and when it's older than the app's build it asks `time.windows.com` for the time and sets
+the console's clock, in the background. It asks too, once a run, when a server's certificate is out of its dates, for a clock that's
+wrong some other way. Nothing is sent when the clock looks right, and a clock Xbox Live sets is left alone. The log
+says what was done (`ConsoleClock: set to …`).
+
+An app that loads over HTTPS as it starts waits for it, as a request made before it's done fails:
+
+```csharp
+await ConsoleClock.EnsureAsync();      // at once when the clock is fine; false when it couldn't be set
+```
+
+With no network that takes over two minutes to give up, so an app may stop waiting sooner:
+`await ConsoleClock.EnsureAsync().WaitAsync(TimeSpan.FromSeconds(10))` throws a `TimeoutException`, and the kit goes on trying.
+
+`ConsoleClock.SetsItself = false` before `XboxApp.Run` leaves the clock alone, for an app with a setting for it, say;
+`EnsureAsync` still sets it when called.
 
 ## The console's language
 
