@@ -63,7 +63,7 @@ namespace Adk360
         const string Source = ".s", Hash = ".hash", Image = ".ni.dll";
         // CompilePending's: the app's assemblies the build left to the console, and its note of having asked for one.
         const string PendingFile = Game + "aot-pending.txt";
-        const string Asked = ".asked";
+        const string Asked = ".asked", Placed = ".placed";
         // What a file is called until it's whole, and the host's while it compiles: left by a run cut off.
         const string Unfinished = Folder + "unfinished.tmp";
         static readonly string[] Leftovers = { Unfinished, Folder + "job.s", Folder + "job.run" };
@@ -353,8 +353,10 @@ namespace Adk360
                 foreach (string name in todo)
                 {
                     string fit = Fit(name), hash = Folder + name + Hash, source = Folder + name + Source;
+                    if (ListAgain(name, fit))
+                        continue;
                     if (File.Exists(hash) && File.ReadAllText(hash) == fit && File.Exists(source) && IsWhole(source))
-                        TakeAppImage(name, source);
+                        TakeAppImage(name, source, fit);
                     else if (!File.Exists(Folder + name + Asked) || File.ReadAllText(Folder + name + Asked) != fit)
                         compile.Add(name);
                 }
@@ -377,18 +379,17 @@ namespace Adk360
         // An image of the app's own from the compiler's output: beside default.xex and in ni.txt, as the build's are, for
         // the host to load before the runtime starts. (Its assembly may be loaded by now, the app's own always is, and
         // an image registered after that isn't used.) What it was made from goes.
-        static void TakeAppImage(string name, string source)
+        static void TakeAppImage(string name, string source, string fit)
         {
             try
             {
                 if (WriteImage(name, source) is { } range)
                 {
                     File.Move(Folder + name + Image, Game + name + Image, true);
-                    string list = File.Exists(Game + "ni.txt") ? File.ReadAllText(Game + "ni.txt") : "";
-                    if (list.Length > 0 && !list.EndsWith('\n'))
-                        list += "\r\n";
-                    WriteWhole(Game + "ni.txt", Encoding.ASCII.GetBytes($"{list}{name}{Image} {range.Base:X8} {range.End:X8}\r\n"));
-                    appRanges = null;
+                    // What the image fits and where it is, should ni.txt be replaced with the build's (ListAgain).
+                    WriteWhole(Folder + name + Placed, Encoding.ASCII.GetBytes(
+                        $"{fit}{range.Base:X8} {range.End:X8} {new FileInfo(Game + name + Image).Length}\n"));
+                    List(name, range);
                     Console.WriteLine($"NativeImages: {name}{Image} written at {range.Base:X8}; it loads from the next start on");
                 }
             }
@@ -400,6 +401,40 @@ namespace Adk360
             foreach (string suffix in new[] { Hash, Source, Image })
                 TryDelete(Folder + name + suffix);
             KeepLines(other => !Same(other, name));
+        }
+
+        static void List(string name, (uint Base, uint End) range)
+        {
+            string list = File.Exists(Game + "ni.txt") ? File.ReadAllText(Game + "ni.txt") : "";
+            if (list.Length > 0 && !list.EndsWith('\n'))
+                list += "\r\n";
+            WriteWhole(Game + "ni.txt", Encoding.ASCII.GetBytes($"{list}{name}{Image} {range.Base:X8} {range.End:X8}\r\n"));
+            appRanges = null;
+        }
+
+        // The app's files copied over again, the same build or another with this assembly as it was: ni.txt is the
+        // build's again, and the image written here is still beside default.xex. It's listed again where its range is
+        // still free; where it isn't, it goes, and the assembly compiles again.
+        static bool ListAgain(string name, string fit)
+        {
+            string placed = Folder + name + Placed, image = Game + name + Image;
+            if (!File.Exists(placed))
+                return false;
+            string text = File.ReadAllText(placed);
+            string[] fields = text.StartsWith(fit, StringComparison.Ordinal) ? text.Substring(fit.Length).Trim().Split(' ') : Array.Empty<string>();
+            if (fields.Length == 3 && File.Exists(image) &&
+                uint.TryParse(fields[0], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint at) &&
+                uint.TryParse(fields[1], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint end) &&
+                long.TryParse(fields[2], NumberStyles.None, CultureInfo.InvariantCulture, out long bytes) &&
+                new FileInfo(image).Length == bytes && end > at && !Overlaps((at, end), Taken(name)))
+            {
+                List(name, (at, end));
+                Console.WriteLine($"NativeImages: {name}{Image} listed again at {at:X8}; it loads from the next start on");
+                return true;
+            }
+            foreach (string stale in new[] { placed, Folder + name + Asked, image })
+                TryDelete(stale);
+            return false;
         }
 
         /// <summary>

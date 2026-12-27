@@ -86,7 +86,9 @@ rule). On the console:
 
 `XboxApp.Run` does this (`NativeImages.CompilePending`, in `Adk360.NativeImages`), so an app needs no code for it.
 Each assembly is asked for once: one that doesn't compile is left to the JIT, with the reason in `aot\job.log` in the
-app's folder. An update of the app replaces `ni.txt` and its assembly, and the first start after it compiles again.
+app's folder. An update of the app replaces `ni.txt` and its assembly, and the first start after it compiles again. When the same
+files are copied over the app again, the image the console wrote is still there, and the next start lists it again
+without compiling.
 
 `-p:Adk360AotCompileOn=Console` leaves the compile to the console without trying the PC.
 

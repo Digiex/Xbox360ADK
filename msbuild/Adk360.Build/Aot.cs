@@ -206,7 +206,7 @@ static class Aot
             catch (Exception e) when (consoleCan && e is not ArgumentException)
             {
                 // As MSBuild reads a warning from a tool's output.
-                Console.WriteLine($"adk360 aot : warning ADK1002: the images couldn't be compiled on {compileOn}: {e.Message.ReplaceLineEndings(" ")} " +
+                Console.WriteLine($"adk360 aot : warning ADK1002: the images couldn't be compiled on {compileOn}: {e.Message.ReplaceLineEndings(" ").TrimEnd('.')}. " +
                     "The app is packaged without them and compiles them on the console at its first start, which takes a while there. " +
                     "(Adk360Aot=false builds without ahead-of-time images; https://digiex.github.io/Xbox360ADK/aot/)");
             }

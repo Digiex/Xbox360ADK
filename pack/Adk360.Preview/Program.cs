@@ -155,7 +155,7 @@ static class Program
         if (options.Build)
         {
             Console.WriteLine($"Building {Path.GetFileName(project)}...");
-            var build = Process.Start(new ProcessStartInfo("dotnet", $"build \"{project}\" -c Release -nologo -v:q") { UseShellExecute = false });
+            var build = Process.Start(new ProcessStartInfo("dotnet", $"build \"{project}\" -c Release -nologo -v:q -p:Adk360Aot=false") { UseShellExecute = false });
             build.WaitForExit();
             if (build.ExitCode != 0)
                 throw new PreviewException("the build failed");

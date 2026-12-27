@@ -249,6 +249,23 @@ static class Program
         Check("nothing more to do", Host.Job == null && File.ReadAllLines("game/ni.txt").Length == 2);
         uint fourBase = Convert.ToUInt32(list[1].Split(' ')[1], 16), fourEnd = Convert.ToUInt32(list[1].Split(' ')[2], 16);
         Check("a plugin's image keeps clear of it", NativeImages.Load("Two") && (Range("Two").Base >= fourEnd || Range("Two").End <= fourBase));
+        // The same build copied over the app's folder: its ni.txt again, the image here still beside the title.
+        NewRun();
+        File.WriteAllText("game/ni.txt", "Avalonia.Base.ni.dll 84010000 84AD0000\r\n");
+        NativeImages.CompilePending();
+        Check("listed again after the same files", Host.Job == null && File.ReadAllLines("game/ni.txt").Length == 2 &&
+            File.ReadAllLines("game/ni.txt")[1] == list[1]);
+        // A build whose own images take its place: it goes, and compiles again.
+        NewRun();
+        File.WriteAllText("game/ni.txt", $"Avalonia.Base.ni.dll 84010000 84AD0000\r\nBig.ni.dll {fourBase:X8} {fourEnd + 0x10000:X8}\r\n");
+        NativeImages.CompilePending();
+        Check("compiled again where its place is taken", Host.Job != null && Host.Job.Contains("\nFour\n") && !File.Exists("game/Four.ni.dll"));
+        NewRun();
+        Host.Job = null;
+        File.Copy(source, Aot + "Four.s", true);
+        NativeImages.CompilePending();
+        Check("and written clear of it", Host.Job == null && File.ReadAllLines("game/ni.txt").Length == 3 &&
+            Convert.ToUInt32(File.ReadAllLines("game/ni.txt")[2].Split(' ')[1], 16) >= fourEnd + 0x10000);
         // The app updated: its build's ni.txt again, and another Four.
         NewRun();
         File.WriteAllText("game/ni.txt", "Avalonia.Base.ni.dll 84010000 84AD0000\r\n");
