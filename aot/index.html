@@ -1797,11 +1797,15 @@ the build downloads one, so <code>-p:Adk360Aot=true</code> needs no setup, on a 
 <li>It's one release of <a href="https://github.com/has207/xenia-edge">xenia-edge</a> that each version of the kit names
     (<code>msbuild/Adk360.Build/XeniaDownload.cs</code>), not the latest, so a change in xenia-edge can't break a build. The file
     is checked against the SHA-256 the kit has for it.</li>
-<li>It's downloaded once, 18 MB on Windows and 33 MB on Linux, into <code>xenia/&lt;release&gt;</code> in the user's folder for the kit
-    (<code>%LOCALAPPDATA%\Adk360</code>, <code>~/.local/share/Adk360</code>). Its settings and caches stay there, apart from those of a xenia
+<li>It's downloaded once, 18 MB on Windows, 33 MB on Linux and 25 MB on macOS, into <code>xenia/&lt;release&gt;</code> in the user's folder for the kit
+    (<code>%LOCALAPPDATA%\Adk360</code>, <code>~/.local/share/Adk360</code>, <code>~/Library/Application Support/Adk360</code>). Its settings and caches stay there, apart from those of a xenia
     of your own. <code>dotnet run</code> and <code>adk360 run</code> don't use it: they need a xenia that's set.</li>
 <li>It runs without graphics, sound or controllers, so it needs no graphics card.</li>
-<li>It's for x64 Windows and Linux. On macOS or an Arm PC, compile on a devkit, or set a xenia-edge of your own.</li>
+<li>It's for x64 Windows and Linux, and from 1.3.1 on for Macs with Apple silicon and macOS 15 or later. On another PC,
+    compile on a devkit, or set a xenia-edge of your own if there's one for it.</li>
+<li><strong>On a Mac with 1.3.0 or earlier</strong>, set xenia-edge's macOS build yourself: copy <code>Xenia-edge.app</code> out of the <code>.dmg</code>,
+    then <code>adk360 configure --xenia &lt;folder&gt;/Xenia-edge.app/Contents/MacOS/Xenia-edge</code>. On an M1 with macOS 15.7 it
+    compiled the ten default images in about 3 minutes, and ran the app (2026-12-27).</li>
 <li><strong>On Linux without a display</strong> xenia still wants an X server, and the build starts Xvfb for it if it's installed:
     <code>sudo apt-get install xvfb</code> on Debian and Ubuntu.</li>
 <li><code>-p:Adk360XeniaDownload=false</code> (<code>--no-xenia-download</code> with <code>adk360 aot</code>) turns the download off: the build then
