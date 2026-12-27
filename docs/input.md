@@ -93,6 +93,21 @@ window `KeyBindings`. `OnScreenKeyboard` takes typed characters, Backspace and D
 The controllers' buttons also reach a title as keystrokes; the kit doesn't ask for those, so a press comes once. The
 Big Button pads aren't read.
 
+## Scrolling a page
+
+The right stick scrolls an Avalonia `ScrollViewer`, faster the further it's pushed, and a mouse's wheel does too. It's the
+`ScrollViewer` the focus is in, or else the nearest one to it on the page, so a page of text with nothing to focus scrolls
+as well. `XboxTheme` turns it on; an app with another theme calls `StickScroll.Enable()` once.
+
+```csharp
+var page = new ScrollViewer { Content = new TextBlock { Text = longText, TextWrapping = TextWrapping.Wrap } };
+StickScroll.SetIsEnabled(page, false);   // this one stays still
+StickScroll.Speed = 2000;                // pixels a second, pushed all the way; 1500 by default
+```
+
+An app that uses the right stick for something else sets `Handled` in its own `ThumbStickMovedEvent` handler. A long list
+is still a `TileGrid`'s job: it makes only the tiles in view, where a `ScrollViewer` holds every row.
+
 ## The mouse
 
 A USB mouse works as it does in an Avalonia app on a PC: `PointerMoved`, `PointerPressed`, `PointerReleased` and

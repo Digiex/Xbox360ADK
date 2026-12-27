@@ -1,5 +1,5 @@
 // The kit's input on a PC, with the controllers' states and the keystrokes scripted: the dead zones, the presses kept
-// between frames, the Guide's hold, the remote, a keyboard typing into text boxes and driving a grid, the animations'
+// between frames, the Guide's hold, the remote, a keyboard typing into text boxes and driving a grid, the on-screen keyboard's cases and symbols, a ScrollViewer, the animations'
 // pause, the clock's time server, the languages, the crash box's texts and the fonts. No console, no Guide: what XAM itself does is checked there
 // (docs/console-runs.md).
 //
@@ -128,6 +128,8 @@ static class Check
         Boxes();
         Grid();
         Mouse();
+        FullKeyboard();
+        Scrolling();
         Pause();
         Clock();
         Languages();
@@ -617,6 +619,145 @@ static class Check
         Frame();
         Is("A types the selected key", keyboard.Text, "B");
         window.Content = null;
+        Jobs();
+        Events();
+    }
+
+    static void Press(int buttons)
+    {
+        script.States[0] = new GamePadState { Buttons = buttons };
+        poller.PollOnce();
+        Frame();
+        script.States[0] = default;
+        poller.PollOnce();
+        Frame();
+        Jobs();
+    }
+
+    static void FullKeyboard()
+    {
+        var keyboard = new OnScreenKeyboard { Width = 600, Height = 400, IsFull = true };
+        window.Content = keyboard;
+        Jobs();
+        keyboard.Focus();
+        Jobs();
+        string Keys() => string.Concat(keyboard.Items.Where(k => ((string)k).Length == 1));
+        Is("a full keyboard has small letters", Keys(), OnScreenKeyboard.FullLetters);
+        keyboard.SelectItem("q");
+        Press(GamePadState.LeftThumb);
+        Is("shift keeps the place", keyboard.SelectedItem, "Q");
+        Press(GamePadState.A);
+        Press(GamePadState.A);
+        Is("shift is for one letter", keyboard.Text, "Qq");
+        keyboard.SelectItem(OnScreenKeyboard.Shift);
+        Press(GamePadState.A);
+        Press(GamePadState.A);
+        Is("the shift key stays selected", keyboard.SelectedItem, OnScreenKeyboard.Shift);
+        keyboard.Press("A");
+        Is("twice is for all", Keys().Contains("QWERTY"), true);
+        keyboard.Press(OnScreenKeyboard.Shift);
+        Is("and a third time for none", Keys(), OnScreenKeyboard.FullLetters);
+        Press(GamePadState.RightThumb);
+        Is("the symbols", Keys(), OnScreenKeyboard.DefaultSymbols);
+        Is("as many as the letters, each once", (OnScreenKeyboard.DefaultSymbols.Distinct().Count(), OnScreenKeyboard.FullLetters.Distinct().Count()), (40, 40));
+        keyboard.Press("@");
+        Press(GamePadState.RightThumb);
+        Is("and back", (keyboard.Text, Keys()), ("QqA@", OnScreenKeyboard.FullLetters));
+        keyboard.Text = "a\U0001F600";
+        keyboard.Press(OnScreenKeyboard.Delete);
+        Is("an emoji typed is deleted whole", keyboard.Text, "a");
+        keyboard.Letters = "ABC\u0130I\u0131";
+        Is("Turkish's two i's", Keys(), "abci\u0131");
+        keyboard.Press(OnScreenKeyboard.Shift);
+        Is("and their capitals", Keys(), "ABC\u0130I");
+        keyboard.Text = new string('x', 30);
+        script.States[0] = new GamePadState { Buttons = GamePadState.X };
+        poller.PollOnce();
+        Frame();
+        int once = keyboard.Text.Length;
+        for (long until = Environment.TickCount64 + 800; Environment.TickCount64 < until; Thread.Sleep(5))
+            Jobs();
+        int held = keyboard.Text.Length;
+        script.States[0] = default;
+        poller.PollOnce();
+        Frame();
+        for (long until = Environment.TickCount64 + 200; Environment.TickCount64 < until; Thread.Sleep(5))
+            Jobs();
+        Is("X deletes one, more while it's held, and stops", (once, held < 27 && held > 10, keyboard.Text.Length), (29, true, held));
+        var search = new OnScreenKeyboard();
+        Is("one that isn't full is as it was", string.Concat(search.Items), OnScreenKeyboard.DefaultLetters + "spacedelclear");
+        window.Content = null;
+        Jobs();
+        Events();
+    }
+
+    // The right stick and the wheel in a ScrollViewer, under XboxTheme's template.
+    static void Scrolling()
+    {
+        var theme = new XboxTheme();
+        Application.Current.Styles.Add(theme);
+        ScrollViewer Page() => new() { Content = new Border { Height = 3000, Background = Brushes.Red }, Height = 400, Width = 600 };
+        void Stick(int y, int frames = 5, int x = 0)
+        {
+            for (int i = 0; i < frames; i++)
+            {
+                script.States[0] = new GamePadState { RightY = y, RightX = x };
+                poller.PollOnce();
+                Thread.Sleep(10);
+                Frame();
+                Jobs();
+            }
+            script.States[0] = default;
+            poller.PollOnce();
+            Frame();
+            Jobs();
+        }
+        ScrollViewer viewer = Page(), off = Page();
+        StickScroll.SetIsEnabled(off, false);
+        var button = new Border { Focusable = true, Width = 100, Height = 40 };
+        window.Content = new StackPanel { Children = { off, new StackPanel { Children = { button } }, viewer } };
+        Jobs();
+        button.Focus();
+        Jobs();
+        Is("a ScrollViewer has its content under XboxTheme", (viewer.Extent.Height, viewer.Viewport.Height), (3000.0, 400.0));
+        Stick(-32768);
+        double down = viewer.Offset.Y;
+        Is("the right stick scrolls the one near the focus", (down > 40 && down < 400, off.Offset.Y), (true, 0.0));
+        Stick(-24000);
+        Is("slower pushed less", viewer.Offset.Y > down && viewer.Offset.Y - down < down / 2, true);
+        Stick(32767, 30);
+        Is("up, and no further than the start", viewer.Offset.Y, 0.0);
+        window.Content = viewer = Page();
+        Jobs();
+        // Drawn first: the pointer finds what's under it in the last frame.
+        for (int i = 0; i < 3; i++)
+            MouseFrame();
+        MouseTo(640, 360);
+        MouseTo(640, 361, 0, -1);
+        Is("the wheel scrolls it", viewer.Offset.Y > 0, true);
+        XsdkPlatform.Render();
+        double before = viewer.Offset.Y;
+        EventHandler<GamePadThumbStickMovedEventArgs> mine = (_, e) => e.Handled = true;
+        viewer.Focusable = true;
+        viewer.Focus();
+        viewer.AddHandler(GamePad.ThumbStickMovedEvent, mine);
+        Stick(-32768);
+        Is("an app's own use of the stick comes first", viewer.Offset.Y, before);
+        var data = new ScrollViewer { DataContext = "bound", Content = "text", ContentTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<string>((s, _) => new TextBlock { Text = s + "!" }) };
+        window.Content = data;
+        Jobs();
+        Is("its content's template", data.GetVisualDescendants().OfType<TextBlock>().Single().Text, "text!");
+        var inside = new Border { Focusable = true, Height = 40, Margin = new Thickness(0, 2000, 0, 0) };
+        data.Height = 400;
+        data.ContentTemplate = null;
+        data.Content = inside;
+        Jobs();
+        Is("new content, with the data it had", ((string)inside.DataContext, inside.Parent == data), ("bound", true));
+        inside.BringIntoView();
+        Jobs();
+        Is("brought into view", data.Offset.Y > 1500, true);
+        window.Content = null;
+        Application.Current.Styles.Remove(theme);
         Jobs();
         Events();
     }

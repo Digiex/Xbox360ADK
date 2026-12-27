@@ -5,6 +5,10 @@
 // A USB keyboard or a controller's chatpad types into it directly: a character is added as typed, Backspace and Delete
 // delete the last one, and Enter says the text is done (Submitted). The arrows still move over the keys and Esc is B.
 //
+// It's a search's keyboard, capitals and digits. IsFull makes it one for any text, such as a name or a password: small
+// letters, a shift key (once for a capital, twice for all capitals) and a page of symbols; the left stick pressed is
+// shift too, and the right one the symbols.
+//
 // Letters are the keys' characters, A-Z and 0-9 by default; a language gives its own (Finnish adds ÅÄÖ). Y opens the
 // console's own keyboard (XAM's XShowKeyboardUI, through Guide.ShowKeyboardAsync) with the text so far, as
 // Silverdash's did; what it gives back replaces the text, and cancelling it leaves the text as it was.
@@ -26,6 +30,7 @@ namespace Adk360.Controls
     /// raised on every key, so a search can update as the user types. Y opens the console's own keyboard with the text
     /// so far (see <see cref="SystemKeyboard"/>). A USB keyboard and a controller's chatpad type straight into the text,
     /// any character they have, with Backspace or Delete to delete and Enter to finish (<see cref="Submitted"/>).
+    /// <see cref="IsFull"/> adds small letters and symbols.
     /// </summary>
     /// <remarks>
     /// The keyboard is a <see cref="TileGrid"/> of 10 columns of 50 by 50 pixel keys; its items are the key names
@@ -39,9 +44,39 @@ namespace Adk360.Controls
         /// grid and as keys for <see cref="Press"/>.
         /// </summary>
         public const string Space = "space", Delete = "del", Clear = "clear";
+        /// <summary>
+        /// The names of a full keyboard's (<see cref="IsFull"/>) shift key and the key that changes between letters and
+        /// symbols, as items of the grid and as keys for <see cref="Press"/>.
+        /// </summary>
+        public const string Shift = "shift", SymbolsKey = "symbols";
+
+        /// <summary>
+        /// The keys of a keyboard that isn't full, by default: A-Z and 0-9.
+        /// </summary>
+        public const string DefaultLetters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+        /// <summary>
+        /// The keys of a full keyboard, by default: a row of digits over three of letters, as a USB keyboard's.
+        /// </summary>
+        public const string FullLetters = "1234567890qwertyuiopasdfghjkl'zxcvbnm,.-";
+        /// <summary>
+        /// The symbols of a full keyboard, by default.
+        /// </summary>
+        public const string DefaultSymbols = "!?@#$%&*()-_=+/\\|~^`:;\"'<>[]{},.\u20ac\u00a3\u00a7\u00b0\u00ab\u00bb\u00b7\u2022";
+
+        enum Shifted { No, Once, Locked }
+
+        // How long X is held before it deletes on, and how often it then does.
+        const int DeleteFirstMs = 400, DeleteNextMs = 60;
 
         string text = "";
-        string letters;
+        string letters, symbols = DefaultSymbols;
+        bool full, showsSymbols;
+        Shifted shifted;
+        readonly Avalonia.Threading.DispatcherTimer deleting = new();
+        // The grid's items, and how many of them are characters; and each tile's text by its key.
+        List<object> keys;
+        int characters;
+        readonly Dictionary<string, TextBlock> labels = new();
 
         /// <summary>
         /// Creates a keyboard with the keys A-Z and 0-9, and the legend texts "type" for A, "delete" for X and
@@ -56,7 +91,29 @@ namespace Adk360.Controls
             Spacing = 6;
             LeadTiles = 0;
             TileTemplate = new KeyTemplate(this);
-            Letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+            Letters = DefaultLetters;
+            deleting.Tick += (_, _) =>
+            {
+                deleting.Interval = TimeSpan.FromMilliseconds(DeleteNextMs);
+                if (text.Length > 0)
+                    Press(Delete);
+                else
+                    deleting.Stop();
+            };
+            AddHandler(GamePad.ButtonUpEvent, (_, e) =>
+            {
+                if (e.Button == GamePadButton.X)
+                    deleting.Stop();
+            });
+            AddHandler(GamePad.ButtonDownEvent, (_, e) =>
+            {
+                if (!full || e.Handled || e.Button is not (GamePadButton.LeftStick or GamePadButton.RightStick))
+                    return;
+                Press(e.Button == GamePadButton.LeftStick ? Shift : SymbolsKey);
+                e.Handled = true;
+            });
+            LostFocus += (_, _) => deleting.Stop();
+            DetachedFromVisualTree += (_, _) => deleting.Stop();
             ButtonLegend.SetAButtonText(this, "type");
             ButtonLegend.SetXButtonText(this, "delete");
             ButtonLegend.SetYButtonText(this, KeyboardText);
@@ -68,6 +125,9 @@ namespace Adk360.Controls
                 if (e.Button == GamePadButton.X)
                 {
                     Press(Delete);
+                    // Held, it goes on.
+                    deleting.Interval = TimeSpan.FromMilliseconds(DeleteFirstMs);
+                    deleting.Start();
                     e.Handled = true;
                 }
                 else if (e.Button == GamePadButton.Y && SystemKeyboard)
@@ -189,7 +249,8 @@ namespace Adk360.Controls
 
         /// <summary>
         /// The keys' characters, in order. Each character makes one key; repeated characters and white space are
-        /// skipped. The space, delete and clear keys follow them. The default is A-Z then 0-9.
+        /// skipped. The space, delete and clear keys follow them. The default is <see cref="DefaultLetters"/>, or
+        /// <see cref="FullLetters"/> on a full keyboard, whose letters can be given in either case.
         /// </summary>
         public string Letters
         {
@@ -197,19 +258,129 @@ namespace Adk360.Controls
             set
             {
                 letters = value ?? "";
-                var keys = new List<object>();
-                foreach (char c in letters)
-                {
-                    string key = c.ToString();
-                    if (!char.IsWhiteSpace(c) && !keys.Contains(key))
-                        keys.Add(key);
-                }
-                keys.Add(Space);
-                keys.Add(Delete);
-                keys.Add(Clear);
-                Items = keys;
+                MakeKeys();
             }
         }
+
+        /// <summary>
+        /// Whether it's a keyboard for any text rather than a search: small letters, a shift key that makes the next letter
+        /// a capital, or all of them when it's pressed twice, and a key for a page of symbols. The left stick, pressed, is
+        /// shift, and the right one changes to the symbols and back. The default is <c>false</c>. Setting it changes the
+        /// keys to <see cref="FullLetters"/>, unless <see cref="Letters"/> has been set. It takes five rows of keys, 274
+        /// pixels.
+        /// </summary>
+        public bool IsFull
+        {
+            get => full;
+            set
+            {
+                if (full == value)
+                    return;
+                full = value;
+                showsSymbols = false;
+                shifted = Shifted.No;
+                if (letters == (value ? DefaultLetters : FullLetters))
+                    letters = value ? FullLetters : DefaultLetters;
+                MakeKeys();
+            }
+        }
+
+        /// <summary>
+        /// A full keyboard's symbols, in order, a key each. The default is <see cref="DefaultSymbols"/>. Empty leaves out
+        /// the key that shows them. As many as there are <see cref="Letters"/> change the quickest.
+        /// </summary>
+        public string Symbols
+        {
+            get => symbols;
+            set
+            {
+                symbols = value ?? "";
+                showsSymbols &= symbols.Length > 0;
+                MakeKeys();
+            }
+        }
+
+        void MakeKeys()
+        {
+            var made = new List<object>();
+            foreach (char c in showsSymbols ? symbols : letters)
+            {
+                string key = !full || showsSymbols ? c.ToString() : Cased(c, shifted != Shifted.No);
+                if (!char.IsWhiteSpace(c) && !made.Contains(key))
+                    made.Add(key);
+            }
+            int count = made.Count;
+            if (full)
+            {
+                made.Add(Shift);
+                if (symbols.Length > 0)
+                    made.Add(SymbolsKey);
+            }
+            made.Add(Space);
+            made.Add(Delete);
+            made.Add(Clear);
+            if (keys != null && keys == Items && keys.Count == made.Count && count == characters)
+            {
+                // As many as there were: the same tiles with other texts, as making them again takes half a second.
+                var before = new Dictionary<string, TextBlock>(labels);
+                labels.Clear();
+                for (int i = 0; i < made.Count; i++)
+                {
+                    if (before.TryGetValue((string)keys[i], out TextBlock label))
+                    {
+                        labels[(string)made[i]] = label;
+                        label.Text = Shown((string)made[i]);
+                    }
+                    keys[i] = made[i];
+                }
+                return;
+            }
+            // The selection stays on its key: on shift, or on the same place among the characters.
+            int at = SelectedIndex;
+            int same = SelectedItem is string { Length: > 1 } selected ? made.IndexOf(selected) : Math.Min(at, count - 1);
+            labels.Clear();
+            characters = count;
+            Items = keys = made;
+            if (same > 0)
+                SelectedIndex = same;
+        }
+
+        string Shown(string key) => key switch
+        {
+            Space => SpaceText,
+            Delete => DeleteText,
+            Clear => ClearText,
+            Shift => shifted == Shifted.Locked ? CapsText : ShiftText,
+            SymbolsKey => showsSymbols ? LettersText : SymbolsText,
+            _ => key,
+        };
+
+        // A letter in its case. In Turkish and Azerbaijani, whose keyboards have the dotless i, i and I aren't a pair.
+        string Cased(char c, bool capital)
+        {
+            bool dotless = letters.Contains('\u0131');
+            if (capital)
+                return (dotless && c == 'i' ? '\u0130' : c == '\u0131' ? 'I' : char.ToUpperInvariant(c)).ToString();
+            return (dotless && c == 'I' ? '\u0131' : c == '\u0130' ? 'i' : char.ToLowerInvariant(c)).ToString();
+        }
+
+        /// <summary>
+        /// What a full keyboard's shift key shows. The default is "shift". Set it before <see cref="IsFull"/>.
+        /// </summary>
+        public string ShiftText { get; set; } = "shift";
+        /// <summary>
+        /// What a full keyboard's shift key shows with all letters capitals. The default is "CAPS".
+        /// </summary>
+        public string CapsText { get; set; } = "CAPS";
+        /// <summary>
+        /// What the key that shows a full keyboard's symbols shows. The default is "#+=". Set it before
+        /// <see cref="IsFull"/>.
+        /// </summary>
+        public string SymbolsText { get; set; } = "#+=";
+        /// <summary>
+        /// What that key shows with the symbols up, to go back to the letters. The default is "abc".
+        /// </summary>
+        public string LettersText { get; set; } = "abc";
 
         /// <summary>
         /// What the space key shows. The default is "space". Set it before the keyboard is shown.
@@ -240,20 +411,38 @@ namespace Adk360.Controls
 
         /// <summary>
         /// Does what a key does, as if it had been pressed: adds a character or a space, deletes the last character,
-        /// or clears the text.
+        /// clears the text, or on a full keyboard changes its keys.
         /// </summary>
         /// <param name="key">
-        /// The key: <see cref="Space"/>, <see cref="Delete"/>, <see cref="Clear"/>, or any other string, which is added
-        /// to the text.
+        /// The key: <see cref="Space"/>, <see cref="Delete"/>, <see cref="Clear"/>, on a full keyboard
+        /// <see cref="Shift"/> or <see cref="SymbolsKey"/>, or any other string, which is added to the text.
         /// </param>
         public void Press(string key)
         {
             switch (key)
             {
                 case Space: Text = text + " "; break;
-                case Delete: Text = text.Length > 0 ? text.Substring(0, text.Length - 1) : ""; break;
+                // A character outside Unicode's first 65,536, which a USB keyboard may type, is two chars.
+                case Delete: Text = text.Length > 1 && char.IsSurrogatePair(text, text.Length - 2) ? text[..^2] : text.Length > 0 ? text[..^1] : ""; break;
                 case Clear: Text = ""; break;
-                default: Text = text + key; break;
+                case Shift when full:
+                    // With the symbols up, back to the letters, as capitals.
+                    shifted = showsSymbols ? Shifted.Once : shifted == Shifted.Locked ? Shifted.No : shifted + 1;
+                    showsSymbols = false;
+                    MakeKeys();
+                    break;
+                case SymbolsKey when full:
+                    showsSymbols = !showsSymbols && symbols.Length > 0;
+                    MakeKeys();
+                    break;
+                default:
+                    Text = text + key;
+                    if (shifted == Shifted.Once && !showsSymbols && key.Length == 1 && char.IsLetter(key[0]))
+                    {
+                        shifted = Shifted.No;
+                        MakeKeys();
+                    }
+                    break;
             }
         }
 
@@ -266,14 +455,8 @@ namespace Adk360.Controls
             public Control Create(object item)
             {
                 string key = (string)item;
-                string shown = key switch
-                {
-                    Space => keyboard.SpaceText,
-                    Delete => keyboard.DeleteText,
-                    Clear => keyboard.ClearText,
-                    _ => key,
-                };
-                var label = Palette.TextBlock(shown, key.Length == 1 ? 24 : 14, Palette.Text);
+                var label = Palette.TextBlock(keyboard.Shown(key), key.Length == 1 ? 24 : 14, Palette.Text);
+                keyboard.labels[key] = label;
                 label.HorizontalAlignment = HorizontalAlignment.Center;
                 label.VerticalAlignment = VerticalAlignment.Center;
                 // A long key name (a language's "space" or "clear") is made smaller to fit rather than cut off.

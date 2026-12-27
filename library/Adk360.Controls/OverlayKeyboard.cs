@@ -15,15 +15,20 @@ using Avalonia.Layout;
 namespace Adk360.Controls
 {
     /// <summary>
-    /// A keyboard over the page that asks for a line of text, for <see cref="Guide.DesktopKeyboard"/>.
+    /// A keyboard over the page that asks for a line of text, with small letters, capitals and symbols, for <see cref="Guide.DesktopKeyboard"/>.
     /// </summary>
     public sealed class OverlayKeyboard : Panel
     {
         /// <summary>The legend: what the buttons do.</summary>
         public static string LegendText = "A type   X delete   START done   B cancel";
 
-        /// <summary>The keyboard's letters, and the names of its other keys.</summary>
-        public static string Letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", SpaceText = "space", DeleteText = "del", ClearText = "clear";
+        /// <summary>The keyboard's letters, in either case, and the names of its other keys.</summary>
+        public static string Letters = OnScreenKeyboard.FullLetters, SpaceText = "space", DeleteText = "del", ClearText = "clear";
+        /// <summary>The names of its shift key, as it is and with all letters capitals, and of the key that shows the
+        /// symbols and the letters.</summary>
+        public static string ShiftText = "shift", CapsText = "CAPS", SymbolsText = "#+=", LettersText = "abc";
+        /// <summary>The keyboard's symbols; empty for none.</summary>
+        public static string Symbols = OnScreenKeyboard.DefaultSymbols;
 
         readonly TaskCompletionSource<string> answer = new();
         readonly OnScreenKeyboard keyboard;
@@ -38,7 +43,9 @@ namespace Adk360.Controls
             keyboard = new OnScreenKeyboard
             {
                 // The letters last: setting them makes the keys, with the texts set by then.
-                SpaceText = SpaceText, DeleteText = DeleteText, ClearText = ClearText, Letters = Letters,
+                SpaceText = SpaceText, DeleteText = DeleteText, ClearText = ClearText,
+                ShiftText = ShiftText, CapsText = CapsText, SymbolsText = SymbolsText, LettersText = LettersText,
+                Symbols = Symbols, IsFull = true, Letters = Letters,
                 SystemKeyboard = false, MaxLength = maxLength,
                 Height = 5 * 56, Margin = new Thickness(0, 16, 0, 0),
             };

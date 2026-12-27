@@ -1,11 +1,12 @@
 // A theme for apps that draw their own controls from panels, borders, text and images: templates for the window, for
-// ContentControl and UserControl, and for ItemsControl, and nothing else. Avalonia's SimpleTheme makes a theme for
-// each of its ninety controls when it's added, which on the console is half a second of the start; this makes four.
+// ContentControl and UserControl, for ItemsControl and for ScrollViewer, and nothing else. Avalonia's SimpleTheme makes a theme for
+// each of its ninety controls when it's added, which on the console is half a second of the start; this makes five.
 //
 //     public override void Initialize() => Styles.Add(new XboxTheme());
 //
 // ItemsControl's template is only its items, laid out by its ItemsPanel: it has no look of its own, so any theme's
-// would be the same, and lists bound to data need it. A Button, a TextBox, a ScrollViewer, a ListBox or any other
+// would be the same, and lists bound to data need it. ScrollViewer's is its content, scrolled by the wheel and the right
+// stick (StickScroll.cs), and a thin mark of where it is at its edge, for a page of text. A Button, a TextBox, a ListBox or any other
 // templated control of Avalonia's, each with a look, has no template under it and draws nothing: an app that uses
 // them adds SimpleTheme instead.
 //
@@ -26,15 +27,17 @@ namespace Adk360.Controls
 {
     /// <summary>
     /// A theme for apps that draw their own controls from panels, borders, text and images: templates for
-    /// <see cref="Window"/>, <see cref="ContentControl"/>, <see cref="UserControl"/> and <see cref="ItemsControl"/>,
-    /// and nothing else. It starts
+    /// <see cref="Window"/>, <see cref="ContentControl"/>, <see cref="UserControl"/>, <see cref="ItemsControl"/> and
+    /// <see cref="ScrollViewer"/>, and nothing else. It starts
     /// faster than Avalonia's <c>SimpleTheme</c>, which makes a theme for each of its ninety controls when it's added
     /// (on the console, half a second of the start).
     /// <code>
     /// public override void Initialize() =&gt; Styles.Add(new XboxTheme());
     /// </code>
     /// An <c>ItemsControl</c> shows its items, laid out by its <c>ItemsPanel</c>, and nothing else: lists bound to data
-    /// work under it. A <c>Button</c>, a <c>TextBox</c>, a <c>ScrollViewer</c>, a <c>ListBox</c> or any other templated
+    /// work under it. A <c>ScrollViewer</c> shows its content, scrolled by the right stick (<see cref="StickScroll"/>)
+    /// and a mouse's wheel, with a thin mark at its edge of where it is, unless its scroll bar's visibility is
+    /// <c>Hidden</c>. A <c>Button</c>, a <c>TextBox</c>, a <c>ListBox</c> or any other templated
     /// control of Avalonia's with a look of its own has no template under it and draws nothing: an app that uses them
     /// adds <c>SimpleTheme</c> instead.
     /// <para>
@@ -46,7 +49,7 @@ namespace Adk360.Controls
     public sealed class XboxTheme : Styles
     {
         /// <summary>
-        /// Makes the theme, with its four control themes in its resources.
+        /// Makes the theme, with its five control themes in its resources.
         /// </summary>
         public XboxTheme()
         {
@@ -54,6 +57,8 @@ namespace Adk360.Controls
             Resources[typeof(ContentControl)] = ContentTheme(typeof(ContentControl));
             Resources[typeof(UserControl)] = ContentTheme(typeof(UserControl));
             Resources[typeof(ItemsControl)] = ItemsTheme();
+            Resources[typeof(ScrollViewer)] = ScrollTheme();
+            StickScroll.Enable();
         }
 
         static ControlTheme WindowTheme()
@@ -108,6 +113,76 @@ namespace Adk360.Controls
                     return presenter;
                 })));
             return theme;
+        }
+
+        // The presenter takes the offset, the extent and the rest from the ScrollViewer it's in by itself.
+        static ControlTheme ScrollTheme()
+        {
+            var theme = new ControlTheme(typeof(ScrollViewer));
+            // For the pointer to be over it between its text too, for the wheel.
+            theme.Setters.Add(new Setter(TemplatedControl.BackgroundProperty, Brushes.Transparent));
+            theme.Setters.Add(new Setter(TemplatedControl.TemplateProperty,
+                new FuncControlTemplate<ScrollViewer>((viewer, scope) =>
+                {
+                    var presenter = new ScrollContentPresenter { Name = "PART_ContentPresenter" };
+                    scope.Register(presenter.Name, presenter);
+                    presenter.Bind(ContentPresenter.ContentProperty, viewer.GetObservable(ContentControl.ContentProperty, content => Held(viewer, content)));
+                    presenter.Bind(ContentPresenter.PaddingProperty, viewer.GetObservable(TemplatedControl.PaddingProperty));
+                    presenter.Bind(ContentPresenter.BackgroundProperty, viewer.GetObservable(TemplatedControl.BackgroundProperty));
+                    return new Panel { Children = { presenter, new ScrollMark(viewer) } };
+                })));
+            return theme;
+        }
+
+        // The content in a presenter of its own, which a scroll moves. The content keeps its place in it, so it isn't
+        // arranged again: a page of text laid out all its lines at each step, 0.2 s in xenia. Content that scrolls itself
+        // (ILogicalScrollable) has to be the ScrollViewer's own.
+        static object Held(ScrollViewer viewer, object content)
+        {
+            if (content is null or ILogicalScrollable)
+                return content;
+            var held = new ContentPresenter { Content = content };
+            held.Bind(ContentPresenter.ContentTemplateProperty, viewer.GetObservable(ContentControl.ContentTemplateProperty));
+            return held;
+        }
+
+        // Where a ScrollViewer is: a thin bar at the right edge, and at the bottom, as long as the part in view.
+        sealed class ScrollMark : Control
+        {
+            const double Thick = 4, Shortest = 24;
+            readonly ScrollViewer viewer;
+
+            public ScrollMark(ScrollViewer viewer)
+            {
+                this.viewer = viewer;
+                IsHitTestVisible = false;
+                viewer.PropertyChanged += (_, e) =>
+                {
+                    if (e.Property == ScrollViewer.OffsetProperty || e.Property == ScrollViewer.ExtentProperty || e.Property == ScrollViewer.ViewportProperty)
+                        InvalidateVisual();
+                };
+            }
+
+            public override void Render(DrawingContext context)
+            {
+                if (Shows(viewer.VerticalScrollBarVisibility) &&
+                    Bar(viewer.Offset.Y, viewer.Extent.Height, viewer.Viewport.Height, Bounds.Height) is var (top, height) && height > 0)
+                    context.FillRectangle(Palette.SubText, new Rect(Bounds.Width - Thick, top, Thick, height), (float)(Thick / 2));
+                if (Shows(viewer.HorizontalScrollBarVisibility) &&
+                    Bar(viewer.Offset.X, viewer.Extent.Width, viewer.Viewport.Width, Bounds.Width) is var (left, width) && width > 0)
+                    context.FillRectangle(Palette.SubText, new Rect(left, Bounds.Height - Thick, width, Thick), (float)(Thick / 2));
+            }
+
+            static bool Shows(ScrollBarVisibility visibility) => visibility is ScrollBarVisibility.Auto or ScrollBarVisibility.Visible;
+
+            // Where the bar starts and how long it is; 0 long when all of it is in view.
+            static (double, double) Bar(double offset, double extent, double view, double room)
+            {
+                if (extent - view < 0.5 || view <= 0)
+                    return (0, 0);
+                double length = Math.Min(room, Math.Max(Shortest, room * view / extent));
+                return ((room - length) * Math.Clamp(offset / (extent - view), 0, 1), length);
+            }
         }
 
         // The content's presenter, named as Avalonia's templates name it.
