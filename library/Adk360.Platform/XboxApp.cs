@@ -334,6 +334,9 @@ public static partial class XboxApp
         // The first Console write sets the console up (0.3 s with System.Console left to the JIT): marked apart.
         Mark("console written");
         clock.Start();
+        // The app's images that its build left to the console: the first start ends here, to compile them (docs/aot.md).
+        if (File.Exists("/game:/aot-pending.txt"))
+            NativeImages.CompilePending();
         CrashReport.AppName = AppName(typeof(TApp).Assembly);
         CrashEventArgs lastExit = CrashReport.TakeLastExit();
         AppDomain.CurrentDomain.UnhandledException += CrashReport.OnUnhandled;

@@ -33,7 +33,7 @@ static class NiDll
     /// </summary>
     public static uint After(uint address) => After(address, Kept);
 
-    static uint After(uint address, IReadOnlyList<(uint Base, uint End)> kept)
+    internal static uint After(uint address, IReadOnlyList<(uint Base, uint End)> kept)
     {
         uint at = (address + PageBytes - 1) & ~(PageBytes - 1);
         for (bool moved = true; moved;)
@@ -66,6 +66,12 @@ static class NiDll
         }
         return ranges;
     }
+
+    /// <summary>
+    /// What images in the folder keep clear of: the kept ranges and the folder's native DLLs.
+    /// </summary>
+    internal static List<(uint Base, uint End)> KeptIn(string folder) =>
+        Kept.Concat(NativeDllRanges(folder).Select(d => (d.Base, d.End))).ToList();
 
     /// <summary>
     /// An XEX's image range from its headers (the image base, optional header 0x10201, and the security info's image
@@ -136,13 +142,20 @@ static class NiDll
         return 0;
     }
 
-    public static byte[] Build(string source, uint imageBase, out uint end)
+    public static byte[] Build(string source, uint imageBase, out uint end) => Build(source, imageBase, out end, null);
+
+    /// <summary>
+    /// The image at imageBase, and into relocations, when given, what moves it to another base: each place whose value
+    /// has the base in it, as the build's XexRebase reads them (the offset in the image &lt;&lt; 5 | R_PPC_ADDR32, or
+    /// R_PPC_ADDR16_HA for an instruction's high half). The move is of whole 64 KB pages, so low halves stay.
+    /// </summary>
+    internal static byte[] Build(string source, uint imageBase, out uint end, List<uint> relocations)
     {
         if (imageBase % PageBytes != 0 || imageBase < RegionStart)
             throw new Exception($"nidll: base {imageBase:X8} must be a multiple of 64 KB from 0x80000000");
         var assembler = new Assembler(source);
         assembler.Read();
-        var image = assembler.Layout(imageBase);
+        var image = assembler.Layout(imageBase, relocations);
         end = imageBase + (uint)image.Bytes.Length;
         if (end > RegionEnd)
             throw new Exception($"nidll: {source}: the image, {imageBase:X8}-{end:X8}, must end by 0x90000000");
@@ -537,7 +550,7 @@ static class NiDll
         /// Lays the kept sections out as native/aot/aotdll.ld does, with the entry after the code, and resolves every
         /// fixup in them.
         /// </summary>
-        public Image Layout(uint imageBase)
+        public Image Layout(uint imageBase, List<uint> relocations = null)
         {
             foreach (var name in sections.Keys)
                 if (!sections[name].Kept && !name.StartsWith(".debug_"))
@@ -585,10 +598,55 @@ static class NiDll
             if (info == null)
                 throw new Exception($"nidll: {path}: no .globl mono_aot_module_<name>_info");
             image.Exports[1] = (uint)Resolve(info, 0, line);
+            if (relocations != null)
+                Relocations(new[] { rodata, text, data, bss }, imageBase, relocations);
             return image;
         }
 
         static long Align(long value, long alignment) => (value + alignment - 1) & ~(alignment - 1);
+
+        // What changes when the image moves: every fixup's value with the sections where they are, then with them one
+        // page on. A value that moved with them has the base in it; any other move is one this can't say.
+        void Relocations(Section[] placed, uint imageBase, List<uint> relocations)
+        {
+            const int Addr32 = 1, Addr16Ha = 6;
+            var values = new List<long>();
+            void Each(Action<Fixup, long> action)
+            {
+                foreach (var s in placed)
+                    foreach (var chunks in s.Subsections.Values)
+                        foreach (var c in chunks)
+                            foreach (var f in c.Fixups)
+                                if (f.Kind != Fix.Rel24)
+                                    action(f, s.Address + c.Start + f.Offset);
+            }
+            Each((f, at) => values.Add(Evaluate(f.Value, at, f.Line)));
+            foreach (var s in placed)
+                s.Address += PageBytes;
+            try
+            {
+                int i = 0;
+                Each((f, at) =>
+                {
+                    long change = Evaluate(f.Value, at, f.Line) - values[i++];
+                    line = f.Line;
+                    if (change == 0)
+                        return;
+                    if (change != PageBytes || f.Kind == Fix.Half)
+                        throw Fail("a value that doesn't move with the image");
+                    long offset = at - PageBytes - imageBase;
+                    if (f.Kind == Fix.Word)
+                        relocations.Add((uint)offset << 5 | Addr32);
+                    else if (f.Kind != Fix.Lo16)
+                        relocations.Add((uint)(offset + 2) << 5 | Addr16Ha); // the instruction's immediate
+                });
+            }
+            finally
+            {
+                foreach (var s in placed)
+                    s.Address -= PageBytes;
+            }
+        }
 
         void Place(Section s)
         {

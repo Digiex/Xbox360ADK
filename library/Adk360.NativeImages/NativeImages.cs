@@ -61,6 +61,9 @@ namespace Adk360
         const string JobFile = Folder + "job.txt";
         const string ScreenFile = Folder + "compile.raw";
         const string Source = ".s", Hash = ".hash", Image = ".ni.dll";
+        // CompilePending's: the app's assemblies the build left to the console, and its note of having asked for one.
+        const string PendingFile = Game + "aot-pending.txt";
+        const string Asked = ".asked";
         // What a file is called until it's whole, and the host's while it compiles: left by a run cut off.
         const string Unfinished = Folder + "unfinished.tmp";
         static readonly string[] Leftovers = { Unfinished, Folder + "job.s", Folder + "job.run" };
@@ -312,6 +315,91 @@ namespace Adk360
             }
             Remove(assemblyName);
             return false;
+        }
+
+        /// <summary>
+        /// Compiles the app's own images that its build left to the console (game:\aot-pending.txt, which a build whose
+        /// compile on the PC failed writes, or one with <c>Adk360AotCompileOn=Console</c>): <c>XboxApp.Run</c> calls it as
+        /// the app starts, so an app needs no call of its own.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// The first start ends here: the title starts again, compiles the assemblies under "Compiling, please wait", and
+        /// starts the app again. That start writes each image beside default.xex and adds it to game:\ni.txt, where the
+        /// host finds it from the next start on, as it finds those the build made; the assemblies run through the JIT
+        /// until then. Each assembly is asked for once: one that doesn't compile is left to the JIT, until the app's
+        /// files change.
+        /// </para>
+        /// <para>
+        /// It doesn't throw, and does nothing for an app with no aot-pending.txt, on a PC, or where the app's folder
+        /// can't be written.
+        /// </para>
+        /// </remarks>
+        /// <param name="message">What the screen says while it compiles, as
+        /// <see cref="CompileAndRestart(IReadOnlyList{string}, string)"/> takes it.</param>
+        public static void CompilePending(string message = null)
+        {
+            try
+            {
+                if (!File.Exists(PendingFile))
+                    return;
+                var listed = new HashSet<string>(ReadImageLines(Game + "ni.txt").Select(l => l.Name), StringComparer.OrdinalIgnoreCase);
+                // The console's file names are 42 characters at most, less an updater's .new or .old, as the build has it.
+                List<string> todo = File.ReadAllLines(PendingFile).Select(l => l.Trim()).Distinct(StringComparer.OrdinalIgnoreCase)
+                    .Where(n => n.Length > 0 && (n + Image).Length <= 38 && !listed.Contains(n) && File.Exists(AssemblyPath(n))).ToList();
+                if (todo.Count == 0 || !CanCompile())
+                    return;
+                var compile = new List<string>();
+                foreach (string name in todo)
+                {
+                    string fit = Fit(name), hash = Folder + name + Hash, source = Folder + name + Source;
+                    if (File.Exists(hash) && File.ReadAllText(hash) == fit && File.Exists(source) && IsWhole(source))
+                        TakeAppImage(name, source);
+                    else if (!File.Exists(Folder + name + Asked) || File.ReadAllText(Folder + name + Asked) != fit)
+                        compile.Add(name);
+                }
+                if (compile.Count == 0)
+                    return;
+                // Noted first: a compile that ends the title, or leaves nothing, isn't asked for at every start.
+                Directory.CreateDirectory(Folder);
+                foreach (string name in compile)
+                    File.WriteAllText(Folder + name + Asked, Fit(name));
+                Console.WriteLine($"NativeImages: compiling {string.Join(", ", compile)} on the console, which the build left to it (aot-pending.txt); the title starts again");
+                CompileAndRestart(compile, message);
+            }
+            catch (Exception e)
+            {
+                // A drive that can't be written, a title that can't start again: the JIT runs what has no image.
+                Console.WriteLine($"NativeImages: the images the build left to the console aren't compiled: {e.Message}");
+            }
+        }
+
+        // An image of the app's own from the compiler's output: beside default.xex and in ni.txt, as the build's are, for
+        // the host to load before the runtime starts. (Its assembly may be loaded by now, the app's own always is, and
+        // an image registered after that isn't used.) What it was made from goes.
+        static void TakeAppImage(string name, string source)
+        {
+            try
+            {
+                if (WriteImage(name, source) is { } range)
+                {
+                    File.Move(Folder + name + Image, Game + name + Image, true);
+                    string list = File.Exists(Game + "ni.txt") ? File.ReadAllText(Game + "ni.txt") : "";
+                    if (list.Length > 0 && !list.EndsWith('\n'))
+                        list += "\r\n";
+                    WriteWhole(Game + "ni.txt", Encoding.ASCII.GetBytes($"{list}{name}{Image} {range.Base:X8} {range.End:X8}\r\n"));
+                    appRanges = null;
+                    Console.WriteLine($"NativeImages: {name}{Image} written at {range.Base:X8}; it loads from the next start on");
+                }
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"NativeImages: {name}'s image isn't written: {e.Message}");
+            }
+            // Whole or not: its range is ni.txt's now, and one that couldn't be written isn't tried at every start.
+            foreach (string suffix in new[] { Hash, Source, Image })
+                TryDelete(Folder + name + suffix);
+            KeepLines(other => !Same(other, name));
         }
 
         /// <summary>

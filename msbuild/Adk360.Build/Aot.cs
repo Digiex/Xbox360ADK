@@ -15,6 +15,17 @@
 // from the host's end (or --dll-base), the framework's first and the app's last, below 0x8C000000; ni.txt lists them
 // for the host.
 //
+// The images every app has alike (CoreLib's, Avalonia's, the kit's own libraries') come with the profile, compiled
+// already, in aot/images: <assembly>.ni.dll, its <assembly>.ni.relocs (what moves it to another base, as XexRebase
+// reads them) and images.txt, "<the image's name in the cache> <file>" a line. One that fits the package's assembly
+// (the same build of it and of what it references) and the way this build compiles (no profile, the default options)
+// is taken as it is, moved to where this package has room for it. --ship-images <folder> writes them, from a run that
+// compiles them all (tools/New-Release.ps1).
+//
+// When a compile fails (no xenia for this PC, say) and the build has no profile, the package is made without the images
+// that are missing, and aot-pending.txt names their assemblies: the app compiles them on the console at its first start
+// (Adk360.NativeImages' CompilePending, which XboxApp.Run calls). --compile-on Console leaves them all to it.
+//
 // --profile <app.aotprofile> [--profile-only]: an AOT profile recorded on the console (docs/aot.md, "Compiled from a
 // profile"). --compile-only <file>: compile the images, write "<assembly> <image>" a line each to the file, and leave
 // the package as it is (tools\Aot-XboxApp.ps1 links them into the host with -NoDll, -Relink or -JitPool, in WSL).
@@ -38,7 +49,7 @@ static class Aot
     public static int Run(string[] args)
     {
         string package = null, runtimeProfile = null, options = DefaultOptions, compileOn = "Xenia", profile = null, imageCache = null, compileOnly = null;
-        string dllBase = null;
+        string dllBase = null, shipImages = null;
         uint? jitPool = null;
         bool profileOnly = false, download = true;
         double compileSeconds = 7200;
@@ -66,6 +77,7 @@ static class Aot
                 case "--image-cache": imageCache = Value(); break;
                 case "--compile-only": compileOnly = Value(); break;
                 case "--no-xenia-download": download = false; break;
+                case "--ship-images": shipImages = Path.GetFullPath(Value()); break;
                 default:
                     if (package != null || args[i].StartsWith("--"))
                         throw new ArgumentException($"aot: unexpected {args[i]}");
@@ -74,9 +86,9 @@ static class Aot
             }
         }
         if (package == null || runtimeProfile == null)
-            throw new ArgumentException("usage: aot <package> --runtime-profile <profile> [--assembly <name>]... [--compile-on Xenia|Devkit] [--no-xenia-download] [--profile <file> [--profile-only]] [--compile-only <list>]");
-        if (compileOn != "Xenia" && compileOn != "Devkit")
-            throw new ArgumentException($"aot: --compile-on is Xenia or Devkit, not {compileOn}");
+            throw new ArgumentException("usage: aot <package> --runtime-profile <profile> [--assembly <name>]... [--compile-on Xenia|Devkit|Console] [--no-xenia-download] [--profile <file> [--profile-only]] [--compile-only <list>]");
+        if (compileOn != "Xenia" && compileOn != "Devkit" && compileOn != "Console")
+            throw new ArgumentException($"aot: --compile-on is Xenia, Devkit or Console, not {compileOn}");
         if (profile != null && !File.Exists(profile))
             profile = null;
         env ??= (profileOnly && profile != null ? ProfileOnlyEnv : DefaultEnv).ToList();
@@ -108,7 +120,7 @@ static class Aot
         }
         if (assemblies.Count == 0)
             assemblies.AddRange(new[] { app, "Adk360.Platform", "Adk360.Controls", "Avalonia.Base", "Avalonia.Controls", "Avalonia.Skia",
-                "SkiaSharp", "System.Private.CoreLib", "System.Linq", "System.Collections" });
+                "SkiaSharp", "System.Private.CoreLib", "System.Linq", "System.Collections", "Adk360.NativeImages" });
 
         // Images compiled other than by default (the options, the environment, a profile) are cached by a hash of how,
         // as tools\Aot-XboxApp.ps1 named them.
@@ -154,6 +166,16 @@ static class Aot
             return "-" + Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes(all)).AsSpan(0, 6)).ToLowerInvariant();
         }
 
+        // The profile's own images, by their names in the cache: only for a build that compiles as they were.
+        var shipped = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        string shippedFolder = Path.Combine(runtimeProfile, "aot", "images");
+        if (variant == "" && compileOnly == null && shipImages == null && File.Exists(Path.Combine(shippedFolder, "images.txt")))
+            foreach (string line in File.ReadAllLines(Path.Combine(shippedFolder, "images.txt")))
+                if (line.Split(' ', 2) is [var key, var file] && File.Exists(Path.Combine(shippedFolder, file)) &&
+                    File.Exists(Path.Combine(shippedFolder, Path.ChangeExtension(file, ".relocs"))))
+                    shipped[key] = Path.Combine(shippedFolder, file);
+        string Shipped(string image) => shipped.GetValueOrDefault(Path.GetFileNameWithoutExtension(image));
+
         var images = new List<(string Name, string Image)>();
         foreach (string name in assemblies.Distinct())
         {
@@ -166,9 +188,31 @@ static class Aot
             images.Add((name, Path.Combine(imageCache, $"{name}-{Program.Mvid(path)}{References(name, path)}{variant}.s")));
         }
 
-        var missing = images.Where(i => !File.Exists(i.Image)).ToList();
-        if (missing.Count > 0)
-            Compile(package, compiler, missing, options, env, profile, profileOnly, compileOn, download, compileSeconds);
+        var missing = images.Where(i => !File.Exists(i.Image) && Shipped(i.Image) == null).ToList();
+        // Images compiled as the console compiles them itself can be left to it; a build with a profile or its own
+        // options would get others there, so it stops instead.
+        bool consoleCan = variant == "" && compileOnly == null && shipImages == null;
+        if (missing.Count > 0 && compileOn == "Console")
+        {
+            if (!consoleCan)
+                throw new InvalidOperationException("--compile-on Console (Adk360AotCompileOn=Console) is for a build with no AOT profile and the default options: the console compiles whole assemblies");
+        }
+        else if (missing.Count > 0)
+        {
+            try
+            {
+                Compile(package, compiler, missing, options, env, profile, profileOnly, compileOn, download, compileSeconds);
+            }
+            catch (Exception e) when (consoleCan && e is not ArgumentException)
+            {
+                // As MSBuild reads a warning from a tool's output.
+                Console.WriteLine($"adk360 aot : warning ADK1002: the images couldn't be compiled on {compileOn}: {e.Message.ReplaceLineEndings(" ")} " +
+                    "The app is packaged without them and compiles them on the console at its first start, which takes a while there. " +
+                    "(Adk360Aot=false builds without ahead-of-time images; https://digiex.github.io/Xbox360ADK/aot/)");
+            }
+        }
+        var pending = images.Where(i => !File.Exists(i.Image) && Shipped(i.Image) == null).Select(i => i.Name).ToList();
+        images = images.Where(i => !pending.Contains(i.Name)).ToList();
 
         if (compileOnly != null)
         {
@@ -197,40 +241,88 @@ static class Aot
         // Native DLLs clear of this host, which isn't the package's JIT host (NativeDlls.cs); then the images from the
         // host's end, around them and past what xenia-edge keeps for itself (NiDll.cs).
         NativeDlls.Place(package);
-        dllBase ??= "after";
-        // A previous build's image DLLs go.
-        foreach (string old in Directory.GetFiles(package, "*.ni.dll"))
-            File.Delete(old);
-        foreach (string old in new[] { "aot.dll", "ni.txt", "ahead.txt" })
-            File.Delete(Path.Combine(package, old));
         // A DLL an image, as Silverlight's .ni.dll: the framework's first from the base, the app's own last, so a rebuilt
         // app moves no other (unless its host's pool grows). They end below 0x8C000000, where the devkit maps pages in an
-        // ADK app (native/media/Makefile).
+        // ADK app (native/media/Makefile), each on its own 64 KB pages, none over a kept range or a native DLL.
         var order = images.Where(i => i.Name != app).Concat(images.Where(i => i.Name == app)).ToList();
-        var items = order.Select((image, index) =>
+        var kept = NiDll.KeptIn(package);
+        const uint limit = 0x8C000000;
+        uint next = NiDll.After(dllBase is null or "after" ? NiDll.XexRange(defaultXex).Value.End : Convert.ToUInt32(dllBase, 16), kept);
+        var lines = new List<string>();
+        var shipList = new List<string>();
+        if (shipImages != null)
+            Directory.CreateDirectory(shipImages);
+        for (int index = 0; index < order.Count; index++)
         {
+            var image = order[index];
             // A file name the console takes: at most 42 characters, less the .new or .old an updater adds (Program.ShortenNames).
             string file = image.Name + ".ni.dll";
             if (file.Length > 38)
                 file = $"ni{index}.ni.dll";
-            return $"{file}={image.Image}";
-        });
-        var placed = new StringWriter();
-        TextWriter console = Console.Out;
-        Console.SetOut(placed);
-        try
-        {
-            NiDll.Run(new[] { dllBase, "8C000000", package }.Concat(items).ToArray());
+            string target = Path.Combine(package, file);
+            uint end;
+            (uint Base, uint End) Clash() => kept.FirstOrDefault(k => next < k.End && end > k.Base);
+            if (Shipped(image.Image) is string ready)
+            {
+                var relocs = XexRebase.ReadRelocations(Path.ChangeExtension(ready, ".relocs"));
+                end = next + relocs.ImageBytes;
+                for (var clash = Clash(); clash != default; clash = Clash())
+                {
+                    next = NiDll.After(clash.End, kept);
+                    end = next + relocs.ImageBytes;
+                }
+                if (end > limit)
+                    throw new InvalidOperationException($"{file} at {next:X8} ends at {end:X8}, past {limit:X8}");
+                // Where it was made for, it's the file as it is: not copied again over one a build before this copied.
+                var from = new FileInfo(ready);
+                var to = new FileInfo(target);
+                if (next != relocs.Base)
+                    File.WriteAllBytes(target, XexRebase.Rebase(File.ReadAllBytes(ready), relocs, next));
+                else if (!to.Exists || to.Length != from.Length || to.LastWriteTimeUtc != from.LastWriteTimeUtc)
+                {
+                    File.Copy(ready, target, true);
+                    File.SetLastWriteTimeUtc(target, from.LastWriteTimeUtc);
+                }
+            }
+            else
+            {
+                var relocations = shipImages != null ? new List<uint>() : null;
+                byte[] xex = NiDll.Build(image.Image, next, out end, relocations);
+                for (var clash = Clash(); clash != default; clash = Clash())
+                {
+                    next = NiDll.After(clash.End, kept);
+                    relocations?.Clear();
+                    xex = NiDll.Build(image.Image, next, out end, relocations);
+                }
+                if (end > limit)
+                    throw new InvalidOperationException($"{file} at {next:X8} ends at {end:X8}, past {limit:X8}");
+                File.WriteAllBytes(target, xex);
+                if (shipImages != null && image.Name != app)
+                {
+                    File.WriteAllBytes(Path.Combine(shipImages, file), xex);
+                    XexRebase.WriteRelocations(Path.Combine(shipImages, Path.ChangeExtension(file, ".relocs")), (next, end - next, relocations.ToArray()));
+                    shipList.Add($"{Path.GetFileNameWithoutExtension(image.Image)} {file}");
+                }
+            }
+            lines.Add($"{file} {next:X8} {end:X8}");
+            Console.WriteLine($"  {lines[^1]}{(Shipped(image.Image) != null ? " (the profile's)" : "")}");
+            next = end;
         }
-        finally
+        if (shipImages != null)
+            File.WriteAllLines(Path.Combine(shipImages, "images.txt"), shipList);
+        // A previous build's image DLLs go.
+        foreach (string old in Directory.GetFiles(package, "*.ni.dll"))
+            if (!lines.Any(l => l.StartsWith(Path.GetFileName(old) + " ", StringComparison.OrdinalIgnoreCase)))
+                File.Delete(old);
+        foreach (string old in new[] { "aot.dll", "ahead.txt", "aot-pending.txt" })
+            File.Delete(Path.Combine(package, old));
+        if (pending.Count > 0)
         {
-            Console.SetOut(console);
+            File.WriteAllText(Path.Combine(package, "aot-pending.txt"), string.Join("\r\n", pending) + "\r\n", Encoding.ASCII);
+            Console.WriteLine($"left to the console's first start: {string.Join(", ", pending)} (aot-pending.txt)");
         }
-        string[] lines = placed.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.TrimEnd('\r')).ToArray();
-        foreach (string line in lines)
-            Console.WriteLine($"  {line}");
         // "<file> <base> <end>": the host reads the file, Adk360.NativeImages the range, to place a plugin's image above.
-        File.WriteAllText(Path.Combine(package, "ni.txt"), string.Join("\r\n", lines) + "\r\n", Encoding.ASCII);
+        File.WriteAllText(Path.Combine(package, "ni.txt"), string.Concat(lines.Select(l => l + "\r\n")), Encoding.ASCII);
         File.WriteAllText(Path.Combine(package, "aot.txt"), string.Join("\r\n", images.Select(i => i.Name)) + "\r\n", Encoding.ASCII);
         // Images made from a profile hold the methods the app runs, so the host resolves what they reach (classes,
         // vtables, strings) ahead of their first calls, on a core of its own while the app starts: ahead.txt names the
@@ -315,6 +407,8 @@ static class Aot
                     extra += ",profile-only";
             }
             string host = compileOn == "Devkit" ? Settings.Require("Devkit") : null;
+            if (compileOn == "Xenia" && xenia == null)
+                Settings.Require("Xenia");
             foreach (var (name, image) in missing)
             {
                 string file = name.Replace('.', '_') + ".s";

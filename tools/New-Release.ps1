@@ -190,6 +190,12 @@ $libraries = @(Get-ChildItem (Join-Path $target 'libraries') -Filter *.dll).Coun
     Libraries = $libraries
 } | ConvertTo-Json | Set-Content (Join-Path $target 'profile.json') -Encoding utf8
 
+# The images every app has alike, compiled already (docs/aot.md): the framework's here, for the zips, whose kit
+# builds its own libraries; the NuGet packages' profile gets the libraries' as well, below.
+if ($aot) {
+    & (Join-Path $PSScriptRoot 'New-CoreImages.ps1') -RuntimeProfile $target
+}
+
 # Zips with / in their names, which every unzip reads (Windows PowerShell's Compress-Archive writes \).
 $tar = Join-Path $env:SystemRoot 'System32\tar.exe'
 $kitZip = Join-Path $Out "Xbox360ADK-$Version.zip"
@@ -222,6 +228,10 @@ if (-not $NoNuGet) {
         'pack\Adk360.Templates\Adk360.Templates.csproj', 'pack\Adk360.Tool\Adk360.Tool.csproj',
         'pack\Adk360.Preview\Adk360.Preview.csproj'
     foreach ($project in $projects) {
+        # The libraries are packed by now: the images of their DLLs as packed go with the runtime's package.
+        if ($aot -and $project -like '*Adk360.Runtime.Xenon*') {
+            & (Join-Path $PSScriptRoot 'New-CoreImages.ps1') -RuntimeProfile (Join-Path $nugetStage 'profile') -Packages $nuget -Version $Version
+        }
         dotnet pack (Join-Path $root $project) -c Release -nologo -v:q "-p:Version=$Version" "-p:Adk360Stage=$nugetStage" "-p:RepositoryCommit=$kitCommitFull" "-p:RepositoryBranch=$kitBranch" -o $nuget
         if ($LASTEXITCODE) { throw "packing $project failed" }
     }

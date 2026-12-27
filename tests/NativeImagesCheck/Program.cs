@@ -226,6 +226,39 @@ static class Program
         NewRun();
         Check("what's kept still loads", NativeImages.Load("Two") && NativeImages.Load("Three"));
 
+        // The app's own images, left to the console by its build.
+        NewRun();
+        Host.Job = null;
+        NativeImages.CompilePending();
+        Check("nothing pending, nothing asked", Host.Job == null);
+        File.WriteAllText("game/ni.txt", "Avalonia.Base.ni.dll 84010000 84AD0000\r\n");
+        File.WriteAllText("game/aot-pending.txt", "Four\r\nAvalonia.Base\r\nNone\r\n");
+        NativeImages.CompilePending("Getting ready");
+        Check("the pending one compiles", Host.Job == "--aot=static,asmonly,hybrid\nFour\nenv:MONO_XSDK_AOT_INSTANCES=calls\nenv:MONO_XSDK_AOT_INSTANCE_DEPTH=3\nmessage:Getting ready\n");
+        NewRun();
+        Host.Job = null;
+        NativeImages.CompilePending();
+        Check("asked once", Host.Job == null && !File.Exists("game/Four.ni.dll"));
+        File.Copy(source, Aot + "Four.s", true);
+        NativeImages.CompilePending();
+        string[] list = File.ReadAllLines("game/ni.txt");
+        Check("its image beside the title, in ni.txt", Host.Job == null && Host.Loads.Count == 0 && File.Exists("game/Four.ni.dll") && list.Length == 2 &&
+            list[0] == "Avalonia.Base.ni.dll 84010000 84AD0000" && list[1].StartsWith("Four.ni.dll 89") && Gone("Four") && File.Exists(Aot + "Four.asked"));
+        NewRun();
+        NativeImages.CompilePending();
+        Check("nothing more to do", Host.Job == null && File.ReadAllLines("game/ni.txt").Length == 2);
+        uint fourBase = Convert.ToUInt32(list[1].Split(' ')[1], 16), fourEnd = Convert.ToUInt32(list[1].Split(' ')[2], 16);
+        Check("a plugin's image keeps clear of it", NativeImages.Load("Two") && (Range("Two").Base >= fourEnd || Range("Two").End <= fourBase));
+        // The app updated: its build's ni.txt again, and another Four.
+        NewRun();
+        File.WriteAllText("game/ni.txt", "Avalonia.Base.ni.dll 84010000 84AD0000\r\n");
+        File.WriteAllText("game/Four.dll", "Four, the next");
+        NativeImages.CompilePending();
+        Check("compiled again after an update", Host.Job != null && Host.Job.Contains("\nFour\n"));
+        File.Delete("game/aot-pending.txt");
+        File.WriteAllText("game/ni.txt", "");
+        NewRun();
+
         // The host's answers.
         Check("no images missing", NativeImages.MissingAppImages.Count == 0);
         NewRun();

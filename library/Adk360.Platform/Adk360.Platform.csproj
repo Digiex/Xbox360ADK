@@ -5,5 +5,9 @@
     <RootNamespace>Adk360</RootNamespace>
     <Description>Docs: https://digiex.github.io/Xbox360ADK/ — Avalonia's platform on the Xbox 360 for the Xbox 360 Homebrew App Development Kit: the GPU (Skia over vulkan4xenon), the gamepad, the Guide, sound, media playback and the app's start (XboxApp.Run). Built against Avalonia 12.2.1's internals, so that version exactly.</Description>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- XboxApp.Run compiles the images an app's build left to the console (NativeImages.CompilePending). -->
+    <ProjectReference Include="..\Adk360.NativeImages\Adk360.NativeImages.csproj" />
+  </ItemGroup>
   <Import Project="..\..\msbuild\Adk360.targets" />
 </Project>

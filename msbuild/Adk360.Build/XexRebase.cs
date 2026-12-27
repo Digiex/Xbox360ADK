@@ -28,7 +28,10 @@ static class XexRebase
     static ushort Be16(byte[] b, int at) => BinaryPrimitives.ReadUInt16BigEndian(b.AsSpan(at));
     static void PutBe16(byte[] b, int at, ushort value) => BinaryPrimitives.WriteUInt16BigEndian(b.AsSpan(at), value);
 
-    // The relocations file: the base the DLL was linked at, its image's size, and each relocation (offset << 8 | type).
+    // The relocations file: the base the DLL was linked at, its image's size, and each relocation, here offset << 5 | type
+    // (the types are below 32). The file's version 1, xex-relocs.py's, has offset << 8 | type, which holds an image of
+    // 16 MB; version 2, written here and for the AOT images the profile brings (Aot.cs), has them as they are here, for
+    // one of 128 MB: CoreLib's image is 17 MB.
     public static (uint Base, uint ImageBytes, uint[] Relocations) ReadRelocations(string path)
     {
         byte[] file = File.ReadAllBytes(path);
@@ -38,20 +41,24 @@ static class XexRebase
         var body = new MemoryStream();
         inflate.CopyTo(body);
         byte[] b = body.ToArray();
-        if (Be(b, 0) != 1)
-            throw new InvalidDataException($"{path}: version {Be(b, 0)}, not 1");
+        uint version = Be(b, 0);
+        if (version != 1 && version != 2)
+            throw new InvalidDataException($"{path}: version {version}, not 1 or 2");
         uint count = Be(b, 12);
         var relocations = new uint[count];
         for (int i = 0; i < count; i++)
-            relocations[i] = Be(b, 16 + 4 * i);
+        {
+            uint word = Be(b, 16 + 4 * i);
+            relocations[i] = version == 1 ? word >> 8 << 5 | word & 0xFF : word;
+        }
         return (Be(b, 4), Be(b, 8), relocations);
     }
 
-    // The file again, for a DLL moved to another base: xex-relocs.py's layout.
+    // The file, in version 2: for a DLL moved to another base, and for an AOT image.
     public static void WriteRelocations(string path, (uint Base, uint ImageBytes, uint[] Relocations) relocs)
     {
         var body = new byte[16 + 4 * relocs.Relocations.Length];
-        PutBe(body, 0, 1);
+        PutBe(body, 0, 2);
         PutBe(body, 4, relocs.Base);
         PutBe(body, 8, relocs.ImageBytes);
         PutBe(body, 12, (uint)relocs.Relocations.Length);
@@ -99,8 +106,8 @@ static class XexRebase
 
         foreach (uint relocation in relocs.Relocations)
         {
-            int at = (int)(relocation >> 8);
-            switch ((int)(relocation & 0xFF))
+            int at = (int)(relocation >> 5);
+            switch ((int)(relocation & 0x1F))
             {
                 case R_PPC_ADDR32:
                 case R_PPC_UADDR32:
@@ -111,7 +118,7 @@ static class XexRebase
                     PutBe16(image, at, (ushort)(Be16(image, at) + (delta >> 16)));
                     break;
                 default:
-                    throw new InvalidDataException($"relocation type {relocation & 0xFF} at 0x{at:X}");
+                    throw new InvalidDataException($"relocation type {relocation & 0x1F} at 0x{at:X}");
             }
         }
 

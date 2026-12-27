@@ -1,0 +1,6 @@
+<Project>
+  <!-- The tests are built whole, with no AOT profile: no reminder that they have none (ADK1001). -->
+  <PropertyGroup>
+    <Adk360AotProfileHint>false</Adk360AotProfileHint>
+  </PropertyGroup>
+</Project>

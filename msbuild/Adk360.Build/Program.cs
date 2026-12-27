@@ -154,6 +154,8 @@ static class Program
         catch (Exception e)
         {
             Console.Error.WriteLine($"adk360: error: {e.Message}");
+            if (Environment.GetEnvironmentVariable("ADK360_STACK") == "1")
+                Console.Error.WriteLine(e);
             return 1;
         }
     }
