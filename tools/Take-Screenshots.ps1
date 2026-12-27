@@ -43,6 +43,7 @@ $shots = [ordered]@{
 $previews = [ordered]@{
     hub = 'ui\HubApp\HubApp.csproj|HubApp.HomePage'
     text = 'ui\TextApp\TextApp.csproj|TextApp.MainView'
+    form = 'ui\FormApp\FormApp.csproj|FormApp.MainView'
     guide = 'system\GuideApp\GuideApp.csproj|GuideApp.MainView'
     storage = 'storage\StorageApp\StorageApp.csproj|StorageApp.MainView'
     network = 'network\NetworkApp\NetworkApp.csproj|NetworkApp.MainView'

@@ -1,14 +1,15 @@
-// A theme for apps that draw their own controls from panels, borders, text and images: templates for the window, for
-// ContentControl and UserControl, for ItemsControl and for ScrollViewer, and nothing else. Avalonia's SimpleTheme makes a theme for
-// each of its ninety controls when it's added, which on the console is half a second of the start; this makes five.
+// A theme for apps on the console: templates for the window, for ContentControl and UserControl, for ItemsControl and
+// for ScrollViewer, made when the theme is, and for the Avalonia controls such an app uses most (XboxTheme.Controls.cs),
+// each made the first time one is shown. Avalonia's SimpleTheme makes a theme for each of its ninety controls when it's
+// added, which on the console is half a second of the start; this makes five.
 //
 //     public override void Initialize() => Styles.Add(new XboxTheme());
 //
 // ItemsControl's template is only its items, laid out by its ItemsPanel: it has no look of its own, so any theme's
 // would be the same, and lists bound to data need it. ScrollViewer's is its content, scrolled by the wheel and the right
-// stick (StickScroll.cs), and a thin mark of where it is at its edge, for a page of text. A Button, a TextBox, a ListBox or any other
-// templated control of Avalonia's, each with a look, has no template under it and draws nothing: an app that uses
-// them adds SimpleTheme instead.
+// stick (StickScroll.cs), and a thin mark of where it is at its edge, for a page of text. A templated control of
+// Avalonia's that XboxTheme.Controls.cs has no template for (a Menu, a DatePicker, a TreeView) draws nothing: an app
+// that uses one adds SimpleTheme instead.
 //
 // The window's template is SimpleTheme's (MIT, Avalonia 12.2.1): its background, and a VisualLayerManager over the
 // content, which adorners and overlays need. The window's text is Palette.Text, so text that sets no colour of its own
@@ -26,9 +27,14 @@ using Avalonia.Styling;
 namespace Adk360.Controls
 {
     /// <summary>
-    /// A theme for apps that draw their own controls from panels, borders, text and images: templates for
+    /// A theme for apps on the console: templates for
     /// <see cref="Window"/>, <see cref="ContentControl"/>, <see cref="UserControl"/>, <see cref="ItemsControl"/> and
-    /// <see cref="ScrollViewer"/>, and nothing else. It starts
+    /// <see cref="ScrollViewer"/>, and, each made the first time it's used, for Avalonia's <c>Button</c>,
+    /// <c>RepeatButton</c>, <c>ToggleButton</c>, <c>CheckBox</c>, <c>RadioButton</c>, <c>ToggleSwitch</c>,
+    /// <c>Slider</c>, <c>ProgressBar</c>, <c>ListBox</c>, <c>ComboBox</c>, <c>TabControl</c>, <c>Expander</c>,
+    /// <c>TextBox</c>, <c>Label</c>, <c>HeaderedContentControl</c> and <c>Separator</c>, in the kit's colours
+    /// (<see cref="Palette"/>), the focused one framed in the accent. <see cref="PadKeys"/>, which it turns on, lets a
+    /// controller work them. It starts
     /// faster than Avalonia's <c>SimpleTheme</c>, which makes a theme for each of its ninety controls when it's added
     /// (on the console, half a second of the start).
     /// <code>
@@ -37,19 +43,19 @@ namespace Adk360.Controls
     /// An <c>ItemsControl</c> shows its items, laid out by its <c>ItemsPanel</c>, and nothing else: lists bound to data
     /// work under it. A <c>ScrollViewer</c> shows its content, scrolled by the right stick (<see cref="StickScroll"/>)
     /// and a mouse's wheel, with a thin mark at its edge of where it is, unless its scroll bar's visibility is
-    /// <c>Hidden</c>. A <c>Button</c>, a <c>TextBox</c>, a <c>ListBox</c> or any other templated
-    /// control of Avalonia's with a look of its own has no template under it and draws nothing: an app that uses them
-    /// adds <c>SimpleTheme</c> instead.
+    /// <c>Hidden</c>. Any other templated control of Avalonia's (a <c>Menu</c>, a <c>DatePicker</c>, a
+    /// <c>TreeView</c>) has no template under it and draws nothing: an app that uses one adds <c>SimpleTheme</c>
+    /// instead.
     /// <para>
     /// The window's <c>Foreground</c> is <see cref="Palette.Text"/>, so text that sets no colour of its own is white on
     /// the black window, and follows <see cref="Palette.Text"/> when the app changes its colour. A colour set on an
     /// element or by a style still wins.
     /// </para>
     /// </summary>
-    public sealed class XboxTheme : Styles
+    public sealed partial class XboxTheme : Styles
     {
         /// <summary>
-        /// Makes the theme, with its five control themes in its resources.
+        /// Makes the theme, with five control themes in its resources and the others to be made when they're used.
         /// </summary>
         public XboxTheme()
         {
@@ -58,7 +64,9 @@ namespace Adk360.Controls
             Resources[typeof(UserControl)] = ContentTheme(typeof(UserControl));
             Resources[typeof(ItemsControl)] = ItemsTheme();
             Resources[typeof(ScrollViewer)] = ScrollTheme();
+            AddControlThemes();
             StickScroll.Enable();
+            PadKeys.Enable();
         }
 
         static ControlTheme WindowTheme()

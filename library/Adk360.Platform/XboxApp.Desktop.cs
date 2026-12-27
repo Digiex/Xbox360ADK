@@ -194,6 +194,9 @@ public static partial class XboxApp
         }, RoutingStrategies.Tunnel);
         window.AddHandler(InputElement.KeyDownEvent, (_, e) =>
         {
+            // A controller's button given to a control as a key (Adk360.Controls' PadKeys), not a typed one.
+            if (e.KeyDeviceType == KeyDeviceType.Gamepad)
+                return;
             if (e.Key == Key.Space && !e.Handled && e.KeyModifiers is KeyModifiers.None or KeyModifiers.Shift)
             {
                 spaceDown = true;
@@ -210,6 +213,8 @@ public static partial class XboxApp
         }, RoutingStrategies.Bubble, handledEventsToo: true);
         window.AddHandler(InputElement.KeyUpEvent, (_, e) =>
         {
+            if (e.KeyDeviceType == KeyDeviceType.Gamepad)
+                return;
             if (e.Key == Key.Space)
                 spaceDown = false;
             pads.KeyUp(e.Key, window, (long)Now);

@@ -28,6 +28,7 @@
   </Folder>
   <Folder Name="/samples/ui/">
     <Project Path="samples/ui/AnimationApp/AnimationApp.csproj" />
+    <Project Path="samples/ui/FormApp/FormApp.csproj" />
     <Project Path="samples/ui/HelloApp/HelloApp.csproj" />
     <Project Path="samples/ui/HubApp/HubApp.csproj" />
     <Project Path="samples/ui/ImagesApp/ImagesApp.csproj" />
