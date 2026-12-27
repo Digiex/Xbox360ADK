@@ -21,11 +21,27 @@
          <lastmod>2026-12-27</lastmod>
     </url>
     <url>
+         <loc>https://digiex.github.io/Xbox360ADK/console/</loc>
+         <lastmod>2026-12-27</lastmod>
+    </url>
+    <url>
          <loc>https://digiex.github.io/Xbox360ADK/controls/</loc>
          <lastmod>2026-12-27</lastmod>
     </url>
     <url>
          <loc>https://digiex.github.io/Xbox360ADK/desktop/</loc>
+         <lastmod>2026-12-27</lastmod>
+    </url>
+    <url>
+         <loc>https://digiex.github.io/Xbox360ADK/errors/</loc>
+         <lastmod>2026-12-27</lastmod>
+    </url>
+    <url>
+         <loc>https://digiex.github.io/Xbox360ADK/files/</loc>
+         <lastmod>2026-12-27</lastmod>
+    </url>
+    <url>
+         <loc>https://digiex.github.io/Xbox360ADK/fonts/</loc>
          <lastmod>2026-12-27</lastmod>
     </url>
     <url>
@@ -49,6 +65,10 @@
          <lastmod>2026-12-27</lastmod>
     </url>
     <url>
+         <loc>https://digiex.github.io/Xbox360ADK/networking/</loc>
+         <lastmod>2026-12-27</lastmod>
+    </url>
+    <url>
          <loc>https://digiex.github.io/Xbox360ADK/nuget/</loc>
          <lastmod>2026-12-27</lastmod>
     </url>
@@ -57,7 +77,15 @@
          <lastmod>2026-12-27</lastmod>
     </url>
     <url>
+         <loc>https://digiex.github.io/Xbox360ADK/project-settings/</loc>
+         <lastmod>2026-12-27</lastmod>
+    </url>
+    <url>
          <loc>https://digiex.github.io/Xbox360ADK/samples/</loc>
+         <lastmod>2026-12-27</lastmod>
+    </url>
+    <url>
+         <loc>https://digiex.github.io/Xbox360ADK/splash-screen/</loc>
          <lastmod>2026-12-27</lastmod>
     </url>
     <url>
