@@ -6,8 +6,9 @@
 //
 // Plainly wrong is older than the app: the build writes when it was made in app.txt (env:ADK360_BUILT, Adk360.Build).
 // Only then is anything sent at the start. A clock that's wrong some other way shows as a certificate out of its dates
-// (Certificates.cs), and the time is asked for then, once a run. SNTP isn't signed, so an answer never takes the clock
-// to before the app was made.
+// (Certificates.cs), and the time is asked for then, once a run. SNTP isn't signed: whoever forges an answer could take
+// the clock back to when a certificate long expired was valid. So an answer never takes it to before the app was made,
+// and a clock newer than the app is only ever set forward.
 using System;
 using System.Globalization;
 using System.Net;
@@ -25,7 +26,7 @@ namespace Adk360.Platform;
 /// <remarks>
 /// <para>
 /// <see cref="XboxApp.Run{TApp}"/> does it by itself (<see cref="SetsItself"/>), in the background: at the start, when the
-/// clock is older than the app, and when a server's certificate is out of its dates. The time is <see cref="Server"/>'s.
+/// clock is older than the app, and when a server's certificate is out of its dates, when it's only set forward. The time is <see cref="Server"/>'s.
 /// A clock Xbox Live sets is left alone.
 /// </para>
 /// <para>
@@ -57,12 +58,15 @@ public static class ConsoleClock
     const int Attempts = 7, FirstRetryWaitMs = 2000;
     // Seconds from 1601, FILETIME's epoch, to 1900, NTP's.
     const long SecondsFrom1601To1900 = 9435484800L;
-    // How far off a clock that's newer than the app has to be to be set: certificates go by days.
+    // How far behind a clock that's newer than the app has to be to be set: certificates go by days.
     static readonly TimeSpan Tolerance = TimeSpan.FromHours(1);
 
     static readonly object runLock = new();
     static Task<bool> running;
     static bool datesChecked;
+    // After a failure, how long before a certificate's dates make the kit try again: the network may be up by then.
+    const int FailedWaitMs = 60_000;
+    static long notBefore;
 
     /// <summary>
     /// Whether the kit sets a wrong clock by itself; on by default. An app that leaves it to its user turns it off before
@@ -70,11 +74,11 @@ public static class ConsoleClock
     /// </summary>
     public static bool SetsItself { get; set; } = true;
 
-    // When the app was packaged, in UTC; for a package from before the build wrote it, a day this code is newer than.
+    // When the app was made, in UTC, less a day, as the PC that made it may be a little ahead; for a package from before the build wrote it, a day this code is newer than.
     static readonly DateTime built =
         DateTime.TryParse(Environment.GetEnvironmentVariable("ADK360_BUILT"), CultureInfo.InvariantCulture,
             DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out DateTime made)
-            ? made : new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
+            ? made.AddDays(-1) : new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
 
     /// <summary>
     /// Whether the clock is older than the app, so can't be right.
@@ -111,7 +115,7 @@ public static class ConsoleClock
             return;
         lock (runLock)
         {
-            if (running != null || datesChecked && !IsWrong)
+            if (running != null || (IsWrong ? Environment.TickCount64 < notBefore : datesChecked))
                 return;
             datesChecked = true;
             Begin(IsWrong);
@@ -147,9 +151,10 @@ public static class ConsoleClock
                     DateTime now = Ask(new IPEndPoint(found[0], Port));
                     if (now < built)
                         throw new InvalidOperationException($"the server's time, {now:u}, is older than the app");
-                    if (!older && (now - DateTime.UtcNow).Duration() < Tolerance)
+                    if (!older && now - DateTime.UtcNow < Tolerance)
                     {
-                        Console.WriteLine("ConsoleClock: the clock is right: it's the server's certificate");
+                        Console.WriteLine(DateTime.UtcNow - now < Tolerance ? "ConsoleClock: the clock is right: it's the server's certificate"
+                            : $"ConsoleClock: the clock is ahead of {Server}'s {now:u}; it's only set forward, so set it in the console's settings");
                         return true;
                     }
                     Set(now);
@@ -183,7 +188,10 @@ public static class ConsoleClock
         finally
         {
             lock (runLock)
+            {
                 running = null;
+                notBefore = Environment.TickCount64 + FailedWaitMs;
+            }
         }
     }
 
