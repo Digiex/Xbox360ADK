@@ -2607,6 +2607,11 @@ static void subtitle_rewind(SubtitleFile *file, AVPacket *held, int64_t clock)
 		int r = av_seek_frame(file->format, -1, to, AVSEEK_FLAG_BACKWARD);
 		if (r < 0) // before the first subtitle, or a file with no index: from its beginning
 			r = av_seek_frame(file->format, -1, 0, AVSEEK_FLAG_BYTE);
+		// A text file's demuxer, which reads the whole file as it opens, takes no seek by bytes: the nearest
+		// subtitle instead, which before the first is the first. (Without this a file whose first line starts after
+		// 0 never went back, and the lines read once didn't show again after a seek or a change of track.)
+		if (r < 0)
+			r = avformat_seek_file(file->format, -1, INT64_MIN, to, INT64_MAX, 0);
 		if (guard_end(&file->guard, r) < 0)
 			av_log(NULL, AV_LOG_ERROR, "adk_media: no seeking in the subtitle file (%d)\n", r);
 	}

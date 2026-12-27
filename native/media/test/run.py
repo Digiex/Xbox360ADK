@@ -376,6 +376,16 @@ def side_files():
 
 
 @test
+def side_file_seek():
+    # A text file's first line starts after 0, and the seek is to less than what's kept behind the clock: the file goes
+    # back to its beginning, and the line that was read once shows again.
+    out = play('subtitles=latin.fi.srt', 'many.mkv', 'subs=4', 'play', 'wait=1500', 'sub', 'seek=3000', 'wait=500', 'sub',
+               'subs=-1', 'subs=4', 'wait=500', 'sub', 'close')
+    subs = re.findall(r'sub (.*)', out)
+    check(subs == ['H\u00e4m\u00e4r\u00e4 \u201cy\u00f6\u201d'] * 3, 'a text file\'s line after a seek, and with the track chosen again', subs)
+
+
+@test
 def cover_art():
     out = play('cover.flac', 'info', 'aspect', 'play', 'wait=800', 'tone', 'state', 'close')
     check('0x0, ' in out and 'aspect 0:1' in out and near(tones(out)[0], 440, 10), "an album's cover is no video")
