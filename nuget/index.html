@@ -581,6 +581,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Handing out an app">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#your-apps-licence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Your app's licence
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1628,6 +1645,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Handing out an app">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#your-apps-licence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Your app's licence
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1807,7 +1841,7 @@ dependencies. <code>Adk360.Media</code> is restored only for an app with <code>A
 <p><code>Adk360RuntimeVersion</code> takes another version of <code>Adk360.Runtime.Xenon</code>, and <code>Adk360RuntimeProfile</code> a profile folder
 of one's own (one made by <code>tools\New-RuntimeProfile.ps1</code> in a clone, say) instead of the package.</p>
 <p>The packages need a license accepted (<code>requireLicenseAcceptance</code>): the kit's license is the PolyForm Noncommercial
-License 1.0.0 with an Additional Condition, which an SPDX expression can't say, so each package carries the file.</p>
+License 1.0.0 with an Additional Condition and an App Permission, which an SPDX expression can't say, so each package carries the file.</p>
 <h3 id="what-isnt-in-the-packages">What isn't in the packages<a class="headerlink" href="#what-isnt-in-the-packages" title="Permanent link">&para;</a></h3>
 <p>The packages make and run apps; they don't make the runtime. What needs the runtime's sources and WSL needs a clone
 (<a href="../building-from-source/">Building from source</a>):</p>
@@ -1832,6 +1866,20 @@ The settings are in <code>config.json</code> there.</p>
 clone (<a href="../third-party/">Third-party software</a>). The license texts that go with it are in the packages:
 <code>Adk360.Runtime.Xenon</code>'s <code>licenses\</code> and <code>LICENSE.md</code>, <code>Adk360.Media</code>'s <code>LICENSE.md</code> with <code>COPYING.LGPLv2.1</code> and
 <code>FFMPEG-NOTICE.txt</code> (copied beside <code>default.xex</code>), and Avalonia's and SkiaSharp's in their own NuGet packages.</p>
+<h3 id="your-apps-licence">Your app's licence<a class="headerlink" href="#your-apps-licence" title="Permanent link">&para;</a></h3>
+<p>An app made with the kit can have any licence, open source or not, and be free or sold. The kit's own licence is
+noncommercial, but its App Permission (<a href="../license/#app-permission">Licence</a>) covers the kit's parts in an app:</p>
+<ul>
+<li><strong>The kit's parts</strong> (<code>Adk360.*.dll</code>, the native platform in <code>default.xex</code>, the kit's player in <code>adkmedia.dll</code>) go
+    out in the app under the app's licence. So does code from the templates and samples.</li>
+<li><strong>GPL and similar licences</strong> ask for the whole app's source: the source of the kit's parts in the app may be offered
+    under that licence with it.</li>
+<li><strong>The reference stays:</strong> the app has a visible reference to <a href="https://github.com/Digiex/Xbox360ADK">https://github.com/Digiex/Xbox360ADK</a> in its
+    documentation, credits or "about" information.</li>
+<li><strong>Other software in the package</strong> keeps its own licences, whatever the app's is
+    (<a href="../third-party/">Third-party software</a>). With media playback, that's FFmpeg's LGPL (<a href="../media/">Media</a>).</li>
+</ul>
+<p>The kit itself stays noncommercial: the permission is for apps, not for another development kit or library made from it.</p>
 <h2 id="making-the-packages">Making the packages<a class="headerlink" href="#making-the-packages" title="Permanent link">&para;</a></h2>
 <p><code>tools\New-Release.ps1</code> makes them with a release's zips, into <code>dist\nuget</code>, at the release's version:</p>
 <div class="highlight"><pre><span></span><code><span class="p">.\</span><span class="n">tools</span><span class="p">\</span><span class="nb">New-RuntimeProfile</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Name</span> <span class="n">release</span> <span class="n">-Aot</span>
@@ -1979,7 +2027,7 @@ and <code>dotnet run</code> printed its log from xenia; <code>adk360 devkit</cod
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      The Xbox 360 Homebrew App Development Kit is licensed under the PolyForm Noncommercial License 1.0.0 with an additional condition. Not affiliated with or endorsed by Microsoft. Xbox and Xbox 360 are trademarks of Microsoft Corporation.
+      The Xbox 360 Homebrew App Development Kit is licensed under the PolyForm Noncommercial License 1.0.0 with an additional condition; apps made with it can have any licence. Not affiliated with or endorsed by Microsoft. Xbox and Xbox 360 are trademarks of Microsoft Corporation.
     </div>
   
   
