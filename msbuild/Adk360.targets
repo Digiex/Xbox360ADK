@@ -1,6 +1,6 @@
 <Project>
   <!--
-    The ADK's build, imported by every app and library project (docs/project-setup.md):
+    The ADK's build, imported by every app and library project (docs/project-settings.md):
 
       <Project Sdk="Microsoft.NET.Sdk">
         <PropertyGroup>
@@ -34,7 +34,7 @@
                             looks for them on the console (default: ssl\cert.pem beside the project, or else
                             Mozilla's, msbuild\cert.pem; none: the kit adds no file)
       Adk360TitleId         the title ID the console takes the app for, eight hex digits (default: the Xbox
-                            Dashboard's, FFFE07D1; docs/getting-started.md, "The title ID")
+                            Dashboard's, FFFE07D1; docs/project-settings.md, "The title ID")
       Adk360TitleName       the title's name, which file managers and launchers show, and with an Adk360TitleId of the app's own
                             the console too, to friends and in its lists
       Adk360TitleIcon       the title's icon, a 64x64 PNG, kept in default.xex for the same (default: none)
@@ -214,7 +214,7 @@
       <_Adk360Title Condition="'$(Adk360TitleIcon)' != ''">$(_Adk360Title) --title-icon &quot;$([System.IO.Path]::GetFullPath('$(Adk360TitleIcon)', '$(MSBuildProjectDirectory)'))&quot;</_Adk360Title>
     </PropertyGroup>
     <Warning Condition="'$(_Adk360CertificateFile)' != '' and !Exists('$(_Adk360CertificateFile)')"
-             Text="Adk360CertificateFile: there's no $(_Adk360CertificateFile). The package gets no certificate file from it, and without one HTTPS trusts no server on the console (docs/getting-started.md)." />
+             Text="Adk360CertificateFile: there's no $(_Adk360CertificateFile). The package gets no certificate file from it, and without one HTTPS trusts no server on the console (docs/networking.md)." />
   </Target>
 
   <!-- An app's package: bin\<Configuration>\xbox. -->

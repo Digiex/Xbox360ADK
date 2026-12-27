@@ -9,7 +9,7 @@
 // stored data doesn't grow: the loader fills the image past the last block with zeros.
 //
 // The title is the execution info header's title ID: the Xbox Dashboard's, FFFE07D1, unless the project sets another
-// (docs/getting-started.md, "The title ID"). Without that header the title runs as 00000000. A title's name and icon are a
+// (docs/project-settings.md, "The title ID"). Without that header the title runs as 00000000. A title's name and icon are a
 // small database in the image, which the resource info header names after the title ID. The ID and a name alone are as
 // elf2xex's --title-id and --title-name write them, the database right after the PE headers. An icon makes it too large
 // for there, so it goes in the unused end of the read-only data's or the code's last page.

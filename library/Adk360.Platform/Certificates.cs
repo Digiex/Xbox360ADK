@@ -72,7 +72,7 @@ static class Certificates
             if (told != 0 || !IsUntrusted(e.Exception.Message) || HasAny() || Interlocked.Exchange(ref told, 1) != 0)
                 return;
             string shown = File.Replace("/game:/", @"game:\").Replace('/', '\\');
-            Console.WriteLine($"XboxApp: HTTPS failed: no certificate file at {shown}, so no server is trusted (Adk360CertificateFile, docs/getting-started.md)");
+            Console.WriteLine($"XboxApp: HTTPS failed: no certificate file at {shown}, so no server is trusted (Adk360CertificateFile, docs/networking.md)");
             // Not through the dispatcher: before Avalonia is set up, it would become this thread's, and the app couldn't start.
             if (XboxApp.ShowsCertificateBox)
                 Volatile.Write(ref missing, shown);

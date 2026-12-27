@@ -23,10 +23,10 @@ dotnet run --project samples/input/InputApp/InputApp.csproj -c Release
 | [`ui/TextApp`](#textapp) | sizes and weights, wrapping, text cut short, `Marquee` |
 | [`ui/ImagesApp`](#imagesapp) | a PNG from the app's folder, decoded on a thread, `Gradients`, placeholders |
 | [`ui/AnimationApp`](#animationapp) | a transition, a keyframe animation, motion from `XboxApp.Frame` |
-| [`system/GuideApp`](#guideapp) | XAM's message box, keyboard and notification popup (`Guide`), and `OverlayDialog` |
-| [`storage/StorageApp`](#storageapp) | files in the app's folder with `System.IO` |
-| [`network/NetworkApp`](#networkapp) | an HTTP request with `HttpClient` |
-| [`media/VideoApp`](#videoapp) | a video with its sound: `MediaPlayer` and `VideoView` (needs a profile with media) |
+| [`system/GuideApp`](#guideapp) | XAM's message box, keyboard and notification popup (`Guide`), `OverlayDialog`, the console's language and clock, starting again |
+| [`storage/StorageApp`](#storageapp) | files in the app's folder with `System.IO`, and the other drives |
+| [`network/NetworkApp`](#networkapp) | HTTPS and HTTP requests with `HttpClient` |
+| [`media/VideoApp`](#videoapp) | a video with its sound, subtitles and spectrum: `MediaPlayer` and `VideoView` (needs a profile with media) |
 | [`xaml/HelloXaml`](#helloxaml) | HelloApp with its view in XAML |
 | [`xaml/BindingXaml`](#bindingxaml) | a XAML view bound to a view model, with styles and resources |
 
@@ -120,7 +120,7 @@ and goes through a game: 14 steps, all passing in xenia-edge and on the devkit (
 - **What it shows:** a heading, a row of tiles the controller moves through, and a line saying what the controller
   last did. A picks a tile.
 - **The splash:** it has a `SplashScreenImage.png` beside the project, and holds it until its view has been laid out
-  ([The splash screen](getting-started.md#the-splash-screen)).
+  ([The splash screen](splash-screen.md)).
 - **The theme:** `XboxTheme`, the kit's own, as it draws everything from the kit's controls, panels and text.
 
 ```sh
@@ -211,15 +211,18 @@ the clock and counts the frames drawn a second.
 `Guide.ShowKeyboardAsync` open XAM's message box and keyboard over the app, which goes on drawing underneath; each is a
 task answered when the dialog closes (null when it's cancelled). The message box has up to three buttons to pick from.
 `Guide.ShowNotification` shows a popup that goes by itself. `OverlayDialog`, beside them, is drawn by the app
-itself. The check answers only the overlay: XAM's dialogs wait for a person.
+itself. Three more tiles show the console's language and region (`ConsoleLanguage`), have its clock set if it's wrong
+(`ConsoleClock`), and start the app again (`XboxApp.Restart`). [The console's own features](console.md) has each. The check
+answers only the overlays: XAM's dialogs wait for a person.
 
-![GuideApp: tiles for the message box, the keyboard, the overlay dialog and the notification](images/guide.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
+![GuideApp: seven tiles, from the message box and the keyboard to the language, the clock and starting again](images/guide.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
 
 ## StorageApp
 
 [`samples/storage/StorageApp`](../samples/storage/StorageApp): files with .NET's `System.IO`. The app's folder, the
 one `default.xex` is in, is `game:`, which .NET names `/game:/` (`AppContext.BaseDirectory`). The app keeps a count of
-its launches in `data\launches.txt`, A adds a line to `data\notes.txt`, and X deletes it. The folder can be written
+its launches in `data\launches.txt`, A adds a line to `data\notes.txt`, and X deletes it. It also lists the other drives there
+are, with their free space ([Files and drives](files.md)); xenia-edge has none. The folder can be written
 when the app runs from the hard drive or a USB stick; xenia-edge needs `--allow_game_relative_writes`, which
 `dotnet run` passes.
 
@@ -227,22 +230,25 @@ when the app runs from the hard drive or a USB stick; xenia-edge needs `--allow_
 
 ## NetworkApp
 
-[`samples/network/NetworkApp`](../samples/network/NetworkApp): an HTTP request with .NET's `HttpClient`, awaited so the
-frames go on while it waits. It fetches `http://example.com/` at the start and again on A, and shows the status, the
-size, the time and the first headers. HTTPS works the same way ([HTTPS](getting-started.md#https)).
+[`samples/network/NetworkApp`](../samples/network/NetworkApp): requests with .NET's `HttpClient`, awaited so the
+frames go on while it waits. It fetches `https://example.com/` at the start and again on A, after making sure the
+console's clock is right (`ConsoleClock.EnsureAsync`), and `http://example.com/` on X, and shows the status, the
+size, the time and the first headers ([Networking](networking.md)).
 
-![NetworkApp: an HTTP request's status, size, time and headers](images/network.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
+![NetworkApp: an HTTPS request's status, size, time and headers](images/network.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
 
 ## VideoApp
 
 [`samples/media/VideoApp`](../samples/media/VideoApp): a clip (H.264 and AAC, 854x480, 5 seconds) played with
-`MediaPlayer` and shown in a `VideoView`; A plays and pauses, LB and RB seek a second, X starts over. Its project
+`MediaPlayer` and shown in a `VideoView`; A plays and pauses, LB and RB seek a second, X starts over, Y turns the subtitles off
+and on (`clip.srt`, beside the clip). Under the video the sound's spectrum moves as it's heard (`GetSpectrum`), and
+`ScreenSaver.Suppressed` keeps the screen from dimming while it plays. Its project
 sets `Adk360Media`, which puts `adkmedia.dll` beside `default.xex`, as `tools\Build-MediaDll.ps1` built it
 ([Media playback](media.md)). Its check opens a missing file and a second player (both refused), reads the first
 frame's colours, plays, pauses, seeks, plays to the end and again, closes and opens it five times with the native heap
-checked, and plays a clip without sound. In Xenia all 17 steps pass.
+checked, and plays a clip without sound. In Xenia all 21 steps pass (2026-12-28).
 
-![VideoApp: a video playing, with its format below](images/video.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
+![VideoApp: a video playing with a subtitle, the sound's spectrum and its format below](images/video.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
 
 ## HelloXaml
 

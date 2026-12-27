@@ -1,5 +1,231 @@
 # Controls
 
+The kit's own controls, which look and move like the console's dashboard and are made for the controller. This page shows how
+each is used; [below](#in-the-kit) is the whole list with what's been run on a console, and the
+[API reference](reference/Adk360.Controls.md) has every member.
+
+```csharp
+using Adk360.Controls;      // the controls
+using Adk360.Input;         // GamePad, GamePadButton
+using Adk360.Platform;      // XboxApp, Guide
+```
+
+In XAML they're under `xmlns:adk="clr-namespace:Adk360.Controls;assembly=Adk360.Controls"` ([XAML or code](xaml.md)).
+
+## A list
+
+A `TileGrid` shows items as tiles, and moves through them with the D-pad, the left stick and the triggers. With one line, scrolling
+down, and a `RowTemplate`, it's a list:
+
+```csharp
+record Song(string Name, string Artist, TimeSpan Length);
+
+var list = new TileGrid
+{
+    TileWidth = 900,
+    TileHeight = 76,
+    Spacing = 6,
+    Lines = 1,
+    Direction = ScrollDirection.Vertical,
+    EmptyText = "No songs yet.",
+    TileTemplate = new RowTemplate(item =>
+    {
+        var song = (Song)item;
+        return new RowData { Title = song.Name, Subtitle = song.Artist, Detail = $"{song.Length:m\\:ss}" };
+    }),
+};
+list.Items = songs.Cast<object>().ToList();
+list.ItemInvoked += (_, e) => Play((Song)e.Item);                       // A
+list.ItemButton += (_, e) =>                                            // any other button, with the selected item
+{
+    if (e.Button == GamePadButton.Y)
+    {
+        ShowMenu((Song)e.Item);
+        e.Handled = true;
+    }
+};
+FocusHelper.Focus(list);
+```
+
+- **It makes only the tiles near the screen**, so thousands of items cost no more than a few ([ListApp](samples.md#listapp)).
+- **It doesn't watch the list.** Set `Items` again to show a change. With a `TileKey`, a text that says what an item's tile shows,
+  only the tiles that changed are made again and the selection stays on its item:
+  `list.TileKey = item => ((Song)item).Name;`.
+- **`RowData`** also has `Progress` (a bar), `Dimmed`, `Locked`, `NewMark` ("new"), and `Art`, which loads the row's picture:
+  `Art = show => _ = LoadArt(song, show)`, calling `show(bitmap)` on the UI thread once it's there.
+
+## A grid of tiles
+
+A tile of your own is a class that makes it. `TileTemplateBase` draws the selection, an accent frame round a tile that grows a little:
+
+```csharp
+sealed class ColourTiles : TileTemplateBase
+{
+    public override Control Create(object item)
+    {
+        Grid tile = NewTile(new SolidColorBrush((Color)item));
+        tile.Children.Add(Palette.TextBlock(item.ToString(), 20, Palette.Text));
+        return Finish(tile);
+    }
+}
+
+var grid = new TileGrid
+{
+    TileWidth = 180, TileHeight = 180, Spacing = 16,
+    Lines = 2,                                      // two rows, scrolling sideways
+    Direction = ScrollDirection.Horizontal,
+    TileTemplate = new ColourTiles(),
+};
+grid.EdgeReached += (_, e) =>                       // the D-pad went past the last tile
+{
+    if (e.Edge == Edge.Bottom)
+    {
+        FocusHelper.Focus(list);
+        e.Handled = true;
+    }
+};
+```
+
+## Pages
+
+An `AppFrame` shows a page at a time, by address. B goes back:
+
+```csharp
+var frame = new AppFrame();
+frame.Register("/", () => new HomePage());
+frame.Register("/song", () => new SongPage());
+frame.Navigate("/");                                // the app's content is the frame
+```
+
+```csharp
+sealed class SongPage : AppPage
+{
+    protected override void OnNavigatedTo(NavigationArgs e)
+    {
+        Content = Palette.TextBlock("Song " + e.Query["id"], 40, Palette.Text);
+        Focusable = true;
+        FocusHelper.Focus(this);                    // something on the page has to have the focus
+    }
+}
+
+// from another page:
+Frame.Navigate("/song?id=7");
+```
+
+Going back makes the page before again. To have its list where the user left it, tell `BackSelection` as the page is left, and ask it when
+the page is back:
+
+```csharp
+protected override void OnNavigatedFrom() => BackSelection.Leaving(Address, list);
+protected override void OnNavigatedTo(NavigationArgs e)
+{
+    int row = BackSelection.Arrived(Address);       // -1 unless B brought the page back
+    BackSelection.Restore(list, ref row);           // once the list has its items
+    FocusHelper.Focus(list);
+}
+```
+
+A page that's costly to make can be kept instead: `KeepWhenLeft`, with a factory that returns the same one.
+
+## A hub
+
+Sections side by side, as on the dashboard, with LB and RB to move between them. Each is built when it's first shown:
+
+```csharp
+var hub = new Hub(new List<HubSection>
+{
+    new() { Id = "music", Header = "music", Build = section => { section.Grid = list; return list; } },
+    new() { Id = "colours", Header = "colours", Build = section => { section.Grid = grid; return grid; } },
+}, wallpapers: null);
+hub.Logo = Palette.TextBlock("my app", 30, Palette.Text);
+```
+
+`section.Grid` says which grid the section moves by: the D-pad past its edge goes to the next section. `wallpapers` is a picture for each
+section, which crossfade. [HubApp](samples.md#hubapp) has a hub, pages, a dialog and the keyboard together.
+
+## What the buttons do
+
+A `ButtonLegend` is the row of buttons and words at the bottom of a screen. Written as text:
+
+```csharp
+new ButtonLegend { Text = "A play   Y menu   LB RB page" }
+```
+
+Or it follows the focus, each control saying what the buttons do on it. After a key or a remote's button, it shows theirs:
+
+```csharp
+var legend = new ButtonLegend { FollowsFocus = true };
+ButtonLegend.SetAButtonText(list, "play");
+ButtonLegend.SetYButtonText(list, "menu");
+ButtonLegend.SetBButtonText(page, "back");          // for everything on the page
+```
+
+## A dialog
+
+`OverlayDialog` asks over the page in the app's own look, with any number of buttons:
+
+```csharp
+int? answer = await OverlayDialog.ShowAsync("Delete the song?", "It can't be undone.",
+    new[] { "Delete", "Keep", "Keep them all" }, focusButton: 1);
+if (answer == 0)
+    Delete(song);                                   // null: cancelled with B
+FocusHelper.Focus(list);
+```
+
+The console's own box is [`Guide.ShowMessageBoxAsync`](console.md#message-boxes), with up to three.
+
+## Typing
+
+`OnScreenKeyboard` is a grid of keys on the page. It raises `TextChanged` on every key, so a search can follow the typing. A USB keyboard
+or a chatpad types into it too, and Y opens the console's own keyboard:
+
+```csharp
+var keyboard = new OnScreenKeyboard { Height = 220 };          // capitals and digits, for searching
+keyboard.TextChanged += (_, _) => Search(keyboard.Text);
+
+var password = new OnScreenKeyboard { Height = 280, IsFull = true, MaxLength = 64 };   // small letters, shift and symbols too
+password.Submitted += (_, _) => SignIn(password.Text);         // Enter on a real keyboard
+```
+
+For one line of text over the page, ask with the kit's own, `OverlayKeyboard`, or with
+[the console's keyboard](console.md#the-keyboard):
+
+```csharp
+string name = await OverlayKeyboard.ShowAsync("Name the list", "", "", maxLength: 40);     // null when cancelled
+```
+
+## Text
+
+`Palette.TextBlock(text, size, brush)` makes text in the kit's style, and `Palette` has its colours: `Accent`, `Text`, `SubText`, `Panel`,
+`Success`. Text too long for its tile scrolls while the tile is selected with a `Marquee`; `RowTemplate` does it by itself:
+
+```csharp
+// in a TileTemplateBase:
+public override Control Create(object item)
+{
+    Grid tile = NewTile(Palette.Panel);
+    TextBlock name = Palette.TextBlock((string)item, 20, Palette.Text);
+    tile.Children.Add(Marquee.On(tile, name));
+    return Finish(tile);
+}
+
+protected override void OnSelected(Control tile, bool selected) => Marquee.Select(tile, selected);
+```
+
+A long text on a page goes in Avalonia's `ScrollViewer`, which the right stick scrolls ([Input](input.md#scrolling-a-page)).
+
+## Focus
+
+The controller's buttons go to the control with the focus, and up from it. Something has to have it, or nothing hears them:
+
+```csharp
+FocusHelper.Focus(list);        // now, or as soon as the control is on the screen
+```
+
+Call it when a page is shown and after a dialog. A page with nothing to select takes it itself, with `Focusable = true`.
+
+## Where they come from
+
 The Xbox Silverlight platform gave apps the console's UI in `Microsoft.Xbox.dll`: `XboxApplicationFrame` and its
 pages, `Pivot`, `Legend`, `MediaTransport`, `ContinuousList` and the rest. Apps on this kit don't have it, so it has
 its own controls, written for Avalonia. Most start as ports of [Silverdash360](https://github.com/Digiex/Silverdash360)'s
@@ -15,8 +241,8 @@ Status:
 | Control | What it is | In place of (Silverlight) | Status |
 |---|---|---|---|
 | `XboxApp` (`Adk360.Platform`) | an app's main loop: one full-screen window, Skia on the GPU, the controller, BACK and START to leave | `XboxApplication`, the host | Run on a console (HelloApp) |
-| `ConsoleClock` (`Adk360.Platform`) | sets a console's clock that's older than the app from a time server, so HTTPS works (`EnsureAsync`) | | From Silverdash360, which sets it so; the kit's own not run on a console yet |
-| `ConsoleLanguage` (`Adk360.Platform`) | the console's language and region, and the language they suggest, also of those an app has (`Choose`) | `RuntimeHelpers.GetLanguage`, `GetLocale` | Read in xenia (2026-12-27) |
+| `ConsoleClock` (`Adk360.Platform`) | sets a console's clock that's older than the app from a time server, so HTTPS works (`EnsureAsync`) ([Networking](networking.md#the-consoles-clock)) | | Run on a console with a clock that was right (2026-12-27); a wrong one not set there yet |
+| `ConsoleLanguage` (`Adk360.Platform`) | the console's language and region, and the language they suggest, also of those an app has (`Choose`) | `RuntimeHelpers.GetLanguage`, `GetLocale` | Run on a console (2026-12-27) |
 | `GamePad`, `GamePadInput`, `GamePadInputs` (`Adk360.Input`) | the controllers as routed events: buttons (D-pad repeating), sticks and triggers, on the focused control; all four drive the app, each event's `UserIndex` saying which (`XboxApp.GamePadUserIndex` picks one); the media remote's buttons as `MediaCommandEvent`; USB keyboards and chatpads as Avalonia's keys and text ([Input](input.md)) | `UIElement.GamePadButtonDown` and the others, `PlayerIndex` | Run on a console (four slots: devkit, 2026-12-13) |
 | `TileGrid` | a scrolling grid or list of tiles, moved through with the D-pad or stick, paging with the triggers, one line or many, horizontal or vertical; across the scroll as big as its lines unless given a size, along it as big as its place | `ContinuousList`, `VirtualizingGrid` | Run on a console |
 | `Hub`, `HubSection` | the dashboard's hub: sections side by side, LB and RB or the D-pad at an edge to move, each section sliding in, wallpapers crossfading; a `ButtonLegend` following the focus in its footer, with "LB RB sections", until the app clears it | `Pivot`, `PivotItem` | Run on a console |
@@ -33,7 +259,7 @@ Status:
 | `StickDirections` | the left stick as a D-pad, for a page or control that asks for it: `StickDirections.SetIsEnabled(page, true)` ([input.md](input.md#the-left-stick-as-a-d-pad)) | — | Run in xenia, not on a console yet |
 | `Palette` | the kit's colours (accent, text, panels, success, the dialog's dim), its text style, placeholder colours and initials, as Silverdash360's theme has them | — | Run on a console |
 | `TileTemplateBase`, `RowTemplate` and `RowData`, `LetterTileTemplate`, `MixedTileTemplate` | tile templates for `TileGrid`: the selection (an accent frame, the tile a little larger, dimmer without focus), a list row (icon or initials on a colour of its own, two lines, a detail, a progress bar, a padlock, a "new" mark), a letter heading a sorted list, and grids of more than one kind of tile | Silverdash360's `Tiles` | Run in xenia (Silverdash360 on Avalonia) |
-| `MediaPlayer` (`Adk360.Platform`), `VideoView` | video and sound from a file or an `http://` URL through FFmpeg: play, pause, seek, volume, the end; the video shown at its pixel shape (square pixels: a sample aspect ratio isn't applied yet) on black, the view sized from the video unless given a size ([Media playback](media.md)) | `MediaElement` | Run in xenia (VideoApp) |
+| `MediaPlayer` (`Adk360.Platform`), `VideoView` | video and sound from a file or an `http://` URL through FFmpeg: play, pause, seek, volume, the end; audio tracks, subtitles, what's heard as a spectrum; the video shown in the shape it's meant to have, on black, the view sized from the video unless given a size ([Media playback](media.md)) | `MediaElement` | Run on a console (VideoApp); tracks on a PC only, subtitles there and in xenia |
 | `Guide` (`Adk360.Platform`) | the console's own UI: XAM's message box (`ShowMessageBoxAsync`, up to three buttons, `int?` answer) and keyboard (`ShowKeyboardAsync`, `null` when cancelled), its notification popups (`ShowNotification`), `IsVisible` for the Guide or a dialog of XAM's, `IsSystemUiOpenChanged` as either opens and closes, `SigninChanged` when a profile signs in or out, `Notified` for each of XAM's notifications, `GuideAlreadyVisibleException` | XNA's `Guide.BeginShowMessageBox`, `Guide.BeginShowKeyboardInput` (`MessageBox`, `SoftwareKeyboardInput`), `SignedInGamer.SignedIn`/`SignedOut` | Partly: see below |
 
 "Run on a console" for `TileGrid`, `Hub` and `AppFrame` means their behaviour on a devkit, with stand-in content, in
@@ -50,14 +276,12 @@ following the focus, the overlay dialog answered by scripted controller events, 
 marquee scrolling, then XAM's message box and keyboard, which a person answers. On the devkit (2026-12-06) all but
 XAM's dialogs passed.
 
-**The Guide's dialogs don't show yet.** XAM takes both calls (the overlapped pending, XN_SYS_UI open), draws in its
-surface every frame and `xsdk_present_end` shows that surface, but on the devkit nothing appeared until the app
-ended, and the Guide button's own Guide stuck at its first frames, the app's frames moving under it. xsdk's own
-guide_check does the same there (2026-12-06), so it's in xsdk's present path or the devkit, not the kit: the Guide
-showed and closed in guide_check on a retail console on 2026-10-15. While XAM's UI is up, `XboxApp` presents every
+**The Guide's dialogs on a console.** The message box shows on the devkit (2026-12-27, the kit's own for a missing certificate
+file, also while the app starts), and an app that ends or starts again with one open does so. On 2026-12-06 nothing of XAM's had shown
+there until the app ended. Not seen on a console yet: a dialog answered by a person from an app of the kit's (`int?`, the keyboard's text,
+`null` for cancel), and whether a notification's popup shows, though the call works. While XAM's UI is up, `XboxApp` presents every
 frame, its animations standing still, and keeps each controller's input from the app until everything on it is let go
-after it closes ([Input](input.md#the-guide)). No dialog of
-XAM's has been answered from an app yet, so the answers (`int?`, the keyboard's text, `null` for cancel) haven't run.
+after it closes ([Input](input.md#the-guide)).
 
 ## Planned
 

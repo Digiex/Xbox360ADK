@@ -27,7 +27,7 @@ with its sound and no frame dropped, pauses, seeks, ends and plays again, and cl
 back. On an RGH console it hasn't run yet. The Windows Media set and the other formats below (since 17dc4b7) have
 played only in Xenia (FFmpeg-xenon's decode checks, and WMV and WMA playing in Silverdash360), but for WMV 8 at 480p,
 WMV 9 and VC-1, whose decode checks pass on the devkit (2026-12-16), as HEVC's do; VC-1 with WMA 2 plays there too. The picture's shape, the tracks and subtitles, `MediaOptions`, the check for protected media and
-`ScreenSaver` (2026-12-16) have been tried on a PC only ("Trying it on a PC" below), on no console yet.
+`ScreenSaver` (2026-12-16) have been tried on a PC ("Trying it on a PC" below), a text subtitle file in xenia too (VideoApp, 2026-12-28), and none of it on a console yet.
 
 ## What plays
 
@@ -292,6 +292,10 @@ options' subtitle files. `AudioTrack` and `SubtitleTrack` are indexes into them,
   given. Text keeps its line breaks and italics; ASS's positions, colours and other tags are dropped. A text file that
   isn't UTF-8 or UTF-16 is read as Windows-1252. A subtitle file's language comes from its name ("film.fi.srt", "film.forced.en.srt"), its title is the
   name. A VobSub .idx finds the .sub beside it. At most 32 tracks of each kind are listed.
+- **A subtitle file and seeking (1.3.1 and before):** when a subtitle file's first line starts later than 0:00, a seek to less
+  than 30 seconds after that line doesn't take the file back, so the lines already read don't show again. Turning the track off
+  and on doesn't help. Tracks inside the video aren't affected. Until it's fixed, a file whose first line starts at
+  `00:00:00,000` works, as VideoApp's does.
 - **On the screen** `VideoView` draws text at the bottom in the middle, white with a black outline, 37 high on a whole
   screen (`SubtitleFontSize` for another), in the font it inherits (`TextElement.FontFamily`), 5% of the view clear of
   its edges. Characters the app's fonts haven't got don't show. Pictures go where the disc or broadcast has them. Set

@@ -72,22 +72,29 @@ hooks:
 nav:
   - Home: index.md
   - Getting started: getting-started.md
-  - NuGet packages: nuget.md
-  - Guides:
-      - Building from source: building-from-source.md
-      - Building on GitHub: github-actions.md
-      - Ahead of time: aot.md
-      - Media playback: media.md
-      - Native libraries: native-libraries.md
-      - Previewing layouts: preview.md
-      - Running on a PC: desktop.md
-      - Samples: samples.md
-      - The Silverdash360 store: store.md
-      - USB mice: usb-mouse.md
-      - XAML or code: xaml.md
-  - Reference:
+  - Your app:
+      - Project settings: project-settings.md
+      - The splash screen: splash-screen.md
       - Controls: controls.md
       - Input: input.md
+      - The console's own features: console.md
+      - Networking: networking.md
+      - Files and drives: files.md
+      - Media playback: media.md
+      - Fonts: fonts.md
+      - XAML or code: xaml.md
+      - Errors and logs: errors.md
+  - Samples: samples.md
+  - Guides:
+      - NuGet packages: nuget.md
+      - Ahead of time: aot.md
+      - Building on GitHub: github-actions.md
+      - Previewing layouts: preview.md
+      - Running on a PC: desktop.md
+      - Native libraries: native-libraries.md
+      - The Silverdash360 store: store.md
+      - USB mice: usb-mouse.md
+      - Building from source: building-from-source.md
   - API reference:
       - reference/index.md
       - Adk360.Platform: reference/Adk360.Platform.md

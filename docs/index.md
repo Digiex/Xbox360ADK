@@ -147,6 +147,30 @@ them again). [Samples](samples.md) says what each shows and checks.
 <span class="adk-feature__title">NuGet packages and a tool</span>
 <span class="adk-feature__text">The SDK, runtime, templates and the adk360 tool, to run in xenia-edge or send to a devkit.</span>
 </a>
+<a class="adk-feature" href="input/">
+<span class="adk-feature__title">Every way to press a button</span>
+<span class="adk-feature__text">Four controllers, media remotes, USB keyboards, chatpads and a USB mouse, as events on the focused control.</span>
+</a>
+<a class="adk-feature" href="networking/">
+<span class="adk-feature__title">The web, with HTTPS</span>
+<span class="adk-feature__text">HttpClient with certificate authorities in the package, and a console clock that's set when it's wrong.</span>
+</a>
+<a class="adk-feature" href="console/">
+<span class="adk-feature__title">The console's own features</span>
+<span class="adk-feature__text">Its language and region, message boxes, keyboard and popups, and no dimming during a film.</span>
+</a>
+<a class="adk-feature" href="files/">
+<span class="adk-feature__title">Files and drives</span>
+<span class="adk-feature__text">System.IO on the hard drive, USB sticks and memory units.</span>
+</a>
+<a class="adk-feature" href="splash-screen/">
+<span class="adk-feature__title">Your own splash screen</span>
+<span class="adk-feature__text">A PNG beside the project, held until the app is ready. A name, an icon and a title ID too.</span>
+</a>
+<a class="adk-feature" href="errors/">
+<span class="adk-feature__title">Errors that explain themselves</span>
+<span class="adk-feature__text">A crash tells the user why in a message box, and the log has the rest.</span>
+</a>
 </div>
 
 ## How it differs from Silverlight360
@@ -166,7 +190,7 @@ platform's (with XboxNGen's native images) in all six of XboxNGen's benchmark lo
 | [`library/Adk360.NativeImages`](../library/Adk360.NativeImages) | native images of assemblies an app gets after it was built (plugins), compiled on the console ([AOT](aot.md)) |
 | [`native`](../native) | the native platform linked into the host XEX: the GPU's device and swapchain over vulkan4xenon, frames drawn on the CPU, the controller, and moving threads between hardware threads |
 | [`msbuild/Adk360.targets`](../msbuild/Adk360.targets) | the build every app runs (the `Adk360.Sdk` package brings it): Avalonia, the libraries, and the app's package |
-| [`samples`](../samples) | sample apps, each about one thing, two of them in XAML ([Samples](samples.md), [XAML or code](xaml.md)) |
+| [`samples`](../samples) | sample apps, each about one thing, four of them in XAML ([Samples](samples.md), [XAML or code](xaml.md)) |
 | [`tests`](../tests) | AvaloniaBench ([AvaloniaBench](bench.md)), ControlsCheck, LongNames, PluginCheck and NativeImagesCheck |
 | [`tools`](../tools) | making the runtime profile, building, and running in xenia-edge or on a devkit |
 
@@ -177,7 +201,7 @@ platform's (with XboxNGen's native images) in all six of XboxNGen's benchmark lo
   (`tools\*.ps1`) are for Windows; [Getting started](getting-started.md) needs none of them.
 - **An Xbox 360 that runs unsigned code** (RGH or JTAG), or a devkit, to run apps on.
   [xenia-edge](https://github.com/has207/xenia-edge) runs them on the PC too.
-- **Compiling ahead of time:** the packages, or a release, from 0.2.0 on, and xenia-edge or a devkit, where the images are compiled
+- **Compiling ahead of time:** the packages, or a release, from 0.2.0 on. The images are compiled in xenia-edge, which the build downloads if none is set, or on a devkit
   ([Ahead of time](aot.md)). No WSL, unless the images are linked into `default.xex` (`Adk360AotDll=false`).
 - **Changing the runtime:** WSL, with xsdk, vulkan4xenon, Skia and the runtime built from source
   ([Building from source](building-from-source.md)).
