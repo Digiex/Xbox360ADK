@@ -383,14 +383,11 @@ namespace Adk360.Controls
     public partial class TileGrid : UserControl
     {
         // Past the dead zone, as GamePad's events have them: with the Silverlight runtime's dead zones a stick moves the
-        // selection at 76% of its way and is let go at 62%, and a trigger pages at 56% and is let go at 38%.
-        const double StickThreshold = 0.55;
+        // selection at 76% of its way and is let go at 62% (StickDirections.cs), and a trigger pages at 56% and is let go
+        // at 38%.
         // A trigger pulled past this pages; held, it pages on (TriggerPageMs); let go below the release, it stops.
         const double TriggerPull = 0.5;
         const double TriggerRelease = 0.3;
-        // A stick pushed past StickThreshold moves; held, it moves again as often as the runtime repeated a stick, by
-        // how far it's pushed past StickFrom.
-        const double StickFrom = 0.3;
 
         readonly Canvas viewport = new Canvas();
         readonly Canvas surface = new Canvas();
@@ -469,7 +466,7 @@ namespace Adk360.Controls
         double tileWidth, tileHeight, spacing;
         int lineTotal;
         ScrollDirection direction;
-        int stickDirection;
+        readonly StickDirections stick = new();
         int triggerDirection;
         double triggerPosition;
         readonly DispatcherTimer triggerRepeat = new DispatcherTimer();
@@ -603,7 +600,7 @@ namespace Adk360.Controls
             {
                 triggerDirection = direction;
                 triggerPosition = e.Position;
-                triggerNextPage = Environment.TickCount + StickFirstRepeatMs;
+                triggerNextPage = Environment.TickCount + StickDirections.FirstRepeatMs;
                 e.Handled = Page(direction);
                 triggerRepeat.Start();
             }
@@ -756,10 +753,6 @@ namespace Adk360.Controls
 
         readonly Glide dpadGlide, stickGlide;
         bool dpadRepeating;
-        // When the stick was pushed into its direction, and whether it has moved again since, held.
-        int stickPushed;
-        bool stickRepeating;
-        const int StickFirstRepeatMs = 375;
 
         /// <summary>
         /// How fast a held input is to move, in lines a second, before a grid quick-scrolls (see
@@ -2015,71 +2008,38 @@ namespace Adk360.Controls
         }
 
         // One move per push; held, another after 375 ms, as a held D-pad, then as fast as TilesPerSecond has it for a
-        // stick pushed that far past StickFrom: speeding up, as far as the push.
+        // stick pushed that far (StickDirections.cs): speeding up, as far as the push.
         void OnThumbStickMoved(object sender, GamePadThumbStickMovedEventArgs e)
         {
             if (e.Side != GamePadSide.Left)
                 return;
-            int direction = 0;
-            if (Math.Abs(e.XPosition) >= Math.Abs(e.YPosition))
-            {
-                if (e.XPosition > StickThreshold) direction = 2;
-                else if (e.XPosition < -StickThreshold) direction = 1;
-            }
-            else
-            {
-                if (e.YPosition > StickThreshold) direction = 3;
-                else if (e.YPosition < -StickThreshold) direction = 4;
-            }
-            double magnitude = Math.Max(Math.Abs(e.XPosition), Math.Abs(e.YPosition));
-            if (direction == 0)
-            {
-                // Let go only once it's back under StickFrom: a tap that wavers about the threshold is one push.
-                if (magnitude < StickFrom)
-                    stickDirection = 0;
+            StickDirections.Push state = stick.Follow(e, out double push);
+            if (state == StickDirections.Push.None)
                 return;
-            }
-            int lines = 1;
-            if (direction == stickDirection)
+            int direction = stick.Way, lines = 1;
+            switch (state)
             {
                 // Held: nothing more until the D-pad's first repeat would come, then a line, then the glide.
-                int held = Environment.TickCount - stickPushed;
-                if (held < StickFirstRepeatMs)
-                {
+                case StickDirections.Push.Waiting:
                     e.Handled = true;
                     return;
-                }
-                if (!stickRepeating)
-                {
-                    stickRepeating = true;
+                case StickDirections.Push.First:
                     stickGlide.Restart();
-                }
-                else
-                {
-                    double push = (magnitude - StickFrom) / (1 - StickFrom);
-                    if (Quick(Along(direction), push, stickGlide))
+                    break;
+                case StickDirections.Push.Held:
+                    if (Quick(Along(direction), push, stickGlide) || (lines = stickGlide.Lines(push)) == 0)
                     {
                         e.Handled = true;
                         return;
                     }
-                    lines = stickGlide.Lines(push);
-                    if (lines == 0)
-                    {
-                        e.Handled = true;
-                        return;
-                    }
-                }
+                    break;
+                default:
+                    EndQuick();
+                    stickGlide.Start();
+                    break;
             }
-            else
-            {
-                EndQuick();
-                stickGlide.Start();
-                stickPushed = Environment.TickCount;
-                stickRepeating = false;
-            }
-            moveHeld = direction == stickDirection;
+            moveHeld = state != StickDirections.Push.New;
             stickGlide.Moved += lines;
-            stickDirection = direction;
             switch (direction)
             {
                 case 1: e.Handled = Move(-1, 0, lines); break;

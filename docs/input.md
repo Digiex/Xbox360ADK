@@ -93,6 +93,21 @@ window `KeyBindings`. `OnScreenKeyboard` takes typed characters, Backspace and D
 The controllers' buttons also reach a title as keystrokes; the kit doesn't ask for those, so a press comes once. The
 Big Button pads aren't read.
 
+## The left stick as a D-pad
+
+A `TileGrid`, and so a list, moves by the left stick by itself. A page or control of the app's own that moves by the D-pad's
+buttons gets the stick too when it asks for it:
+
+```csharp
+StickDirections.SetIsEnabled(page, true);
+```
+
+A push then raises `GamePad.ButtonDownEvent` with `DPadLeft`, `DPadRight`, `DPadUp` or `DPadDown` on the focused element, again
+375 ms later while it's held (`IsRepeat`), and then faster the further it's pushed; letting go raises `ButtonUpEvent`. It's
+off unless asked for, as a game reads the stick itself. A `TileGrid` inside the page still takes the stick on its own, and
+isn't moved twice. For the directions without the button events, such as in a game's menu, make a `StickDirections` and give
+it each of the stick's events: `Moved(e, out bool isRepeat)` returns the way to move now, or null.
+
 ## Scrolling a page
 
 The right stick scrolls an Avalonia `ScrollViewer`, faster the further it's pushed, and a mouse's wheel does too. It's the

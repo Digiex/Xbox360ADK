@@ -130,6 +130,7 @@ static class Check
         Mouse();
         FullKeyboard();
         Scrolling();
+        Directions();
         Pause();
         Clock();
         Languages();
@@ -729,6 +730,79 @@ static class Check
         Jobs();
         Events();
     }
+
+    // The left stick as a D-pad: in a TileGrid, by itself, and in a page that asks for it.
+    static void Directions()
+    {
+        void Hold(double x, double y, int ms, Interactive on)
+        {
+            for (long until = Environment.TickCount64 + ms; Environment.TickCount64 < until; Thread.Sleep(5))
+            {
+                on.RaiseEvent(new GamePadThumbStickMovedEventArgs(GamePadSide.Left, x, y) { UserIndex = 1 });
+                Jobs();
+            }
+        }
+        var grid = new TileGrid { Width = 1000, Height = 100, Lines = 1, TileWidth = 50, TileHeight = 50, Direction = ScrollDirection.Horizontal, Items = Enumerable.Range(0, 500).Cast<object>().ToList() };
+        window.Content = grid;
+        Jobs();
+        grid.Focus();
+        Hold(0.4, 0, 30, grid);
+        Is("a stick pushed a little moves no grid", grid.SelectedIndex, 0);
+        Hold(0.8, 0, 100, grid);
+        Hold(0.4, 0, 30, grid);
+        Hold(0.8, 0, 100, grid);
+        Is("a push moves it one, wavering or not", grid.SelectedIndex, 1);
+        Hold(0, 0, 10, grid);
+        Hold(1, 0, 300, grid);
+        Is("another push another", grid.SelectedIndex, 2);
+        Hold(1, 0, 150, grid);
+        int first = grid.SelectedIndex;
+        Hold(1, 0, 500, grid);
+        Is("held it goes on, faster", (first is >= 3 and <= 5, grid.SelectedIndex > first + 2), (true, true));
+        Hold(0, 0, 10, grid);
+        int at = grid.SelectedIndex;
+        Hold(-0.8, 0.2, 30, grid);
+        Is("and back", grid.SelectedIndex, at - 1);
+        Hold(0, 0, 10, grid);
+
+        var button = new Border { Focusable = true, Width = 100, Height = 40 };
+        var page = new StackPanel { Children = { button, new Border { Child = grid2 = new TileGrid { Width = 300, Height = 60, Items = new List<object> { "a", "b" } } } } };
+        window.Content = page;
+        Jobs();
+        button.Focus();
+        Events();
+        Hold(0, 1, 30, button);
+        Is("a page that hasn't asked gets the stick alone", Events().Contains("DPad"), false);
+        Hold(0, 0, 10, button);
+        StickDirections.SetIsEnabled(page, true);
+        Events();
+        string Buttons() => string.Join(" ", Events().Split(' ').Where(s => s.Contains("DPad")));
+        Hold(0, 1, 200, button);
+        Is("one that has gets the D-pad's button", Buttons(), "+DPadUp1");
+        Hold(0, 1, 230, button);
+        string held = Buttons();
+        Is("held, again", held.StartsWith("~DPadUp1") && !held.Contains('+'), true);
+        Hold(0, 1, 400, button);
+        int fast = Buttons().Split(' ').Length;
+        Is("as often as it's pushed far", fast is >= 8 and <= 14, true);
+        Hold(1, 0.1, 30, button);
+        Is("another way lets go of the first", Buttons(), "-DPadUp +DPadRight1");
+        Hold(0, 0, 10, button);
+        Is("let go", Buttons(), "-DPadRight");
+        grid2.Focus();
+        Hold(1, 0, 30, grid2);
+        Is("a grid in it isn't moved twice", Buttons(), "");
+        Hold(0, 0, 10, grid2);
+        button.Focus();
+        StickDirections.SetIsEnabled(page, false);
+        Hold(0, 1, 30, button);
+        Is("and off again", Buttons(), "");
+        window.Content = null;
+        Jobs();
+        Events();
+    }
+
+    static TileGrid grid2;
 
     // The right stick and the wheel in a ScrollViewer, under XboxTheme's template.
     static void Scrolling()

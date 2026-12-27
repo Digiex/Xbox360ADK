@@ -9,6 +9,9 @@
 // looked for (Japanese in one font, Chinese in the next): put the console language's own first, as CJK fonts draw the
 // same characters differently. A control names a font as fonts:<name>#<family>.
 //
+// An app that wants Inter, and only the characters it hasn't from fonts of its own, calls AddFallbacks instead, and leaves
+// Adk360InterFont alone.
+//
 // The fallbacks go to Avalonia (FontManagerOptions.FontFallbacks) as a list that makes their FontFamily objects when
 // it's first read, as a character needs one: making them as the app starts held the start up by half a second.
 //
@@ -48,6 +51,7 @@ namespace Adk360.Platform;
 /// Chinese about 0.15 s on the console), so the folder's fonts are read on a thread of their own while the app makes its
 /// content, and the families given in <c>later</c> are read only when a text first needs a character they have;
 /// <see cref="Preload"/> reads one ahead of that, on the same thread.
+/// An app that keeps Inter and adds fonts for the characters it hasn't calls <see cref="AddFallbacks"/> instead.
 /// </remarks>
 /// <example>
 /// <code>
@@ -353,6 +357,42 @@ public sealed class AppFonts : FontCollectionBase
         return builder
             .ConfigureFonts(fonts => fonts.AddFontCollection(new AppFonts(name, folder, later)))
             .With(new FontManagerOptions { DefaultFamilyName = collection + family, FontFallbacks = AppFonts.fallbacks = new Fallbacks(collection, fallbacks ?? Array.Empty<string>()) });
+    }
+
+    /// <summary>
+    /// Adds the fonts in <paramref name="folder"/> to the app as the collection <c>fonts:&lt;name&gt;</c>, to be looked in
+    /// for the characters the default font hasn't: symbols, emoji, another script. The default font stays as it is, the
+    /// kit's Inter or another. An app calls it once; one that changes the default font too calls <see cref="Use"/>, which
+    /// has fallbacks of its own.
+    /// </summary>
+    /// <param name="builder">The app's builder, as <see cref="XboxApp.Run{TApp}"/>'s <c>configure</c> gets it.</param>
+    /// <param name="name">The collection's name, as in <c>fonts:&lt;name&gt;#&lt;family&gt;</c>.</param>
+    /// <param name="folder">The fonts' folder, relative to the app's own.</param>
+    /// <param name="fallbacks">The families looked in, in order. Put the console language's own first, as CJK fonts draw
+    /// the same characters differently.</param>
+    /// <param name="later">Families read only when a text first needs them: family name to file name in
+    /// <paramref name="folder"/>.</param>
+    /// <returns><paramref name="builder"/>.</returns>
+    /// <example>
+    /// <code>
+    /// XboxApp.Run&lt;App&gt;(() => new MainView(), builder => AppFonts.AddFallbacks(builder, "MyApp", "Fonts",
+    ///     new[] { "Noto Sans Symbols" }));
+    /// </code>
+    /// </example>
+    public static AppBuilder AddFallbacks(AppBuilder builder, string name, string folder, string[] fallbacks,
+                                          IReadOnlyDictionary<string, string> later = null)
+    {
+        ArgumentNullException.ThrowIfNull(fallbacks);
+        return builder
+            .ConfigureFonts(fonts => fonts.AddFontCollection(new AppFonts(name, folder, later)))
+            // Once the options are in place, whoever gave them and in whatever order: they name the default font.
+            .AfterPlatformServicesSetup(_ =>
+            {
+                FontManagerOptions options = AvaloniaLocator.Current.GetService<FontManagerOptions>();
+                if (options == null)
+                    AvaloniaLocator.CurrentMutable.Bind<FontManagerOptions>().ToConstant(options = new FontManagerOptions());
+                options.FontFallbacks = AppFonts.fallbacks = new Fallbacks("fonts:" + name + "#", fallbacks);
+            });
     }
 
     // FontManagerOptions.FontFallbacks, made when first read.

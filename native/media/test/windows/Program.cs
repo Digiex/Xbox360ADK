@@ -79,12 +79,12 @@ static class P
         var bands = new float[24]; int Highest() => Array.IndexOf(bands, bands.Max());
         Check(p.GetSpectrum(bands) && Highest() is >= 11 and <= 12 && p.Level is > 0.08 and < 0.1, "the spectrum of an 880 Hz sine", $"{Highest()} {p.Level:0.000}");
         p.Volume = 0; await Run(100); Check(p.Level > 0.08, "before the volume", p.Level); p.Volume = 1;
-        p.Pause(); await Run(200); Check(!p.GetSpectrum(bands) && bands.All(b => b == 0) && p.Level == 0, "none paused"); p.Play(); await Run(100);
         p.AudioTrack = 2; Check(p.AudioTrack == 2, "audio track"); 
         try { p.AudioTrack = 3; Check(false, "range"); } catch (ArgumentOutOfRangeException) { Check(true, "range"); }
         p.SubtitleTrack = -1; await Run(50); Check(p.SubtitleText == "" && p.SubtitleTrack == -1, "off"); Shot("off");
         try { await MediaPlayer.OpenAsync(files + "text.mp4"); Check(false, "busy"); } catch (MediaException e) { Check(e.Error == -16, "busy", e.Message); }
         var stats = p.Stats; Check(stats.FramesDropped == 0, "no frame dropped", stats);
+        p.Pause(); await Run(200); Check(!p.GetSpectrum(bands) && bands.All(b => b == 0) && p.Level == 0, "none paused");
         p.Dispose(); p.Dispose(); Check(p.SubtitleText == "" && p.AudioTrack == -1 && !p.GetSpectrum(bands) && p.Level == 0, "disposed");
         // aspect
         p = await MediaPlayer.OpenAsync(files + "change.ts"); view.Player = p; p.Play(); await Run(500); Check(Math.Abs(p.AspectRatio - 16 / 9.0) < 1e-6, "16:9", p.AspectRatio); Shot("wide");

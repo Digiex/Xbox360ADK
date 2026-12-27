@@ -383,8 +383,21 @@ animation, XAM's dialogs, files and the network. Views can be laid out in XAML t
 
 ### Fonts
 
-By default an app gets Inter (Avalonia.Fonts.Inter, 1.9 MB), which covers Latin, Greek and Cyrillic. An app with
-fonts of its own sets `<Adk360InterFont>false</Adk360InterFont>`, so Inter isn't packaged and isn't used, even when
+By default an app gets Inter (Avalonia.Fonts.Inter, 1.9 MB), which covers Latin, Greek and Cyrillic, and few symbols: no
+emoji, and only some of the arrows, stars and signs. A character no font has shows as an empty box, or nothing.
+
+To keep Inter and add fonts for what it lacks, copy their .ttf or .otf files into the app's output, in a `Fonts\` folder say,
+and name their families:
+
+```csharp
+XboxApp.Run<App>(() => new MainView(), builder => AppFonts.AddFallbacks(builder, "MyApp", "Fonts",
+    new[] { "Noto Sans Symbols", "Noto Emoji" }));
+```
+
+Each character Inter hasn't is then looked for in them, in order. Google's Noto fonts have a family for nearly every script,
+under the SIL Open Font License.
+
+To replace Inter, an app sets `<Adk360InterFont>false</Adk360InterFont>`, so Inter isn't packaged and isn't used, even when
 an older build left `Avalonia.Fonts.Inter.dll` in the app's folder on the console. It copies its .ttf or .otf
 files into its output, in a `Fonts\` folder say, and hands them to Avalonia with `Adk360.Platform.AppFonts` from
 `Run`'s configure:

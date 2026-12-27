@@ -404,6 +404,7 @@ plugins (https, HLS, request headers) to the player this way (its `LocalMediaSer
 | `State` (`Paused`, `Playing`, `Ended`, `Failed`); `StateChanged`, `Ended`, `Failed` | read and raised on the UI thread, once a frame |
 | `Output` (`Bgra`, `Planes`) | what the player makes of each frame: BGRA on the CPU (the default), or the planes for the GPU |
 | `CopyFrame(lastNumber, copy)`, `CopyPlanes(lastNumber, copy)` | the newest frame, BGRA or planes (`VideoPlanes`: the three planes, their rows, the matrix and range), for a view of the app's own; `VideoView` uses them |
+| `GetSpectrum(bands)`, `GetSamples(samples)`, `Level` | what's heard now, for bars that move with music (below) |
 | `Stats` | frames decoded, shown and dropped, the audio's frames queued, played and silent, the packets queued |
 | `Dispose()` | stops and frees the player |
 | `VideoView.SubtitleBottomMargin`, `SubtitleFontSize` | the room kept free of subtitles at the view's bottom, and their text's size |
@@ -411,6 +412,28 @@ plugins (https, HLS, request headers) to the player this way (its `LocalMediaSer
 
 With an `adkmedia.dll` older than `MediaOptions` media still opens, without them: no tracks are listed and pixels are
 taken as square.
+
+### Bars that move with music
+
+`GetSpectrum` fills as many bands as it's given, from 40 Hz to 16 kHz, with how loud each is now, 0 to 1. It's of what the
+speakers play at that moment, not of what's queued for them, and `Volume` doesn't change it. Bars look better falling slowly
+than following each value down:
+
+```csharp
+readonly float[] bands = new float[32];
+readonly double[] heights = new double[32];
+
+void EachFrame(double seconds)
+{
+    player.GetSpectrum(bands);   // zeros while paused
+    for (int i = 0; i < bands.Length; i++)
+        bars[i].Height = 200 * (heights[i] = Math.Max(bands[i], heights[i] - 1.5 * seconds));
+}
+```
+
+`Level` is the loudness of the whole, and `GetSamples` the samples themselves, mixed into one channel at 48 kHz, for a wave.
+All of them need the `adkmedia.dll` of this version of the kit or a later one: with an older one they give nothing. In xenia a
+spectrum of 32 bands takes 0.1 ms (2026-12-27); it hasn't been timed on a console.
 
 ## Sounds
 
@@ -442,7 +465,7 @@ real pace, and keeps what it's given), and plays files it makes up, from disk, f
 answer nothing, and through callback I/O:
 
 ```sh
-~/build/ffmpeg-xenon/xsdk/tests/build_host.sh        # the same FFmpeg for the PC
+~/build/ffmpeg-xenon/xsdk/tests/build_host.sh        # the same FFmpeg for the PC, as it is now: an old build lacks the subtitles
 cd native/media/test && make FFMPEG_HOST=~/build/ffmpeg-host BUILD=~/build/mediatest
 python3 run.py ~/build/mediatest/mediatest ffmpeg ~/build/mediatest/files        # a minute or more; names after it run only those
 ```
