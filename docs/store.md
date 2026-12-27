@@ -12,6 +12,8 @@ An app made with `dotnet new xbox360app` ([NuGet packages](nuget.md)) has all it
 | `silverdash-app.json` | The store's manifest: the app's name, category and summary, and what else the store shows |
 | `.github/workflows/release.yml` | The release workflow: pushing a tag builds the app and publishes its release |
 
+(Its other workflow, `build.yml`, builds every push to `main`: [Building on GitHub](github-actions.md).)
+
 ## The manifest
 
 `silverdash-app.json` beside the project says what the store shows. The template's:
@@ -53,7 +55,7 @@ must be new, empty, or a previous release's. `adk360 store <package> <out folder
 
 With `-p:Adk360Aot=true` the assets are made after the package is compiled ahead of time, from the compiled package.
 The template's release workflow does this, on a xenia-edge the build downloads
-([Ahead of time](aot.md#the-xenia-it-compiles-on)).
+([Building on GitHub](github-actions.md)).
 
 ## The release workflow
 

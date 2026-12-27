@@ -75,6 +75,7 @@ nav:
   - NuGet packages: nuget.md
   - Guides:
       - Building from source: building-from-source.md
+      - Building on GitHub: github-actions.md
       - Ahead of time: aot.md
       - Media playback: media.md
       - Native libraries: native-libraries.md

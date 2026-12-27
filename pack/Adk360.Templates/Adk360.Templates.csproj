@@ -17,6 +17,7 @@
     <!-- For a repository of the app: the Silverdash360 store's manifest, the release workflow (docs/store.md) and a
          .gitignore (packed as it is with NoDefaultExcludes). -->
     <None Include="silverdash-app.json" Pack="true" PackagePath="content\xbox360app\" />
+    <None Include="build.yml" Pack="true" PackagePath="content\xbox360app\.github\workflows\" />
     <None Include="release.yml" Pack="true" PackagePath="content\xbox360app\.github\workflows\" />
     <None Include=".gitignore" Pack="true" PackagePath="content\xbox360app\" />
   </ItemGroup>

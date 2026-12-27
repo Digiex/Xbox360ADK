@@ -23,6 +23,11 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      # What build.yml's builds have kept (it says what).
+      - uses: actions/cache@v4
+        with:
+          path: ~/.local/share/Adk360
+          key: adk360-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
       - name: Xvfb, the display xenia-edge needs
         run: which xvfb-run || (sudo apt-get update && sudo apt-get install -y xvfb)
       - name: Build the store's assets

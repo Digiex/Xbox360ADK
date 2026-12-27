@@ -121,7 +121,8 @@ with the 2 MB pool (about 1,000 lambdas) and the 8 MB one (123,500).
 ### The xenia it compiles on
 
 If you've set a xenia-edge with `adk360 configure --xenia <path>`, the images are compiled on that one. If you haven't,
-the build downloads one, so `-p:Adk360Aot=true` needs no setup, on a PC or on a build server such as GitHub's:
+the build downloads one, so `-p:Adk360Aot=true` needs no setup, on a PC or on a build server such as GitHub's
+([Building on GitHub](github-actions.md)):
 
 - It's one release of [xenia-edge](https://github.com/has207/xenia-edge) that each version of the kit names
   (`msbuild/Adk360.Build/XeniaDownload.cs`), not the latest, so a change in xenia-edge can't break a build. The file
