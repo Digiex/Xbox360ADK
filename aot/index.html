@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://digiex.github.io/Xbox360ADK/aot/">
       
       
-        <link rel="prev" href="../building-from-source/">
+        <link rel="prev" href="../github-actions/">
       
       
         <link rel="next" href="../media/">
@@ -503,6 +503,8 @@
       
         
       
+        
+      
     
     
     
@@ -564,6 +566,34 @@
     
   
     Building from source
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../github-actions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building on GitHub
   
 
     
@@ -662,6 +692,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Building an app ahead of time">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-xenia-it-compiles-on" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The xenia it compiles on
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1550,6 +1597,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Building an app ahead of time">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-xenia-it-compiles-on" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The xenia it compiles on
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1668,7 +1732,7 @@ then compiles it ahead of time there. <code>tools\Build-XboxApp.ps1 -Aot</code> 
 <p>While an assembly compiles, the console shows the app's splash image with "Compiling, please wait" on a
 dark box below the middle, its dots counting: the compiler's host draws it when <code>app.txt</code> starts <code>--aot=</code>.</p>
 <p>It takes files beside the project (<code>aot-assemblies.txt</code>, <code>app.aotprofile</code>, below) and properties:
-<code>Adk360AotCompileOn</code> (<code>Xenia</code> or <code>Devkit</code>), <code>Adk360AotJitPool</code>, <code>Adk360AotDll</code> (<code>false</code> links the images into
+<code>Adk360AotCompileOn</code> (<code>Xenia</code> or <code>Devkit</code>), <code>Adk360XeniaDownload</code> (below), <code>Adk360AotJitPool</code>, <code>Adk360AotDll</code> (<code>false</code> links the images into
 <code>default.xex</code>) and <code>Adk360AotRelink</code> (<code>true</code> links the host for this app alone, the images still in their files:
 "Native code nothing calls", below).</p>
 <p><strong>Which assemblies get images.</strong> By default:</p>
@@ -1725,6 +1789,24 @@ with the 2 MB pool (about 1,000 lambdas) and the 8 MB one (123,500).</p>
       and <code>MONO_XSDK_AOT_INSTANCE_DEPTH=3</code>.</li>
 <li>The compile runs in xenia-edge by default. <code>-p:Adk360AotCompileOn=Devkit</code> runs it on a devkit instead.</li>
 </ol>
+<h3 id="the-xenia-it-compiles-on">The xenia it compiles on<a class="headerlink" href="#the-xenia-it-compiles-on" title="Permanent link">&para;</a></h3>
+<p>If you've set a xenia-edge with <code>adk360 configure --xenia &lt;path&gt;</code>, the images are compiled on that one. If you haven't,
+the build downloads one, so <code>-p:Adk360Aot=true</code> needs no setup, on a PC or on a build server such as GitHub's
+(<a href="../github-actions/">Building on GitHub</a>):</p>
+<ul>
+<li>It's one release of <a href="https://github.com/has207/xenia-edge">xenia-edge</a> that each version of the kit names
+    (<code>msbuild/Adk360.Build/XeniaDownload.cs</code>), not the latest, so a change in xenia-edge can't break a build. The file
+    is checked against the SHA-256 the kit has for it.</li>
+<li>It's downloaded once, 18 MB on Windows and 33 MB on Linux, into <code>xenia/&lt;release&gt;</code> in the user's folder for the kit
+    (<code>%LOCALAPPDATA%\Adk360</code>, <code>~/.local/share/Adk360</code>). Its settings and caches stay there, apart from those of a xenia
+    of your own. <code>dotnet run</code> and <code>adk360 run</code> don't use it: they need a xenia that's set.</li>
+<li>It runs without graphics, sound or controllers, so it needs no graphics card.</li>
+<li>It's for x64 Windows and Linux. On macOS or an Arm PC, compile on a devkit, or set a xenia-edge of your own.</li>
+<li><strong>On Linux without a display</strong> xenia still wants an X server, and the build starts Xvfb for it if it's installed:
+    <code>sudo apt-get install xvfb</code> on Debian and Ubuntu.</li>
+<li><code>-p:Adk360XeniaDownload=false</code> (<code>--no-xenia-download</code> with <code>adk360 aot</code>) turns the download off: the build then
+    stops if no xenia is set.</li>
+</ul>
 <p><strong>Where the images go.</strong> Each image becomes a title DLL beside the host, <code>&lt;assembly&gt;.ni.dll</code>, and the host is the
 profile's <code>aot\host.xex</code>, which holds none (<a href="#images-in-nidll-files">Images in .ni.dll files</a>). Nothing runs in WSL.
 <code>-p:Adk360AotDll=false</code> (<code>-NoDll</code> with the scripts) assembles the images in WSL and links them with the host into the
@@ -2124,7 +2206,7 @@ there each run is started by hand (<code>tools\Test-XboxApp.ps1</code> three tim
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../building-from-source/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Building from source">
+          <a href="../github-actions/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Building on GitHub">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -2134,7 +2216,7 @@ there each run is started by hand (<code>tools\Test-XboxApp.ps1</code> three tim
                 Previous
               </span>
               <div class="md-ellipsis">
-                Building from source
+                Building on GitHub
               </div>
             </div>
           </a>

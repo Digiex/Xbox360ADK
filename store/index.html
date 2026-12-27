@@ -503,6 +503,8 @@
       
         
       
+        
+      
     
     
     
@@ -564,6 +566,34 @@
     
   
     Building from source
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../github-actions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building on GitHub
   
 
     
@@ -1595,6 +1625,7 @@ and listed by itself. What a release carries is in the store's
 </tr>
 </tbody>
 </table>
+<p>(Its other workflow, <code>build.yml</code>, builds every push to <code>main</code>: <a href="../github-actions/">Building on GitHub</a>.)</p>
 <h2 id="the-manifest">The manifest<a class="headerlink" href="#the-manifest" title="Permanent link">&para;</a></h2>
 <p><code>silverdash-app.json</code> beside the project says what the store shows. The template's:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
@@ -1628,8 +1659,8 @@ and values, file names the console's drives don't take, a package over 1 GB, a p
 must be new, empty, or a previous release's. <code>adk360 store &lt;package&gt; &lt;out folder&gt; --manifest &lt;silverdash-app.json&gt;
 [--version &lt;version&gt;]</code> does the same for a package made another way.</p>
 <p>With <code>-p:Adk360Aot=true</code> the assets are made after the package is compiled ahead of time, from the compiled package.
-The release workflow doesn't compile ahead of time, as AOT compiles on xenia or a devkit, which GitHub's runners
-don't have.</p>
+The template's release workflow does this, on a xenia-edge the build downloads
+(<a href="../github-actions/">Building on GitHub</a>).</p>
 <h2 id="the-release-workflow">The release workflow<a class="headerlink" href="#the-release-workflow" title="Permanent link">&para;</a></h2>
 <p>With the app's repository on GitHub, a release is a tag:</p>
 <div class="highlight"><pre><span></span><code><span class="n">git</span> <span class="n">tag</span> <span class="n">v1</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span>
@@ -1637,7 +1668,8 @@ don't have.</p>
 </code></pre></div>
 <p>The template's <code>.github/workflows/release.yml</code> then, on GitHub's Ubuntu runner:</p>
 <ol>
-<li>publishes the app with <code>-p:Adk360Store=true</code> and the tag's version (<code>v1.0.0</code> is <code>1.0.0</code>);</li>
+<li>publishes the app, compiled ahead of time so it starts and runs faster, with <code>-p:Adk360Aot=true</code>,
+      <code>-p:Adk360Store=true</code> and the tag's version (<code>v1.0.0</code> is <code>1.0.0</code>);</li>
 <li>attests the zip with <a href="https://github.com/actions/attest-build-provenance"><code>actions/attest-build-provenance</code></a>, so
       the store shows the app as built from source;</li>
 <li>creates the tag's release as a draft with the assets, then publishes it, so the store never reads a release that's
