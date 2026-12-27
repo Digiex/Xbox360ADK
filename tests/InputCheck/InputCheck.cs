@@ -684,6 +684,45 @@ static class Check
         for (long until = Environment.TickCount64 + 200; Environment.TickCount64 < until; Thread.Sleep(5))
             Jobs();
         Is("X deletes one, more while it's held, and stops", (once, held < 27 && held > 10, keyboard.Text.Length), (29, true, held));
+        // Lower than its keys: rows scroll out of view and back, and each key in view still shows what it types.
+        keyboard = new OnScreenKeyboard { Width = 600, Height = 180, IsFull = true };
+        window.Content = keyboard;
+        Jobs();
+        keyboard.Focus();
+        string wrong = "";
+        void Look(string after)
+        {
+            for (int i = 0; i < 40; i++)
+            {
+                Frame();
+                Jobs();
+                XsdkPlatform.Render();
+                Thread.Sleep(10);
+            }
+            string[] shown = keyboard.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t.Text?.Length == 1).Select(t => t.Text).ToArray();
+            string stray = string.Concat(shown.Where(t => !keyboard.Items.Contains(t)));
+            if (stray != "" || shown.Length < 20 || shown.Distinct().Count() != shown.Length)
+                wrong += $"{after}: {string.Concat(shown)}; ";
+        }
+        Look("at first");
+        keyboard.Press(OnScreenKeyboard.Shift);
+        Look("shift");
+        keyboard.SelectItem(OnScreenKeyboard.Clear);
+        Look("the last row");
+        keyboard.Press(OnScreenKeyboard.SymbolsKey);
+        Look("symbols there");
+        keyboard.SelectedIndex = 0;
+        Look("the first row");
+        keyboard.Press(OnScreenKeyboard.SymbolsKey);
+        Look("letters again");
+        keyboard.SelectItem(OnScreenKeyboard.Clear);
+        Look("the last row again");
+        Is("keys that scroll show what they type", wrong, "");
+        keyboard.Text = "xxxxxx";
+        keyboard.RaiseEvent(new GamePadButtonEventArgs(GamePad.ButtonDownEvent, GamePadButton.X, false));
+        for (long until = Environment.TickCount64 + 700; Environment.TickCount64 < until; Thread.Sleep(5))
+            Jobs();
+        Is("an app's own X with no release deletes one", keyboard.Text, "xxxxx");
         var search = new OnScreenKeyboard();
         Is("one that isn't full is as it was", string.Concat(search.Items), OnScreenKeyboard.DefaultLetters + "spacedelclear");
         window.Content = null;

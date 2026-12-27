@@ -105,7 +105,8 @@ StickScroll.SetIsEnabled(page, false);   // this one stays still
 StickScroll.Speed = 2000;                // pixels a second, pushed all the way; 1500 by default
 ```
 
-An app that uses the right stick for something else sets `Handled` in its own `ThumbStickMovedEvent` handler. A long list
+An app that uses the right stick for something else sets `Handled` in its own `ThumbStickMovedEvent` handler, on the page or
+anything else below the window: the scrolling comes before a handler on the window itself. A long list
 is still a `TileGrid`'s job: it makes only the tiles in view, where a `ScrollViewer` holds every row.
 
 ## The mouse

@@ -70,7 +70,7 @@ namespace Adk360.Controls
 
         string text = "";
         string letters, symbols = DefaultSymbols;
-        bool full, showsSymbols;
+        bool full, showsSymbols, deleted;
         Shifted shifted;
         readonly Avalonia.Threading.DispatcherTimer deleting = new();
         // The grid's items, and how many of them are characters; and each tile's text by its key.
@@ -107,6 +107,18 @@ namespace Adk360.Controls
             });
             AddHandler(GamePad.ButtonDownEvent, (_, e) =>
             {
+                // After the grid's own handler, which had X delete (ItemButton, below). Held, it goes on; only a
+                // controller's: the kit always lets go of one, when the Guide opens or it's unplugged too, where a press
+                // an app raises itself may have no release.
+                if (e.Button == GamePadButton.X && deleted && e.UserIndex >= 0)
+                {
+                    deleting.Interval = TimeSpan.FromMilliseconds(DeleteFirstMs);
+                    deleting.Start();
+                }
+                deleted = false;
+            }, handledEventsToo: true);
+            AddHandler(GamePad.ButtonDownEvent, (_, e) =>
+            {
                 if (!full || e.Handled || e.Button is not (GamePadButton.LeftStick or GamePadButton.RightStick))
                     return;
                 Press(e.Button == GamePadButton.LeftStick ? Shift : SymbolsKey);
@@ -125,9 +137,7 @@ namespace Adk360.Controls
                 if (e.Button == GamePadButton.X)
                 {
                     Press(Delete);
-                    // Held, it goes on.
-                    deleting.Interval = TimeSpan.FromMilliseconds(DeleteFirstMs);
-                    deleting.Start();
+                    deleted = true;
                     e.Handled = true;
                 }
                 else if (e.Button == GamePadButton.Y && SystemKeyboard)
