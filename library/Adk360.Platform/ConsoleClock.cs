@@ -61,6 +61,10 @@ public static class ConsoleClock
     // How far behind a clock that's newer than the app has to be to be set: certificates go by days.
     static readonly TimeSpan Tolerance = TimeSpan.FromHours(1);
 
+    // An answer from later than this after the app was made is taken for a wrong one: the clock is only ever set forward, so
+    // the kit wouldn't set it back.
+    const int MostYears = 25;
+
     static readonly object runLock = new();
     static Task<bool> running;
     static bool datesChecked;
@@ -151,6 +155,8 @@ public static class ConsoleClock
                     DateTime now = Ask(new IPEndPoint(found[0], Port));
                     if (now < built)
                         throw new InvalidOperationException($"the server's time, {now:u}, is older than the app");
+                    if (now > built.AddYears(MostYears))
+                        throw new InvalidOperationException($"the server's time, {now:u}, is over {MostYears} years after the app was made");
                     if (!older && now - DateTime.UtcNow < Tolerance)
                     {
                         Console.WriteLine(DateTime.UtcNow - now < Tolerance ? "ConsoleClock: the clock is right: it's the server's certificate"

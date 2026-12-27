@@ -2026,7 +2026,10 @@ namespace Adk360.Controls
                 case StickDirections.Push.First:
                     // One that came from another control speeds up from here.
                     if (stick.Joined)
+                    {
+                        EndQuick();
                         stickGlide.Start();
+                    }
                     else
                         stickGlide.Restart();
                     break;

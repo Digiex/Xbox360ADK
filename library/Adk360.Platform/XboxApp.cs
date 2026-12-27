@@ -586,6 +586,8 @@ public static partial class XboxApp
         {
             // Its exit code may be 0 still, from Exit or Restart before the exception.
             restarting = false;
+            if (exitCode == 0)
+                exitCode = 1;
             CrashEventArgs report = CrashReport.FromException(crash);
             if (CrashReport.Announce(report, Crashed) && !(renders && ShowCrash(report, root, keepPresenting, keepBrushes, renderer, gpu)))
                 CrashReport.WriteLastExit(report);

@@ -837,11 +837,17 @@ static class Check
         Push(0, -1, 150);
         Is("a push that goes from a button into a list stops at its first", (list.IsKeyboardFocusWithin, list.SelectedIndex), (true, 0));
         Push(0, -1, 400);
-        Is("and goes on when it's held", list.SelectedIndex > 1, true);
+        Is("and goes on when it's held, slowly at first", list.SelectedIndex is >= 1 and <= 6 ? "1 to 6" : $"{list.SelectedIndex}", "1 to 6");
         Push(0, 0, 10);
         list.SelectedIndex = 0;
         Push(0, 1, 150);
         Is("and out of the list, to the button and no further", button.IsFocused, true);
+        Events();
+        Push(0, 1, 350);
+        Is("and on from there when it's held", top.IsFocused, true);
+        Push(0, 0, 10);
+        string left = Buttons();
+        Is("as a held button, which is then let go", left.StartsWith("~DPadUp1") && left.EndsWith("-DPadUp") && !left.Contains('+'), true);
         // Let go where nothing follows the stick, then pushed the same way.
         Push(0, -1, 50);
         window.Focusable = true;
