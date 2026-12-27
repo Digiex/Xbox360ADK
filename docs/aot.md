@@ -131,7 +131,7 @@ the build downloads one, so `-p:Adk360Aot=true` needs no setup, on a PC or on a 
   (`%LOCALAPPDATA%\Adk360`, `~/.local/share/Adk360`, `~/Library/Application Support/Adk360`). Its settings and caches stay there, apart from those of a xenia
   of your own. `dotnet run` and `adk360 run` don't use it: they need a xenia that's set.
 - It runs without graphics, sound or controllers, so it needs no graphics card.
-- It's for x64 Windows and Linux, and after 1.3.0 for Macs with Apple silicon and macOS 15 or later. On another PC,
+- It's for x64 Windows and Linux, and from 1.3.1 on for Macs with Apple silicon and macOS 15 or later. On another PC,
   compile on a devkit, or set a xenia-edge of your own if there's one for it.
 - **On a Mac with 1.3.0 or earlier**, set xenia-edge's macOS build yourself: copy `Xenia-edge.app` out of the `.dmg`,
   then `adk360 configure --xenia <folder>/Xenia-edge.app/Contents/MacOS/Xenia-edge`. On an M1 with macOS 15.7 it
