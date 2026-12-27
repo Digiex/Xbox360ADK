@@ -58,6 +58,7 @@
                             tools\Build-XboxApp.ps1 -Aot does): aot-assemblies.txt beside the project chooses the
                             assemblies, app.aotprofile beside it has only the methods it lists compiled (docs/aot.md)
       Adk360AotCompileOn    Xenia (the default) or Devkit: where missing images are compiled
+      Adk360XeniaDownload   false: don't download xenia-edge to compile on when the settings have no Xenia
       Adk360AotJitPool      the host's .jit pool's size, e.g. 0x1000000, at least 0x200000 (default: 8 MB)
       Adk360AotDll          false: the images linked into default.xex (in WSL), not in .ni.dll files beside the
                             profile's host (the default)
@@ -295,6 +296,7 @@
     <PropertyGroup Condition="'$(_Adk360AotLinked)' != 'true'">
       <_Adk360AotArgs>&quot;$(_Adk360PublishDir)&quot; --runtime-profile &quot;$(_Adk360RuntimeProfileDir)&quot;</_Adk360AotArgs>
       <_Adk360AotArgs Condition="'$(Adk360AotCompileOn)' != ''">$(_Adk360AotArgs) --compile-on $(Adk360AotCompileOn)</_Adk360AotArgs>
+      <_Adk360AotArgs Condition="'$(Adk360XeniaDownload)' == 'false'">$(_Adk360AotArgs) --no-xenia-download</_Adk360AotArgs>
       <_Adk360AotArgs Condition="'$(Adk360AotJitPool)' != ''">$(_Adk360AotArgs) --jit-pool $(Adk360AotJitPool)</_Adk360AotArgs>
       <!-- One name a line; # starts a comment. -->
       <_Adk360AotArgs Condition="Exists('$(_Adk360AotList)')">$(_Adk360AotArgs) --assemblies-file &quot;$(_Adk360AotList)&quot;</_Adk360AotArgs>

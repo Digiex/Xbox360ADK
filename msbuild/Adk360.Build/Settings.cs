@@ -13,7 +13,7 @@ static class Settings
     // Each setting, and what it's for.
     public static readonly (string Name, string Option, string For)[] All =
     {
-        ("Xenia", "--xenia", "xenia-edge's executable (adk360 run, AOT compiles on Xenia)"),
+        ("Xenia", "--xenia", "xenia-edge's executable (adk360 run; an AOT build downloads one if this isn't set)"),
         ("Devkit", "--devkit", "a devkit's or an XBDM console's address (adk360 devkit)"),
         ("Runtime", "--runtime", "a dotnet-runtime-xenon checkout, built (tools\\New-RuntimeProfile.ps1, in a clone)"),
         ("Xsdk", "--xsdk", "the xsdk checkout, as a path in WSL or on Linux (tools\\New-RuntimeProfile.ps1)"),

@@ -2,7 +2,8 @@
 #
 # Builds the app with the tag's version (v1.0.0 is 1.0.0), writes the store's assets with -p:Adk360Store=true
 # (silverdash-app.json beside the project says the rest), attests the zip, so the store shows the app as built from
-# source, and publishes them as the tag's GitHub release. The kit's docs: https://digiex.github.io/Xbox360ADK/store/
+# source, and publishes them as the tag's GitHub release. The app is compiled ahead of time (-p:Adk360Aot=true), on a
+# xenia-edge the build downloads. The kit's docs: https://digiex.github.io/Xbox360ADK/store/
 name: Release
 
 on:
@@ -22,8 +23,10 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      - name: Xvfb, the display xenia-edge needs
+        run: which xvfb-run || (sudo apt-get update && sudo apt-get install -y xvfb)
       - name: Build the store's assets
-        run: dotnet publish -c Release -p:Adk360Store=true -p:Version="${GITHUB_REF_NAME#v}"
+        run: dotnet publish -c Release -p:Adk360Aot=true -p:Adk360Store=true -p:Version="${GITHUB_REF_NAME#v}"
       - uses: actions/attest-build-provenance@v2
         with:
           subject-path: bin/Release/store/*.zip

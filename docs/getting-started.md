@@ -11,7 +11,8 @@ samples.
   that page lists. Every step below is a `dotnet` command; nothing needs PowerShell.
 - **An internet connection** for the first build, which fetches the kit's packages and Avalonia from NuGet.
 - **An Xbox 360 that runs unsigned code** (RGH or JTAG), or a devkit.
-- **Optional:** [xenia-edge](https://github.com/has207/xenia-edge), to try apps on the PC.
+- **Optional:** [xenia-edge](https://github.com/has207/xenia-edge), to try apps on the PC. (Compiling an app ahead of
+  time downloads one of its own.)
 
 That's all: the packages have the runtime built already. WSL and the runtime's sources are needed only to change the
 runtime ([Building from source](building-from-source.md)).

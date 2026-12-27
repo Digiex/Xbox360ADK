@@ -54,7 +54,7 @@ While an assembly compiles, the console shows the app's splash image with "Compi
 dark box below the middle, its dots counting: the compiler's host draws it when `app.txt` starts `--aot=`.
 
 It takes files beside the project (`aot-assemblies.txt`, `app.aotprofile`, below) and properties:
-`Adk360AotCompileOn` (`Xenia` or `Devkit`), `Adk360AotJitPool`, `Adk360AotDll` (`false` links the images into
+`Adk360AotCompileOn` (`Xenia` or `Devkit`), `Adk360XeniaDownload` (below), `Adk360AotJitPool`, `Adk360AotDll` (`false` links the images into
 `default.xex`) and `Adk360AotRelink` (`true` links the host for this app alone, the images still in their files:
 "Native code nothing calls", below).
 
@@ -117,6 +117,24 @@ with the 2 MB pool (about 1,000 lambdas) and the 8 MB one (123,500).
 2. It writes PowerPC assembly text, with the options the bench's images used: `hybrid`, `MONO_XSDK_AOT_INSTANCES=calls`
    and `MONO_XSDK_AOT_INSTANCE_DEPTH=3`.
 3. The compile runs in xenia-edge by default. `-p:Adk360AotCompileOn=Devkit` runs it on a devkit instead.
+
+### The xenia it compiles on
+
+If you've set a xenia-edge with `adk360 configure --xenia <path>`, the images are compiled on that one. If you haven't,
+the build downloads one, so `-p:Adk360Aot=true` needs no setup, on a PC or on a build server such as GitHub's:
+
+- It's one release of [xenia-edge](https://github.com/has207/xenia-edge) that each version of the kit names
+  (`msbuild/Adk360.Build/XeniaDownload.cs`), not the latest, so a change in xenia-edge can't break a build. The file
+  is checked against the SHA-256 the kit has for it.
+- It's downloaded once, 18 MB on Windows and 33 MB on Linux, into `xenia/<release>` in the user's folder for the kit
+  (`%LOCALAPPDATA%\Adk360`, `~/.local/share/Adk360`). Its settings and caches stay there, apart from those of a xenia
+  of your own. `dotnet run` and `adk360 run` don't use it: they need a xenia that's set.
+- It runs without graphics, sound or controllers, so it needs no graphics card.
+- It's for x64 Windows and Linux. On macOS or an Arm PC, compile on a devkit, or set a xenia-edge of your own.
+- **On Linux without a display** xenia still wants an X server, and the build starts Xvfb for it if it's installed:
+  `sudo apt-get install xvfb` on Debian and Ubuntu.
+- `-p:Adk360XeniaDownload=false` (`--no-xenia-download` with `adk360 aot`) turns the download off: the build then
+  stops if no xenia is set.
 
 **Where the images go.** Each image becomes a title DLL beside the host, `<assembly>.ni.dll`, and the host is the
 profile's `aot\host.xex`, which holds none ([Images in .ni.dll files](#images-in-nidll-files)). Nothing runs in WSL.

@@ -32,7 +32,7 @@ dotnet build -c Release
 
 makes `bin\Release\xbox`, the package `default.xex` starts from, as in a clone. `dotnet publish` makes it in the
 publish folder, and `dotnet publish -c Release -p:Adk360Aot=true` compiles it ahead of time ([Ahead of
-time](aot.md)), on xenia by default, with no WSL. `-p:Adk360Store=true` also writes a release for the Silverdash360
+time](aot.md)), on xenia by default, which it downloads if you have none set, with no WSL. `-p:Adk360Store=true` also writes a release for the Silverdash360
 store, and the template's `.github/workflows/release.yml` publishes one from a tag ([The Silverdash360
 store](store.md)).
 
@@ -57,7 +57,8 @@ adk360 devkit bin/Release/xbox
   (`default.log`), the console's debug output and its `out` folder when it ends. It waits `--seconds` (300 by
   default); after that the app is left running on the console, the debug output stops being recorded, and what the
   log and the `out` folder hold so far is brought back.
-- `adk360 aot <package> --runtime-profile <profile>` compiles a package ahead of time, as `-p:Adk360Aot=true` does.
+- `adk360 aot <package> --runtime-profile <profile>` compiles a package ahead of time, as `-p:Adk360Aot=true` does,
+  downloading a xenia-edge to compile on if none is set ([The xenia it compiles on](aot.md#the-xenia-it-compiles-on)).
 
 The tool is .NET with no native code, and the SDK's build runs the same tool with `dotnet`: nothing in building,
 publishing, AOT or running needs PowerShell or Windows ([On Linux and macOS](#on-linux-and-macos)).
@@ -115,7 +116,7 @@ The packages make and run apps; they don't make the runtime. What needs the runt
 Nothing is written in the NuGet cache. Compiled AOT images are kept in the user's folder for the kit
 (`%LOCALAPPDATA%\Adk360` on Windows, `~/.local/share/Adk360` on Linux), in `aot-images/<the runtime's AotCompiler id>`, the
 same place a clone keeps them, so a new version of the runtime starts with no images and an old one keeps its own.
-The settings are in `config.json` there.
+The xenia-edge an AOT build downloads is in `xenia` there, and the settings are in `config.json`.
 
 ## Handing out an app
 

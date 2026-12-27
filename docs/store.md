@@ -52,8 +52,8 @@ must be new, empty, or a previous release's. `adk360 store <package> <out folder
 [--version <version>]` does the same for a package made another way.
 
 With `-p:Adk360Aot=true` the assets are made after the package is compiled ahead of time, from the compiled package.
-The release workflow doesn't compile ahead of time, as AOT compiles on xenia or a devkit, which GitHub's runners
-don't have.
+The template's release workflow does this, on a xenia-edge the build downloads
+([Ahead of time](aot.md#the-xenia-it-compiles-on)).
 
 ## The release workflow
 
@@ -66,7 +66,8 @@ git push origin v1.0.0
 
 The template's `.github/workflows/release.yml` then, on GitHub's Ubuntu runner:
 
-1. publishes the app with `-p:Adk360Store=true` and the tag's version (`v1.0.0` is `1.0.0`);
+1. publishes the app, compiled ahead of time so it starts and runs faster, with `-p:Adk360Aot=true`,
+   `-p:Adk360Store=true` and the tag's version (`v1.0.0` is `1.0.0`);
 2. attests the zip with [`actions/attest-build-provenance`](https://github.com/actions/attest-build-provenance), so
    the store shows the app as built from source;
 3. creates the tag's release as a draft with the assets, then publishes it, so the store never reads a release that's

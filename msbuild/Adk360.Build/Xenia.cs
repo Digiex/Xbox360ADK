@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading;
 
@@ -42,10 +43,13 @@ static class Xenia
         return 0;
     }
 
-    // Runs the package and gives its log; each new line of it goes to onLine as it's written.
-    public static string Start(string package, double seconds, bool headless, Action<string> onLine)
+    // Runs the package and gives its log; each new line of it goes to onLine as it's written. xenia and more: another
+    // xenia than the setting's, and its own arguments (XeniaDownload.cs).
+    public static string Start(string package, double seconds, bool headless, Action<string> onLine, string xenia = null, string[] more = null)
     {
-        string xenia = Settings.Require("Xenia");
+        xenia ??= Settings.Require("Xenia");
+        if (!File.Exists(xenia))
+            throw new FileNotFoundException($"no xenia at {xenia}, which the Xenia setting names: adk360 configure --xenia <path>");
         package = Path.GetFullPath(package);
         string xex = Path.Combine(package, "default.xex");
         if (!File.Exists(xex))
@@ -53,8 +57,17 @@ static class Xenia
         string logFile = Path.Combine(package, "default.log"), xeniaLog = Path.Combine(package, "xenia.log");
         File.Delete(logFile);
         File.Delete(xeniaLog);
-        // xenia's own console output (its log, warnings) is xenia.log's: dropped here, so the app's log is what shows.
-        var start = new ProcessStartInfo(xenia) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+        // xenia's own console output (its log, warnings) is xenia.log's: not shown, so the app's log is what shows. Its
+        // last lines are kept for when there's no log, as when xenia itself didn't start.
+        string display = headless ? XeniaDownload.VirtualDisplay() : null;
+        var start = new ProcessStartInfo(display ?? xenia) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+        if (display != null)
+        {
+            start.ArgumentList.Add("-a");
+            start.ArgumentList.Add(xenia);
+        }
+        foreach (string argument in more ?? Array.Empty<string>())
+            start.ArgumentList.Add(argument);
         foreach (string argument in new[]
         {
             "--unattended=true", $"--disable_ui={(headless ? "true" : "false")}", $"--log_file={xeniaLog}", "--log_level=2",
@@ -62,8 +75,20 @@ static class Xenia
         })
             start.ArgumentList.Add(argument);
         using Process process = Process.Start(start);
-        process.OutputDataReceived += (_, _) => { };
-        process.ErrorDataReceived += (_, _) => { };
+        var last = new Queue<string>();
+        void Keep(string line)
+        {
+            if (string.IsNullOrWhiteSpace(line))
+                return;
+            lock (last)
+            {
+                last.Enqueue(line);
+                if (last.Count > 10)
+                    last.Dequeue();
+            }
+        }
+        process.OutputDataReceived += (_, e) => Keep(e.Data);
+        process.ErrorDataReceived += (_, e) => Keep(e.Data);
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
         // Ctrl+C ends xenia too, so it isn't left running.
@@ -95,7 +120,11 @@ static class Xenia
         {
             Console.CancelKeyPress -= cancel;
         }
-        return ReadShared(logFile) ?? $"no default.log: see {xeniaLog}\n";
+        if (ReadShared(logFile) is string written)
+            return written;
+        process.WaitForExit(2000);
+        lock (last)
+            return $"no default.log: see {xeniaLog}\n" + string.Concat(last.Select(l => $"  xenia: {l}\n"));
     }
 
     // A file the host may still be writing.

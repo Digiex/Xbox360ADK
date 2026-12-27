@@ -8,7 +8,8 @@
 //    and those of the package's assemblies it references.
 // 2. A missing image is compiled by the runtime itself: the profile's aot/compiler.xex runs over a copy of the package,
 //    in xenia-edge (--compile-on Xenia, the default) or on a devkit (--compile-on Devkit), with
-//    "--aot=static,asmonly,<options>", and writes PowerPC assembly text.
+//    "--aot=static,asmonly,<options>", and writes PowerPC assembly text. With no Xenia setting, xenia-edge is
+//    downloaded (XeniaDownload.cs), unless --no-xenia-download.
 // Then the host, the profile's aot/host.xex, is copied in as default.xex with its JIT pool grown to --jit-pool's bytes
 // (8 MB by default; HostXex.cs) and the title the package step gave the app, and each image becomes a title DLL beside it, <assembly>.ni.dll (NiDll.cs), laid out
 // from the host's end (or --dll-base), the framework's first and the app's last, below 0x8C000000; ni.txt lists them
@@ -39,7 +40,7 @@ static class Aot
         string package = null, runtimeProfile = null, options = DefaultOptions, compileOn = "Xenia", profile = null, imageCache = null, compileOnly = null;
         string dllBase = null;
         uint? jitPool = null;
-        bool profileOnly = false;
+        bool profileOnly = false, download = true;
         double compileSeconds = 7200;
         var assemblies = new List<string>();
         List<string> env = null;
@@ -64,6 +65,7 @@ static class Aot
                 case "--jit-pool": jitPool = ParseBytes(Value()); break;
                 case "--image-cache": imageCache = Value(); break;
                 case "--compile-only": compileOnly = Value(); break;
+                case "--no-xenia-download": download = false; break;
                 default:
                     if (package != null || args[i].StartsWith("--"))
                         throw new ArgumentException($"aot: unexpected {args[i]}");
@@ -72,7 +74,7 @@ static class Aot
             }
         }
         if (package == null || runtimeProfile == null)
-            throw new ArgumentException("usage: aot <package> --runtime-profile <profile> [--assembly <name>]... [--compile-on Xenia|Devkit] [--profile <file> [--profile-only]] [--compile-only <list>]");
+            throw new ArgumentException("usage: aot <package> --runtime-profile <profile> [--assembly <name>]... [--compile-on Xenia|Devkit] [--no-xenia-download] [--profile <file> [--profile-only]] [--compile-only <list>]");
         if (compileOn != "Xenia" && compileOn != "Devkit")
             throw new ArgumentException($"aot: --compile-on is Xenia or Devkit, not {compileOn}");
         if (profile != null && !File.Exists(profile))
@@ -166,7 +168,7 @@ static class Aot
 
         var missing = images.Where(i => !File.Exists(i.Image)).ToList();
         if (missing.Count > 0)
-            Compile(package, compiler, missing, options, env, profile, profileOnly, compileOn, compileSeconds);
+            Compile(package, compiler, missing, options, env, profile, profileOnly, compileOn, download, compileSeconds);
 
         if (compileOnly != null)
         {
@@ -277,8 +279,16 @@ static class Aot
     }
 
     static void Compile(string package, string compiler, List<(string Name, string Image)> missing, string options, List<string> env,
-        string profile, bool profileOnly, string compileOn, double seconds)
+        string profile, bool profileOnly, string compileOn, bool download, double seconds)
     {
+        // The user's xenia, else the one the kit downloads.
+        string xenia = null;
+        string[] xeniaArguments = null;
+        if (compileOn == "Xenia" && download && Settings.Get("Xenia") == null)
+        {
+            xenia = XeniaDownload.Get();
+            xeniaArguments = XeniaDownload.Arguments;
+        }
         // The compiler runs over a copy of the package, so that each assembly finds its references as the app does.
         string work = Path.Combine(Path.GetTempPath(), $"adk360-aot-{Guid.NewGuid():n}");
         Directory.CreateDirectory(work);
@@ -315,11 +325,13 @@ static class Aot
                 string produced;
                 if (compileOn == "Xenia")
                 {
-                    Xenia.Start(work, seconds, true, line =>
+                    string log = Xenia.Start(work, seconds, true, line =>
                     {
                         if (Progress.IsMatch(line))
                             Console.WriteLine($"  {line}");
-                    });
+                    }, xenia, xeniaArguments);
+                    if (log.StartsWith("no default.log"))
+                        Console.Write(log[(log.IndexOf('\n') + 1)..]);
                     produced = Path.Combine(work, "out", file);
                 }
                 else
