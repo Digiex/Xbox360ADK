@@ -757,6 +757,78 @@ public sealed unsafe class MediaPlayer : IDisposable
     }
 
     /// <summary>
+    /// How loud what's heard now is, by pitch, for bars that move with music: as many bands as <paramref name="bands"/> has
+    /// room for, up to 256, from 40 Hz to 16 kHz, each 0 (quiet: 70 dB under the loudest a file can have, or less) to 1
+    /// (10 dB under it, or more). It's of what the speakers play now, not of what's queued for them, and doesn't change
+    /// with <see cref="Volume"/>. Ask once a frame; it costs nothing when it isn't asked for.
+    /// </summary>
+    /// <returns><c>false</c>, and all zeros, when nothing is heard: paused, waiting for the network, ended, no audio; and
+    /// with an adkmedia.dll older than this.</returns>
+    public bool GetSpectrum(Span<float> bands)
+    {
+        bands.Clear();
+        if (id == 0 || noSamples || bands.IsEmpty)
+            return false;
+        if (bands.Length > 256)
+            throw new ArgumentException("at most 256 bands", nameof(bands));
+        try
+        {
+            fixed (float* to = bands)
+                return adk_media_spectrum(id, to, bands.Length) == 1;
+        }
+        catch (EntryPointNotFoundException)
+        {
+            noSamples = true;
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// The newest samples heard, for a wave or a level of the app's own: as many as <paramref name="samples"/> has room for,
+    /// up to 4096, the oldest first, 48,000 a second, the channels mixed into one, -1 to 1 but for loud surround sound. As
+    /// <see cref="GetSpectrum"/>, they're of what the speakers play now, before <see cref="Volume"/>.
+    /// </summary>
+    /// <returns><c>false</c>, and all zeros, as <see cref="GetSpectrum"/>.</returns>
+    public bool GetSamples(Span<float> samples)
+    {
+        samples.Clear();
+        if (id == 0 || noSamples || samples.IsEmpty)
+            return false;
+        if (samples.Length > 4096)
+            throw new ArgumentException("at most 4096 samples", nameof(samples));
+        try
+        {
+            fixed (float* to = samples)
+                return adk_media_samples(id, to, samples.Length) == 1;
+        }
+        catch (EntryPointNotFoundException)
+        {
+            noSamples = true;
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// How loud what's heard now is, 0 to 1: the root mean square of the last 21 ms (<see cref="GetSamples"/>), 0.71 for a
+    /// sine as loud as a file can have it. Music is mostly 0.05 to 0.3.
+    /// </summary>
+    public double Level
+    {
+        get
+        {
+            Span<float> samples = stackalloc float[1024];
+            if (!GetSamples(samples))
+                return 0;
+            double power = 0;
+            foreach (float sample in samples)
+                power += sample * sample;
+            return Math.Min(1, Math.Sqrt(power / samples.Length));
+        }
+    }
+
+    static bool noSamples;
+
+    /// <summary>
     /// What a statistics overlay shows, by key: "video" and "audio" (FFmpeg's description of each stream, such as
     /// "Video: hevc (Main 10), yuv420p10le(tv), 1920x1080"), "container", "bitrate", "video_bitrate" and "audio_bitrate"
     /// (bits a second as the file gives them, 0 if not), "read_bytes" (read so far), "video_queue_bytes" and
@@ -967,6 +1039,8 @@ public sealed unsafe class MediaPlayer : IDisposable
     [DllImport(Dll, EntryPoint = "#33")] static extern int adk_media_set_track(int id, int kind, int track);
     [DllImport(Dll, EntryPoint = "#34")] static extern int adk_media_subtitle(int id, int number, byte* text, int bytes, int* picture);
     [DllImport(Dll, EntryPoint = "#35")] static extern int adk_media_subtitle_pixels(int id, int number, byte* pixels, int stride);
+    [DllImport(Dll, EntryPoint = "#36")] static extern int adk_media_samples(int id, float* samples, int count);
+    [DllImport(Dll, EntryPoint = "#37")] static extern int adk_media_spectrum(int id, float* bands, int count);
 
     [DllImport("__Internal")] static extern nint adk_native_log_sink();
 }

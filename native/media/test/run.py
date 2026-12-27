@@ -302,6 +302,20 @@ def audio_switch():
 
 
 @test
+def spectrum():
+    out = play('many.mkv', 'bands=32', 'play', 'wait=1000', 'bands=32', 'bands=64', 'audio=2', 'wait=1500', 'bands=32', 'volume=0',
+               'wait=300', 'bands=32', 'tone', 'pause', 'wait=300', 'bands=32', 'play', 'wait=500', 'bands=32', 'close')
+    got = numbers(r'bands (-?\d+) (-?\d+) highest (\d+) Hz at ([\d.]+), (\d+) over, level ([\d.]+)', out)
+    check([g[0] for g in got] == [0, 1, 1, 1, 1, 0, 1], 'heard only while it plays', [g[0] for g in got])
+    check([near(g[2], hz, hz * 0.12) for g, hz in zip(got[1:5], (440, 440, 1760, 1760))] == [True] * 4, 'the pitch', *[g[2] for g in got])
+    check(all(g[4] <= 5 for g in got), 'the other bands are low', *[g[4] for g in got])
+    # ffmpeg's sine is 1/8 of full scale, -18 dB: (70 - 18) / 60.
+    check(near(got[1][3], 0.87, 0.04) and near(got[1][5], 0.088, 0.01), 'how loud', got[1])
+    check(near(got[4][3], got[3][3], 0.02) and 'level 0.000' in re.findall('tone.*', out)[0], 'before the volume', got[4])
+    print('       ', re.findall(r'\d+ us', out))
+
+
+@test
 def text_subtitles():
     out = play('many.mkv', 'subs=0', 'play', 'watch=7000', 'close')
     subs = re.findall(r'sub (\d+) (.*)', out)

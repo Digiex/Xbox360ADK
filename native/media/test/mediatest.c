@@ -6,6 +6,8 @@
 //   play pause close        wait=MS  seek=MS  audio=N  subs=N  state  pos  end (waits for the end)
 //   info aspect tracks      stats details
 //   tone   the pitch of what the speakers play, Hz, and how loud
+//   bands=N  the pitch and height of the tallest of N bands, how many are over 0.2, and how long the call took
+//   volume=N
 //   sub    the subtitle showing; watch=MS its changes as they come; picture=FILE its picture as a PAM
 //   sound  a UI sound, and how long the call took
 //   log=LEVEL  FFmpeg's messages up to this level (48 the debug ones), to stderr
@@ -42,6 +44,9 @@ int adk_media_lock_frame(int id, uint8_t **pixels, int32_t *out);
 int adk_media_unlock_frame(int id);
 int adk_media_stats(int id, int32_t *out);
 int adk_media_details(int id, char *buffer, int bytes);
+int adk_media_samples(int id, float *out, int count);
+int adk_media_spectrum(int id, float *out, int bands);
+int adk_media_set_volume(int id, int per_mille);
 int adk_media_close(int id);
 int adk_media_sound(const int16_t *pcm, int frames, int channels);
 
@@ -191,6 +196,26 @@ int main(int argc, char **argv)
 			}
 		} else if (!strcmp(step, "tone")) {
 			tone();
+		} else if (!strcmp(step, "volume")) {
+			adk_media_set_volume(id, n);
+		} else if (!strcmp(step, "bands")) {
+			static float bands[256], samples[4096];
+			struct timespec before, after;
+			clock_gettime(CLOCK_MONOTONIC, &before);
+			const int r = adk_media_spectrum(id, bands, n);
+			clock_gettime(CLOCK_MONOTONIC, &after);
+			int most = 0, over = 0;
+			for (int i = 0; i < n; i++) {
+				most = bands[i] > bands[most] ? i : most;
+				over += bands[i] > 0.2f;
+			}
+			double power = 0;
+			const int s = adk_media_samples(id, samples, 4096);
+			for (int i = 0; i < 4096; i++)
+				power += samples[i] * samples[i];
+			printf("bands %d %d highest %.0f Hz at %.2f, %d over, level %.3f, %lld us\n", r, s,
+				40 * pow(400, (most + 0.5) / n), bands[most], over, sqrt(power / 4096),
+				(long long)((after.tv_sec - before.tv_sec) * 1000000 + (after.tv_nsec - before.tv_nsec) / 1000));
 		} else if (!strcmp(step, "sub") || !strcmp(step, "picture")) {
 			const int number = adk_media_subtitle(id, 0, text, sizeof(text), out);
 			printf("sub ");

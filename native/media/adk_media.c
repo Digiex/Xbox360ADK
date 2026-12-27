@@ -28,6 +28,7 @@
 #include <inttypes.h>
 #include <limits.h>
 #include <malloc.h>
+#include <math.h>
 #include <pthread.h>
 #include <stdarg.h>
 #include <stdbool.h>
@@ -52,6 +53,7 @@
 #include <libavutil/opt.h>
 #include <libavutil/pixdesc.h>
 #include <libavutil/time.h>
+#include <libavutil/tx.h>
 #include <libavutil/xsdk.h>
 #include <libswresample/swresample.h>
 #include <libswscale/swscale.h>
@@ -106,6 +108,13 @@ enum {
 	AUDIO_FIFO_SAMPLES = 16384,
 	AUDIO_TIMES = 64,
 	AUDIO_WAIT_MS = 50,
+	// adk_media_samples: the most samples it gives, and how long the frame playing may stay the same before nothing is
+	// heard (a pause, a wait for the network): a frame is 5 ms.
+	HEARD_MAX_SAMPLES = 4096,
+	HEARD_STILL_US = 100000,
+	// adk_media_spectrum: the samples it looks at (43 ms, 23 Hz a step), and the most bands.
+	SPECTRUM_SAMPLES = 2048,
+	SPECTRUM_BANDS = 256,
 	// Frames handed out: one the app has, one ready, one being converted.
 	VIDEO_BUFFERS = 3,
 	// A frame this late on the clock is dropped, its conversion skipped, when a newer one is decoded already (and
@@ -327,6 +336,11 @@ struct Player {
 	int frames_decoded, frames_shown, frames_dropped;
 	int dropped_no_buffer; // of frames_dropped, those on time with no buffer free
 	int audio_frames_queued;
+	// What the last AUDIO_TIMES frames queued sound like, in mono before the volume, by the frame's number: for
+	// adk_media_samples, with the frame it last found playing and since when.
+	float heard[AUDIO_TIMES][XSDK_AUDIO_FRAME_SAMPLES];
+	uint32_t heard_frame;
+	int64_t heard_since;
 	// For adk_media_details: bytes of packets read, the decoder's skip level (set_skip_level) and the time of the
 	// frame shown last.
 	int64_t bytes_read;
@@ -1468,6 +1482,20 @@ static bool sounds_waiting(void)
 	return false;
 }
 
+// A frame of the media's in mono: a sound in both front speakers, or in the centre, where a mono file plays, is as loud as
+// it is there; the back ones are lower, as in a stereo downmix.
+static void heard_put(float *to, float *const *from, bool silence)
+{
+	if (silence) {
+		memset(to, 0, XSDK_AUDIO_FRAME_SAMPLES * sizeof(float));
+		return;
+	}
+	const float *l = from[XSDK_AUDIO_FRONT_LEFT], *r = from[XSDK_AUDIO_FRONT_RIGHT], *c = from[XSDK_AUDIO_CENTER];
+	const float *bl = from[XSDK_AUDIO_BACK_LEFT], *br = from[XSDK_AUDIO_BACK_RIGHT];
+	for (int i = 0; i < XSDK_AUDIO_FRAME_SAMPLES; i++)
+		to[i] = 0.5f * (l[i] + r[i]) + c[i] + 0.354f * (bl[i] + br[i]);
+}
+
 static void *audio_main(void *arg)
 {
 	Player *p = arg;
@@ -1534,6 +1562,8 @@ static void *audio_main(void *arg)
 		}
 		sounds_mix(out);
 		int index = p->audio_frames_queued % AUDIO_TIMES;
+		// Without the lock: adk_media_samples reads no frame this far back.
+		heard_put(p->heard[index], fifo->channels, silence);
 		times[index] = silence ? silence_at : fifo->head_us;
 		serials[index] = a.serial;
 		xsdk_audio_queue_frame();
@@ -3627,6 +3657,107 @@ int adk_media_stats(int id, int32_t *out)
 	return 0;
 }
 
+// The newest samples of the media's that have been played, not those queued ahead, in mono at 48 kHz and before the
+// volume, oldest first: count of them, up to HEARD_MAX_SAMPLES. 1, or 0 with zeros when nothing is heard: paused, waiting,
+// ended, or no audio.
+int adk_media_samples(int id, float *out, int count)
+{
+	Player *p = find(id);
+	if (!p || count <= 0 || count > HEARD_MAX_SAMPLES)
+		return AVERROR(EINVAL);
+	memset(out, 0, (size_t)count * sizeof(float));
+	if (!p->audio_open)
+		return 0;
+	XsdkAudioStats stats;
+	xsdk_audio_stats(&stats);
+	pthread_mutex_lock(&p->lock);
+	const int64_t now = av_gettime_relative();
+	if (stats.played != p->heard_frame) {
+		p->heard_frame = stats.played;
+		p->heard_since = now;
+	}
+	const uint32_t queued = (uint32_t)p->audio_frames_queued;
+	const bool heard = p->playing && stats.played > 0 && stats.played <= queued && now - p->heard_since < HEARD_STILL_US &&
+		queued - stats.played + HEARD_MAX_SAMPLES / XSDK_AUDIO_FRAME_SAMPLES + 1 < AUDIO_TIMES;
+	if (heard) {
+		// From the end of the frame playing, back.
+		int64_t at = (int64_t)stats.played * XSDK_AUDIO_FRAME_SAMPLES - count;
+		for (int i = FFMAX(0, (int)-at); i < count;) {
+			const int64_t sample = at + i;
+			const int within = (int)(sample % XSDK_AUDIO_FRAME_SAMPLES);
+			const int n = FFMIN(count - i, XSDK_AUDIO_FRAME_SAMPLES - within);
+			memcpy(out + i, p->heard[sample / XSDK_AUDIO_FRAME_SAMPLES % AUDIO_TIMES] + within, (size_t)n * sizeof(float));
+			i += n;
+		}
+	}
+	pthread_mutex_unlock(&p->lock);
+	return heard;
+}
+
+// adk_media_spectrum's transform, made the first time and kept, and its room; under spectrum_lock.
+static pthread_mutex_t spectrum_lock = PTHREAD_MUTEX_INITIALIZER;
+static struct {
+	AVTXContext *tx;
+	av_tx_fn run;
+	float *window, *in;
+	AVComplexFloat *out;
+} spectrum;
+
+static bool spectrum_ready(void)
+{
+	if (spectrum.tx)
+		return true;
+	const float scale = 1;
+	av_freep(&spectrum.window);
+	av_freep(&spectrum.in);
+	av_freep(&spectrum.out);
+	spectrum.window = av_malloc(SPECTRUM_SAMPLES * sizeof(float));
+	spectrum.in = av_malloc(SPECTRUM_SAMPLES * sizeof(float));
+	spectrum.out = av_malloc((SPECTRUM_SAMPLES / 2 + 1) * sizeof(AVComplexFloat));
+	if (!spectrum.window || !spectrum.in || !spectrum.out ||
+		av_tx_init(&spectrum.tx, &spectrum.run, AV_TX_FLOAT_RDFT, 0, SPECTRUM_SAMPLES, &scale, 0) < 0)
+		return false;
+	// Hann's, scaled so a sine at full scale comes out as 1.
+	for (int i = 0; i < SPECTRUM_SAMPLES; i++)
+		spectrum.window[i] = (float)((1 - cos(2 * M_PI * i / SPECTRUM_SAMPLES)) * 2 / SPECTRUM_SAMPLES);
+	return true;
+}
+
+// How loud the media is now, by pitch, before the volume: bands of them from 40 Hz to 16 kHz, each as many times higher
+// than the one before, 0 at -70 dB and below to 1 at -10 dB and above (of full scale), the loudest in the band. 1, or 0
+// with zeros when nothing is heard (adk_media_samples).
+int adk_media_spectrum(int id, float *out, int bands)
+{
+	if (bands <= 0 || bands > SPECTRUM_BANDS)
+		return AVERROR(EINVAL);
+	memset(out, 0, (size_t)bands * sizeof(float));
+	pthread_mutex_lock(&spectrum_lock);
+	int r = spectrum_ready() ? adk_media_samples(id, spectrum.in, SPECTRUM_SAMPLES) : AVERROR(ENOMEM);
+	if (r == 1) {
+		for (int i = 0; i < SPECTRUM_SAMPLES; i++)
+			spectrum.in[i] *= spectrum.window[i];
+		spectrum.run(spectrum.tx, spectrum.out, spectrum.in, sizeof(float));
+		// Each step's power, over its complex number.
+		float *const power = (float *)spectrum.out;
+		for (int i = 0; i <= SPECTRUM_SAMPLES / 2; i++)
+			power[i] = spectrum.out[i].re * spectrum.out[i].re + spectrum.out[i].im * spectrum.out[i].im;
+		const float step = (float)XSDK_AUDIO_RATE_HZ / SPECTRUM_SAMPLES, ratio = powf(16000.0f / 40, 1.0f / bands);
+		float low = 40 / step;
+		for (int b = 0; b < bands; b++) {
+			const float high = low * ratio, middle = (low + high) / 2;
+			// Between two steps for a band narrower than one, or each low band would be as its neighbour.
+			const int at = (int)middle;
+			float most = power[at] + (power[at + 1] - power[at]) * (middle - at);
+			for (int i = (int)ceilf(low); i < high; i++)
+				most = FFMAX(most, power[i]);
+			out[b] = av_clipf((10 * log10f(most + 1e-12f) + 70) / 60, 0, 1);
+			low = high;
+		}
+	}
+	pthread_mutex_unlock(&spectrum_lock);
+	return r;
+}
+
 // What a player's statistics show, as "key=value" lines into buffer: the streams as FFmpeg describes them
 // (avcodec_string), the bit rates the file gives, the bytes read so far, the queues, the clock and the time of the
 // frame shown last, the decoder's threads and how much of its work it skips to keep up.
@@ -3821,3 +3952,5 @@ XSDK_EXPORT(32, adk_media_track);
 XSDK_EXPORT(33, adk_media_set_track);
 XSDK_EXPORT(34, adk_media_subtitle);
 XSDK_EXPORT(35, adk_media_subtitle_pixels);
+XSDK_EXPORT(36, adk_media_samples);
+XSDK_EXPORT(37, adk_media_spectrum);
