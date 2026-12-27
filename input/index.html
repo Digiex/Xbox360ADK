@@ -1020,6 +1020,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-left-stick-as-a-d-pad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The left stick as a D-pad
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#scrolling-a-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scrolling a page
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-mouse" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1558,6 +1580,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-left-stick-as-a-d-pad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The left stick as a D-pad
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#scrolling-a-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scrolling a page
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-mouse" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1805,6 +1849,27 @@ repeats a held key after 400 ms, then every 100 ms.</p>
 window <code>KeyBindings</code>. <code>OnScreenKeyboard</code> takes typed characters, Backspace and Delete, and raises <code>Submitted</code> for Enter.</p>
 <p>The controllers' buttons also reach a title as keystrokes; the kit doesn't ask for those, so a press comes once. The
 Big Button pads aren't read.</p>
+<h2 id="the-left-stick-as-a-d-pad">The left stick as a D-pad<a class="headerlink" href="#the-left-stick-as-a-d-pad" title="Permanent link">&para;</a></h2>
+<p>A <code>TileGrid</code>, and so a list, moves by the left stick by itself. A page or control of the app's own that moves by the D-pad's
+buttons gets the stick too when it asks for it:</p>
+<div class="highlight"><pre><span></span><code><span class="n">StickDirections</span><span class="p">.</span><span class="n">SetIsEnabled</span><span class="p">(</span><span class="n">page</span><span class="p">,</span><span class="w"> </span><span class="k">true</span><span class="p">);</span>
+</code></pre></div>
+<p>A push then raises <code>GamePad.ButtonDownEvent</code> with <code>DPadLeft</code>, <code>DPadRight</code>, <code>DPadUp</code> or <code>DPadDown</code> on the focused element, again
+375 ms later while it's held (<code>IsRepeat</code>), and then faster the further it's pushed; letting go raises <code>ButtonUpEvent</code>. It's
+off unless asked for, as a game reads the stick itself. A <code>TileGrid</code> inside the page still takes the stick on its own, and
+isn't moved twice; a push that takes the focus from one to the other goes on there as a held one, and isn't a new push. For the directions without the button events, such as in a game's menu, make a <code>StickDirections</code> and give
+it each of the stick's events: <code>Moved(e, out bool isRepeat)</code> returns the way to move now, or null.</p>
+<h2 id="scrolling-a-page">Scrolling a page<a class="headerlink" href="#scrolling-a-page" title="Permanent link">&para;</a></h2>
+<p>The right stick scrolls an Avalonia <code>ScrollViewer</code>, faster the further it's pushed, and a mouse's wheel does too. It's the
+<code>ScrollViewer</code> the focus is in, or else the nearest one to it on the page, so a page of text with nothing to focus scrolls
+as well. <code>XboxTheme</code> turns it on; an app with another theme calls <code>StickScroll.Enable()</code> once.</p>
+<div class="highlight"><pre><span></span><code><span class="kt">var</span><span class="w"> </span><span class="n">page</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ScrollViewer</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Content</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">TextBlock</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Text</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">longText</span><span class="p">,</span><span class="w"> </span><span class="n">TextWrapping</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TextWrapping</span><span class="p">.</span><span class="n">Wrap</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">};</span>
+<span class="n">StickScroll</span><span class="p">.</span><span class="n">SetIsEnabled</span><span class="p">(</span><span class="n">page</span><span class="p">,</span><span class="w"> </span><span class="k">false</span><span class="p">);</span><span class="w">   </span><span class="c1">// this one stays still</span>
+<span class="n">StickScroll</span><span class="p">.</span><span class="n">Speed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2000</span><span class="p">;</span><span class="w">                </span><span class="c1">// pixels a second, pushed all the way; 1500 by default</span>
+</code></pre></div>
+<p>An app that uses the right stick for something else sets <code>Handled</code> in its own <code>ThumbStickMovedEvent</code> handler, on the page or
+anything else below the window: the scrolling comes before a handler on the window itself. A long list
+is still a <code>TileGrid</code>'s job: it makes only the tiles in view, where a <code>ScrollViewer</code> holds every row.</p>
 <h2 id="the-mouse">The mouse<a class="headerlink" href="#the-mouse" title="Permanent link">&para;</a></h2>
 <p>A USB mouse works as it does in an Avalonia app on a PC: <code>PointerMoved</code>, <code>PointerPressed</code>, <code>PointerReleased</code> and
 <code>PointerWheelChanged</code>, hover, clicks, dragging, text selection, the wheel in a <code>ScrollViewer</code>. An app does nothing for it.
@@ -1848,6 +1913,8 @@ while the app presents them. What the app moves itself takes its time from <code
 video is paused from the event:</p>
 <div class="highlight"><pre><span></span><code><span class="n">Guide</span><span class="p">.</span><span class="n">IsSystemUiOpenChanged</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">open</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">open</span><span class="p">)</span><span class="w"> </span><span class="n">player</span><span class="p">.</span><span class="n">Pause</span><span class="p">();</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="n">player</span><span class="p">.</span><span class="n">Play</span><span class="p">();</span><span class="w"> </span><span class="p">};</span>
 </code></pre></div>
+<p><code>Guide.ShowNotification("Download finished")</code> shows one of the console's popups, which takes no controller and goes by
+itself. It can be called from any thread. A user can have notifications turned off, and the app isn't told.</p>
 <p>A dialog answers to one controller. <code>Guide.ShowKeyboardAsync</code>, <code>ShowMessageBoxAsync</code> and <code>OnScreenKeyboard</code>'s Y give it to
 the one that last pressed a button, or the <code>userIndex</code> they're given.</p>
 

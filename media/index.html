@@ -801,6 +801,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="The API">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#bars-that-move-with-music" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bars that move with music
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1753,6 +1770,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="The API">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#bars-that-move-with-music" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bars that move with music
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2242,6 +2276,10 @@ plugins (https, HLS, request headers) to the player this way (its <code>LocalMed
 <td>the newest frame, BGRA or planes (<code>VideoPlanes</code>: the three planes, their rows, the matrix and range), for a view of the app's own; <code>VideoView</code> uses them</td>
 </tr>
 <tr>
+<td><code>GetSpectrum(bands)</code>, <code>GetSamples(samples)</code>, <code>Level</code></td>
+<td>what's heard now, for bars that move with music (below)</td>
+</tr>
+<tr>
 <td><code>Stats</code></td>
 <td>frames decoded, shown and dropped, the audio's frames queued, played and silent, the packets queued</td>
 </tr>
@@ -2261,6 +2299,23 @@ plugins (https, HLS, request headers) to the player this way (its <code>LocalMed
 </table>
 <p>With an <code>adkmedia.dll</code> older than <code>MediaOptions</code> media still opens, without them: no tracks are listed and pixels are
 taken as square.</p>
+<h3 id="bars-that-move-with-music">Bars that move with music<a class="headerlink" href="#bars-that-move-with-music" title="Permanent link">&para;</a></h3>
+<p><code>GetSpectrum</code> fills as many bands as it's given, from 40 Hz to 16 kHz, with how loud each is now, 0 to 1. It's of what the
+speakers play at that moment, not of what's queued for them, and <code>Volume</code> doesn't change it. Bars look better falling slowly
+than following each value down:</p>
+<div class="highlight"><pre><span></span><code><span class="k">readonly</span><span class="w"> </span><span class="kt">float</span><span class="p">[]</span><span class="w"> </span><span class="n">bands</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">float</span><span class="p">[</span><span class="mi">32</span><span class="p">];</span>
+<span class="k">readonly</span><span class="w"> </span><span class="kt">double</span><span class="p">[]</span><span class="w"> </span><span class="n">heights</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">double</span><span class="p">[</span><span class="mi">32</span><span class="p">];</span>
+
+<span class="k">void</span><span class="w"> </span><span class="nf">EachFrame</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">seconds</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">player</span><span class="p">.</span><span class="n">GetSpectrum</span><span class="p">(</span><span class="n">bands</span><span class="p">);</span><span class="w">   </span><span class="c1">// zeros while paused</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">bands</span><span class="p">.</span><span class="n">Length</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+<span class="w">        </span><span class="n">bars</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">Height</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">200</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">heights</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Math</span><span class="p">.</span><span class="n">Max</span><span class="p">(</span><span class="n">bands</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="n">heights</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">1.5</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">seconds</span><span class="p">));</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><code>Level</code> is the loudness of the whole, and <code>GetSamples</code> the samples themselves, mixed into one channel at 48 kHz, for a wave.
+All of them need the <code>adkmedia.dll</code> of this version of the kit or a later one: with an older one they give nothing. In xenia a
+spectrum of 32 bands takes 0.1 ms (2026-12-27); it hasn't been timed on a console.</p>
 <h2 id="sounds">Sounds<a class="headerlink" href="#sounds" title="Permanent link">&para;</a></h2>
 <p><code>Sound</code> plays short sounds for a UI, a click or a swish, over whatever else plays, a player's sound included:</p>
 <div class="highlight"><pre><span></span><code><span class="n">Sound</span><span class="w"> </span><span class="n">click</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Sound</span><span class="p">.</span><span class="n">FromWav</span><span class="p">(</span><span class="n">File</span><span class="p">.</span><span class="n">ReadAllBytes</span><span class="p">(</span><span class="s">"Assets/click.wav"</span><span class="p">));</span><span class="w">   </span><span class="c1">// starts loading adkmedia.dll</span>
@@ -2282,7 +2337,7 @@ sound loads the DLL, and its 64 MB heap, even if the sound never plays. Where th
 <p><code>native\media\test</code> builds <code>adk_media.c</code> for Linux with a pretend console under it (its audio takes frames at the
 real pace, and keeps what it's given), and plays files it makes up, from disk, from servers that stall, drop or
 answer nothing, and through callback I/O:</p>
-<div class="highlight"><pre><span></span><code>~/build/ffmpeg-xenon/xsdk/tests/build_host.sh<span class="w">        </span><span class="c1"># the same FFmpeg for the PC</span>
+<div class="highlight"><pre><span></span><code>~/build/ffmpeg-xenon/xsdk/tests/build_host.sh<span class="w">        </span><span class="c1"># the same FFmpeg for the PC, as it is now: an old build lacks the subtitles</span>
 <span class="nb">cd</span><span class="w"> </span>native/media/test<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>make<span class="w"> </span><span class="nv">FFMPEG_HOST</span><span class="o">=</span>~/build/ffmpeg-host<span class="w"> </span><span class="nv">BUILD</span><span class="o">=</span>~/build/mediatest
 python3<span class="w"> </span>run.py<span class="w"> </span>~/build/mediatest/mediatest<span class="w"> </span>ffmpeg<span class="w"> </span>~/build/mediatest/files<span class="w">        </span><span class="c1"># a minute or more; names after it run only those</span>
 </code></pre></div>

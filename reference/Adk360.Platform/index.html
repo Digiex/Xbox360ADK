@@ -1106,6 +1106,39 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#certificatetext" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CertificateText
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#consoleclock" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ConsoleClock
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#consolelanguage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ConsoleLanguage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#crasheventargs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1756,6 +1789,39 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#certificatetext" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CertificateText
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#consoleclock" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ConsoleClock
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#consolelanguage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ConsoleLanguage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#crasheventargs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2069,6 +2135,18 @@
 <td>An app's own fonts, read from a folder beside default.xex, in place of the kit's default font, Inter (Latin, Greek and Cyrillic only). An app sets <code>Adk360InterFont</code> to false in its project, so Inter isn't packaged, puts its fonts in its output, and hands them to Avalonia with <a href="#appfonts"><code>AppFonts.Use</code></a> from <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>'s <code>configure</code>.</td>
 </tr>
 <tr>
+<td><a href="#certificatetext"><code>CertificateText</code></a></td>
+<td>The texts of the message box the kit shows when HTTPS failed because the app has no certificate file (<a href="#xboxapp"><code>XboxApp.CertificateText</code></a>), in English by default: an app sets its own language's.</td>
+</tr>
+<tr>
+<td><a href="#consoleclock"><code>ConsoleClock</code></a></td>
+<td>The console's clock, which the kit sets from the internet when it's plainly wrong: HTTPS fails with a wrong clock, as every server's certificate looks not valid yet, and a console with no working clock battery starts in the past after each power cut.</td>
+</tr>
+<tr>
+<td><a href="#consolelanguage"><code>ConsoleLanguage</code></a></td>
+<td>The console's language and region, and the language they suggest an app shows. On a PC, Windows' language and region. All of it can be read before <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>.</td>
+</tr>
+<tr>
 <td><a href="#crasheventargs"><code>CrashEventArgs</code></a></td>
 <td>The data of <a href="#xboxapp"><code>XboxApp.Crashed</code></a>: how the app ended, and whether a box is about to say so.</td>
 </tr>
@@ -2086,7 +2164,7 @@
 </tr>
 <tr>
 <td><a href="#guide"><code>Guide</code></a></td>
-<td>The console's own UI over the app: XAM's message box and on-screen keyboard, and whether the Guide or one of XAM's dialogs is up.</td>
+<td>The console's own UI over the app: XAM's message box, on-screen keyboard and notification popups, and whether the Guide or one of XAM's dialogs is up.</td>
 </tr>
 <tr>
 <td><a href="#guidealreadyvisibleexception"><code>GuideAlreadyVisibleException</code></a></td>
@@ -2173,9 +2251,9 @@
 <h2 id="appfonts">AppFonts<a class="headerlink" href="#appfonts" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">AppFonts</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">FontCollectionBase</span><span class="p">,</span><span class="w"> </span><span class="n">IFontCollection</span><span class="p">,</span><span class="w"> </span><span class="n">IReadOnlyList</span><span class="o">&lt;</span><span class="n">FontFamily</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">IReadOnlyCollection</span><span class="o">&lt;</span><span class="n">FontFamily</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">IEnumerable</span><span class="o">&lt;</span><span class="n">FontFamily</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">IEnumerable</span><span class="p">,</span><span class="w"> </span><span class="n">IDisposable</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · inherits <code>FontCollectionBase</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/AppFonts.cs#L58">source</a></p>
+<p>Class in the package <code>Adk360.Platform</code> · inherits <code>FontCollectionBase</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/AppFonts.cs#L62">source</a></p>
 <p>An app's own fonts, read from a folder beside default.xex, in place of the kit's default font, Inter (Latin, Greek and Cyrillic only). An app sets <code>Adk360InterFont</code> to false in its project, so Inter isn't packaged, puts its fonts in its output, and hands them to Avalonia with <a href="#appfonts"><code>AppFonts.Use</code></a> from <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>'s <code>configure</code>.</p>
-<p>A control names a font as <code>fonts:&lt;name&gt;#&lt;family&gt;</code>. Reading a font costs at the start (a megabyte of Chinese about 0.15 s on the console), so the folder's fonts are read on a thread of their own while the app makes its content, and the families given in <code>later</code> are read only when a text first needs a character they have; <a href="#appfonts"><code>AppFonts.Preload</code></a> reads one ahead of that, on the same thread.</p>
+<p>A control names a font as <code>fonts:&lt;name&gt;#&lt;family&gt;</code>. Reading a font costs at the start (a megabyte of Chinese about 0.15 s on the console), so the folder's fonts are read on a thread of their own while the app makes its content, and the families given in <code>later</code> are read only when a text first needs a character they have; <a href="#appfonts"><code>AppFonts.Preload</code></a> reads one ahead of that, on the same thread. An app that keeps Inter and adds fonts for the characters it hasn't calls <a href="#appfonts"><code>AppFonts.AddFallbacks</code></a> instead.</p>
 <p><strong>Constructors</strong></p>
 <table>
 <thead>
@@ -2216,6 +2294,10 @@
 </thead>
 <tbody>
 <tr>
+<td><code>public static AppBuilder AddFallbacks(AppBuilder builder, string name, string folder, string[] fallbacks, IReadOnlyDictionary&lt;string, string&gt; later = null)</code></td>
+<td>Adds the fonts in <code>folder</code> to the app as the collection <code>fonts:&lt;name&gt;</code>, to be looked in for the characters the default font hasn't: symbols, emoji, another script. The default font stays as it is, the kit's Inter or another. An app calls it once; one that changes the default font too calls <a href="#appfonts"><code>AppFonts.Use</code></a>, which has fallbacks of its own.</td>
+</tr>
+<tr>
 <td><code>public static void Preload(string family)</code></td>
 <td>Reads a family given in <code>later</code> now, on the fonts' own thread, so that the first text that needs it doesn't wait for it on the UI thread: the fonts of the console's language, say. A text that needs it sooner waits for what's left of the read. It can be called before the fonts are in use, in <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>'s <code>configure</code>, and from any thread; a family that isn't one of <code>later</code>'s, or has been read, is left alone.</td>
 </tr>
@@ -2238,6 +2320,139 @@
 <tr>
 <td><code>public static AppBuilder Use(AppBuilder builder, string name, string folder, string family, string[] fallbacks = null, IReadOnlyDictionary&lt;string, string&gt; later = null)</code></td>
 <td>Adds the fonts in <code>folder</code> to the app as the collection <code>fonts:&lt;name&gt;</code>, and makes <code>family</code> every text's default font.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="certificatetext">CertificateText<a class="headerlink" href="#certificatetext" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">CertificateText</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/Certificates.cs#L27">source</a></p>
+<p>The texts of the message box the kit shows when HTTPS failed because the app has no certificate file (<a href="#xboxapp"><code>XboxApp.CertificateText</code></a>), in English by default: an app sets its own language's.</p>
+<p>The console's box takes 42 characters of title and 383 of text: what's longer is cut.</p>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public string Button { get; set; }</code></td>
+<td>The box's one button.</td>
+</tr>
+<tr>
+<td><code>public string Text { get; set; }</code></td>
+<td>The box's text; <code>{0}</code> is the missing file.</td>
+</tr>
+<tr>
+<td><code>public string Title { get; set; }</code></td>
+<td>The box's title.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="consoleclock">ConsoleClock<a class="headerlink" href="#consoleclock" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">ConsoleClock</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/ConsoleClock.cs#L43">source</a></p>
+<p>The console's clock, which the kit sets from the internet when it's plainly wrong: HTTPS fails with a wrong clock, as every server's certificate looks not valid yet, and a console with no working clock battery starts in the past after each power cut.</p>
+<p><a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> does it by itself (<a href="#consoleclock"><code>ConsoleClock.SetsItself</code></a>), in the background: at the start, when the clock is older than the app, and when a server's certificate is out of its dates, when it's only set forward. The time is <a href="#consoleclock"><code>ConsoleClock.Server</code></a>'s. A clock Xbox Live sets is left alone.</p>
+<p>It takes a moment, longer when the network isn't up yet, and what's asked for before it is done fails. An app that loads over HTTPS as it starts waits for <a href="#consoleclock"><code>ConsoleClock.EnsureAsync</code></a> first.</p>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static bool IsWrong { get; }</code></td>
+<td>Whether the clock is older than the app, so can't be right.</td>
+</tr>
+<tr>
+<td><code>public static bool SetsItself { get; set; }</code></td>
+<td>Whether the kit sets a wrong clock by itself; on by default. An app that leaves it to its user turns it off before <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>, and calls <a href="#consoleclock"><code>ConsoleClock.EnsureAsync</code></a> when the user wants it.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static Task&lt;bool&gt; EnsureAsync()</code></td>
+<td>Sets the clock if it's older than the app, or waits for the kit to have done it. Can be called from any thread.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fields</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public const string Server = "time.windows.com"</code></td>
+<td>The time server asked: Windows' own.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="consolelanguage">ConsoleLanguage<a class="headerlink" href="#consolelanguage" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">ConsoleLanguage</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/ConsoleLanguage.cs#L30">source</a></p>
+<p>The console's language and region, and the language they suggest an app shows. On a PC, Windows' language and region. All of it can be read before <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>.</p>
+<p>Languages are codes such as <code>en</code>, <code>pt-BR</code> or <code>zh-Hant</code>, regions two letters such as <code>FI</code>. .NET's own <a href="https://learn.microsoft.com/dotnet/api/system.globalization.cultureinfo.currentuiculture"><code>CultureInfo.CurrentUICulture</code></a> is the invariant culture on the console, whatever its language.</p>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static IReadOnlyList&lt;string&gt; Candidates { get; }</code></td>
+<td>The languages that suit the console, best first: the region's own where it comes first (<a href="#consolelanguage"><code>ConsoleLanguage.Suggested</code></a>), the menus' as spoken in the region (<code>pt-BR</code>), then the menus' alone (<code>pt</code>, and <code>zh</code> after <code>zh-Hant</code>). None when neither is known.</td>
+</tr>
+<tr>
+<td><code>public static string Language { get; }</code></td>
+<td>The language of the console's menus: <code>en</code>, <code>ja</code>, <code>de</code>, <code>fr</code>, <code>es</code>, <code>it</code>, <code>ko</code>, <code>zh-Hant</code>, <code>pt</code>, <code>zh-Hans</code>, <code>pl</code>, <code>ru</code>, <code>sv</code>, <code>tr</code>, <code>nb</code> or <code>nl</code>. On a PC, the language Windows shows, which can be any. Null when it isn't known.</td>
+</tr>
+<tr>
+<td><code>public static string Region { get; }</code></td>
+<td>The console's region, as its country's two letters, such as <code>FI</code> or <code>US</code>; null when it isn't known.</td>
+</tr>
+<tr>
+<td><code>public static string Suggested { get; }</code></td>
+<td>The language the two suggest: the region's own in Sweden, Norway, Denmark, Finland, Greece, Hungary, Slovakia and the Czech Republic (<code>fi</code> on a console in Finland with English menus), the menus' elsewhere; <code>en</code> when neither is known. An app with only some languages takes <a href="#consolelanguage"><code>ConsoleLanguage.Choose</code></a>'s answer instead.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static string Choose(IReadOnlyCollection&lt;string&gt; available)</code></td>
+<td>The best of the languages an app has: the first of <a href="#consolelanguage"><code>ConsoleLanguage.Candidates</code></a> that's among them, whatever the letters' case, as the app writes it; the first of <code>available</code> when none is.</td>
 </tr>
 </tbody>
 </table>
@@ -2401,8 +2616,8 @@
 <h2 id="guide">Guide<a class="headerlink" href="#guide" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Guide</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/Guide.cs#L83">source</a></p>
-<p>The console's own UI over the app: XAM's message box and on-screen keyboard, and whether the Guide or one of XAM's dialogs is up.</p>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/Guide.cs#L85">source</a></p>
+<p>The console's own UI over the app: XAM's message box, on-screen keyboard and notification popups, and whether the Guide or one of XAM's dialogs is up.</p>
 <p>The dialogs' tasks complete on the UI thread. While the Guide or a dialog is up, <a href="#xboxapp"><code>XboxApp</code></a> presents every frame so XAM's UI shows, and the controller's input goes to XAM, not the app: none reaches the app until every button, stick and trigger is let go after it closes. The app's animations stand still meanwhile (<a href="#xboxapp"><code>XboxApp.PausesForGuide</code></a>); <a href="#guide"><code>Guide.IsSystemUiOpenChanged</code></a> tells the app, for what else it pauses.</p>
 <p>Asking for a dialog while one is up, the Guide included, or just after one closes, throws <a href="#guidealreadyvisibleexception"><code>GuideAlreadyVisibleException</code></a>. Off the console the calls throw <a href="https://learn.microsoft.com/dotnet/api/system.platformnotsupportedexception"><code>PlatformNotSupportedException</code></a> (<a href="#guide"><code>Guide.IsAvailable</code></a> says so first).</p>
 <p><strong>Properties</strong></p>
@@ -2432,7 +2647,7 @@
 </tr>
 <tr>
 <td><code>public static bool KeepsPresenting { get; }</code></td>
-<td>Whether XAM may be drawing over the app: while <a href="#guide"><code>Guide.IsVisible</code></a>, and for 8 s after the app starts and after a notification of XAM's that can come with a toast ("Player1 signed in"). A toast moves only as the app presents frames, so while this is true <a href="#xboxapp"><code>XboxApp</code></a> presents every frame, even when nothing changed.</td>
+<td>Whether XAM may be drawing over the app: while <a href="#guide"><code>Guide.IsVisible</code></a>, and for 8 s after the app starts and after a notification of XAM's that can come with a toast ("Player1 signed in"), or the app's own (<a href="#guide"><code>Guide.ShowNotification</code></a>). A toast moves only as the app presents frames, so while this is true <a href="#xboxapp"><code>XboxApp</code></a> presents every frame, even when nothing changed.</td>
 </tr>
 </tbody>
 </table>
@@ -2456,6 +2671,10 @@
 <tr>
 <td><code>public static Task&lt;int?&gt; ShowMessageBoxAsync(string title, string text, IReadOnlyList&lt;string&gt; buttons, int focusButton = 0, MessageBoxIcon icon = MessageBoxIcon.None, int userIndex = -1)</code></td>
 <td>Shows the console's message box.</td>
+</tr>
+<tr>
+<td><code>public static bool ShowNotification(string text, int type = 14)</code></td>
+<td>Shows one of the console's notification popups, as for a friend signing in: an icon and a line of text that come up over the app and go by themselves. Nothing is asked and the controller stays the app's. Several are shown one after another.<br>Can be called from any thread, while <a href="#xboxapp"><code>XboxApp</code></a> runs. A user who has turned notifications off in the console's settings sees none, and the app isn't told, so a popup mustn't be the only place something is said.</td>
 </tr>
 </tbody>
 </table>
@@ -2495,12 +2714,16 @@
 <td><code>public const int MaxButtons = 3</code></td>
 <td>The most buttons a message box takes: 3.</td>
 </tr>
+<tr>
+<td><code>public const int StarNotification = 14</code></td>
+<td>The icon <a href="#guide"><code>Guide.ShowNotification</code></a> shows by default: a star.</td>
+</tr>
 </tbody>
 </table>
 <h2 id="guidealreadyvisibleexception">GuideAlreadyVisibleException<a class="headerlink" href="#guidealreadyvisibleexception" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">GuideAlreadyVisibleException</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">InvalidOperationException</span><span class="p">,</span><span class="w"> </span><span class="n">ISerializable</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · inherits <a href="https://learn.microsoft.com/dotnet/api/system.invalidoperationexception"><code>InvalidOperationException</code></a> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/Guide.cs#L49">source</a></p>
+<p>Class in the package <code>Adk360.Platform</code> · inherits <a href="https://learn.microsoft.com/dotnet/api/system.invalidoperationexception"><code>InvalidOperationException</code></a> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/Guide.cs#L50">source</a></p>
 <p>Thrown when the app asks for one of the console's dialogs while the Guide or another dialog is showing, or in the 0.3 to 0.4 s after one closes. The console shows nothing then; the app can ask again later.</p>
 <p><strong>Constructors</strong></p>
 <table>
@@ -2698,6 +2921,10 @@
 <td>The video's height in pixels; 0 without video.</td>
 </tr>
 <tr>
+<td><code>public double Level { get; }</code></td>
+<td>How loud what's heard now is, 0 to 1: the root mean square of the last 21 ms (<a href="#mediaplayer"><code>MediaPlayer.GetSamples</code></a>), 0.71 for a sine as loud as a file can have it. Music is mostly 0.05 to 0.3.</td>
+</tr>
+<tr>
 <td><code>public static int NativeHeapKB { get; }</code></td>
 <td>adkmedia.dll's heap in use, in KB (FFmpeg's memory, its frames among it), for a check that players give it back. Loads adkmedia.dll if no player has.</td>
 </tr>
@@ -2771,6 +2998,14 @@
 <tr>
 <td><code>public void Dispose()</code></td>
 <td>Stops the player and frees what it holds, so another can open. Disposing it again does nothing. A player waiting for its server is freed a moment later, on a thread of its own: this returns within about a second.</td>
+</tr>
+<tr>
+<td><code>public bool GetSamples(Span&lt;float&gt; samples)</code></td>
+<td>The newest samples heard, for a wave or a level of the app's own: as many as <code>samples</code> has room for, up to 4096, the oldest first, 48,000 a second, the channels mixed into one, -1 to 1 but for loud surround sound. As <a href="#mediaplayer"><code>MediaPlayer.GetSpectrum</code></a>, they're of what the speakers play now, before <a href="#mediaplayer"><code>MediaPlayer.Volume</code></a>.</td>
+</tr>
+<tr>
+<td><code>public bool GetSpectrum(Span&lt;float&gt; bands)</code></td>
+<td>How loud what's heard now is, by pitch, for bars that move with music: as many bands as <code>bands</code> has room for, up to 256, from 40 Hz to 16 kHz, each 0 (quiet: 70 dB under the loudest a file can have, or less) to 1 (10 dB under it, or more). It's of what the speakers play now, not of what's queued for them, and doesn't change with <a href="#mediaplayer"><code>MediaPlayer.Volume</code></a>. Ask once a frame; it costs nothing when it isn't asked for.</td>
 </tr>
 <tr>
 <td><code>public static MediaPlayer Open(string pathOrUrl)</code></td>
@@ -3034,7 +3269,7 @@
 <h2 id="messageboxicon">MessageBoxIcon<a class="headerlink" href="#messageboxicon" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="n">MessageBoxIcon</span>
 </code></pre></div>
-<p>Enum in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/Guide.cs#L33">source</a></p>
+<p>Enum in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/Guide.cs#L34">source</a></p>
 <p>The icon a message box shows (<a href="#guide"><code>Guide.ShowMessageBoxAsync</code></a>).</p>
 <p><strong>Values</strong></p>
 <table>
@@ -3313,7 +3548,7 @@
 <h2 id="xboxapp">XboxApp<a class="headerlink" href="#xboxapp" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">XboxApp</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/XboxApp.Desktop.cs#L53">source</a></p>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/XboxApp.Restart.cs#L9">source</a></p>
 <p>Runs an Avalonia app full screen on the console: one window, drawn by Skia on the GPU, with the controllers' input as <a href="../Adk360.Input/#gamepad"><code>GamePad</code></a>'s routed events. An app's <code>Main</code> calls <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>, which returns when the app ends.</p>
 <p>Each frame, once a vblank, Run raises <a href="#xboxapp"><code>XboxApp.Frame</code></a>, turns the four controllers' states into events (any of them drives the app unless <a href="#xboxapp"><code>XboxApp.GamePadUserIndex</code></a> picks one; each event's <code>UserIndex</code> says which) and the media remote's, USB keyboards' and chatpads' keys into events, runs the dispatcher's jobs (input, layout, animation, the app's own) and starts the render on a thread of its own, which draws while the next frame's jobs run. A frame where nothing changed draws and presents nothing.</p>
 <p>The splash screen stays up until the first frame, or longer while the app holds it (<a href="#splashscreen"><code>SplashScreen</code></a>). The app ends when it calls <a href="#xboxapp"><code>XboxApp.Exit</code></a>, or when BACK and START are held together on one controller for a second (<a href="#xboxapp"><code>XboxApp.ExitOnBackAndStart</code></a>).</p>
@@ -3334,6 +3569,10 @@
 <tr>
 <td><code>public static long BeginMicroseconds { get; }</code></td>
 <td>Microseconds the UI thread has spent starting renders, until the render thread had taken each frame's batch, since <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> started.</td>
+</tr>
+<tr>
+<td><code>public static CertificateText CertificateText { get; set; }</code></td>
+<td>The texts of the box <a href="#xboxapp"><code>XboxApp.ShowsCertificateBox</code></a> shows, in English by default.</td>
 </tr>
 <tr>
 <td><code>public static CrashText CrashText { get; set; }</code></td>
@@ -3423,6 +3662,10 @@
 <td>Pulls a controller's trigger in the app and lets go of it, as <a href="#xboxapp"><code>XboxApp.PressButton</code></a> presses a button.</td>
 </tr>
 <tr>
+<td><code>public static void Restart()</code></td>
+<td>Ends the app as <a href="#xboxapp"><code>XboxApp.Exit</code></a> does and starts it again, for an app that has updated its own files, say.<br>The app starts again as <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> ends, before it returns: what the app does after Run in Main isn't run, so it saves what it has to before it calls this. Only when the console refuses does Run return. On a PC a new process starts, with the same arguments, and <a href="#xboxapp"><code>XboxApp.RunDesktop&lt;TApp&gt;</code></a> returns. An app that ends with an exception meanwhile isn't started again.</td>
+</tr>
+<tr>
 <td><code>public static int Run&lt;TApp&gt;(Func&lt;Control&gt; content, Action&lt;AppBuilder&gt; configure = null) where TApp : Application, new()</code></td>
 <td>Runs the app full screen until it ends, and returns its exit code for <code>Main</code> to return to the host.</td>
 </tr>
@@ -3487,6 +3730,10 @@
 <tr>
 <td><code>public static int RenderHardwareThread</code></td>
 <td>The hardware thread (0-5) the render thread runs on; the UI thread runs on 0, and -1 keeps the render thread on the UI thread's hardware thread. The default, 2, gives the render a core of its own, which the runtime leaves out when it spreads the threads it starts. The environment variable <code>ADK360_RENDER_HW</code> sets another. Set it before <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>.</td>
+</tr>
+<tr>
+<td><code>public static bool ShowsCertificateBox</code></td>
+<td>Whether the console's message box tells the user, once a run, that HTTPS failed because the app has no certificate file, <code>game:\ssl\cert.pem</code>. On by default; the log says it either way. The build puts the file in every app's package unless the project says otherwise (<code>Adk360CertificateFile</code>), so it's missing when it wasn't copied to the console, or was deleted.</td>
 </tr>
 <tr>
 <td><code>public static bool ShowsCrashBox</code></td>

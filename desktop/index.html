@@ -1556,7 +1556,10 @@
 <li><strong>Controllers</strong> come through XInput as the same <code>GamePad</code> events, up to four. They count only while the window is the active one, as XInput gives every program the same state: a game started from the app would otherwise drive the app too. <code>DesktopOptions.Controllers = false</code> reads none, for a run on Avalonia's headless platform (tests), whose window always counts as active.</li>
 <li><strong>The keyboard</strong> types where the focused control takes text, and otherwise acts as the controller's buttons, with the keys a USB keyboard has on the console (<a href="../input/">Input</a>). A <code>ButtonLegend</code> shows the keys once one is used, from the start on a PC.</li>
 <li><strong>The mouse</strong> works in the kit's controls: pointing at a tile selects it, a click is A, the wheel moves, a hub's section names are clicked, and the right button or a mouse's Back button is B anywhere, except where a grid's page takes the right button on a tile for the tile's menu (<code>TileGrid.ItemMenu</code>). The <a href="../input/#the-mouse">console</a> has the same.</li>
-<li><strong>The Guide</strong>: messages show in the app, as <code>OverlayDialog</code> does. For text, set <code>Guide.DesktopKeyboard = OverlayKeyboard.ShowAsync</code>, an on-screen keyboard that a real one types into.</li>
+<li><strong>The Guide</strong>: messages show in the app, as <code>OverlayDialog</code> does. For text, set <code>Guide.DesktopKeyboard = OverlayKeyboard.ShowAsync</code>, an on-screen keyboard with small letters, capitals and symbols that a real one types into. <code>Guide.ShowNotification</code> shows nothing and returns false.</li>
+<li><strong>The language</strong>: <code>ConsoleLanguage</code> gives Windows' display language and region (<a href="../getting-started/#the-consoles-language">The console's language</a>). What Windows shows comes first, whatever the region.</li>
+<li><strong><code>XboxApp.Restart</code></strong> starts the program again in a new process, with the same arguments.</li>
+<li><strong>HTTPS</strong> trusts what Windows trusts: <code>ssl\cert.pem</code> is the console's. <code>ConsoleClock</code> never sets the PC's clock.</li>
 <li><strong>Media, sounds and native images</strong> are the console's. Nothing plays on a PC through the kit.</li>
 </ul>
 

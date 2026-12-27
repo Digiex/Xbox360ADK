@@ -557,6 +557,50 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#https" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HTTPS
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-consoles-clock" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The console's clock
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-consoles-language" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The console's language
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#starting-the-app-again" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Starting the app again
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-title-id" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1659,6 +1703,50 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#https" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HTTPS
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-consoles-clock" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The console's clock
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-consoles-language" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The console's language
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#starting-the-app-again" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Starting the app again
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-title-id" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1899,6 +1987,51 @@ message, the first lines of where it was thrown, the exit code and where the log
 </code></pre></div>
 <p>All three are set in <code>Main</code>, before <code>XboxApp.Run</code>. <code>last-exit.txt</code> is <code>status=&lt;decimal&gt;</code>, <code>reason=&lt;one line&gt;</code>, then any
 lines of details.</p>
+<h2 id="https">HTTPS<a class="headerlink" href="#https" title="Permanent link">&para;</a></h2>
+<p>.NET's <code>HttpClient</code> checks a server's certificate against the authorities in the app's <code>ssl\cert.pem</code>. The build puts
+Mozilla's in every package (190 KB, from <a href="https://curl.se/docs/caextract.html">curl.se</a>), so HTTPS works with nothing to set up.</p>
+<ul>
+<li><strong>Another file:</strong> set <code>Adk360CertificateFile</code> in the project to its path, such as <code>&lt;Adk360CertificateFile&gt;Assets\cacert.pem&lt;/Adk360CertificateFile&gt;</code>,
+    or put it at <code>ssl\cert.pem</code> beside the project. It's a PEM file, and goes in the package as <code>ssl\cert.pem</code> whatever it's called.</li>
+<li><strong>A path with no file</strong> is a warning in the build. The package then gets no certificate file, rather than the kit's, which
+    may trust more than the app means to.</li>
+<li><strong>None:</strong> <code>Adk360CertificateFile</code> set to <code>none</code> leaves the kit's out. An <code>ssl\cert.pem</code> the project copies to its own output is kept.</li>
+<li><strong>When it's missing on the console</strong> (not copied, or deleted), no server is trusted. The first request that fails for it
+    writes a line to the log and shows the console's message box, once a run.</li>
+<li><strong>The console's clock</strong> has to be right too: certificates aren't valid before their first day. The kit
+    <a href="#the-consoles-clock">sets a wrong one</a>.</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="n">XboxApp</span><span class="p">.</span><span class="n">ShowsCertificateBox</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">false</span><span class="p">;</span><span class="w">                       </span><span class="c1">// no box; the log still says it</span>
+<span class="n">XboxApp</span><span class="p">.</span><span class="n">CertificateText</span><span class="p">.</span><span class="n">Title</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"Ei suojattua yhteyttä"</span><span class="p">;</span><span class="w">   </span><span class="c1">// the box's texts, in the app's language (CertificateText)</span>
+</code></pre></div>
+<h2 id="the-consoles-clock">The console's clock<a class="headerlink" href="#the-consoles-clock" title="Permanent link">&para;</a></h2>
+<p>A console with no working clock battery starts in the past after every power cut, and then every HTTPS request fails. So
+<code>XboxApp.Run</code> checks the clock, and when it's older than the app's build it asks <code>time.windows.com</code> for the time and sets
+the console's clock, in the background. It asks too, once a run, when a server's certificate is out of its dates, or an app's
+own <code>RemoteCertificateValidationCallback</code> refuses one, for a clock that's behind some other way. One that's ahead isn't set back, as the time server's answer isn't signed and an expired certificate
+would pass: the log says so, and the user sets it in the console's settings. Nothing is sent when the clock looks right, and a clock Xbox Live sets is left alone. The log
+says what was done (<code>ConsoleClock: set to …</code>).</p>
+<p>An app that loads over HTTPS as it starts waits for it, as a request made before it's done fails:</p>
+<div class="highlight"><pre><span></span><code><span class="k">await</span><span class="w"> </span><span class="n">ConsoleClock</span><span class="p">.</span><span class="n">EnsureAsync</span><span class="p">();</span><span class="w">      </span><span class="c1">// at once when the clock is fine; false when it couldn't be set</span>
+</code></pre></div>
+<p>With no network that takes over two minutes to give up, so an app may stop waiting sooner:
+<code>await ConsoleClock.EnsureAsync().WaitAsync(TimeSpan.FromSeconds(10))</code> throws a <code>TimeoutException</code>, and the kit goes on trying.</p>
+<p><code>ConsoleClock.SetsItself = false</code> before <code>XboxApp.Run</code> leaves the clock alone, for an app with a setting for it, say;
+<code>EnsureAsync</code> still sets it when called.</p>
+<h2 id="the-consoles-language">The console's language<a class="headerlink" href="#the-consoles-language" title="Permanent link">&para;</a></h2>
+<p><code>ConsoleLanguage</code> gives the console's language and region, and the language they suggest:</p>
+<div class="highlight"><pre><span></span><code><span class="n">ConsoleLanguage</span><span class="p">.</span><span class="n">Language</span><span class="w">                                   </span><span class="c1">// the menus' language: en</span>
+<span class="n">ConsoleLanguage</span><span class="p">.</span><span class="n">Region</span><span class="w">                                     </span><span class="c1">// the region: FI</span>
+<span class="n">ConsoleLanguage</span><span class="p">.</span><span class="n">Suggested</span><span class="w">                                  </span><span class="c1">// from both: fi</span>
+<span class="n">ConsoleLanguage</span><span class="p">.</span><span class="n">Choose</span><span class="p">(</span><span class="k">new</span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"en"</span><span class="p">,</span><span class="w"> </span><span class="s">"fi"</span><span class="p">,</span><span class="w"> </span><span class="s">"pt-BR"</span><span class="w"> </span><span class="p">})</span><span class="w">      </span><span class="c1">// the best of the languages the app has; else the first</span>
+</code></pre></div>
+<p>The console has no menus in Finnish, Danish, Greek, Hungarian, Slovak or Czech, so in those countries the region's language comes
+first, and so it does in Sweden and Norway. Elsewhere it's the menus' language: as spoken in the region (<code>pt-BR</code>), then
+alone (<code>pt</code>). <code>Candidates</code> is the whole list, best first. .NET's own <code>CultureInfo.CurrentUICulture</code> is always the
+invariant culture on the console. On a PC, these are Windows' language and region.</p>
+<h2 id="starting-the-app-again">Starting the app again<a class="headerlink" href="#starting-the-app-again" title="Permanent link">&para;</a></h2>
+<p><code>XboxApp.Restart()</code> ends the app and starts it again, after an update of its own files, say. The app starts again before
+<code>XboxApp.Run</code> returns, so what <code>Main</code> does after <code>Run</code> isn't run: save what's needed first.</p>
 <h2 id="the-title-id">The title ID<a class="headerlink" href="#the-title-id" title="Permanent link">&para;</a></h2>
 <p>The console knows a title by its title ID, eight hex digits in its XEX: it keeps the title's saves under it, and shows
 its name to friends. An app has none of its own by default: it runs as the Xbox Dashboard, <code>FFFE07D1</code> (checked on the
@@ -1989,8 +2122,8 @@ file is:</p>
 </code></pre></div>
 <p><code>SimpleTheme</code> gives every Avalonia control its template. An app that builds its screens from panels, borders,
 text, images and the kit's controls (<a href="../controls/">controls.md</a>) can add <code>Adk360.Controls.XboxTheme</code> in its place:
-it templates only the window, <code>ContentControl</code>, <code>UserControl</code> and <code>ItemsControl</code>, and the start is shorter: adding it takes 0.11 s on the console where SimpleTheme takes 0.49 s, and Silverdash360 reached its first frame 0.2–0.3 s sooner.
-Templated controls of Avalonia's (<code>Button</code>, <code>TextBox</code>, <code>ScrollViewer</code> and the rest) draw nothing under it. Its
+it templates only the window, <code>ContentControl</code>, <code>UserControl</code>, <code>ItemsControl</code> and <code>ScrollViewer</code>, and the start is shorter: adding it takes 0.11 s on the console where SimpleTheme takes 0.49 s, and Silverdash360 reached its first frame 0.2–0.3 s sooner.
+Templated controls of Avalonia's (<code>Button</code>, <code>TextBox</code>, <code>ListBox</code> and the rest) draw nothing under it. Its
 window's text is white (<code>Palette.Text</code>), so a <code>TextBlock</code> with no colour of its own shows on the black window.</p>
 <p>The screen is 1280x720 in Avalonia's units. On a 1080p widescreen TV the app draws at 1920x1080, the layout scaled 1.5, so text is as sharp as the console's own; elsewhere it draws at 1280x720 and the console scales it to the TV's mode, except on a standard-definition TV (480i, 576i), where the frame is drawn onto the console's own front buffer, across it on a widescreen setting and between black bars on 4:3. <code>XboxApp.Native1080p = false</code> before <code>XboxApp.Run</code>, or an <code>env:ADK360_DISPLAY=720p</code> line in <code>app.txt</code>, keeps it at 1280x720. The controller's buttons, sticks and triggers
 come as routed events on the focused control (<code>GamePad.ButtonDownEvent</code> and the others in <code>Adk360.Input</code>). They
@@ -2011,8 +2144,16 @@ controller's events itself, and logs PASS or FAIL for each step; on the devkit (
 <p>The other samples (<a href="../samples/">Samples</a>) each show one thing: the controller, a long list, text, pictures,
 animation, XAM's dialogs, files and the network. Views can be laid out in XAML too: <a href="../xaml/">XAML or code</a>.</p>
 <h3 id="fonts">Fonts<a class="headerlink" href="#fonts" title="Permanent link">&para;</a></h3>
-<p>By default an app gets Inter (Avalonia.Fonts.Inter, 1.9 MB), which covers Latin, Greek and Cyrillic. An app with
-fonts of its own sets <code>&lt;Adk360InterFont&gt;false&lt;/Adk360InterFont&gt;</code>, so Inter isn't packaged and isn't used, even when
+<p>By default an app gets Inter (Avalonia.Fonts.Inter, 1.9 MB), which covers Latin, Greek and Cyrillic, and few symbols: no
+emoji, and only some of the arrows, stars and signs. A character no font has shows as an empty box, or nothing.</p>
+<p>To keep Inter and add fonts for what it lacks, copy their .ttf or .otf files into the app's output, in a <code>Fonts\</code> folder say,
+and name their families:</p>
+<div class="highlight"><pre><span></span><code><span class="n">XboxApp</span><span class="p">.</span><span class="n">Run</span><span class="o">&lt;</span><span class="n">App</span><span class="o">&gt;</span><span class="p">(()</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">MainView</span><span class="p">(),</span><span class="w"> </span><span class="n">builder</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">AppFonts</span><span class="p">.</span><span class="n">AddFallbacks</span><span class="p">(</span><span class="n">builder</span><span class="p">,</span><span class="w"> </span><span class="s">"MyApp"</span><span class="p">,</span><span class="w"> </span><span class="s">"Fonts"</span><span class="p">,</span>
+<span class="w">    </span><span class="k">new</span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"Noto Sans Symbols"</span><span class="p">,</span><span class="w"> </span><span class="s">"Noto Emoji"</span><span class="w"> </span><span class="p">}));</span>
+</code></pre></div>
+<p>Each character Inter hasn't is then looked for in them, in order. Google's Noto fonts have a family for nearly every script,
+under the SIL Open Font License.</p>
+<p>To replace Inter, an app sets <code>&lt;Adk360InterFont&gt;false&lt;/Adk360InterFont&gt;</code>, so Inter isn't packaged and isn't used, even when
 an older build left <code>Avalonia.Fonts.Inter.dll</code> in the app's folder on the console. It copies its .ttf or .otf
 files into its output, in a <code>Fonts\</code> folder say, and hands them to Avalonia with <code>Adk360.Platform.AppFonts</code> from
 <code>Run</code>'s configure:</p>

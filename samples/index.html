@@ -1890,7 +1890,7 @@ dotnet<span class="w"> </span>run<span class="w"> </span>--project<span class="w
 </tr>
 <tr>
 <td><a href="#guideapp"><code>system/GuideApp</code></a></td>
-<td>XAM's message box and keyboard (<code>Guide</code>), and <code>OverlayDialog</code></td>
+<td>XAM's message box, keyboard and notification popup (<code>Guide</code>), and <code>OverlayDialog</code></td>
 </tr>
 <tr>
 <td><a href="#storageapp"><code>storage/StorageApp</code></a></td>
@@ -2051,9 +2051,10 @@ the clock and counts the frames drawn a second.</p>
 <h2 id="guideapp">GuideApp<a class="headerlink" href="#guideapp" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/system/GuideApp"><code>samples/system/GuideApp</code></a>: the console's own dialogs. <code>Guide.ShowMessageBoxAsync</code> and
 <code>Guide.ShowKeyboardAsync</code> open XAM's message box and keyboard over the app, which goes on drawing underneath; each is a
-task answered when the dialog closes (null when it's cancelled). <code>OverlayDialog</code>, beside them, is drawn by the app
+task answered when the dialog closes (null when it's cancelled). The message box has up to three buttons to pick from.
+<code>Guide.ShowNotification</code> shows a popup that goes by itself. <code>OverlayDialog</code>, beside them, is drawn by the app
 itself. The check answers only the overlay: XAM's dialogs wait for a person.</p>
-<p><img alt="GuideApp: tiles for the message box, the keyboard and the overlay dialog" class="adk-sample-shot" height="540" loading="lazy" src="../images/guide.png" width="960" /></p>
+<p><img alt="GuideApp: tiles for the message box, the keyboard, the overlay dialog and the notification" class="adk-sample-shot" height="540" loading="lazy" src="../images/guide.png" width="960" /></p>
 <h2 id="storageapp">StorageApp<a class="headerlink" href="#storageapp" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/storage/StorageApp"><code>samples/storage/StorageApp</code></a>: files with .NET's <code>System.IO</code>. The app's folder, the
 one <code>default.xex</code> is in, is <code>game:</code>, which .NET names <code>/game:/</code> (<code>AppContext.BaseDirectory</code>). The app keeps a count of
@@ -2064,8 +2065,7 @@ when the app runs from the hard drive or a USB stick; xenia-edge needs <code>--a
 <h2 id="networkapp">NetworkApp<a class="headerlink" href="#networkapp" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/network/NetworkApp"><code>samples/network/NetworkApp</code></a>: an HTTP request with .NET's <code>HttpClient</code>, awaited so the
 frames go on while it waits. It fetches <code>http://example.com/</code> at the start and again on A, and shows the status, the
-size, the time and the first headers. HTTPS needs the certificate authorities where OpenSSL looks for them,
-<code>game:\ssl\cert.pem</code>, as Silverdash360 ships them.</p>
+size, the time and the first headers. HTTPS works the same way (<a href="../getting-started/#https">HTTPS</a>).</p>
 <p><img alt="NetworkApp: an HTTP request's status, size, time and headers" class="adk-sample-shot" height="540" loading="lazy" src="../images/network.png" width="960" /></p>
 <h2 id="videoapp">VideoApp<a class="headerlink" href="#videoapp" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/media/VideoApp"><code>samples/media/VideoApp</code></a>: a clip (H.264 and AAC, 854x480, 5 seconds) played with

@@ -1481,6 +1481,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#stickdirections" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        StickDirections
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#stickscroll" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        StickScroll
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#textlabel" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2185,6 +2207,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#stickdirections" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        StickDirections
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#stickscroll" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        StickScroll
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#textlabel" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2378,7 +2422,7 @@
 </tr>
 <tr>
 <td><a href="#onscreenkeyboard"><code>OnScreenKeyboard</code></a></td>
-<td>A grid of keys for typing with the controller. The D-pad moves over the keys, A types the selected one, X deletes the last character, and space, delete and clear are keys of their own. <a href="#onscreenkeyboard"><code>OnScreenKeyboard.TextChanged</code></a> is raised on every key, so a search can update as the user types. Y opens the console's own keyboard with the text so far (see <a href="#onscreenkeyboard"><code>OnScreenKeyboard.SystemKeyboard</code></a>). A USB keyboard and a controller's chatpad type straight into the text, any character they have, with Backspace or Delete to delete and Enter to finish (<a href="#onscreenkeyboard"><code>OnScreenKeyboard.Submitted</code></a>).</td>
+<td>A grid of keys for typing with the controller. The D-pad moves over the keys, A types the selected one, X deletes the last character, and space, delete and clear are keys of their own. <a href="#onscreenkeyboard"><code>OnScreenKeyboard.TextChanged</code></a> is raised on every key, so a search can update as the user types. Y opens the console's own keyboard with the text so far (see <a href="#onscreenkeyboard"><code>OnScreenKeyboard.SystemKeyboard</code></a>). A USB keyboard and a controller's chatpad type straight into the text, any character they have, with Backspace or Delete to delete and Enter to finish (<a href="#onscreenkeyboard"><code>OnScreenKeyboard.Submitted</code></a>). <a href="#onscreenkeyboard"><code>OnScreenKeyboard.IsFull</code></a> adds small letters and symbols.</td>
 </tr>
 <tr>
 <td><a href="#overlaydialog"><code>OverlayDialog</code></a></td>
@@ -2386,7 +2430,7 @@
 </tr>
 <tr>
 <td><a href="#overlaykeyboard"><code>OverlayKeyboard</code></a></td>
-<td>A keyboard over the page that asks for a line of text, for <a href="../Adk360.Platform/#guide"><code>Guide.DesktopKeyboard</code></a>.</td>
+<td>A keyboard over the page that asks for a line of text, with small letters, capitals and symbols, for <a href="../Adk360.Platform/#guide"><code>Guide.DesktopKeyboard</code></a>.</td>
 </tr>
 <tr>
 <td><a href="#palette"><code>Palette</code></a></td>
@@ -2403,6 +2447,14 @@
 <tr>
 <td><a href="#scrolldirection"><code>ScrollDirection</code></a></td>
 <td>The way a <a href="#tilegrid"><code>TileGrid</code></a> scrolls.</td>
+</tr>
+<tr>
+<td><a href="#stickdirections"><code>StickDirections</code></a></td>
+<td>Makes the left stick act as the D-pad for a control that asks for it with <a href="#stickdirections"><code>StickDirections.IsEnabledProperty</code></a>: a push raises <a href="../Adk360.Input/#gamepad"><code>GamePad.ButtonDownEvent</code></a> with the direction, again and again while it's held, the faster the further it's pushed, and letting go raises <a href="../Adk360.Input/#gamepad"><code>GamePad.ButtonUpEvent</code></a>. Made by an app, it tells the same from the stick's events for the app's own use (<a href="#stickdirections"><code>StickDirections.Moved</code></a>).</td>
+</tr>
+<tr>
+<td><a href="#stickscroll"><code>StickScroll</code></a></td>
+<td>Scrolls Avalonia's <code>ScrollViewer</code> with the right stick, as far as it's pushed. <a href="#xboxtheme"><code>XboxTheme</code></a> turns it on; an app with another theme calls <a href="#stickscroll"><code>StickScroll.Enable</code></a>.</td>
 </tr>
 <tr>
 <td><a href="#textlabel"><code>TextLabel</code></a></td>
@@ -2426,7 +2478,7 @@
 </tr>
 <tr>
 <td><a href="#xboxtheme"><code>XboxTheme</code></a></td>
-<td>A theme for apps that draw their own controls from panels, borders, text and images: templates for <code>Window</code>, <code>ContentControl</code>, <code>UserControl</code> and <code>ItemsControl</code>, and nothing else. It starts faster than Avalonia's <code>SimpleTheme</code>, which makes a theme for each of its ninety controls when it's added (on the console, half a second of the start).<br><code>public override void Initialize() =&gt; Styles.Add(new XboxTheme());</code><br>An <code>ItemsControl</code> shows its items, laid out by its <code>ItemsPanel</code>, and nothing else: lists bound to data work under it. A <code>Button</code>, a <code>TextBox</code>, a <code>ScrollViewer</code>, a <code>ListBox</code> or any other templated control of Avalonia's with a look of its own has no template under it and draws nothing: an app that uses them adds <code>SimpleTheme</code> instead.<br>The window's <code>Foreground</code> is <a href="#palette"><code>Palette.Text</code></a>, so text that sets no colour of its own is white on the black window, and follows <a href="#palette"><code>Palette.Text</code></a> when the app changes its colour. A colour set on an element or by a style still wins.</td>
+<td>A theme for apps that draw their own controls from panels, borders, text and images: templates for <code>Window</code>, <code>ContentControl</code>, <code>UserControl</code>, <code>ItemsControl</code> and <code>ScrollViewer</code>, and nothing else. It starts faster than Avalonia's <code>SimpleTheme</code>, which makes a theme for each of its ninety controls when it's added (on the console, half a second of the start).<br><code>public override void Initialize() =&gt; Styles.Add(new XboxTheme());</code><br>An <code>ItemsControl</code> shows its items, laid out by its <code>ItemsPanel</code>, and nothing else: lists bound to data work under it. A <code>ScrollViewer</code> shows its content, scrolled by the right stick (<a href="#stickscroll"><code>StickScroll</code></a>) and a mouse's wheel, with a thin mark at its edge of where it is, unless its scroll bar's visibility is <code>Hidden</code>. A <code>Button</code>, a <code>TextBox</code>, a <code>ListBox</code> or any other templated control of Avalonia's with a look of its own has no template under it and draws nothing: an app that uses them adds <code>SimpleTheme</code> instead.<br>The window's <code>Foreground</code> is <a href="#palette"><code>Palette.Text</code></a>, so text that sets no colour of its own is white on the black window, and follows <a href="#palette"><code>Palette.Text</code></a> when the app changes its colour. A colour set on an element or by a style still wins.</td>
 </tr>
 </tbody>
 </table>
@@ -3738,8 +3790,8 @@
 <h2 id="onscreenkeyboard">OnScreenKeyboard<a class="headerlink" href="#onscreenkeyboard" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">OnScreenKeyboard</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">TileGrid</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyPropertyChanged</span><span class="p">,</span><span class="w"> </span><span class="n">IDataContextProvider</span><span class="p">,</span><span class="w"> </span><span class="n">ILogical</span><span class="p">,</span><span class="w"> </span><span class="n">IThemeVariantHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceNode</span><span class="p">,</span><span class="w"> </span><span class="n">IStyleHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetLogicalParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISetInheritanceParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISupportInitialize</span><span class="p">,</span><span class="w"> </span><span class="n">INamed</span><span class="p">,</span><span class="w"> </span><span class="n">IInputElement</span><span class="p">,</span><span class="w"> </span><span class="n">IDataTemplateHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetterValue</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Controls</code> · inherits <a href="#tilegrid"><code>TileGrid</code></a> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/OnScreenKeyboard.cs#L35">source</a></p>
-<p>A grid of keys for typing with the controller. The D-pad moves over the keys, A types the selected one, X deletes the last character, and space, delete and clear are keys of their own. <a href="#onscreenkeyboard"><code>OnScreenKeyboard.TextChanged</code></a> is raised on every key, so a search can update as the user types. Y opens the console's own keyboard with the text so far (see <a href="#onscreenkeyboard"><code>OnScreenKeyboard.SystemKeyboard</code></a>). A USB keyboard and a controller's chatpad type straight into the text, any character they have, with Backspace or Delete to delete and Enter to finish (<a href="#onscreenkeyboard"><code>OnScreenKeyboard.Submitted</code></a>).</p>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <a href="#tilegrid"><code>TileGrid</code></a> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/OnScreenKeyboard.cs#L40">source</a></p>
+<p>A grid of keys for typing with the controller. The D-pad moves over the keys, A types the selected one, X deletes the last character, and space, delete and clear are keys of their own. <a href="#onscreenkeyboard"><code>OnScreenKeyboard.TextChanged</code></a> is raised on every key, so a search can update as the user types. Y opens the console's own keyboard with the text so far (see <a href="#onscreenkeyboard"><code>OnScreenKeyboard.SystemKeyboard</code></a>). A USB keyboard and a controller's chatpad type straight into the text, any character they have, with Backspace or Delete to delete and Enter to finish (<a href="#onscreenkeyboard"><code>OnScreenKeyboard.Submitted</code></a>). <a href="#onscreenkeyboard"><code>OnScreenKeyboard.IsFull</code></a> adds small letters and symbols.</p>
 <p>The keyboard is a <a href="#tilegrid"><code>TileGrid</code></a> of 10 columns of 50 by 50 pixel keys; its items are the key names (each character, then <a href="#onscreenkeyboard"><code>OnScreenKeyboard.Space</code></a>, <a href="#onscreenkeyboard"><code>OnScreenKeyboard.Delete</code></a> and <a href="#onscreenkeyboard"><code>OnScreenKeyboard.Clear</code></a>). Set <a href="#onscreenkeyboard"><code>OnScreenKeyboard.Letters</code></a> to change the characters, for example for a language with letters of its own.</p>
 <p><strong>Constructors</strong></p>
 <table>
@@ -3766,6 +3818,10 @@
 </thead>
 <tbody>
 <tr>
+<td><code>public string CapsText { get; set; }</code></td>
+<td>What a full keyboard's shift key shows with all letters capitals. The default is "CAPS".</td>
+</tr>
+<tr>
 <td><code>public string ClearText { get; set; }</code></td>
 <td>What the clear key shows. The default is "clear". Set it before the keyboard is shown.</td>
 </tr>
@@ -3774,16 +3830,36 @@
 <td>What the delete key shows. The default is "del". Set it before the keyboard is shown.</td>
 </tr>
 <tr>
+<td><code>public bool IsFull { get; set; }</code></td>
+<td>Whether it's a keyboard for any text rather than a search: small letters, a shift key that makes the next letter a capital, or all of them when it's pressed twice, and a key for a page of symbols. The left stick, pressed, is shift, and the right one changes to the symbols and back. The default is <code>false</code>. Setting it changes the keys to <a href="#onscreenkeyboard"><code>OnScreenKeyboard.FullLetters</code></a>, unless <a href="#onscreenkeyboard"><code>OnScreenKeyboard.Letters</code></a> has been set. It takes five rows of keys, 274 pixels.</td>
+</tr>
+<tr>
 <td><code>public string Letters { get; set; }</code></td>
-<td>The keys' characters, in order. Each character makes one key; repeated characters and white space are skipped. The space, delete and clear keys follow them. The default is A-Z then 0-9.</td>
+<td>The keys' characters, in order. Each character makes one key; repeated characters and white space are skipped. The space, delete and clear keys follow them. The default is <a href="#onscreenkeyboard"><code>OnScreenKeyboard.DefaultLetters</code></a>, or <a href="#onscreenkeyboard"><code>OnScreenKeyboard.FullLetters</code></a> on a full keyboard, whose letters can be given in either case.</td>
+</tr>
+<tr>
+<td><code>public string LettersText { get; set; }</code></td>
+<td>What that key shows with the symbols up, to go back to the letters. The default is "abc".</td>
 </tr>
 <tr>
 <td><code>public int MaxLength { get; set; }</code></td>
 <td>The most characters the console's keyboard lets the user type. The default is 256. Keys typed on this keyboard aren't limited.</td>
 </tr>
 <tr>
+<td><code>public string ShiftText { get; set; }</code></td>
+<td>What a full keyboard's shift key shows. The default is "shift". Set it before <a href="#onscreenkeyboard"><code>OnScreenKeyboard.IsFull</code></a>.</td>
+</tr>
+<tr>
 <td><code>public string SpaceText { get; set; }</code></td>
 <td>What the space key shows. The default is "space". Set it before the keyboard is shown.</td>
+</tr>
+<tr>
+<td><code>public string Symbols { get; set; }</code></td>
+<td>A full keyboard's symbols, in order, a key each. The default is <a href="#onscreenkeyboard"><code>OnScreenKeyboard.DefaultSymbols</code></a>. Empty leaves out the key that shows them. As many as there are <a href="#onscreenkeyboard"><code>OnScreenKeyboard.Letters</code></a> change the quickest.</td>
+</tr>
+<tr>
+<td><code>public string SymbolsText { get; set; }</code></td>
+<td>What the key that shows a full keyboard's symbols shows. The default is "#+=". Set it before <a href="#onscreenkeyboard"><code>OnScreenKeyboard.IsFull</code></a>.</td>
 </tr>
 <tr>
 <td><code>public bool SystemKeyboard { get; set; }</code></td>
@@ -3826,7 +3902,7 @@
 </tr>
 <tr>
 <td><code>public void Press(string key)</code></td>
-<td>Does what a key does, as if it had been pressed: adds a character or a space, deletes the last character, or clears the text.</td>
+<td>Does what a key does, as if it had been pressed: adds a character or a space, deletes the last character, clears the text, or on a full keyboard changes its keys.</td>
 </tr>
 </tbody>
 </table>
@@ -3863,12 +3939,32 @@
 <td>The names of the space (<code>Space</code>), delete (<code>Delete</code>) and clear (<code>Clear</code>) keys, as items of the grid and as keys for <a href="#onscreenkeyboard"><code>OnScreenKeyboard.Press</code></a>.</td>
 </tr>
 <tr>
+<td><code>public const string DefaultLetters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"</code></td>
+<td>The keys of a keyboard that isn't full, by default: A-Z and 0-9.</td>
+</tr>
+<tr>
+<td><code>public const string DefaultSymbols = "!?@#$%&amp;*()-_=+/\\\|~^</code>:;\"'&lt;&gt;[]{},.€£§°«»·•"`</td>
+<td>The symbols of a full keyboard, by default.</td>
+</tr>
+<tr>
 <td><code>public const string Delete = "del"</code></td>
 <td>The names of the space (<code>Space</code>), delete (<code>Delete</code>) and clear (<code>Clear</code>) keys, as items of the grid and as keys for <a href="#onscreenkeyboard"><code>OnScreenKeyboard.Press</code></a>.</td>
 </tr>
 <tr>
+<td><code>public const string FullLetters = "1234567890qwertyuiopasdfghjkl'zxcvbnm,.-"</code></td>
+<td>The keys of a full keyboard, by default: a row of digits over three of letters, as a USB keyboard's.</td>
+</tr>
+<tr>
+<td><code>public const string Shift = "shift"</code></td>
+<td>The names of a full keyboard's (<a href="#onscreenkeyboard"><code>OnScreenKeyboard.IsFull</code></a>) shift key and the key that changes between letters and symbols, as items of the grid and as keys for <a href="#onscreenkeyboard"><code>OnScreenKeyboard.Press</code></a>.</td>
+</tr>
+<tr>
 <td><code>public const string Space = "space"</code></td>
 <td>The names of the space (<code>Space</code>), delete (<code>Delete</code>) and clear (<code>Clear</code>) keys, as items of the grid and as keys for <a href="#onscreenkeyboard"><code>OnScreenKeyboard.Press</code></a>.</td>
+</tr>
+<tr>
+<td><code>public const string SymbolsKey = "symbols"</code></td>
+<td>The names of a full keyboard's (<a href="#onscreenkeyboard"><code>OnScreenKeyboard.IsFull</code></a>) shift key and the key that changes between letters and symbols, as items of the grid and as keys for <a href="#onscreenkeyboard"><code>OnScreenKeyboard.Press</code></a>.</td>
 </tr>
 </tbody>
 </table>
@@ -3949,7 +4045,7 @@
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">OverlayKeyboard</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Panel</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyPropertyChanged</span><span class="p">,</span><span class="w"> </span><span class="n">IDataContextProvider</span><span class="p">,</span><span class="w"> </span><span class="n">ILogical</span><span class="p">,</span><span class="w"> </span><span class="n">IThemeVariantHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceHost</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceNode</span><span class="p">,</span><span class="w"> </span><span class="n">IStyleHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetLogicalParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISetInheritanceParent</span><span class="p">,</span><span class="w"> </span><span class="n">ISupportInitialize</span><span class="p">,</span><span class="w"> </span><span class="n">INamed</span><span class="p">,</span><span class="w"> </span><span class="n">IInputElement</span><span class="p">,</span><span class="w"> </span><span class="n">IDataTemplateHost</span><span class="p">,</span><span class="w"> </span><span class="n">ISetterValue</span><span class="p">,</span><span class="w"> </span><span class="n">IChildIndexProvider</span>
 </code></pre></div>
 <p>Class in the package <code>Adk360.Controls</code> · inherits <code>Panel</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/OverlayKeyboard.cs#L20">source</a></p>
-<p>A keyboard over the page that asks for a line of text, for <a href="../Adk360.Platform/#guide"><code>Guide.DesktopKeyboard</code></a>.</p>
+<p>A keyboard over the page that asks for a line of text, with small letters, capitals and symbols, for <a href="../Adk360.Platform/#guide"><code>Guide.DesktopKeyboard</code></a>.</p>
 <p><strong>Methods</strong></p>
 <table>
 <thead>
@@ -3975,12 +4071,16 @@
 </thead>
 <tbody>
 <tr>
+<td><code>public static string CapsText</code></td>
+<td>The names of its shift key, as it is and with all letters capitals, and of the key that shows the symbols and the letters.</td>
+</tr>
+<tr>
 <td><code>public static string ClearText</code></td>
-<td>The keyboard's letters, and the names of its other keys.</td>
+<td>The keyboard's letters, in either case, and the names of its other keys.</td>
 </tr>
 <tr>
 <td><code>public static string DeleteText</code></td>
-<td>The keyboard's letters, and the names of its other keys.</td>
+<td>The keyboard's letters, in either case, and the names of its other keys.</td>
 </tr>
 <tr>
 <td><code>public static string LegendText</code></td>
@@ -3988,11 +4088,27 @@
 </tr>
 <tr>
 <td><code>public static string Letters</code></td>
-<td>The keyboard's letters, and the names of its other keys.</td>
+<td>The keyboard's letters, in either case, and the names of its other keys.</td>
+</tr>
+<tr>
+<td><code>public static string LettersText</code></td>
+<td>The names of its shift key, as it is and with all letters capitals, and of the key that shows the symbols and the letters.</td>
+</tr>
+<tr>
+<td><code>public static string ShiftText</code></td>
+<td>The names of its shift key, as it is and with all letters capitals, and of the key that shows the symbols and the letters.</td>
 </tr>
 <tr>
 <td><code>public static string SpaceText</code></td>
-<td>The keyboard's letters, and the names of its other keys.</td>
+<td>The keyboard's letters, in either case, and the names of its other keys.</td>
+</tr>
+<tr>
+<td><code>public static string Symbols</code></td>
+<td>The keyboard's symbols; empty for none.</td>
+</tr>
+<tr>
+<td><code>public static string SymbolsText</code></td>
+<td>The names of its shift key, as it is and with all letters capitals, and of the key that shows the symbols and the letters.</td>
 </tr>
 </tbody>
 </table>
@@ -4198,6 +4314,139 @@
 <tr>
 <td><code>Vertical</code></td>
 <td>Columns of tiles that scroll down, like a list.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="stickdirections">StickDirections<a class="headerlink" href="#stickdirections" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">StickDirections</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/StickDirections.cs#L30">source</a></p>
+<p>Makes the left stick act as the D-pad for a control that asks for it with <a href="#stickdirections"><code>StickDirections.IsEnabledProperty</code></a>: a push raises <a href="../Adk360.Input/#gamepad"><code>GamePad.ButtonDownEvent</code></a> with the direction, again and again while it's held, the faster the further it's pushed, and letting go raises <a href="../Adk360.Input/#gamepad"><code>GamePad.ButtonUpEvent</code></a>. Made by an app, it tells the same from the stick's events for the app's own use (<a href="#stickdirections"><code>StickDirections.Moved</code></a>).</p>
+<p>Set it on a page or a control that moves by the D-pad's buttons, and it moves by the stick too. The buttons are raised on the focused element, as the D-pad's own. A <a href="#tilegrid"><code>TileGrid</code></a> in it, which takes the stick itself, is left alone, and so is a stick event that has been handled.</p>
+<p><strong>Constructors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public StickDirections()</code></td>
+<td>Creates one that hasn't seen a stick yet: one for each stick followed.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public GamePadButton? Direction { get; }</code></td>
+<td>The way the stick is pushed, as the D-pad's button; <code>null</code> when it's let go.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static bool GetIsEnabled(Interactive element)</code></td>
+<td>Gets <a href="#stickdirections"><code>StickDirections.IsEnabledProperty</code></a>.</td>
+</tr>
+<tr>
+<td><code>public GamePadButton? Moved(GamePadThumbStickMovedEventArgs e, out bool isRepeat)</code></td>
+<td>Takes a stick's event, every one of them, and tells whether to move now: as the stick is pushed, 375 ms later if it's still held, and then as often as it's pushed far (<a href="../Adk360.Input/#gamepadinput"><code>GamePadInput.AnalogRepeatMs</code></a>).</td>
+</tr>
+<tr>
+<td><code>public static void SetIsEnabled(Interactive element, bool value)</code></td>
+<td>Sets <a href="#stickdirections"><code>StickDirections.IsEnabledProperty</code></a>.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fields</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static readonly AttachedProperty&lt;bool&gt; IsEnabledProperty</code></td>
+<td>Whether the left stick acts as the D-pad in this element and those in it; false by default.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="stickscroll">StickScroll<a class="headerlink" href="#stickscroll" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">StickScroll</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Controls</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/StickScroll.cs#L26">source</a></p>
+<p>Scrolls Avalonia's <code>ScrollViewer</code> with the right stick, as far as it's pushed. <a href="#xboxtheme"><code>XboxTheme</code></a> turns it on; an app with another theme calls <a href="#stickscroll"><code>StickScroll.Enable</code></a>.</p>
+<p>The stick scrolls the <code>ScrollViewer</code> the focus is in, or else the one nearest to it, so a page of text with nothing to focus scrolls too. An app that uses the right stick for something else sets <code>Handled</code> in its own handler, or <a href="#stickscroll"><code>StickScroll.IsEnabledProperty</code></a> to false on the <code>ScrollViewer</code>.</p>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static double Speed { get; set; }</code></td>
+<td>How fast a stick pushed all the way scrolls, in pixels a second; 1500 by default. Half way is a quarter of it.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static void Enable()</code></td>
+<td>Turns it on for the app's windows. More calls do nothing.</td>
+</tr>
+<tr>
+<td><code>public static bool GetIsEnabled(ScrollViewer viewer)</code></td>
+<td>Gets <a href="#stickscroll"><code>StickScroll.IsEnabledProperty</code></a>.</td>
+</tr>
+<tr>
+<td><code>public static void SetIsEnabled(ScrollViewer viewer, bool value)</code></td>
+<td>Sets <a href="#stickscroll"><code>StickScroll.IsEnabledProperty</code></a>.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fields</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static readonly AttachedProperty&lt;bool&gt; IsEnabledProperty</code></td>
+<td>Whether the right stick scrolls this <code>ScrollViewer</code>; true by default.</td>
 </tr>
 </tbody>
 </table>
@@ -4815,11 +5064,11 @@
 <h2 id="xboxtheme">XboxTheme<a class="headerlink" href="#xboxtheme" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">XboxTheme</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Styles</span><span class="p">,</span><span class="w"> </span><span class="n">IAvaloniaList</span><span class="o">&lt;</span><span class="n">IStyle</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">IList</span><span class="o">&lt;</span><span class="n">IStyle</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">ICollection</span><span class="o">&lt;</span><span class="n">IStyle</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">IAvaloniaReadOnlyList</span><span class="o">&lt;</span><span class="n">IStyle</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">IReadOnlyList</span><span class="o">&lt;</span><span class="n">IStyle</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">IReadOnlyCollection</span><span class="o">&lt;</span><span class="n">IStyle</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">IEnumerable</span><span class="o">&lt;</span><span class="n">IStyle</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">IEnumerable</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyCollectionChanged</span><span class="p">,</span><span class="w"> </span><span class="n">INotifyPropertyChanged</span><span class="p">,</span><span class="w"> </span><span class="n">IStyle</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceProvider</span><span class="p">,</span><span class="w"> </span><span class="n">IResourceNode</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Controls</code> · inherits <code>Styles</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/XboxTheme.cs#L46">source</a></p>
-<p>A theme for apps that draw their own controls from panels, borders, text and images: templates for <code>Window</code>, <code>ContentControl</code>, <code>UserControl</code> and <code>ItemsControl</code>, and nothing else. It starts faster than Avalonia's <code>SimpleTheme</code>, which makes a theme for each of its ninety controls when it's added (on the console, half a second of the start).</p>
+<p>Class in the package <code>Adk360.Controls</code> · inherits <code>Styles</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Controls/XboxTheme.cs#L49">source</a></p>
+<p>A theme for apps that draw their own controls from panels, borders, text and images: templates for <code>Window</code>, <code>ContentControl</code>, <code>UserControl</code>, <code>ItemsControl</code> and <code>ScrollViewer</code>, and nothing else. It starts faster than Avalonia's <code>SimpleTheme</code>, which makes a theme for each of its ninety controls when it's added (on the console, half a second of the start).</p>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">override</span><span class="w"> </span><span class="k">void</span><span class="w"> </span><span class="nf">Initialize</span><span class="p">()</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">Styles</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">XboxTheme</span><span class="p">());</span>
 </code></pre></div>
-<p>An <code>ItemsControl</code> shows its items, laid out by its <code>ItemsPanel</code>, and nothing else: lists bound to data work under it. A <code>Button</code>, a <code>TextBox</code>, a <code>ScrollViewer</code>, a <code>ListBox</code> or any other templated control of Avalonia's with a look of its own has no template under it and draws nothing: an app that uses them adds <code>SimpleTheme</code> instead.</p>
+<p>An <code>ItemsControl</code> shows its items, laid out by its <code>ItemsPanel</code>, and nothing else: lists bound to data work under it. A <code>ScrollViewer</code> shows its content, scrolled by the right stick (<a href="#stickscroll"><code>StickScroll</code></a>) and a mouse's wheel, with a thin mark at its edge of where it is, unless its scroll bar's visibility is <code>Hidden</code>. A <code>Button</code>, a <code>TextBox</code>, a <code>ListBox</code> or any other templated control of Avalonia's with a look of its own has no template under it and draws nothing: an app that uses them adds <code>SimpleTheme</code> instead.</p>
 <p>The window's <code>Foreground</code> is <a href="#palette"><code>Palette.Text</code></a>, so text that sets no colour of its own is white on the black window, and follows <a href="#palette"><code>Palette.Text</code></a> when the app changes its colour. A colour set on an element or by a style still wins.</p>
 <p><strong>Constructors</strong></p>
 <table>
@@ -4832,7 +5081,7 @@
 <tbody>
 <tr>
 <td><code>public XboxTheme()</code></td>
-<td>Makes the theme, with its four control themes in its resources.</td>
+<td>Makes the theme, with its five control themes in its resources.</td>
 </tr>
 </tbody>
 </table>
