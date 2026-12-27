@@ -127,11 +127,15 @@ the build downloads one, so `-p:Adk360Aot=true` needs no setup, on a PC or on a 
 - It's one release of [xenia-edge](https://github.com/has207/xenia-edge) that each version of the kit names
   (`msbuild/Adk360.Build/XeniaDownload.cs`), not the latest, so a change in xenia-edge can't break a build. The file
   is checked against the SHA-256 the kit has for it.
-- It's downloaded once, 18 MB on Windows and 33 MB on Linux, into `xenia/<release>` in the user's folder for the kit
-  (`%LOCALAPPDATA%\Adk360`, `~/.local/share/Adk360`). Its settings and caches stay there, apart from those of a xenia
+- It's downloaded once, 18 MB on Windows, 33 MB on Linux and 25 MB on macOS, into `xenia/<release>` in the user's folder for the kit
+  (`%LOCALAPPDATA%\Adk360`, `~/.local/share/Adk360`, `~/Library/Application Support/Adk360`). Its settings and caches stay there, apart from those of a xenia
   of your own. `dotnet run` and `adk360 run` don't use it: they need a xenia that's set.
 - It runs without graphics, sound or controllers, so it needs no graphics card.
-- It's for x64 Windows and Linux. On macOS or an Arm PC, compile on a devkit, or set a xenia-edge of your own.
+- It's for x64 Windows and Linux, and after 1.3.0 for Macs with Apple silicon and macOS 15 or later. On another PC,
+  compile on a devkit, or set a xenia-edge of your own if there's one for it.
+- **On a Mac with 1.3.0 or earlier**, set xenia-edge's macOS build yourself: copy `Xenia-edge.app` out of the `.dmg`,
+  then `adk360 configure --xenia <folder>/Xenia-edge.app/Contents/MacOS/Xenia-edge`. On an M1 with macOS 15.7 it
+  compiled the ten default images in about 3 minutes, and ran the app (2026-12-27).
 - **On Linux without a display** xenia still wants an X server, and the build starts Xvfb for it if it's installed:
   `sudo apt-get install xvfb` on Debian and Ubuntu.
 - `-p:Adk360XeniaDownload=false` (`--no-xenia-download` with `adk360 aot`) turns the download off: the build then

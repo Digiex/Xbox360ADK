@@ -177,7 +177,8 @@ The picture is drawn by the PC's Skia, with the same Avalonia, the same theme an
 the layout is the console's: HelloXaml's title, cut short on the console before it wrapped, was cut at the same letter
 in the preview. The tool has been run on Windows and on Linux (Ubuntu 24.04, with
 Ubuntu's `dotnet-sdk-10.0`): the outlines were the same on both, and the pictures differed only in how text is
-smoothed. The package carries Skia for macOS too, which hasn't been tried. On Linux, Skia needs fontconfig. Some things depend on the console itself:
+smoothed. It works on macOS too (an M1 with macOS 15.7). On Linux, Skia needs fontconfig. Some things
+depend on the console itself:
 
 - The GPU is the PC's. xenia's emulation of the console's GPU draws a few things differently, such as rounded clips,
   image brushes and gradients with many stops, so check those on a console.

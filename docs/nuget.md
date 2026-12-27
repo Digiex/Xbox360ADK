@@ -66,8 +66,8 @@ publishing, AOT or running needs PowerShell or Windows ([On Linux and macOS](#on
 ## On Linux and macOS
 
 The packages work as they are with the .NET 10 SDK on Linux and macOS: `dotnet build`, `dotnet publish`
-(`-p:Adk360Aot=true` too) and `adk360`. Apps run on a devkit from any of them; xenia-edge has Linux builds, and a
-macOS one that runs less. What still needs Windows is a clone's PowerShell tools (`tools\*.ps1`), and making the
+(`-p:Adk360Aot=true` too) and `adk360`. Apps run on a devkit from any of them; xenia-edge has builds for Linux and
+for Macs with Apple silicon, which an app and an AOT build have been run on. What still needs Windows is a clone's PowerShell tools (`tools\*.ps1`), and making the
 runtime, which needs WSL or Linux ([Building from source](building-from-source.md)).
 
 ## The packages
