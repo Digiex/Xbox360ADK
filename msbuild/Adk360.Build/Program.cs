@@ -41,8 +41,8 @@
 //       Writes an app's release for the Silverdash360 store: the package as a zip, the manifest and its pictures
 //       (Store.cs).
 //
-//   package <runtime profile> <app output> <package> <app name> [--splash <image>] [--title-id <8 hex digits>]
-//           [--title-name <name>] [argument...]
+//   package <runtime profile> <app output> <package> <app name> [--splash <image>] [--certificates <pem>] [--default-certificates <pem>]
+//           [--title-id <8 hex digits>] [--title-name <name>] [argument...]
 //       Lays out an app's package: the runtime profile's package folder (the host default.xex and CoreLib), the app's
 //       output (its assemblies, the libraries it uses and its files, without the PC's native libraries under
 //       runtimes\), then every framework assembly those reference, and what that references, from the profile's
@@ -50,6 +50,8 @@
 //       --splash: the app's splash screen image (a PNG, Png.cs), shown as the app starts, until its first frame:
 //       splash.raw, its pixels as the host reads them (8 bytes, the width and height, big-endian; then each pixel,
 //       0x00RRGGBB, big-endian, row by row), scaled down to fit 1280x720 if it's larger.
+//       --certificates: the certificate authorities HTTPS trusts, written as ssl\cert.pem, where the host's OpenSSL
+//       looks, over one in the app's output; --default-certificates: only when the app's output has none.
 //       --title-id and --title-name: the title the console takes the app for (HostXex.cs); by default the Xbox Dashboard's.
 //       aot keeps what package set.
 //       mvids.txt lists the package's assemblies, "<name> <module version id>" a line, after the compiler's id
@@ -119,12 +121,16 @@ static class Program
                 case "package" when args.Length >= 5:
                 {
                     string[] rest = args.Skip(5).ToArray();
-                    string splash = null, titleId = null, titleName = null, titleIcon = null;
+                    string splash = null, titleId = null, titleName = null, titleIcon = null, certificates = null, defaultCertificates = null;
                     // Up to the first that isn't one of these: Main's arguments can be anything.
-                    for (; rest.Length >= 2 && rest[0] is "--splash" or "--title-id" or "--title-name" or "--title-icon"; rest = rest.Skip(2).ToArray())
+                    for (; rest.Length >= 2 && rest[0] is "--splash" or "--certificates" or "--default-certificates" or "--title-id" or "--title-name" or "--title-icon"; rest = rest.Skip(2).ToArray())
                     {
                         if (rest[0] == "--splash")
                             splash = rest[1];
+                        else if (rest[0] == "--certificates")
+                            certificates = rest[1];
+                        else if (rest[0] == "--default-certificates")
+                            defaultCertificates = rest[1];
                         else if (rest[0] == "--title-id")
                             titleId = rest[1];
                         else if (rest[0] == "--title-icon")
@@ -132,14 +138,14 @@ static class Program
                         else
                             titleName = rest[1];
                     }
-                    return Package(args[1], args[2], args[3], args[4], splash, titleId, titleName, titleIcon, rest);
+                    return Package(args[1], args[2], args[3], args[4], splash, certificates, defaultCertificates, titleId, titleName, titleIcon, rest);
                 }
                 case "title" when args.Length >= 2:
                     return Title(args[1], args.Skip(2).ToArray());
                 default:
                     Console.Error.WriteLine("usage: adk360 configure | run <package> | devkit <package> | aot <package> --runtime-profile <profile> " +
                         "| store <package> <out folder> --manifest <silverdash-app.json> [--version <version>] " +
-                        "| package <profile> <app output> <package> <app name> [--splash <png>] [--title-id <id>] [--title-name <name>] [--title-icon <png>] [argument...] | title <xex> [--title-id <id> [--title-name <name>] [--title-icon <png>] | --like <xex>] | splash <png> <out> " +
+                        "| package <profile> <app output> <package> <app name> [--splash <png>] [--certificates <pem>] [--default-certificates <pem>] [--title-id <id>] [--title-name <name>] [--title-icon <png>] [argument...] | title <xex> [--title-id <id> [--title-name <name>] [--title-icon <png>] | --like <xex>] | splash <png> <out> " +
                         "| place <package> | rebase <dll> <relocs> <base> <out> | nidll ... | nativecalls ... | publicize ... | mvid <assembly>... (Program.cs says what each does)");
                     return 2;
             }
@@ -241,7 +247,7 @@ static class Program
         }
     }
 
-    static int Package(string profile, string appOutput, string package, string appName, string splash, string titleId, string titleName, string titleIcon, string[] arguments)
+    static int Package(string profile, string appOutput, string package, string appName, string splash, string certificates, string defaultCertificates, string titleId, string titleName, string titleIcon, string[] arguments)
     {
         // An empty property is none. Checked before the old package goes.
         uint title = string.IsNullOrEmpty(titleId) ? HostXex.DashboardTitleId : HostXex.ParseTitleId(titleId);
@@ -299,6 +305,7 @@ static class Program
 
         if (splash != null)
             WriteSplash(splash, Path.Combine(package, "splash.raw"));
+        WriteCertificates(package, certificates, defaultCertificates);
         ShortenNames(package);
         WriteLines(Path.Combine(package, "app.txt"), new[] { appName }.Concat(arguments));
         // Native DLLs clear of the host and of each other, adkmedia.dll moved if its range is taken (NativeDlls.cs).
@@ -308,6 +315,22 @@ static class Program
         WriteFileList(package);
         Console.WriteLine($"Adk360.Build: {appName} packaged in {package} ({assemblies} assemblies)");
         return 0;
+    }
+
+    // ssl\cert.pem: the certificate authorities HTTPS trusts. The app's own (--certificates, or one its output has
+    // there already) before the kit's.
+    static void WriteCertificates(string package, string certificates, string defaultCertificates)
+    {
+        string file = Path.Combine(package, "ssl", "cert.pem");
+        string source = certificates ?? (File.Exists(file) ? null : defaultCertificates);
+        if (source != null)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(file));
+            File.Copy(source, file, true);
+        }
+        // OpenSSL reads PEM only, and passes over anything else without a word.
+        if (File.Exists(file) && !File.ReadAllText(file).Contains("CERTIFICATE-----"))
+            Console.WriteLine($"Adk360.Build: warning: {source ?? @"ssl\cert.pem"} has no certificates in PEM form (-----BEGIN CERTIFICATE-----): HTTPS will trust no server");
     }
 
     // mvids.txt: what the package's assemblies are, for Adk360.NativeImages on the console, whose images fit only what

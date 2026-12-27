@@ -189,6 +189,46 @@ XboxApp.Crashed += (_, e) =>                               // before the box: e.
 All three are set in `Main`, before `XboxApp.Run`. `last-exit.txt` is `status=<decimal>`, `reason=<one line>`, then any
 lines of details.
 
+## HTTPS
+
+.NET's `HttpClient` checks a server's certificate against the authorities in the app's `ssl\cert.pem`. The build puts
+Mozilla's in every package (190 KB, from [curl.se](https://curl.se/docs/caextract.html)), so HTTPS works with nothing to set up.
+
+- **Another file:** set `Adk360CertificateFile` in the project to its path, such as `<Adk360CertificateFile>Assets\cacert.pem</Adk360CertificateFile>`,
+  or put it at `ssl\cert.pem` beside the project. It's a PEM file, and goes in the package as `ssl\cert.pem` whatever it's called.
+- **A path with no file** is a warning in the build. The package then gets no certificate file, rather than the kit's, which
+  may trust more than the app means to.
+- **None:** `Adk360CertificateFile` set to `none` leaves the kit's out. An `ssl\cert.pem` the project copies to its own output is kept.
+- **When it's missing on the console** (not copied, or deleted), no server is trusted. The first request that fails for it
+  writes a line to the log and shows the console's message box, once a run.
+- **The console's clock** has to be right too: certificates aren't valid before their first day.
+
+```csharp
+XboxApp.ShowsCertificateBox = false;                       // no box; the log still says it
+XboxApp.CertificateText.Title = "Ei suojattua yhteyttä";   // the box's texts, in the app's language (CertificateText)
+```
+
+## The console's language
+
+`ConsoleLanguage` gives the console's language and region, and the language they suggest:
+
+```csharp
+ConsoleLanguage.Language                                   // the menus' language: en
+ConsoleLanguage.Region                                     // the region: FI
+ConsoleLanguage.Suggested                                  // from both: fi
+ConsoleLanguage.Choose(new[] { "en", "fi", "pt-BR" })      // the best of the languages the app has; else the first
+```
+
+The console has no menus in Finnish, Danish, Greek, Hungarian, Slovak or Czech, so in those countries the region's language comes
+first, and so it does in Sweden and Norway. Elsewhere it's the menus' language: as spoken in the region (`pt-BR`), then
+alone (`pt`). `Candidates` is the whole list, best first. .NET's own `CultureInfo.CurrentUICulture` is always the
+invariant culture on the console. On a PC, these are Windows' language and region.
+
+## Starting the app again
+
+`XboxApp.Restart()` ends the app and starts it again, after an update of its own files, say. The app starts again before
+`XboxApp.Run` returns, so what `Main` does after `Run` isn't run: save what's needed first.
+
 ## The title ID
 
 The console knows a title by its title ID, eight hex digits in its XEX: it keeps the title's saves under it, and shows

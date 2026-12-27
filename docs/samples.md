@@ -228,8 +228,7 @@ when the app runs from the hard drive or a USB stick; xenia-edge needs `--allow_
 
 [`samples/network/NetworkApp`](../samples/network/NetworkApp): an HTTP request with .NET's `HttpClient`, awaited so the
 frames go on while it waits. It fetches `http://example.com/` at the start and again on A, and shows the status, the
-size, the time and the first headers. HTTPS needs the certificate authorities where OpenSSL looks for them,
-`game:\ssl\cert.pem`, as Silverdash360 ships them.
+size, the time and the first headers. HTTPS works the same way ([HTTPS](getting-started.md#https)).
 
 ![NetworkApp: an HTTP request's status, size, time and headers](images/network.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
 

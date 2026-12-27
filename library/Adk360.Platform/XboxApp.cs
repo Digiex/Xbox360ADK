@@ -144,6 +144,19 @@ public static partial class XboxApp
     public static event EventHandler<CrashEventArgs> Crashed;
 
     /// <summary>
+    /// Whether the console's message box tells the user, once a run, that HTTPS failed because the app has no certificate
+    /// file, <c>game:\ssl\cert.pem</c>. On by default; the log says it either way. The build puts the file in every app's
+    /// package unless the project says otherwise (<c>Adk360CertificateFile</c>), so it's missing when it wasn't copied
+    /// to the console, or was deleted.
+    /// </summary>
+    public static bool ShowsCertificateBox = true;
+
+    /// <summary>
+    /// The texts of the box <see cref="ShowsCertificateBox"/> shows, in English by default.
+    /// </summary>
+    public static CertificateText CertificateText { get; set; } = new();
+
+    /// <summary>
     /// The app's window, once <see cref="Run{TApp}"/> has made it; null before.
     /// </summary>
     public static Window Window { get; internal set; }
@@ -326,7 +339,11 @@ public static partial class XboxApp
         AppDomain.CurrentDomain.UnhandledException += CrashReport.OnUnhandled;
         try
         {
-            return RunApp<TApp>(content, configure, lastExit);
+            Certificates.Watch();
+            int code = RunApp<TApp>(content, configure, lastExit);
+            if (restarting && code == 0)
+                StartAgain();
+            return code;
         }
         catch (Exception e)
         {
@@ -337,6 +354,7 @@ public static partial class XboxApp
         }
         finally
         {
+            Certificates.Unwatch();
             AppDomain.CurrentDomain.UnhandledException -= CrashReport.OnUnhandled;
             // A held splash's image, read ahead and never taken: Run failed before it made the window.
             SplashScreen.ReleaseRaw();
@@ -458,7 +476,7 @@ public static partial class XboxApp
         {
             if (crash != null)
                 throw new InvalidOperationException("the app's content failed", crash);
-            while (exitCode == null)
+            while (exitCode == null || ClosingDialogs())
             {
                 double now = Now;
                 long frameStart = Stopwatch.GetTimestamp();
@@ -573,6 +591,23 @@ public static partial class XboxApp
         return exitCode.Value;
     }
 
+    // Ending or starting again while a dialog is up would hang the console, so an app that ends with one open (the kit's
+    // certificate box, or its own) takes it down first, its frames going on meanwhile. True until it's gone, for up to
+    // CrashCloseMs. The Guide itself, which the user opened, isn't waited for.
+    static double closeDialogsBy;
+
+    static bool ClosingDialogs()
+    {
+        if (closeDialogsBy == 0)
+        {
+            if (!Guide.HasDialogs)
+                return false;
+            closeDialogsBy = Now + CrashCloseMs;
+            Guide.CancelDialogs();
+        }
+        return Guide.IsVisible && Now < closeDialogsBy;
+    }
+
     // How long the box of an app that's ending waits for an answer, and how long for XAM to take it down after.
     const int CrashBoxMs = 120_000, CrashCloseMs = 3_000;
 
@@ -668,12 +703,18 @@ public static partial class XboxApp
         if (!CrashReport.Announce(report, Crashed))
             return;
         (string title, string text) = CrashReport.Texts(report);
+        await ShowBox(title, text, CrashText.Button, "the crash box");
+    }
+
+    // A box of the kit's own over the running app, after any dialog that's up; given up on after 30 s.
+    internal static async Task ShowBox(string title, string text, string button, string what)
+    {
         long deadline = Environment.TickCount64 + 30_000;
         while (Environment.TickCount64 < deadline)
         {
             try
             {
-                await Guide.ShowMessageBoxAsync(title, text, new[] { CrashText.Button }, 0, MessageBoxIcon.Error);
+                await Guide.ShowMessageBoxAsync(title, text, new[] { button }, 0, MessageBoxIcon.Error);
                 return;
             }
             catch (GuideAlreadyVisibleException)
@@ -683,7 +724,7 @@ public static partial class XboxApp
             }
             catch (Exception e)
             {
-                Console.WriteLine($"XboxApp: the crash box: {e.Message}");
+                Console.WriteLine($"XboxApp: {what}: {e.Message}");
                 return;
             }
         }

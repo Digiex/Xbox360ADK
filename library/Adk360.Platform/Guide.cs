@@ -129,6 +129,9 @@ public static unsafe class Guide
     static bool listening, noXam, open;
     static readonly List<Call> calls = new();
 
+    // Whether a dialog the app or the kit asked for is still up.
+    internal static bool HasDialogs => calls.Count > 0;
+
     /// <summary>
     /// Whether the Guide or one of XAM's dialogs is showing, or a dialog the app asked for hasn't been answered yet.
     /// </summary>

@@ -1,6 +1,6 @@
 // The kit's input on a PC, with the controllers' states and the keystrokes scripted: the dead zones, the presses kept
 // between frames, the Guide's hold, the remote, a keyboard typing into text boxes and driving a grid, the animations'
-// pause, the crash box's texts and the fonts. No console, no Guide: what XAM itself does is checked there
+// pause, the languages, the crash box's texts and the fonts. No console, no Guide: what XAM itself does is checked there
 // (docs/console-runs.md).
 //
 //     dotnet run --project tests/InputCheck [-- <a folder of fonts>]
@@ -129,6 +129,7 @@ static class Check
         Grid();
         Mouse();
         Pause();
+        Languages();
         Crash();
         Fonts(later);
         Console.WriteLine($"{passed} passed, {failed} failed");
@@ -860,6 +861,26 @@ static class Check
         Guide.SetOpen(false);
         Is("the Guide's event, once a change", string.Join(",", told), "True,False");
         Is("toasts: a sign-in, not a friend's presence", (Guide.MayToast(0x0A), Guide.MayToast(0x04000001), Guide.MayToast(0x0A000001)), (true, false, false));
+    }
+
+    static void Languages()
+    {
+        string Rank(uint language, uint locale) =>
+            string.Join(' ', ConsoleLanguage.Rank(ConsoleLanguage.LanguageOf(language), ConsoleLanguage.RegionOf(locale), true));
+        Is("languages: English menus in Finland", Rank(1, 11), "fi en-FI en");
+        Is("languages: Portuguese in Brazil", Rank(9, 4), "pt-BR pt");
+        Is("languages: Swedish in Sweden", Rank(13, 32), "sv sv-SE");
+        Is("languages: Traditional Chinese in Taiwan", Rank(8, 34), "zh-Hant zh");
+        Is("languages: Russian in Russia", Rank(12, 37), "ru-RU ru");
+        Is("languages: neither known", Rank(0, 0) + Rank(99, 99), "");
+        Is("languages: a PC in Finland shows English", string.Join(' ', ConsoleLanguage.Rank("en", "FI", false)), "en-FI en");
+        Is("languages: a PC's cultures", string.Join(' ', new[] { "fi-FI", "pt-PT", "zh-TW", "zh-Hans-HK", "nn-NO", "es-419", "ru", "" }
+            .Select(c => ConsoleLanguage.Parse(c)).Select(c => $"{c.Language}/{c.Region}")),
+            "fi/FI pt/PT zh-Hant/TW zh-Hans/HK nb/NO es/ ru/ /");
+        // This PC's own language, whatever it is.
+        Is("languages: chosen as the app writes it", ConsoleLanguage.Choose(new[] { "xx", ConsoleLanguage.Language.ToUpperInvariant() }),
+            ConsoleLanguage.Language.ToUpperInvariant());
+        Is("languages: none of the app's suits", ConsoleLanguage.Choose(new[] { "xx", "yy" }), "xx");
     }
 
     static void Crash()

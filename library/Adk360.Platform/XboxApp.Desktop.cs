@@ -143,6 +143,8 @@ public static partial class XboxApp
             fallback.Stop();
             poller.Stop();
         }
+        if (restarting && exitCode == 0)
+            StartAgain();
         return exitCode ?? 0;
     }
 

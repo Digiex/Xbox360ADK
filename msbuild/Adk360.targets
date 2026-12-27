@@ -30,6 +30,9 @@
       Adk360SplashScreen    the splash screen image (a PNG, up to 1280x720), shown from the moment the app
                             starts until its first frame (default: SplashScreenImage.png beside the project, or
                             else the kit's "Powered by" one, msbuild\DefaultSplashScreen.png; none: no splash)
+      Adk360CertificateFile the certificate authorities HTTPS trusts, a PEM file, packaged as ssl\cert.pem, where .NET
+                            looks for them on the console (default: ssl\cert.pem beside the project, or else
+                            Mozilla's, msbuild\cert.pem; none: the kit adds no file)
       Adk360TitleId         the title ID the console takes the app for, eight hex digits (default: the Xbox
                             Dashboard's, FFFE07D1; docs/getting-started.md, "The title ID")
       Adk360TitleName       the title's name, which file managers and launchers show, and with an Adk360TitleId of the app's own
@@ -183,7 +186,8 @@
            Text="no runtime profile in $(Adk360RuntimeProfile): extract a release's Xbox360ADK-runtime zip into the kit's folder, or make one from source with tools\New-RuntimeProfile.ps1 (docs/getting-started.md)" />
   </Target>
 
-  <!-- What the package command takes besides its folders: the splash screen, the title and Main's arguments. -->
+  <!-- What the package command takes besides its folders: the splash screen, the certificates, the title and Main's
+       arguments. -->
   <Target Name="Adk360PackageOptions">
     <ItemGroup>
       <_Adk360Argument Include="$([MSBuild]::Unescape($(Adk360Arguments)))" />
@@ -196,11 +200,20 @@
       <Adk360SplashScreen Condition="'$(Adk360SplashScreen)' == '' and Exists('$(MSBuildProjectDirectory)/SplashScreenImage.png')">$(MSBuildProjectDirectory)/SplashScreenImage.png</Adk360SplashScreen>
       <Adk360SplashScreen Condition="'$(Adk360SplashScreen)' == ''">$(MSBuildThisFileDirectory)DefaultSplashScreen.png</Adk360SplashScreen>
       <_Adk360Splash Condition="'$(Adk360SplashScreen)' != 'none'">--splash &quot;$(Adk360SplashScreen)&quot;</_Adk360Splash>
+      <!-- The certificate authorities: the file the project names, from its folder, or ssl/cert.pem beside it, or else the
+           kit's (Mozilla's, from https://curl.se/docs/caextract.html), which gives way to one the app's output has. A
+           file that's named and isn't there is a warning and no file, not the kit's: it may have been there to trust fewer. -->
+      <_Adk360CertificateFile Condition="'$(Adk360CertificateFile)' != '' and '$(Adk360CertificateFile)' != 'none'">$([System.IO.Path]::GetFullPath('$(Adk360CertificateFile)', '$(MSBuildProjectDirectory)'))</_Adk360CertificateFile>
+      <_Adk360CertificateFile Condition="'$(Adk360CertificateFile)' == '' and Exists('$(MSBuildProjectDirectory)/ssl/cert.pem')">$(MSBuildProjectDirectory)/ssl/cert.pem</_Adk360CertificateFile>
+      <_Adk360Certificates Condition="'$(_Adk360CertificateFile)' != '' and Exists('$(_Adk360CertificateFile)')">--certificates &quot;$(_Adk360CertificateFile)&quot;</_Adk360Certificates>
+      <_Adk360Certificates Condition="'$(Adk360CertificateFile)' == '' and '$(_Adk360CertificateFile)' == ''">--default-certificates &quot;$(MSBuildThisFileDirectory)cert.pem&quot;</_Adk360Certificates>
       <!-- The title, in the host's XEX (msbuild/Adk360.Build/HostXex.cs); aot keeps it in the host it puts in its place. -->
       <_Adk360Title Condition="'$(Adk360TitleId)' != ''">--title-id &quot;$(Adk360TitleId)&quot;</_Adk360Title>
       <_Adk360Title Condition="'$(Adk360TitleName)' != ''">$(_Adk360Title) --title-name &quot;$(Adk360TitleName)&quot;</_Adk360Title>
       <_Adk360Title Condition="'$(Adk360TitleIcon)' != ''">$(_Adk360Title) --title-icon &quot;$([System.IO.Path]::GetFullPath('$(Adk360TitleIcon)', '$(MSBuildProjectDirectory)'))&quot;</_Adk360Title>
     </PropertyGroup>
+    <Warning Condition="'$(_Adk360CertificateFile)' != '' and !Exists('$(_Adk360CertificateFile)')"
+             Text="Adk360CertificateFile: there's no $(_Adk360CertificateFile). The package gets no certificate file from it, and without one HTTPS trusts no server on the console (docs/getting-started.md)." />
   </Target>
 
   <!-- An app's package: bin\<Configuration>\xbox. -->
@@ -209,7 +222,7 @@
     <PropertyGroup>
       <_Adk360PackageDir>$(MSBuildProjectDirectory)/bin/$(Configuration)/xbox</_Adk360PackageDir>
     </PropertyGroup>
-    <Exec Command="dotnet &quot;$(Adk360BuildTool)&quot; package &quot;$(Adk360RuntimeProfile)&quot; &quot;$([System.IO.Path]::TrimEndingDirectorySeparator('$(OutDir)'))&quot; &quot;$(_Adk360PackageDir)&quot; $(AssemblyName) $(_Adk360Splash) $(_Adk360Title) $(_Adk360Args)" />
+    <Exec Command="dotnet &quot;$(Adk360BuildTool)&quot; package &quot;$(Adk360RuntimeProfile)&quot; &quot;$([System.IO.Path]::TrimEndingDirectorySeparator('$(OutDir)'))&quot; &quot;$(_Adk360PackageDir)&quot; $(AssemblyName) $(_Adk360Splash) $(_Adk360Certificates) $(_Adk360Title) $(_Adk360Args)" />
   </Target>
 
   <!-- dotnet run: the app's package in xenia (adk360 run, Xenia from adk360 configure or tools\Configure.ps1), its log
@@ -246,7 +259,7 @@
     </PropertyGroup>
     <RemoveDir Directories="$(_Adk360PublishStage)" />
     <Copy SourceFiles="@(ResolvedFileToPublish)" DestinationFiles="@(ResolvedFileToPublish->'$(_Adk360PublishStage)/%(RelativePath)')" />
-    <Exec Command="dotnet &quot;$(Adk360BuildTool)&quot; package &quot;$(Adk360RuntimeProfile)&quot; &quot;$(_Adk360PublishStage)&quot; &quot;$(_Adk360PublishDir)&quot; $(AssemblyName) $(_Adk360Splash) $(_Adk360Title) $(_Adk360Args)" />
+    <Exec Command="dotnet &quot;$(Adk360BuildTool)&quot; package &quot;$(Adk360RuntimeProfile)&quot; &quot;$(_Adk360PublishStage)&quot; &quot;$(_Adk360PublishDir)&quot; $(AssemblyName) $(_Adk360Splash) $(_Adk360Certificates) $(_Adk360Title) $(_Adk360Args)" />
     <RemoveDir Directories="$(_Adk360PublishStage)" />
     <CallTarget Targets="Adk360PublishAot" Condition="'$(Adk360Aot)' == 'true'" />
   </Target>

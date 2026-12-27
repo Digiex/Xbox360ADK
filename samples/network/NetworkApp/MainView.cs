@@ -1,6 +1,6 @@
 // NetworkApp's view: an HTTP request with .NET's HttpClient, made on the thread pool and awaited, so the frames go on
-// while it waits. The address is plain HTTP; HTTPS needs the certificate authorities where OpenSSL looks for them,
-// game:\ssl\cert.pem (Silverdash360 ships Mozilla's). Its layout is in MainView.Layout.cs.
+// while it waits. HTTPS works the same way, with the certificate authorities the build packages
+// (docs/getting-started.md). Its layout is in MainView.Layout.cs.
 using System;
 using System.Diagnostics;
 using System.Linq;

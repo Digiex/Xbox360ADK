@@ -16,6 +16,7 @@ for `adkmedia.dll`); Avalonia's and SkiaSharp's come with their NuGet packages.
 | [xsdk](https://github.com/xenosworks/xsdk) (its C library, kernel interface and shader compiler) | `default.xex` | MIT |
 | [vulkan4xenon](https://github.com/xenosworks/vulkan4xenon) | `default.xex` | MIT |
 | [OpenSSL](https://www.openssl.org) (.NET's hashing and TLS) | `default.xex` | Apache License 2.0 |
+| [Mozilla's root certificates](https://curl.se/docs/caextract.html), as extracted by curl | `ssl\cert.pem` (not in an app with a certificate file of its own, or `Adk360CertificateFile` set to `none`) | [MPL 2.0](https://www.mozilla.org/MPL/2.0/) |
 | [zlib-ng](https://github.com/zlib-ng/zlib-ng) and [Brotli](https://github.com/google/brotli) (.NET's Deflate, GZip, Zip and Brotli) | `default.xex` | zlib License; MIT |
 | [newlib](https://sourceware.org/newlib/) (the C library under xsdk's) | `default.xex` | BSD-style permissive licenses (its `COPYING.NEWLIB`) |
 | [GCC](https://gcc.gnu.org)'s runtime libraries (libgcc, libstdc++) | `default.xex` | GPL 3 with the GCC Runtime Library Exception |
