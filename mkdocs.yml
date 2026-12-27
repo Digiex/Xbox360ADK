@@ -12,7 +12,7 @@ site_url: https://digiex.github.io/Xbox360ADK/
 repo_url: https://github.com/Digiex/Xbox360ADK
 repo_name: Digiex/Xbox360ADK
 edit_uri: edit/main/docs/
-copyright: The Xbox 360 Homebrew App Development Kit is licensed under the PolyForm Noncommercial License 1.0.0 with an additional condition. Not affiliated with or endorsed by Microsoft. Xbox and Xbox 360 are trademarks of Microsoft Corporation.
+copyright: The Xbox 360 Homebrew App Development Kit is licensed under the PolyForm Noncommercial License 1.0.0 with an additional condition; apps made with it can have any licence. Not affiliated with or endorsed by Microsoft. Xbox and Xbox 360 are trademarks of Microsoft Corporation.
 
 docs_dir: docs
 site_dir: site

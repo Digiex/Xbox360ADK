@@ -93,7 +93,7 @@ dependencies. `Adk360.Media` is restored only for an app with `Adk360Media` set 
 of one's own (one made by `tools\New-RuntimeProfile.ps1` in a clone, say) instead of the package.
 
 The packages need a license accepted (`requireLicenseAcceptance`): the kit's license is the PolyForm Noncommercial
-License 1.0.0 with an Additional Condition, which an SPDX expression can't say, so each package carries the file.
+License 1.0.0 with an Additional Condition and an App Permission, which an SPDX expression can't say, so each package carries the file.
 
 ### What isn't in the packages
 
@@ -123,6 +123,22 @@ An app's package (`bin\<Configuration>\xbox`) has software under several license
 clone ([Third-party software](third-party.md)). The license texts that go with it are in the packages:
 `Adk360.Runtime.Xenon`'s `licenses\` and `LICENSE.md`, `Adk360.Media`'s `LICENSE.md` with `COPYING.LGPLv2.1` and
 `FFMPEG-NOTICE.txt` (copied beside `default.xex`), and Avalonia's and SkiaSharp's in their own NuGet packages.
+
+### Your app's licence
+
+An app made with the kit can have any licence, open source or not, and be free or sold. The kit's own licence is
+noncommercial, but its App Permission ([Licence](license.md#app-permission)) covers the kit's parts in an app:
+
+- **The kit's parts** (`Adk360.*.dll`, the native platform in `default.xex`, the kit's player in `adkmedia.dll`) go
+  out in the app under the app's licence. So does code from the templates and samples.
+- **GPL and similar licences** ask for the whole app's source: the source of the kit's parts in the app may be offered
+  under that licence with it.
+- **The reference stays:** the app has a visible reference to <https://github.com/Digiex/Xbox360ADK> in its
+  documentation, credits or "about" information.
+- **Other software in the package** keeps its own licences, whatever the app's is
+  ([Third-party software](third-party.md)). With media playback, that's FFmpeg's LGPL ([Media](media.md)).
+
+The kit itself stays noncommercial: the permission is for apps, not for another development kit or library made from it.
 
 ## Making the packages
 

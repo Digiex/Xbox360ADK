@@ -1,6 +1,7 @@
 The Xbox 360 Homebrew App Development Kit is licensed under the PolyForm Noncommercial License 1.0.0,
-reproduced below, together with the Additional Condition at the end of this
-file.
+reproduced below, together with the Additional Condition and the App
+Permission at the end of this file. The App Permission lets apps made with
+the kit be released under other licenses, and for any purpose.
 
 Required Notice: Copyright 2026 Digiex (https://github.com/Digiex/Xbox360ADK)
 
@@ -95,3 +96,43 @@ This condition applies only to the software in this repository. It doesn't
 cover the runtime (dotnet-runtime-xenon), Avalonia, Skia, xsdk, vulkan4xenon
 or the other third-party software an app's package includes; those have their
 own licenses (THIRD-PARTY-NOTICES.md).
+
+---
+
+# App Permission
+
+The licensor also gives you the permission below. Where it and the terms
+above differ, it applies.
+
+**What it covers.** An **App** is a program, or an add-on for one, that is
+made with the software and does something of its own. The **Kit Parts** of an
+App are the parts of the software that its build puts into the App, and the
+code in the App that comes from the software's templates and samples. A
+development kit, a library, a template, or another product for making apps
+isn't an App.
+
+**Any purpose.** You may use the software to make, test, run and distribute
+Apps for any purpose, commercial purposes included.
+
+**Any license.** You may license an App under terms of your choice, and
+distribute the Kit Parts in it, in compiled form, under those terms. You may
+license code that comes from the software's templates and samples under those
+terms in source form too.
+
+**Licenses that require source.** If your App's license requires the source
+code of the whole App to be offered under that license, as the GNU General
+Public License does, you may also distribute the source code of the App's Kit
+Parts under that license, as part of the App's source code.
+
+**Who gets the App.** Anyone who gets an App from you gets the Kit Parts in
+it under the App's license, and doesn't need to agree to these terms to use,
+change or distribute it as the App's license allows. The section "Notices"
+above doesn't apply to the Kit Parts of an App.
+
+**What stays.** The Additional Condition applies to every App you make: it
+must include the visible reference. That reference is an author attribution,
+which your App's license may require others to keep (as section 7(b) of the
+GNU General Public License, version 3, allows). Except in an App as above,
+the software stays under the PolyForm Noncommercial License 1.0.0 with the
+Additional Condition. This permission doesn't cover third-party software,
+whose own licenses apply.

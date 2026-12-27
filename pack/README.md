@@ -30,5 +30,6 @@ The packages:
 
 The SDK brings the others in at its own version. Getting started, and what each package's license asks of an app
 that's handed out: https://github.com/Digiex/Xbox360ADK (docs/nuget.md). The kit is licensed under the PolyForm
-Noncommercial License 1.0.0 with an Additional Condition (LICENSE.md in each package); the runtime, Avalonia and the
+Noncommercial License 1.0.0 with an Additional Condition, and its App Permission lets apps made with it have any
+license and be commercial (LICENSE.md in each package); the runtime, Avalonia and the
 rest are each under their own licenses (THIRD-PARTY-NOTICES.md).
