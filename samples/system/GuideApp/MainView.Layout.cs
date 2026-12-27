@@ -1,4 +1,4 @@
-// GuideApp's layout, in code: three buttons as a row of tiles, the answer under them, and the legend. What the view
+// GuideApp's layout, in code: four buttons as a row of tiles, the answer under them, and the legend. What the view
 // does is in MainView.cs.
 using Adk360.Controls;
 using Avalonia;
@@ -10,9 +10,9 @@ partial class MainView
 {
     readonly TileGrid actions = new()
     {
-        TileWidth = 300,
+        TileWidth = 268,
         TileHeight = 110,
-        Spacing = 20,
+        Spacing = 16,
         Lines = 1,
         Height = 130,
         Direction = ScrollDirection.Horizontal,

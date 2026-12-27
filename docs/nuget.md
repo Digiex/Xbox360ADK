@@ -24,7 +24,7 @@ makes `MyApp`, HelloApp's code on the SDK at the templates' version. Or by hand,
 
 No `Import` of `Adk360.targets`, which the SDK brings. Everything in
 [Your own app](getting-started.md#your-own-app) is the same; so are the properties `Adk360.targets` lists
-(`Adk360SplashScreen`, `Adk360Media`, `Adk360Aot` and the rest).
+(`Adk360SplashScreen`, `Adk360CertificateFile`, `Adk360Media`, `Adk360Aot` and the rest).
 
 ```powershell
 dotnet build -c Release

@@ -1,6 +1,7 @@
 // The console's own UI over the app, as XNA's Guide gave Silverlight titles (Microsoft.Xna.Framework.GamerServices):
-// XAM's message box and on-screen keyboard, and whether the Guide or one of XAM's dialogs is up.
+// XAM's message box and on-screen keyboard, its notification popups, and whether the Guide or one of XAM's dialogs is up.
 //
+//     Guide.ShowNotification("Download finished");
 //     int? button = await Guide.ShowMessageBoxAsync("Delete this?", "It can't be brought back.", new[] { "Delete", "Keep" }, focusButton: 1);
 //     string name = await Guide.ShowKeyboardAsync("Search", "Type what to look for.", "");   // null when cancelled
 //
@@ -58,8 +59,8 @@ public sealed class GuideAlreadyVisibleException : InvalidOperationException
 }
 
 /// <summary>
-/// The console's own UI over the app: XAM's message box and on-screen keyboard, and whether the Guide or one of XAM's
-/// dialogs is up.
+/// The console's own UI over the app: XAM's message box, on-screen keyboard and notification popups, and whether the
+/// Guide or one of XAM's dialogs is up.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -78,6 +79,7 @@ public sealed class GuideAlreadyVisibleException : InvalidOperationException
 /// <code>
 /// int? button = await Guide.ShowMessageBoxAsync("Delete this?", "It can't be brought back.", new[] { "Delete", "Keep" }, focusButton: 1);
 /// string name = await Guide.ShowKeyboardAsync("Search", "Type what to look for.", "");   // null when cancelled
+/// Guide.ShowNotification("Download finished");
 /// </code>
 /// </example>
 public static unsafe class Guide
@@ -91,6 +93,8 @@ public static unsafe class Guide
     [DllImport(Xam, EntryPoint = "#528")] static extern uint XamUserGetSigninState(uint userIndex);
     [DllImport(Xam, EntryPoint = "#650")] static extern nint XamNotifyCreateListener(ulong areas, uint maxVersion);
     [DllImport(Xam, EntryPoint = "#651")] static extern int XNotifyGetNext(nint listener, uint matchId, uint* id, uint* param);
+    [DllImport(Xam, EntryPoint = "#656")]
+    static extern uint XNotifyQueueUI(uint type, uint userIndex, ulong priority, char* text, void* context);
     [DllImport(Xam, EntryPoint = "#705")]
     static extern uint XamShowKeyboardUI(uint userIndex, uint flags, char* defaultText, char* title, char* description,
         char* text, uint textChars, Overlapped* overlapped);
@@ -139,10 +143,12 @@ public static unsafe class Guide
 
     /// <summary>
     /// Whether XAM may be drawing over the app: while <see cref="IsVisible"/>, and for 8 s after the app starts and after
-    /// a notification of XAM's that can come with a toast ("Player1 signed in"). A toast moves only as the app
+    /// a notification of XAM's that can come with a toast ("Player1 signed in"), or the app's own
+    /// (<see cref="ShowNotification"/>). A toast moves only as the app
     /// presents frames, so while this is true <see cref="XboxApp"/> presents every frame, even when nothing changed.
     /// </summary>
-    public static bool KeepsPresenting => IsVisible || Environment.TickCount64 - toastSince < ToastMs;
+    public static bool KeepsPresenting => IsVisible || Environment.TickCount64 - toastSince < ToastMs ||
+        Environment.TickCount64 < Volatile.Read(ref notificationsUntil);
 
     // Longer than XAM's toasts show.
     const int ToastMs = 8000;
@@ -234,6 +240,64 @@ public static unsafe class Guide
         call.Done = result => answer.SetResult(result == ErrorSuccess ? new string(text, 0, Length(text, maxLength)) : null);
         call.Start(returned);
         return answer.Task;
+    }
+
+    /// <summary>
+    /// The icon <see cref="ShowNotification"/> shows by default: a star.
+    /// </summary>
+    public const int StarNotification = 14;
+
+    // XAM may read a popup's text after the call has returned, so the last few keep theirs; never freed.
+    const int NotificationTexts = 8, MaxNotification = 119;
+    static readonly object notificationLock = new();
+    static char* notificationTexts;
+    static int nextNotification;
+    static long notificationsUntil;
+
+    /// <summary>
+    /// Shows one of the console's notification popups, as for a friend signing in: an icon and a line of text that come up
+    /// over the app and go by themselves. Nothing is asked and the controller stays the app's. Several are shown one
+    /// after another.
+    /// </summary>
+    /// <remarks>
+    /// Can be called from any thread, while <see cref="XboxApp"/> runs. A user who has turned notifications off in the
+    /// console's settings sees none, and the app isn't told, so a popup mustn't be the only place something is said.
+    /// </remarks>
+    /// <param name="text">The text, a short line: at most 119 characters are given to the console.</param>
+    /// <param name="type">The console's number for the kind of notification, which sets its icon.</param>
+    /// <returns>Whether the console took it; false off the console.</returns>
+    public static bool ShowNotification(string text, int type = StarNotification)
+    {
+        const uint AnyUser = 0xFF;
+        const ulong HighPriority = 2;
+        text ??= "";
+        lock (notificationLock)
+        {
+            if (notificationTexts == null)
+                notificationTexts = (char*)NativeMemory.AllocZeroed(NotificationTexts * (MaxNotification + 1), sizeof(char));
+            char* line = notificationTexts + nextNotification * (MaxNotification + 1);
+            int length = Math.Min(text.Length, MaxNotification);
+            text.AsSpan(0, length).CopyTo(new Span<char>(line, length));
+            line[length] = '\0';
+            try
+            {
+                uint result = XNotifyQueueUI((uint)type, AnyUser, HighPriority, line, null);
+                if (result != ErrorSuccess)
+                {
+                    Console.WriteLine($"Guide: the notification wasn't shown: {result}");
+                    return false;
+                }
+            }
+            catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException)
+            {
+                return false;
+            }
+            nextNotification = (nextNotification + 1) % NotificationTexts;
+            // It moves only as the app presents frames (KeepsPresenting), and waits for the ones before it.
+            long now = Environment.TickCount64;
+            Volatile.Write(ref notificationsUntil, Math.Min(Math.Max(now, notificationsUntil) + ToastMs, now + NotificationTexts * ToastMs));
+            return true;
+        }
     }
 
     /// <summary>

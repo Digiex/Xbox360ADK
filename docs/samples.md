@@ -23,7 +23,7 @@ dotnet run --project samples/input/InputApp/InputApp.csproj -c Release
 | [`ui/TextApp`](#textapp) | sizes and weights, wrapping, text cut short, `Marquee` |
 | [`ui/ImagesApp`](#imagesapp) | a PNG from the app's folder, decoded on a thread, `Gradients`, placeholders |
 | [`ui/AnimationApp`](#animationapp) | a transition, a keyframe animation, motion from `XboxApp.Frame` |
-| [`system/GuideApp`](#guideapp) | XAM's message box and keyboard (`Guide`), and `OverlayDialog` |
+| [`system/GuideApp`](#guideapp) | XAM's message box, keyboard and notification popup (`Guide`), and `OverlayDialog` |
 | [`storage/StorageApp`](#storageapp) | files in the app's folder with `System.IO` |
 | [`network/NetworkApp`](#networkapp) | an HTTP request with `HttpClient` |
 | [`media/VideoApp`](#videoapp) | a video with its sound: `MediaPlayer` and `VideoView` (needs a profile with media) |
@@ -209,10 +209,11 @@ the clock and counts the frames drawn a second.
 
 [`samples/system/GuideApp`](../samples/system/GuideApp): the console's own dialogs. `Guide.ShowMessageBoxAsync` and
 `Guide.ShowKeyboardAsync` open XAM's message box and keyboard over the app, which goes on drawing underneath; each is a
-task answered when the dialog closes (null when it's cancelled). `OverlayDialog`, beside them, is drawn by the app
+task answered when the dialog closes (null when it's cancelled). The message box has up to three buttons to pick from.
+`Guide.ShowNotification` shows a popup that goes by itself. `OverlayDialog`, beside them, is drawn by the app
 itself. The check answers only the overlay: XAM's dialogs wait for a person.
 
-![GuideApp: tiles for the message box, the keyboard and the overlay dialog](images/guide.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
+![GuideApp: tiles for the message box, the keyboard, the overlay dialog and the notification](images/guide.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
 
 ## StorageApp
 

@@ -591,8 +591,8 @@ public static partial class XboxApp
         return exitCode.Value;
     }
 
-    // Ending or starting again while a dialog is up would hang the console, so an app that ends with one open (the kit's
-    // certificate box, or its own) takes it down first, its frames going on meanwhile. True until it's gone, for up to
+    // XAM writes a dialog's answer into the app's memory, so an app that ends with one open (the kit's certificate box,
+    // or its own) takes it down first, its frames going on meanwhile. True until it's gone, for up to
     // CrashCloseMs. The Guide itself, which the user opened, isn't waited for.
     static double closeDialogsBy;
 

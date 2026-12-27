@@ -1,4 +1,4 @@
-// GuideApp's view: opens XAM's message box and keyboard (Guide), and the kit's OverlayDialog beside them. XAM draws its
+// GuideApp's view: opens XAM's message box and keyboard and shows its popup (Guide), and the kit's OverlayDialog beside them. XAM draws its
 // dialogs over the app and takes the controller while they're up; the app goes on drawing underneath. Guide's calls
 // are tasks, answered when the dialog closes. Its layout is in MainView.Layout.cs.
 using System.Collections.Generic;
@@ -19,9 +19,9 @@ sealed class ActionTiles : TileTemplateBase
         Grid tile = NewTile(Palette.Panel);
         tile.Children.Add(new StackPanel
         {
-            Margin = new Avalonia.Thickness(18),
+            Margin = new Avalonia.Thickness(14),
             VerticalAlignment = VerticalAlignment.Center,
-            Children = { Palette.TextBlock(title, 24, Palette.Text), Palette.TextBlock(detail, 16, Palette.SubText) },
+            Children = { Palette.TextBlock(title, 24, Palette.Text), Palette.TextBlock(detail, 15, Palette.SubText) },
         });
         return Finish(tile);
     }
@@ -40,6 +40,7 @@ sealed partial class MainView : UserControl
             ("Message box", "Guide.ShowMessageBoxAsync"),
             ("Keyboard", "Guide.ShowKeyboardAsync"),
             ("Overlay dialog", "OverlayDialog.ShowAsync"),
+            ("Notification", "Guide.ShowNotification"),
         };
         actions.ItemInvoked += async (_, _) => await Open(actions.SelectedIndex);
         FocusHelper.Focus(actions);
@@ -55,6 +56,8 @@ sealed partial class MainView : UserControl
                 Checks.Press(Adk360.Input.GamePadButton.A);
                 await open;
                 Checks.Check("A answers it", answer.Text == "Overlay dialog: Yes", answer.Text);
+                await Open(3);
+                Checks.Check("XAM takes a notification", answer.Text == "Notification: shown", answer.Text);
                 Checks.Check("Guide says whether XAM is there", true, available.Text);
             });
     }
@@ -66,13 +69,16 @@ sealed partial class MainView : UserControl
             switch (which)
             {
                 case 0:
-                    int? pressed = await Guide.ShowMessageBoxAsync("GuideApp", "XAM's message box, over the app.", new[] { "OK", "Cancel" },
+                    int? pressed = await Guide.ShowMessageBoxAsync("GuideApp", "XAM's message box, over the app.", new[] { "First", "Second", "Third" },
                         icon: MessageBoxIcon.Warning);
                     answer.Text = pressed == null ? "Message box: cancelled" : $"Message box: button {pressed}";
                     break;
                 case 1:
                     string text = await Guide.ShowKeyboardAsync("GuideApp", "Type anything.", "hello");
                     answer.Text = text == null ? "Keyboard: cancelled" : $"Keyboard: \"{text}\"";
+                    break;
+                case 3:
+                    answer.Text = Guide.ShowNotification("GuideApp: a notification") ? "Notification: shown" : "Notification: not shown";
                     break;
                 default:
                     int? chosen = await OverlayDialog.ShowAsync("GuideApp", "The kit's dialog, drawn by the app.", new[] { "Yes", "No" });

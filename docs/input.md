@@ -150,5 +150,8 @@ video is paused from the event:
 Guide.IsSystemUiOpenChanged += open => { if (open) player.Pause(); else player.Play(); };
 ```
 
+`Guide.ShowNotification("Download finished")` shows one of the console's popups, which takes no controller and goes by
+itself. It can be called from any thread. A user can have notifications turned off, and the app isn't told.
+
 A dialog answers to one controller. `Guide.ShowKeyboardAsync`, `ShowMessageBoxAsync` and `OnScreenKeyboard`'s Y give it to
 the one that last pressed a button, or the `userIndex` they're given.

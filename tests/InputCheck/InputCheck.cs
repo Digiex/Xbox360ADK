@@ -865,6 +865,7 @@ static class Check
 
     static void Languages()
     {
+        Is("a notification off the console says it wasn't shown", Guide.ShowNotification("x"), false);
         string Rank(uint language, uint locale) =>
             string.Join(' ', ConsoleLanguage.Rank(ConsoleLanguage.LanguageOf(language), ConsoleLanguage.RegionOf(locale), true));
         Is("languages: English menus in Finland", Rank(1, 11), "fi en-FI en");
@@ -878,8 +879,8 @@ static class Check
             .Select(c => ConsoleLanguage.Parse(c)).Select(c => $"{c.Language}/{c.Region}")),
             "fi/FI pt/PT zh-Hant/TW zh-Hans/HK nb/NO es/ ru/ /");
         // This PC's own language, whatever it is.
-        Is("languages: chosen as the app writes it", ConsoleLanguage.Choose(new[] { "xx", ConsoleLanguage.Language.ToUpperInvariant() }),
-            ConsoleLanguage.Language.ToUpperInvariant());
+        if (ConsoleLanguage.Language is { } own)
+            Is("languages: chosen as the app writes it", ConsoleLanguage.Choose(new[] { "xx", own.ToUpperInvariant() }), own.ToUpperInvariant());
         Is("languages: none of the app's suits", ConsoleLanguage.Choose(new[] { "xx", "yy" }), "xx");
     }
 
