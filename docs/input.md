@@ -105,7 +105,7 @@ StickDirections.SetIsEnabled(page, true);
 A push then raises `GamePad.ButtonDownEvent` with `DPadLeft`, `DPadRight`, `DPadUp` or `DPadDown` on the focused element, again
 375 ms later while it's held (`IsRepeat`), and then faster the further it's pushed; letting go raises `ButtonUpEvent`. It's
 off unless asked for, as a game reads the stick itself. A `TileGrid` inside the page still takes the stick on its own, and
-isn't moved twice. For the directions without the button events, such as in a game's menu, make a `StickDirections` and give
+isn't moved twice; a push that takes the focus from one to the other goes on there as a held one, and isn't a new push. For the directions without the button events, such as in a game's menu, make a `StickDirections` and give
 it each of the stick's events: `Moved(e, out bool isRepeat)` returns the way to move now, or null.
 
 ## Scrolling a page

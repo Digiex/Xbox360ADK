@@ -94,7 +94,7 @@ public static unsafe class Guide
     [DllImport(Xam, EntryPoint = "#650")] static extern nint XamNotifyCreateListener(ulong areas, uint maxVersion);
     [DllImport(Xam, EntryPoint = "#651")] static extern int XNotifyGetNext(nint listener, uint matchId, uint* id, uint* param);
     [DllImport(Xam, EntryPoint = "#656")]
-    static extern uint XNotifyQueueUI(uint type, uint userIndex, ulong priority, char* text, void* context);
+    static extern void XNotifyQueueUI(uint type, uint userIndex, ulong priority, char* text, void* context);
     [DllImport(Xam, EntryPoint = "#705")]
     static extern uint XamShowKeyboardUI(uint userIndex, uint flags, char* defaultText, char* title, char* description,
         char* text, uint textChars, Overlapped* overlapped);
@@ -265,7 +265,7 @@ public static unsafe class Guide
     /// </remarks>
     /// <param name="text">The text, a short line: at most 119 characters are given to the console.</param>
     /// <param name="type">The console's number for the kind of notification, which sets its icon.</param>
-    /// <returns>Whether the console took it; false off the console.</returns>
+    /// <returns>True on the console, which doesn't say whether it shows it; false off it.</returns>
     public static bool ShowNotification(string text, int type = StarNotification)
     {
         const uint AnyUser = 0xFF;
@@ -281,12 +281,8 @@ public static unsafe class Guide
             line[length] = '\0';
             try
             {
-                uint result = XNotifyQueueUI((uint)type, AnyUser, HighPriority, line, null);
-                if (result != ErrorSuccess)
-                {
-                    Console.WriteLine($"Guide: the notification wasn't shown: {result}");
-                    return false;
-                }
+                // It returns nothing (xsdk:include/xsdk/kernel.h).
+                XNotifyQueueUI((uint)type, AnyUser, HighPriority, line, null);
             }
             catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException)
             {
@@ -360,12 +356,18 @@ public static unsafe class Guide
     [DllImport(Xam, EntryPoint = "#504")] static extern uint XMsgCancelIORequest(Overlapped* overlapped, int wait);
 
     /// <summary>
-    /// Asks XAM to take down the dialogs the app asked for, as if they had been cancelled. Their tasks end as it does.
+    /// Asks XAM to take down the dialogs the app asked for, as if they had been cancelled, each once. Their tasks end as it
+    /// does.
     /// </summary>
     internal static void CancelDialogs()
     {
         foreach (Call call in calls)
+        {
+            if (call.Cancelled)
+                continue;
+            call.Cancelled = true;
             XMsgCancelIORequest(call.Overlapped, 0);
+        }
     }
 
     static void Listen()
@@ -415,6 +417,7 @@ public static unsafe class Guide
         public Overlapped* Overlapped;
         public void* Answer;
         public Action<uint> Done;
+        public bool Cancelled;
         readonly List<nint> blocks = new();
 
         public static Call Begin(int answerBytes)

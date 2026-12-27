@@ -546,6 +546,7 @@ public static partial class XboxApp
                     if (lastExit != null)
                         Dispatcher.UIThread.Post(() => _ = ShowLastExit(lastExit));
                 }
+                Certificates.ShowIfMissing();
                 // A held splash (SplashScreen.Hold) stays on screen: nothing renders until the app dismisses it, but while
                 // XAM may be showing a toast, frames of the splash alone, so that it moves (Guide.KeepsPresenting).
                 if (!SplashScreen.Rendering(Now) && !((Guide.KeepsPresenting || stale) && SplashScreen.ShowAloneWhileHeld()))
@@ -583,6 +584,8 @@ public static partial class XboxApp
         MediaPlayer.CloseOpen();
         if (crash != null)
         {
+            // Its exit code may be 0 still, from Exit or Restart before the exception.
+            restarting = false;
             CrashEventArgs report = CrashReport.FromException(crash);
             if (CrashReport.Announce(report, Crashed) && !(renders && ShowCrash(report, root, keepPresenting, keepBrushes, renderer, gpu)))
                 CrashReport.WriteLastExit(report);
@@ -604,8 +607,9 @@ public static partial class XboxApp
             if (!Guide.HasDialogs)
                 return false;
             closeDialogsBy = Now + CrashCloseMs;
-            Guide.CancelDialogs();
         }
+        // Each frame: one the app opened as its last was cancelled goes too.
+        Guide.CancelDialogs();
         return Guide.IsVisible && Now < closeDialogsBy;
     }
 
@@ -711,7 +715,7 @@ public static partial class XboxApp
     internal static async Task ShowBox(string title, string text, string button, string what)
     {
         long deadline = Environment.TickCount64 + 30_000;
-        while (Environment.TickCount64 < deadline)
+        while (Environment.TickCount64 < deadline && exitCode == null)
         {
             try
             {

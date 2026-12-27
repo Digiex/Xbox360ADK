@@ -49,6 +49,8 @@ static class Certificates
     static string Folder => Environment.GetEnvironmentVariable("SSL_CERT_DIR") is { Length: > 0 } folder ? folder : "/game:/ssl/certs";
 
     static int told;
+    // The missing file, for the box, until the frame loop shows it (XboxApp).
+    static string missing;
 
     public static void Watch() => AppDomain.CurrentDomain.FirstChanceException += OnThrown;
 
@@ -63,14 +65,17 @@ static class Certificates
         try
         {
             // Out of its dates: the console's clock may be what's wrong.
-            if (e.Exception.Message.Contains("NotTimeValid") || ConsoleClock.IsWrong)
+            // An app with a validation callback of its own gets no reason in the message: it may be that.
+            if (e.Exception.Message.Contains("NotTimeValid") || e.Exception.Message.Contains("RemoteCertificateValidationCallback") ||
+                ConsoleClock.IsWrong)
                 ConsoleClock.OnCertificateDates();
             if (told != 0 || !IsUntrusted(e.Exception.Message) || HasAny() || Interlocked.Exchange(ref told, 1) != 0)
                 return;
             string shown = File.Replace("/game:/", @"game:\").Replace('/', '\\');
             Console.WriteLine($"XboxApp: HTTPS failed: no certificate file at {shown}, so no server is trusted (Adk360CertificateFile, docs/getting-started.md)");
+            // Not through the dispatcher: before Avalonia is set up, it would become this thread's, and the app couldn't start.
             if (XboxApp.ShowsCertificateBox)
-                Dispatcher.UIThread.Post(() => _ = Show(shown));
+                Volatile.Write(ref missing, shown);
         }
         catch (Exception x)
         {
@@ -85,6 +90,13 @@ static class Certificates
 
     static bool HasAny() => new FileInfo(File) is { Exists: true, Length: > 0 } ||
         (Directory.Exists(Folder) && Directory.EnumerateFiles(Folder).Any());
+
+    // On the UI thread, once a frame: shows the box if it's wanted.
+    public static void ShowIfMissing()
+    {
+        if (Volatile.Read(ref missing) != null && Interlocked.Exchange(ref missing, null) is { } file)
+            Dispatcher.UIThread.Post(() => _ = Show(file));
+    }
 
     static Task Show(string file)
     {

@@ -213,8 +213,8 @@ XboxApp.CertificateText.Title = "Ei suojattua yhteyttä";   // the box's texts, 
 
 A console with no working clock battery starts in the past after every power cut, and then every HTTPS request fails. So
 `XboxApp.Run` checks the clock, and when it's older than the app's build it asks `time.windows.com` for the time and sets
-the console's clock, in the background. It asks too, once a run, when a server's certificate is out of its dates, for a clock that's
-behind some other way. One that's ahead isn't set back, as the time server's answer isn't signed and an expired certificate
+the console's clock, in the background. It asks too, once a run, when a server's certificate is out of its dates, or an app's
+own `RemoteCertificateValidationCallback` refuses one, for a clock that's behind some other way. One that's ahead isn't set back, as the time server's answer isn't signed and an expired certificate
 would pass: the log says so, and the user sets it in the console's settings. Nothing is sent when the clock looks right, and a clock Xbox Live sets is left alone. The log
 says what was done (`ConsoleClock: set to …`).
 

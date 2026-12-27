@@ -365,10 +365,10 @@ namespace Adk360.Controls
             _ => key,
         };
 
-        // A letter in its case. In Turkish and Azerbaijani, whose keyboards have the dotless i, i and I aren't a pair.
+        // A letter in its case. In Turkish and Azerbaijani, whose keyboards have the dotted capital and the dotless small one, i and I aren't a pair.
         string Cased(char c, bool capital)
         {
-            bool dotless = letters.Contains('\u0131');
+            bool dotless = letters.Contains('\u0131') || letters.Contains('\u0130');
             if (capital)
                 return (dotless && c == 'i' ? '\u0130' : c == '\u0131' ? 'I' : char.ToUpperInvariant(c)).ToString();
             return (dotless && c == 'I' ? '\u0131' : c == '\u0130' ? 'i' : char.ToLowerInvariant(c)).ToString();

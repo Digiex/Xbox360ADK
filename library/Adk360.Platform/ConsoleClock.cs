@@ -127,7 +127,7 @@ public static class ConsoleClock
     {
         Console.WriteLine(older
             ? $"ConsoleClock: {DateTime.UtcNow:u} is older than the app ({built:u}); asking {Server}"
-            : $"ConsoleClock: a certificate is out of its dates at {DateTime.UtcNow:u}; asking {Server}");
+            : $"ConsoleClock: a certificate wasn't valid, by its dates or by the app's own check, at {DateTime.UtcNow:u}; asking {Server}");
         // On the pool: whoever asked goes on. It can't end before running is set, as its end takes the lock.
         return running = Task.Run(() => Sync(older));
     }

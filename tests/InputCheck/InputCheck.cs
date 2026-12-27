@@ -671,6 +671,10 @@ static class Check
         Is("Turkish's two i's", Keys(), "abci\u0131");
         keyboard.Press(OnScreenKeyboard.Shift);
         Is("and their capitals", Keys(), "ABC\u0130I");
+        keyboard.Press(OnScreenKeyboard.Shift);
+        keyboard.Press(OnScreenKeyboard.Shift);
+        keyboard.Letters = "ABCI\u0130";
+        Is("and given as capitals alone", Keys(), "abc\u0131i");
         keyboard.Text = new string('x', 30);
         script.States[0] = new GamePadState { Buttons = GamePadState.X };
         poller.PollOnce();
@@ -800,8 +804,56 @@ static class Check
         Is("let go", Buttons(), "-DPadRight");
         grid2.Focus();
         Hold(1, 0, 30, grid2);
-        Is("a grid in it isn't moved twice", Buttons(), "");
+        Is("a grid in it isn't moved twice", (Buttons(), grid2.SelectedIndex), ("", 1));
         Hold(0, 0, 10, grid2);
+
+        // The focus going from one to the other in the middle of a push: raised where the focus is, as the kit does.
+        void Push(double x, double y, int ms)
+        {
+            for (long until = Environment.TickCount64 + ms; Environment.TickCount64 < until; Thread.Sleep(5))
+            {
+                GamePadInput.Target(window).RaiseEvent(new GamePadThumbStickMovedEventArgs(GamePadSide.Left, x, y) { UserIndex = 1 });
+                Jobs();
+            }
+        }
+        var list = new TileGrid { Width = 300, Height = 200, Lines = 1, TileWidth = 300, TileHeight = 40, Direction = ScrollDirection.Vertical, Items = Enumerable.Range(0, 50).Cast<object>().ToList() };
+        var top = new Border { Focusable = true, Width = 100, Height = 40 };
+        page.Children.Clear();
+        page.Children.Add(top);
+        page.Children.Add(button);
+        page.Children.Add(list);
+        page.AddHandler(GamePad.ButtonDownEvent, (_, e) =>
+        {
+            if (e.Source == button && e.Button is GamePadButton.DPadDown or GamePadButton.DPadUp && !list.IsKeyboardFocusWithin)
+                (e.Button == GamePadButton.DPadDown ? (Control)list : top).Focus();
+        });
+        list.EdgeReached += (_, e) =>
+        {
+            if (e.Edge == Edge.Top)
+                button.Focus();
+        };
+        Jobs();
+        button.Focus();
+        Push(0, -1, 150);
+        Is("a push that goes from a button into a list stops at its first", (list.IsKeyboardFocusWithin, list.SelectedIndex), (true, 0));
+        Push(0, -1, 400);
+        Is("and goes on when it's held", list.SelectedIndex > 1, true);
+        Push(0, 0, 10);
+        list.SelectedIndex = 0;
+        Push(0, 1, 150);
+        Is("and out of the list, to the button and no further", button.IsFocused, true);
+        // Let go where nothing follows the stick, then pushed the same way.
+        Push(0, -1, 50);
+        window.Focusable = true;
+        window.Focus();
+        Push(0, 0, 10);
+        list.SelectedIndex = 0;
+        list.Focus();
+        Push(0, -1, 100);
+        Is("a push after one let go elsewhere is a new one", list.SelectedIndex, 1);
+        Push(0, 0, 10);
+        window.Focusable = false;
+        Events();
         button.Focus();
         StickDirections.SetIsEnabled(page, false);
         Hold(0, 1, 30, button);

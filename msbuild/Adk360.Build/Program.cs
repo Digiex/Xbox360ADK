@@ -307,8 +307,10 @@ static class Program
         if (splash != null)
             WriteSplash(splash, Path.Combine(package, "splash.raw"));
         WriteCertificates(package, certificates, defaultCertificates);
+        // Before a long name is shortened.
+        string built = BuiltLine(Path.Combine(package, appName + ".dll"));
         ShortenNames(package);
-        WriteLines(Path.Combine(package, "app.txt"), new[] { appName, BuiltLine(Path.Combine(package, appName + ".dll")) }.Concat(arguments));
+        WriteLines(Path.Combine(package, "app.txt"), new[] { appName, built }.Concat(arguments));
         // Native DLLs clear of the host and of each other, adkmedia.dll moved if its range is taken (NativeDlls.cs).
         NativeDlls.Place(package);
         int assemblies = Directory.GetFiles(package, "*.dll").Length;

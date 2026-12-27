@@ -53,7 +53,9 @@ public static class ConsoleLanguage
         ["SE"] = "sv", ["NO"] = "nb", ["DK"] = "da", ["FI"] = "fi", ["GR"] = "el", ["HU"] = "hu", ["SK"] = "sk", ["CZ"] = "cs",
     };
 
-    static readonly Lazy<(string Language, string Region, bool Console)> settings = new(Read);
+    // Spoken: the country whose kind of the language it is, the region on the console; on a PC the language's own first, as
+    // pt-PT is another Portuguese than pt-BR whatever the PC's region.
+    static readonly Lazy<(string Language, string Region, string Spoken, bool Console)> settings = new(Read);
 
     /// <summary>
     /// The language of the console's menus: <c>en</c>, <c>ja</c>, <c>de</c>, <c>fr</c>, <c>es</c>, <c>it</c>, <c>ko</c>,
@@ -80,7 +82,7 @@ public static class ConsoleLanguage
     /// the menus' as spoken in the region (<c>pt-BR</c>), then the menus' alone (<c>pt</c>, and <c>zh</c> after
     /// <c>zh-Hant</c>). None when neither is known.
     /// </summary>
-    public static IReadOnlyList<string> Candidates => Rank(Language, Region, settings.Value.Console);
+    public static IReadOnlyList<string> Candidates => Rank(Language, settings.Value.Spoken, settings.Value.Console);
 
     /// <summary>
     /// The best of the languages an app has: the first of <see cref="Candidates"/> that's among them, whatever the
@@ -118,7 +120,7 @@ public static class ConsoleLanguage
     internal static string LanguageOf(uint id) => id < languages.Length ? languages[id] : null;
     internal static string RegionOf(uint id) => id < regions.Length ? regions[id] : null;
 
-    static (string, string, bool) Read()
+    static (string, string, string, bool) Read()
     {
         try
         {
@@ -132,7 +134,8 @@ public static class ConsoleLanguage
             {
                 // A XAM without it (an emulator's): the region stays unknown.
             }
-            return (menus, RegionOf(locale), true);
+            string region = RegionOf(locale);
+            return (menus, region, region, true);
         }
         catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException)
         {
@@ -147,12 +150,11 @@ public static class ConsoleLanguage
                 // No region set.
             }
             (string language, string own) = Parse(CultureInfo.CurrentUICulture.Name);
-            return (language, own ?? region, false);
+            return (language, region, own ?? region, false);
         }
     }
 
-    // A culture's name to its language, Chinese by its script and Norwegian as nb, and its country if it has one: pt-PT
-    // is another Portuguese than pt-BR, whatever the PC's region.
+    // A culture's name to its language, Chinese by its script and Norwegian as nb, and its country if it has one.
     internal static (string Language, string Region) Parse(string culture)
     {
         if (culture.Length == 0)
