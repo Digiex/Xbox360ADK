@@ -1868,7 +1868,9 @@ the app builds:</p>
 it's given a <code>Height</code>, so this one shows in a <code>StackPanel</code> as it is; across, it takes the width it's given.</p>
 <p><code>App.axaml</code> adds the theme as <code>&lt;adk:XboxTheme /&gt;</code> in <code>Application.Styles</code>. Under <code>XboxTheme</code> a XAML view has the same
 rule as one built in code: <code>ItemsControl</code> shows its items, laid out by its <code>ItemsPanel</code>, so lists bound to data work;
-Avalonia's templated controls with a look of their own (<code>Button</code>, <code>TextBox</code>, <code>ListBox</code> and the rest) have no template and
+Avalonia's own <code>Button</code>, <code>CheckBox</code>, <code>Slider</code>, <code>ListBox</code>, <code>ComboBox</code>, <code>TabControl</code>, <code>TextBox</code> and some more have the kit's
+look and work with a controller, and the others take <code>SimpleTheme</code>'s template by themselves
+(<a href="../controls/#avalonias-own-controls">Avalonia's own controls</a>). In 1.3.1 and before none of them has a template: they
 draw nothing, and an app that wants them adds <code>SimpleTheme</code> (<a href="../getting-started/#your-own-app">Getting started</a>).
 Text is <code>Palette.Text</code>, white, unless an element or a style gives it a colour: the window's <code>Foreground</code> is set by the
 theme and inherited, so a plain <code>&lt;TextBlock Text="Hello" /&gt;</code> shows on the black window.</p>

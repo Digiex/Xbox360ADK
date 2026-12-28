@@ -1839,7 +1839,11 @@ brings it back from a devkit.</p>
 <tbody>
 <tr>
 <td>A <code>Button</code>, <code>TextBox</code> or <code>ListBox</code> draws nothing</td>
-<td><code>XboxTheme</code> has no templates for Avalonia's own controls. Use the kit's <a href="../controls/">controls</a>, or <code>SimpleTheme</code> (<a href="../getting-started/#your-own-app">Your own app</a>)</td>
+<td>in 1.3.1 and before <code>XboxTheme</code> has no templates for Avalonia's own controls: use the kit's <a href="../controls/">controls</a>, or <code>SimpleTheme</code> (<a href="../getting-started/#your-own-app">Your own app</a>). After 1.3.1 it has them for <a href="../controls/#avalonias-own-controls">these</a>; a <code>Menu</code>, a <code>DatePicker</code>, a <code>TreeView</code> and the other controls not listed there take <code>SimpleTheme</code>'s template by themselves</td>
+</tr>
+<tr>
+<td>The D-pad doesn't move between Avalonia's controls, or A doesn't press one</td>
+<td>nothing has the focus yet: give one of them the focus with <code>FocusHelper.Focus</code>. Under <code>SimpleTheme</code>, call <code>PadKeys.Enable()</code> too (<a href="../controls/#avalonias-own-controls">Avalonia's own controls</a>)</td>
 </tr>
 <tr>
 <td>Characters show as empty boxes, or not at all</td>
@@ -1868,6 +1872,10 @@ brings it back from a devkit.</p>
 <tr>
 <td>It starts slowly</td>
 <td>the console compiles the app's code as it runs: a Debug build, or one with <code>Adk360Aot=false</code>. Build in Release, and record an <a href="../aot/#compiled-from-a-profile">AOT profile</a></td>
+</tr>
+<tr>
+<td>The build warns <code>ADK1003</code></td>
+<td>a library the app references couldn't be compiled ahead of time; it runs through the JIT, and the app works as it did. The warning has the reason (<a href="../aot/#building-an-app-ahead-of-time">Ahead of time</a>)</td>
 </tr>
 <tr>
 <td>The first start shows "Compiling, please wait"</td>

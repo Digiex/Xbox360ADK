@@ -1139,6 +1139,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Images in .ni.dll files">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#read-ahead-and-compressed-images" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read ahead, and compressed images
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1929,6 +1946,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Images in .ni.dll files">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#read-ahead-and-compressed-images" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read ahead, and compressed images
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1988,7 +2022,7 @@ compile that fails stops the build.</p>
 </ul>
 <p><strong>What it costs:</strong></p>
 <ul>
-<li><strong>The package is larger.</strong> HelloApp's is 87 MB instead of 46 MB, with every method of ten assemblies compiled. An
+<li><strong>The package is larger.</strong> HelloApp's is 87 MB instead of 46 MB, with every method of ten assemblies compiled (eleven after 1.3.1, about 3 MB more). An
     <a href="#compiled-from-a-profile">AOT profile</a> recorded from the app brings that down, and starts it faster still.</li>
 <li><strong>Once an app is running, AOT code is about as fast as the JIT's.</strong> On a devkit the Avalonia bench's managed work was
     a little slower with AOT. The details are in dotnet-runtime-xenon's <code>src/mono/xsdk/CONSOLE.md</code>, under "Ahead of time"
@@ -1996,10 +2030,10 @@ compile that fails stops the build.</p>
 </ul>
 <h2 id="what-a-release-build-does">What a Release build does<a class="headerlink" href="#what-a-release-build-does" title="Permanent link">&para;</a></h2>
 <ol>
-<li><strong>It takes the images that come with the kit.</strong> CoreLib, <code>System.Linq</code>, <code>System.Collections</code>, Avalonia's three,
+<li><strong>It takes the images that come with the kit.</strong> CoreLib, <code>System.Linq</code>, <code>System.Collections</code>, Avalonia's four,
       SkiaSharp and the kit's own libraries are the same in every app, so the kit brings their images compiled already
       (<a href="#the-images-that-come-with-the-kit">below</a>).</li>
-<li><strong>It compiles the app's own assembly</strong>, in xenia-edge on the PC, which it downloads if you have none set
+<li><strong>It compiles the app's own assembly</strong>, and after 1.3.1 the libraries it references, in xenia-edge on the PC, which it downloads if you have none set
       (<a href="#the-xenia-it-compiles-on">The xenia it compiles on</a>). HelloApp's takes about 10 seconds. The image is kept, so a
       build with no change to the code compiles nothing.</li>
 <li><strong>If that compile fails</strong>, the build warns (<code>ADK1002</code>) and still makes the package. The app then compiles its own
@@ -2015,8 +2049,12 @@ project file turns it off.</p>
 <h2 id="the-images-that-come-with-the-kit">The images that come with the kit<a class="headerlink" href="#the-images-that-come-with-the-kit" title="Permanent link">&para;</a></h2>
 <p>The runtime package (<code>Adk360.Runtime.Xenon</code>, <a href="../nuget/">NuGet packages</a>) and a release's runtime have, in
 <code>aot\images</code>, the image of each assembly every app has alike: <code>System.Private.CoreLib</code>, <code>System.Linq</code>,
-<code>System.Collections</code>, <code>Avalonia.Base</code>, <code>Avalonia.Controls</code>, <code>Avalonia.Skia</code>, <code>SkiaSharp</code>, and in the package
-<code>Adk360.Platform</code>, <code>Adk360.Controls</code> and <code>Adk360.NativeImages</code>. They're 42 MB, about 12.5 MB of the package's download.</p>
+<code>System.Collections</code>, <code>Avalonia.Base</code>, <code>Avalonia.Controls</code>, <code>Avalonia.Skia</code>, <code>Avalonia.Themes.Simple</code>, <code>SkiaSharp</code>, and in
+the package <code>Adk360.Platform</code>, <code>Adk360.Controls</code> and <code>Adk360.NativeImages</code>. They're 45 MB; without
+<code>Avalonia.Themes.Simple</code>'s 2.7 MB, which is new after 1.3.1, they were 42 MB and about 12.5 MB of the package's download.
+<code>Avalonia.Themes.Simple</code> is there for the controls <code>XboxTheme</code> leaves to <code>SimpleTheme</code>
+(<a href="../controls/#avalonias-own-controls">Controls</a>): with its image FormApp's page of them showed in 1.6 s in xenia-edge
+instead of 2.6 to 3.1 s, and an app's 11 or 12 images loaded in the same 0.19 to 0.22 s (two runs each, 2026-12-28).</p>
 <ul>
 <li><strong>When one is used.</strong> An image fits one build of its assembly and of the assemblies that one references. The build
     checks that for each (the module version ids, as for the images it keeps itself), and takes the kit's image when it
@@ -2085,19 +2123,28 @@ is the step on its own, and in a clone <code>tools\Aot-XboxApp.ps1</code> runs i
 <p>While an assembly compiles, the console shows the app's splash image with "Compiling, please wait" on a
 dark box below the middle, its dots counting: the compiler's host draws it when <code>app.txt</code> starts <code>--aot=</code>.</p>
 <p>It takes files beside the project (<code>aot-assemblies.txt</code>, <code>app.aotprofile</code>, below) and properties:
-<code>Adk360AotCompileOn</code> (<code>Xenia</code>, <code>Devkit</code> or <code>Console</code>), <code>Adk360XeniaDownload</code> (below), <code>Adk360AotJitPool</code>, <code>Adk360AotDll</code> (<code>false</code> links the images into
+<code>Adk360AotCompileOn</code> (<code>Xenia</code>, <code>Devkit</code> or <code>Console</code>), <code>Adk360XeniaDownload</code> (below), <code>Adk360AotJitPool</code>,
+<code>Adk360AotCompress</code> ("Read ahead, and compressed images", below), <code>Adk360AotDll</code> (<code>false</code> links the images into
 <code>default.xex</code>) and <code>Adk360AotRelink</code> (<code>true</code> links the host for this app alone, the images still in their files:
 "Native code nothing calls", below).</p>
 <p><strong>Which assemblies get images.</strong> By default:</p>
 <ul>
 <li>the app's own assembly;</li>
+<li>after 1.3.1, the assemblies the app brings itself: those of its project references and of its NuGet packages (and of
+    the packages those need). <code>&lt;Adk360AotReferences&gt;false&lt;/Adk360AotReferences&gt;</code> leaves them to the JIT, as before;</li>
 <li><code>Adk360.Platform</code>, <code>Adk360.Controls</code> and <code>Adk360.NativeImages</code>;</li>
-<li><code>Avalonia.Base</code>, <code>Avalonia.Controls</code>, <code>Avalonia.Skia</code> and <code>SkiaSharp</code>;</li>
+<li><code>Avalonia.Base</code>, <code>Avalonia.Controls</code>, <code>Avalonia.Skia</code>, <code>Avalonia.Themes.Simple</code> (after 1.3.1) and <code>SkiaSharp</code>;</li>
 <li><code>System.Private.CoreLib</code>, <code>System.Linq</code> and <code>System.Collections</code>.</li>
 </ul>
+<p>The app's references are compiled on its build, each by itself, and cached like its own assembly. One that doesn't
+compile is left to the JIT with a warning (<code>ADK1003</code>), and the rest of the package is made as usual. A test app with
+a library project and Newtonsoft.Json 13.0.3 built both in xenia-edge and ran with its 14 images there (2026-12-28):
+Newtonsoft.Json's image is 3 MB for a 0.7 MB assembly. A big package costs its size several times over, which an
+<a href="#compiled-from-a-profile">AOT profile</a> brings down. A build that links the images into the host
+(<code>Adk360AotDll=false</code>, <code>Adk360AotRelink=true</code>) still compiles the default list without them.</p>
 <p>To choose others, list them in <code>aot-assemblies.txt</code> beside the project, one name a line (<code>#</code> starts a comment line).
-The file replaces the default list rather than adding to it, so to add an assembly, list the defaults above too,
-with the app's own assembly by its name. Assemblies without an image still run through the JIT, in the host's <code>.jit</code>
+The file replaces the default list rather than adding to it, the app's references included, so to add an assembly,
+list the defaults above too, with the app's own assembly by its name. Assemblies without an image still run through the JIT, in the host's <code>.jit</code>
 pool (below):
 code that generates a lot of it at run time, such as <code>dynamic</code> (<code>Microsoft.CSharp</code> and <code>System.Linq.Expressions</code>) or
 Deflate, GZip and Brotli (<code>System.IO.Compression</code>, <code>System.IO.Compression.Brotli</code>), does better with its assemblies
@@ -2243,6 +2290,11 @@ app's first 150 seconds to <code>app.aotprofile</code> beside <code>default.xex<
   <code>aotprofile.py stats A B</code> tells how many methods B lists that A doesn't.</p>
 </li>
 </ol>
+<p>An assembly the recorded run called nothing of gets no image at all (after 1.3.1; before, an image with no code in it,
+still loaded at every start). It runs through the JIT if something of it is called after all, and the console doesn't
+compile it at the first start: that's only for a build with no profile. HelloApp uses none of the controls that take
+<code>SimpleTheme</code>'s templates, so its profile build has no <code>Avalonia.Themes.Simple</code> image: eleven images, where a build
+without a profile has twelve (xenia-edge, 2026-12-28).</p>
 <p>HelloApp, from a profile recorded over 12 seconds in xenia (2026-12-28): its eleven images are 6 MB instead of 42 MB,
 and its package 53 MB instead of 87 MB. The first build from the profile took 89 s.</p>
 <p>Take <code>-p:Adk360AotRecordProfile=true</code> off for the build you hand out: a recording app writes its profile at every run.</p>
@@ -2458,6 +2510,109 @@ dashboard (not investigated; no other run was tried there).</p>
 <li>The AOT compiler is the console runtime's own (in xenia, or on a devkit with <code>-CompileOn Devkit</code>); what follows it
     is on the PC, and on the console itself for a plugin (below).</li>
 </ul>
+<h3 id="read-ahead-and-compressed-images">Read ahead, and compressed images<a class="headerlink" href="#read-ahead-and-compressed-images" title="Permanent link">&para;</a></h3>
+<p>Both are after 1.3.1.</p>
+<p><strong>Read ahead.</strong> The console loads one image at a time, and for each it reads the file and only then checks its
+pages, so the drive waits while pages are checked and the processor while the drive reads. The host therefore reads
+the next image's file on one thread while the console loads the one before from memory on another. It holds two
+files in memory at most and gives each back as its image is loaded; an image the main thread is waiting for is
+loaded straight from its file. A console whose kernel has no load from memory loads from the files, as before, and
+so does a package with a file <code>ni-file.txt</code> beside <code>default.xex</code>.</p>
+<p><strong>Compressed images.</strong> <code>&lt;Adk360AotCompress&gt;true&lt;/Adk360AotCompress&gt;</code> compresses the package's <code>.ni.dll</code> files
+(LZX, the compression the console's loader reads): a quarter of their size, so less to read and more for the
+console to do. It pays on a slow drive and costs on a fast one, so it's off by default: set it for an app that
+runs from a USB stick. A number from 1 to 100 in place of <code>true</code> compresses that share of the images' bytes, the
+largest images first (<code>35</code> is CoreLib's alone in the table below); that came out between the two on both drives,
+and best on neither.</p>
+<p>The build compresses the package's copies last, with an encoder of its own (<code>Lzx.cs</code>, <code>XexCompress.cs</code>: no other
+tool is needed, on any host). It weighs each place's matches by the bits they cost, and makes the same size as
+xextool does of the same images, to within half a percent; it adds about 4 s to FormApp's build. Each compressed image is
+decoded again and checked against the one it came from, so an image the console couldn't load fails the build
+instead. The images kept on the PC and the ones that come with the kit stay as they are, and an image the console
+compiles on its first start isn't compressed. <code>adk360 compress &lt;dll&gt; &lt;out&gt;</code> does one file. A build that links the
+host for the app (<code>Adk360AotRelink</code>, or <code>Adk360AotDll</code> set to <code>false</code>) doesn't compress.</p>
+<p>FormApp's 12 images (whole assemblies, 43.7 MB of files, the package folder 87 MB) on the devkit, 2026-12-28, three
+starts of each, all 12 images loaded in every one. The first row of each drive is 1.3.1's host, measured earlier
+the same day:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>image files</th>
+<th>images loaded in</th>
+<th>first frame after <code>main</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SATA SSD, as in 1.3.1</td>
+<td>43.7 MB</td>
+<td>1.51 s</td>
+<td>5.28–5.29 s</td>
+</tr>
+<tr>
+<td>SATA SSD, read ahead</td>
+<td>43.7 MB</td>
+<td>1.45–1.48 s</td>
+<td>5.25–5.41 s</td>
+</tr>
+<tr>
+<td>SATA SSD, read ahead, <code>35</code></td>
+<td>30.8 MB</td>
+<td>1.66–1.67 s</td>
+<td>5.46–5.47 s</td>
+</tr>
+<tr>
+<td>SATA SSD, read ahead, <code>60</code></td>
+<td>22.9 MB</td>
+<td>1.82–1.83 s</td>
+<td>5.61–5.62 s</td>
+</tr>
+<tr>
+<td>SATA SSD, read ahead, <code>true</code></td>
+<td>10.5 MB</td>
+<td>2.10 s</td>
+<td>5.88–5.89 s</td>
+</tr>
+<tr>
+<td>USB drive, as in 1.3.1</td>
+<td>43.7 MB</td>
+<td>4.60–4.64 s</td>
+<td>9.4–9.9 s</td>
+</tr>
+<tr>
+<td>USB drive, read ahead</td>
+<td>43.7 MB</td>
+<td>3.90–3.92 s</td>
+<td>9.1–9.9 s</td>
+</tr>
+<tr>
+<td>USB drive, read ahead, <code>35</code></td>
+<td>30.8 MB</td>
+<td>3.39–3.44 s</td>
+<td>8.9–9.3 s</td>
+</tr>
+<tr>
+<td>USB drive, read ahead, <code>60</code></td>
+<td>22.9 MB</td>
+<td>2.87–2.88 s</td>
+<td>8.4–9.2 s</td>
+</tr>
+<tr>
+<td>USB drive, read ahead, <code>true</code></td>
+<td>10.5 MB</td>
+<td>2.96–3.02 s</td>
+<td>7.8–8.2 s</td>
+</tr>
+</tbody>
+</table>
+<p>From the SSD the files are read in 0.6 s and the console's own work on them takes 1.2 s, 2.0 s compressed, which
+no thread of ours shortens: reading ahead gains little there and compression loses 0.6 s. From the USB drive the
+plain files take 3.6 s to read and the compressed ones under a second. With <code>60</code> the images are in soonest there,
+the drive and the console each busy about as long, but the first frame comes soonest with all of them compressed:
+the app reads its assemblies from the same drive, and has it sooner. In xenia reading a file is slower than
+loading it, so an app's images are in about 1.4 s later than before there (they still load while the app starts).
+A retail console hasn't run either yet.</p>
 <h2 id="compiling-on-the-console">Compiling on the console<a class="headerlink" href="#compiling-on-the-console" title="Permanent link">&para;</a></h2>
 <p>The app's own images, when its build left them to the console, need no code: <code>XboxApp.Run</code> compiles them
 (<a href="#when-the-pc-cant-compile-the-consoles-first-start">When the PC can't compile</a>). This section is about the assemblies

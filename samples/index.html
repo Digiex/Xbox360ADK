@@ -978,6 +978,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#formapp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FormApp
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#imagesapp" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1947,6 +1958,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#formapp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FormApp
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#imagesapp" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2116,6 +2138,10 @@ dotnet<span class="w"> </span>run<span class="w"> </span>--project<span class="w
 <td>sizes and weights, wrapping, text cut short, <code>Marquee</code></td>
 </tr>
 <tr>
+<td><a href="#formapp"><code>ui/FormApp</code></a></td>
+<td>Avalonia's own <code>Button</code>, <code>CheckBox</code>, <code>Slider</code>, <code>ComboBox</code>, <code>ListBox</code>, <code>TabControl</code> and the like, worked with a controller</td>
+</tr>
+<tr>
 <td><a href="#imagesapp"><code>ui/ImagesApp</code></a></td>
 <td>a PNG from the app's folder, decoded on a thread, <code>Gradients</code>, placeholders</td>
 </tr>
@@ -2271,6 +2297,15 @@ cut short with "…", and rows whose long lines scroll in a <code>Marquee</code>
 <code>OnSelected</code> calls <code>Marquee.Select</code>). <code>TextLabel</code>, the kit's <code>TextBlock</code>, keeps its measure while its text and width
 stay the same, and cuts text that doesn't fit short with "…" unless its <code>TextTrimming</code> says otherwise.</p>
 <p><img alt="TextApp: text in five sizes and weights, a wrapped paragraph and scrolling rows" class="adk-sample-shot" height="540" loading="lazy" src="../images/text.png" width="960" /></p>
+<h2 id="formapp">FormApp<a class="headerlink" href="#formapp" title="Permanent link">&para;</a></h2>
+<p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/ui/FormApp"><code>samples/ui/FormApp</code></a>: Avalonia's own controls, in the kit after 1.3.1. Buttons, a check box,
+radio buttons, a switch, a slider with two progress bars, a drop-down list, a text box, an expander and a list, on the
+first page of a <code>TabControl</code>. Nothing in the view is set up for the controller: <code>XboxTheme</code> draws each control, with an
+accent frame on the focused one, and <code>PadKeys</code> gives it the controller (<a href="../controls/#avalonias-own-controls">Controls</a>).
+The D-pad moves between them and changes the slider, A presses, opens the list or the console's keyboard, B closes.
+The third page has a <code>Menu</code>, a <code>TreeView</code>, a <code>NumericUpDown</code>, a <code>DatePicker</code> and a <code>Calendar</code>, which <code>XboxTheme</code> has no
+template of its own for: they take <code>SimpleTheme</code>'s, made when the page is first shown.</p>
+<p><img alt="FormApp: a page of buttons, switches, a slider, a drop-down list, a text box and a list" class="adk-sample-shot" height="540" loading="lazy" src="../images/form.png" width="960" /></p>
 <h2 id="imagesapp">ImagesApp<a class="headerlink" href="#imagesapp" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/ui/ImagesApp"><code>samples/ui/ImagesApp</code></a>: pictures. <code>Assets\picture.png</code> goes beside <code>default.xex</code> (the
 project's <code>None</code> item) and is read with <code>new Bitmap(path)</code> from <code>AppContext.BaseDirectory</code>, once on the UI thread and
