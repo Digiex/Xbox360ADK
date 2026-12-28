@@ -469,6 +469,43 @@ What shipping framework images with a release would take:
 - The AOT compiler is the console runtime's own (in xenia, or on a devkit with `-CompileOn Devkit`); what follows it
   is on the PC, and on the console itself for a plugin (below).
 
+### Read ahead, and compressed images
+
+Both are after 1.3.1.
+
+**Read ahead.** The console loads one image at a time, and for each it reads the file and only then checks its
+pages, so the drive waits while pages are checked and the processor while the drive reads. The host therefore reads
+the next image's file on one thread while the console loads the one before from memory on another. It holds two
+files in memory at most and gives each back as its image is loaded; an image the main thread is waiting for is
+loaded straight from its file. A console whose kernel has no load from memory loads from the files, as before, and
+so does a package with a file `ni-file.txt` beside `default.xex`.
+
+**Compressed images.** `<Adk360AotCompress>true</Adk360AotCompress>` compresses the package's `.ni.dll` files
+(LZX, the compression the console's loader reads): a quarter of their size, so less to read and more for the
+console to do. It pays on a slow drive and costs on a fast one, so it's off by default. The build compresses the
+package's copies last, with an encoder of its own (`Lzx.cs`, `XexCompress.cs`: no other tool is needed, on any
+host), and decodes each again to check it against the image it came from. The images kept on the PC and the ones
+that come with the kit stay as they are, and an image the console compiles on its first start isn't compressed.
+`adk360 compress <dll> <out>` does one file.
+
+FormApp's 12 images (whole assemblies, 43.7 MB of files; 11.3 MB compressed, the package folder 88 MB and 55 MB) on
+the devkit, 2026-12-28, three starts of each, all 12 images loaded in every one:
+
+| | images loaded in | first frame after `main` |
+|---|---|---|
+| SATA SSD, as in 1.3.1 | 1.51 s | 5.28–5.29 s |
+| SATA SSD, read ahead | 1.48 s | 5.25–5.27 s |
+| SATA SSD, read ahead, compressed | 2.15 s | 5.92–5.93 s |
+| USB drive, as in 1.3.1 | 4.60–4.64 s | 9.4–9.9 s |
+| USB drive, read ahead | 3.94–4.13 s | 9.1–9.6 s |
+| USB drive, read ahead, compressed | 2.87–3.10 s | 7.8–8.5 s |
+
+From the SSD the files are read in 0.6 s and the console's own work on them takes 1.2 s, 2.0 s compressed, which
+no thread of ours shortens: reading ahead gains little there and compression loses 0.65 s. From the USB drive the
+files take 3.6 s to read, 0.95 s compressed. In xenia reading a file is slower than loading it, so an app's images
+are in about 1.4 s later than before there (they still load while the app starts). A retail console hasn't run
+either yet.
+
 ## Compiling on the console
 
 The app's own images, when its build left them to the console, need no code: `XboxApp.Run` compiles them

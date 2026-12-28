@@ -58,6 +58,7 @@ before, only `dotnet publish -p:Adk360Aot=true` does.
 | `Adk360AotCompileOn` | where the app's images are compiled: `Xenia`, `Devkit`, or `Console` (the app's first start there) | `Xenia`, and the console if that fails |
 | `Adk360XeniaDownload` | `false`: doesn't download a xenia-edge to compile on when none is set | `true` |
 | `Adk360AotJitPool` | the size of the memory for code that's still compiled on the console, such as `0x1000000` | 8 MB |
+| `Adk360AotCompress` | `true`: the images' files are compressed, a quarter of their size: an app starts sooner from a slow drive such as USB and later from a fast one ([Read ahead, and compressed images](aot.md#read-ahead-and-compressed-images); after 1.3.1) | `false` |
 | `Adk360AotRecordProfile` | `true`: the app records an AOT profile as it runs, `app.aotprofile` beside `default.xex` ([Compiled from a profile](aot.md#compiled-from-a-profile)) | `false` |
 | `Adk360AotRecordSeconds` | how long it records | 150 |
 | `Adk360AotProfileHint` | `false`: no warning (`ADK1001`) that the build has no AOT profile | `true` |
