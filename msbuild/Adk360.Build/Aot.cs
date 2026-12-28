@@ -250,6 +250,19 @@ static class Aot
         images = images.Where(i => !left.Contains(i.Name)).ToList();
         var pending = images.Where(i => !File.Exists(i.Image) && Shipped(i.Image) == null).Select(i => i.Name).ToList();
         images = images.Where(i => !pending.Contains(i.Name)).ToList();
+        // From a profile, an assembly the recorded run called nothing of has an image with no code in it, which would
+        // still be a file to load at every start, on 64 KB pages of its own: it gets none, and runs through the JIT
+        // should something of it be called after all. It isn't the console's to compile either: aot-pending.txt is
+        // only written by a build with no profile.
+        if (profile != null && profileOnly && shipImages == null)
+        {
+            var empty = images.Where(i => NoMethods(i.Image)).Select(i => i.Name).ToList();
+            if (empty.Count > 0)
+            {
+                Console.WriteLine($"no image, the profile has no method of theirs: {string.Join(", ", empty)}");
+                images = images.Where(i => !empty.Contains(i.Name)).ToList();
+            }
+        }
 
         if (compileOnly != null)
         {
@@ -377,6 +390,23 @@ static class Aot
         Program.WriteFileList(package);
         Console.WriteLine($"{app} compiled ahead of time: {string.Join(", ", images.Select(i => i.Name))} (aot.txt)");
         return 0;
+    }
+
+    // Whether an image's assembly text has no compiled code: nothing with a label between jit_code_start and
+    // jit_code_end, where the compiler puts each method and wrapper. One without those marks is taken to have some.
+    static bool NoMethods(string image)
+    {
+        bool inside = false;
+        foreach (string line in File.ReadLines(image))
+        {
+            if (line.StartsWith("jit_code_start:", StringComparison.Ordinal))
+                inside = true;
+            else if (line.StartsWith("jit_code_end:", StringComparison.Ordinal))
+                return inside;
+            else if (inside && line.TrimEnd().EndsWith(':'))
+                return false;
+        }
+        return false;
     }
 
     // Where a profile's images are kept: <the user's folder for the kit>/aot-images/<id>, the id what the images depend

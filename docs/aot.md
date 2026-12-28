@@ -329,6 +329,12 @@ it.
    wrappers, and the hub came up 0.05 s sooner (5.18–5.19 s against 5.22–5.29 s, both in one devkit session).
    `aotprofile.py stats A B` tells how many methods B lists that A doesn't.
 
+An assembly the recorded run called nothing of gets no image at all (after 1.3.1; before, an image with no code in it,
+still loaded at every start). It runs through the JIT if something of it is called after all, and the console doesn't
+compile it at the first start: that's only for a build with no profile. HelloApp uses none of the controls that take
+`SimpleTheme`'s templates, so its profile build has no `Avalonia.Themes.Simple` image: eleven images, where a build
+without a profile has twelve (xenia-edge, 2026-12-28).
+
 HelloApp, from a profile recorded over 12 seconds in xenia (2026-12-28): its eleven images are 6 MB instead of 42 MB,
 and its package 53 MB instead of 87 MB. The first build from the profile took 89 s.
 
