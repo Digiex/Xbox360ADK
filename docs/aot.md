@@ -479,7 +479,7 @@ pages, so the drive waits while pages are checked and the processor while the dr
 the next image's file on one thread while the console loads the one before from memory on another. It holds two
 files in memory at most and gives each back as its image is loaded; an image the main thread is waiting for is
 loaded straight from its file. A console whose kernel has no load from memory loads from the files, as before, and
-so does a package with a file `ni-file.txt` beside `default.xex`.
+so does a package with a file `ni-file.txt` beside `default.xex`. The retail firmware has it, as the devkit's does.
 
 **Compressed images.** `<Adk360AotCompress>true</Adk360AotCompress>` compresses the package's `.ni.dll` files
 (LZX, the compression the console's loader reads): a quarter of their size, so less to read and more for the
@@ -519,7 +519,31 @@ plain files take 3.6 s to read and the compressed ones under a second. With `60`
 the drive and the console each busy about as long, but the first frame comes soonest with all of them compressed:
 the app reads its assemblies from the same drive, and has it sooner. In xenia reading a file is slower than
 loading it, so an app's images are in about 1.4 s later than before there (they still load while the app starts).
-A retail console hasn't run either yet.
+
+**Native DLLs and the host.** The setting compresses the package's native DLLs as well (`adkmedia.dll`, 11.0 MB
+in 4.6 MB, and an app's own), which load the same way at the app's first use of them. `default.xex` it leaves
+alone: compressed by hand (`adk360 compress`, 20.7 MB in 8.5 MB) the app's `main` came 0.6 s later from the SSD and
+no sooner from the USB drive than its start varies there (20.3–21.3 s after the restart either way).
+
+VideoApp (12 images, `adkmedia.dll`) on the same console with its retail firmware, started from Silverdash, and
+on the devkit, 2026-12-28, three starts of each, all 12 images loaded in every one. Compressed is `true`: the
+images and the DLL.
+
+| | images loaded in | `adkmedia.dll` loaded in | first frame after `main` |
+|---|---|---|---|
+| retail, SATA SSD, as in 1.3.1 | 1.67–1.69 s | 0.38–0.39 s | 4.04–4.10 s |
+| retail, SATA SSD, read ahead | 1.44–1.63 s | 0.39 s | 3.82–4.09 s |
+| retail, SATA SSD, read ahead, compressed | 2.08 s | 0.62 s | 4.47–4.53 s |
+| retail, USB drive, as in 1.3.1 | 4.53–4.54 s | 1.36–1.37 s | 8.27–8.29 s |
+| retail, USB drive, read ahead | 3.75–3.88 s | 1.37 s | 8.15–8.17 s |
+| retail, USB drive, read ahead, compressed | 2.69–2.88 s | 1.02–1.22 s | 6.80–6.81 s |
+| devkit, SATA SSD, read ahead | 1.54–1.55 s | 0.40 s | 3.98–4.10 s |
+| devkit, SATA SSD, read ahead, compressed | 2.11 s | 0.62 s | 4.55–4.56 s |
+| devkit, USB drive, read ahead | 3.79–3.90 s | 1.37–1.59 s | 8.2–8.5 s |
+| devkit, USB drive, read ahead, compressed | 2.69–2.91 s | 1.03–1.24 s | 6.8–7.0 s |
+
+So the retail firmware has the load from memory and behaves as the devkit does: all 24 starts there ran VideoApp's
+21 checks and went back to the dashboard, and the 18 that could read their images ahead did.
 
 ## Compiling on the console
 

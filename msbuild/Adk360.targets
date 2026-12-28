@@ -62,7 +62,7 @@
                             there's no app.aotprofile
       Adk360XeniaDownload   false: don't download xenia-edge to compile on when the settings have no Xenia
       Adk360AotJitPool      the host's .jit pool's size, e.g. 0x1000000, at least 0x200000 (default: 8 MB)
-      Adk360AotCompress     true: the images' files compressed (LZX), a quarter of their size: sooner loaded from a
+      Adk360AotCompress     true: the images' files and native DLLs compressed (LZX), a quarter of their size: sooner loaded from a
                             slow drive (USB), later from a fast one. A number, 1 to 100: that share of the images'
                             bytes, the largest images first. Not with Adk360AotRelink or Adk360AotDll=false
                             (docs/aot.md)
