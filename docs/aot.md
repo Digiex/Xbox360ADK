@@ -5,8 +5,17 @@ called. Compiled ahead of time (AOT), the methods come compiled already, as imag
 (`<assembly>.ni.dll`).
 
 **A Release build is compiled ahead of time.** `dotnet build -c Release`, `dotnet run -c Release` and
-`dotnet publish -c Release` all make an AOT package, with nothing to set up. A Debug build runs through the JIT, and so
-does a Release build with `-p:Adk360Aot=false`, or `<Adk360Aot>false</Adk360Aot>` in the project file.
+`dotnet publish -c Release` all make an AOT package, with nothing to set up.
+
+**A Debug build takes the images that come with the kit and compiles none** (`Adk360Aot=runtime`): the framework's
+and Avalonia's code is the compiled code a Release build has, and the app's own assemblies run through the JIT, so
+it builds as soon as it did. An AOT profile and `aot-assemblies.txt` are a Release build's and are passed over.
+FormApp's Debug build takes 15 s. On the devkit, 2026-12-29, one start of each, from the restart to the first
+frame: 25.0 s from the SSD and 28.6 s from a USB drive, where the same build with `Adk360Aot=false` took 32.6 s
+and 39.2 s; its 31 checks used 1.8 MB of the host's JIT pool where that one used 7.1 MB.
+
+`-p:Adk360Aot=false`, or `<Adk360Aot>false</Adk360Aot>` in the project file, makes either build run through the
+JIT alone.
 
 !!! note "After 1.3.1"
     This is how the kit builds in versions after 1.3.1. In 1.3.1 and before, only `dotnet publish -p:Adk360Aot=true`
@@ -102,8 +111,13 @@ devkit (`-p:Adk360AotCompileOn=Devkit`), or build without the profile.
 
 HelloApp ran the whole chain in xenia on 2026-12-28, each start begun by hand, as xenia doesn't follow a title that
 starts itself: the first start asked for the compile, the second compiled it, the third wrote the image at 0x89000000,
-and the fourth loaded it with the others. On a console the same steps run for a plugin's image
-([Compiling on the console](#compiling-on-the-console)); a whole app's first start hasn't been run on one yet.
+and the fourth loaded it with the others. On the devkit, 2026-12-29, FormApp built with
+`Adk360AotCompileOn=Console` compiled its four images (its own and, in a clone, the kit's three libraries'),
+started again, wrote them from 0x89000000 and passed its 31 checks, from the SSD and from a USB drive: the start
+that wrote them reached `main` 36 s after the restart from the SSD and 143 s after it from the USB drive, where a
+start with nothing to compile takes 20 s. Before that day's change the images were lost on a USB drive: it refuses
+a rename into another folder, which is how they were moved beside `default.xex`, and the app ran on through the
+JIT. They're copied now.
 
 ## Making a runtime profile ready for AOT
 
@@ -481,10 +495,10 @@ files in memory at most and gives each back as its image is loaded; an image the
 loaded straight from its file. A console whose kernel has no load from memory loads from the files, as before, and
 so does a package with a file `ni-file.txt` beside `default.xex`. The retail firmware has it, as the devkit's does.
 
-**Compressed images.** `<Adk360AotCompress>true</Adk360AotCompress>` compresses the package's `.ni.dll` files
-(LZX, the compression the console's loader reads): a quarter of their size, so less to read and more for the
-console to do. It pays on a slow drive and costs on a fast one, so it's off by default: set it for an app that
-runs from a USB stick. A number from 1 to 100 in place of `true` compresses that share of the images' bytes, the
+**Compressed images.** `<Adk360AotCompress>lzx</Adk360AotCompress>` compresses the package's `.ni.dll` files as
+XEXs (LZX, the compression the console's loader reads): a quarter of their size, so less to read and more for the
+console to do. It pays on a slow drive and costs on a fast one. The default, `lz4`, packs them to a third for the
+host to unpack, which gains on both ([One file](#one-file), below); `lzx` is for the smallest package. A number from 1 to 100 in place of `lzx` compresses that share of the images' bytes, the
 largest images first (`35` is CoreLib's alone in the table below); that came out between the two on both drives,
 and best on neither.
 
@@ -506,12 +520,12 @@ the same day:
 | SATA SSD, read ahead | 43.7 MB | 1.45–1.48 s | 5.25–5.41 s |
 | SATA SSD, read ahead, `35` | 30.8 MB | 1.66–1.67 s | 5.46–5.47 s |
 | SATA SSD, read ahead, `60` | 22.9 MB | 1.82–1.83 s | 5.61–5.62 s |
-| SATA SSD, read ahead, `true` | 10.5 MB | 2.10 s | 5.88–5.89 s |
+| SATA SSD, read ahead, `lzx` | 10.5 MB | 2.10 s | 5.88–5.89 s |
 | USB drive, as in 1.3.1 | 43.7 MB | 4.60–4.64 s | 9.4–9.9 s |
 | USB drive, read ahead | 43.7 MB | 3.90–3.92 s | 9.1–9.9 s |
 | USB drive, read ahead, `35` | 30.8 MB | 3.39–3.44 s | 8.9–9.3 s |
 | USB drive, read ahead, `60` | 22.9 MB | 2.87–2.88 s | 8.4–9.2 s |
-| USB drive, read ahead, `true` | 10.5 MB | 2.96–3.02 s | 7.8–8.2 s |
+| USB drive, read ahead, `lzx` | 10.5 MB | 2.96–3.02 s | 7.8–8.2 s |
 
 From the SSD the files are read in 0.6 s and the console's own work on them takes 1.2 s, 2.0 s compressed, which
 no thread of ours shortens: reading ahead gains little there and compression loses 0.6 s. From the USB drive the
@@ -526,7 +540,7 @@ alone: compressed by hand (`adk360 compress`, 20.7 MB in 8.5 MB) the app's `main
 no sooner from the USB drive than its start varies there (20.3–21.3 s after the restart either way).
 
 VideoApp (12 images, `adkmedia.dll`) on the same console with its retail firmware, started from Silverdash, and
-on the devkit, 2026-12-28, three starts of each, all 12 images loaded in every one. Compressed is `true`: the
+on the devkit, 2026-12-28, three starts of each, all 12 images loaded in every one. Compressed is `lzx`: the
 images and the DLL.
 
 | | images loaded in | `adkmedia.dll` loaded in | first frame after `main` |
@@ -547,49 +561,83 @@ So the retail firmware has the load from memory and behaves as the devkit does: 
 
 ### One file
 
-*After 1.3.1.* With `<Adk360SingleFile>true</Adk360SingleFile>` the build puts the package's assemblies and AOT
-images into `default.xex`, after the XEX itself, each packed with LZ4: FormApp's 106 files become nine, and its 66 MB
-of assemblies and images are 24 MB of a 45 MB `default.xex`. `store` puts them there as they are (86 MB). The
-console's loader reads a XEX by the sizes in its headers, so what follows it costs the start nothing: with 70 MB
-after it the devkit reached `main` at the same time from its SSD (19.56 s both ways) and within the spread from a USB
-drive (20.9–21.1 s against 20.8 s). The host finds the bundle by the 32 bytes at the end of its own file, gives the
-runtime each assembly from it as the assembly is asked for, and reads the images from it ahead of their loads as it
-reads their files, unpacking each as it comes.
+*After 1.3.1.* An AOT build puts what every app has alike into `default.xex`, after the XEX itself, each file
+packed with LZ4: the runtime's libraries, Avalonia's and the kit's assemblies, their AOT images, and the host. The
+app's own assemblies and their images stay in files beside it, with those of its project references and NuGet
+packages. FormApp's 106 files become 11, and its package 36 MB where it was 87 MB. `Adk360SingleFile` says which:
 
-Why LZ4, when the images can be compressed as XEXs (`Adk360AotCompress`): the console's loader unpacks a compressed
-XEX itself, one image at a time and with its loader lock held, at about 55 MB a second, which costs more than a fast
-drive saves. The host's LZ4 decoder writes 400 MB a second on one of the console's threads (it copies with VMX and
-clears each cache line it is about to fill instead of reading it), runs on the reader's thread before the loader is
-asked, and gives the loader a plain image: FormApp's 66 MB unpack in 0.14–0.17 s. LZ4 packs the images to a third
-where LZX packs them to a quarter. Leave `Adk360AotCompress` off with it: an image compressed twice gains nothing.
+| `Adk360SingleFile` | in `default.xex` | beside it |
+|---|---|---|
+| `runtime` (an AOT build's default) | the runtime's and the kit's assemblies and images, the host | the app's assemblies and images |
+| `true` | every assembly and image, the host | none of them |
+| `store` | every assembly and image, as they are | none of them |
+| `false` | nothing | all of them |
 
-What stays beside `default.xex`: the lists (`app.txt`, `ni.txt`, `names.txt`, `files.txt`), native DLLs
-(`adkmedia.dll`, which a user may replace), and everything the app opens by its path. A file beside `default.xex`
-goes before the one of its name in the bundle. With `Adk360AotDll=false` the images are linked into the XEX and the
-assemblies follow it.
+**How it's read.** The console's loader reads a XEX by the sizes in its headers, so what follows it costs the start
+nothing: with 70 MB after it the devkit reached `main` at the same time from its SSD (19.56 s both ways) and within
+the spread from a USB drive (20.9–21.1 s against 20.8 s). The host finds the bundle by the 32 bytes at the end of
+its own file, gives the runtime each assembly from it as the assembly is asked for, and reads the images from it
+ahead of their loads as it reads their files, unpacking each as it comes.
+
+**The host goes in too.** The console reads the whole of a title's XEX before any of it runs, and 20 MB of it is
+the host, which packs to half. So the XEX the console starts is a stub of 20 KB with the app's title and icon; it
+unpacks the host from the bundle, has the kernel load it from memory, as the host has it load the images, and
+calls it. The host is linked for the address after the stub's, and its JIT pool, the native DLLs and the images are
+laid out around it as around any host. A stub that can't load the host writes why to `stub.log` beside the app.
+
+**Why LZ4**, when the images can be compressed as XEXs (`Adk360AotCompress=lzx`): the console's loader unpacks a
+compressed XEX itself, one image at a time and with its loader lock held, at about 55 MB a second, which costs more
+than a fast drive saves. The host's LZ4 decoder writes 400 MB a second on one of the console's threads (it copies
+with VMX and clears each cache line it is about to fill instead of reading it), runs on the reader's thread before
+the loader is asked, and gives the loader a plain image: FormApp's 66 MB unpack in 0.14–0.17 s. LZ4 packs the
+images to a third where LZX packs them to a quarter.
+
+**The images that stay in files are packed the same way** (`Adk360AotCompress`, `lz4` by default): the app's own
+image, and with `Adk360SingleFile=false` all of them, 43.7 MB in 14.6 MB for FormApp. Assemblies in files are
+never packed: they are what the app's code, an updater and the console's compiler read. `false` leaves the images
+plain, and `lzx` compresses them as XEXs instead ([above](#read-ahead-and-compressed-images)).
+
+**What stays beside `default.xex`** whatever the setting: the lists (`app.txt`, `ni.txt`, `names.txt`,
+`files.txt`), native DLLs (`adkmedia.dll`, which a user may replace), satellite assemblies in culture folders, and
+everything the app opens by its path. With `runtime` also every assembly that isn't the runtime's or the kit's:
+the app's, a plugin's, one a target of the project copies in. So an update replaces the app's few files, a plugin
+dropped beside the app loads, and its image is compiled on the console and loaded as before
+([Compiling on the console](#compiling-on-the-console)): `tests\PluginCheck` does that through the stub, on the
+devkit and the retail firmware. An assembly whose image the build left to the console's first start
+(`aot-pending.txt`) stays in its file too, whichever setting.
+
+**The bundle's file goes before a file of its name beside it.** A build copied over an older one's files leaves
+that one's hundred assemblies there; the host says how many it passed over and uses its own.
+
+**When it doesn't apply.** A build with `Adk360Aot=false`, which runs through the JIT, keeps its files; so does a
+build that links the images into the host (`Adk360AotDll=false`, `Adk360AotRelink`). A runtime profile whose host reads no bundle
+(1.3.1's) leaves the package in its files, and one without the stub (`aot\stub.xex`, `aot\host-module.xex`)
+leaves the host as it is in front of the bundle; the build says so either way. With `true` or `store`, code that
+looks for an assembly's file (`File.Exists` on a `.dll` beside the app) finds none; with `runtime` that holds for
+the runtime's own files alone.
 
 FormApp from the same console's SSD and a slow USB drive, three starts of each, 2026-12-28, every one passing. On the
 devkit, from the restart to the first frame; on the retail firmware, started from Silverdash, from `main` to the
-first frame (what comes before `main` can't be timed there). Compressed is `Adk360AotCompress=true`; linked is
-`Adk360AotDll=false` with `Adk360SingleFile=true`.
+first frame (what comes before `main` can't be timed there, which flatters the rows whose `default.xex` is
+larger). Files are `Adk360SingleFile=false`; LZX is `Adk360AotCompress=lzx`; linked is `Adk360AotDll=false` with
+its assemblies after the XEX.
 
 | | devkit, SSD | devkit, USB | retail, SSD | retail, USB |
 |---|---|---|---|---|
-| files | 24.79–24.85 s | 30.3–30.5 s | 5.44–5.55 s | 9.1–9.6 s |
-| files, compressed | 25.40–25.41 s | 29.0–30.8 s | 5.81–5.87 s | 8.4 s |
-| one file, `store` | 24.78–24.85 s | 30.8–31.4 s | 5.32–5.40 s | 9.4–9.9 s |
-| one file | 24.67–24.69 s | 28.1–28.6 s | 5.26–5.34 s | 7.5–8.6 s |
-| linked, one file | 24.68–24.77 s | 30.6–31.1 s | 4.10–4.25 s | 5.9 s |
+| files, images plain | 24.74–24.85 s | 30.3–30.5 s | 5.44–5.61 s | 9.1–9.6 s |
+| files, images LZX | 25.40–25.41 s | 29.0–30.8 s | 5.81–5.87 s | 8.4 s |
+| files, images LZ4 | 24.66–24.72 s | 28.0–28.7 s | 5.03–5.05 s | 7.7 s |
+| `store` | 24.78–24.85 s | 30.8–31.4 s | 5.32–5.40 s | 9.4–9.9 s |
+| `true`, the host as it is | 24.65–24.71 s | 27.7–29.7 s | 5.15–5.34 s | 7.0–8.6 s |
+| `true` | 24.69–24.76 s | 27.6–27.8 s | 5.07–5.09 s | 7.5–8.6 s |
+| `runtime`, the default | 24.78–24.87 s | 27.7–28.2 s | 5.16–5.19 s | 7.3–8.4 s |
+| linked | 24.68–24.77 s | 30.6–31.1 s | 4.10–4.25 s | 5.9 s |
 
-So one file, packed, is the one choice here that loses on neither drive: 0.1–0.2 s sooner than the files from the
-SSD, where compressed images are 0.6 s later, and about 2 s sooner from the USB drive. Stored, it starts as its
-files do. The linked host's first frame comes sooner after `main` and its `main` as much later (1.0 s from the SSD,
-3.5 s from the USB drive on the devkit), the console having 57 MB of XEX to load first, none of it packed.
-
-Limits: it takes a runtime profile made after 1.3.1 (the build says so with an older one); a package with images
-left for the console to compile (`aot-pending.txt`) is left in its files, with a warning; and code that looks for
-an assembly's file (`File.Exists` on a `.dll` beside the app) finds none. Satellite assemblies in culture folders
-and an app's own native DLLs stay where they are.
+So packing with LZ4 is what gains, in files or in one: 0.1–0.2 s on the SSD, where LZX loses 0.6 s, and 2 to 2.7 s
+on the USB drive. With the host packed too the start from the USB drive is the soonest and the steadiest. Stored,
+one file starts as its files do. The linked host's first frame comes sooner after `main` and its `main` as much
+later (1.0 s from the SSD, 3.5 s from the USB drive on the devkit), the console having 57 MB of XEX to load first,
+none of it packed.
 
 ## Compiling on the console
 

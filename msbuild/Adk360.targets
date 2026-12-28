@@ -53,7 +53,9 @@
                             keeps its titles; HDD:\Apps, say, on an RGH console with XBDM)
 
     A Release build's package is compiled ahead of time (docs/aot.md); a Debug build's isn't. Properties for it:
-      Adk360Aot             false: no ahead-of-time images, the app runs through the JIT (default: true in Release).
+      Adk360Aot             false: no ahead-of-time images, the app runs through the JIT. runtime (Debug's default):
+                            the images that come with the kit and no compile, the app's own code through the JIT
+                            (default: true in Release).
       Adk360AotReferences   false: the app's project references and NuGet packages aren't compiled with it.
                             aot-assemblies.txt beside the project chooses the assemblies, app.aotprofile beside it has
                             only the methods it lists compiled

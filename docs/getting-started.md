@@ -176,8 +176,8 @@ controller's events itself, and logs PASS or FAIL for each step; on the devkit (
 The other samples ([Samples](samples.md)) each show one thing: the controller, a long list, text, pictures,
 animation, XAM's dialogs, files and the network. Views can be laid out in XAML too: [XAML or code](xaml.md).
 
-Apps run on .NET 10's Mono. A Release build is compiled ahead of time, so the app starts faster; a Debug build, or one
-with `-p:Adk360Aot=false`, has the console compile the code as it runs. An AOT profile recorded from your app makes
+Apps run on .NET 10's Mono. A Release build is compiled ahead of time, so the app starts faster; a Debug build
+has the console compile the app's own code as it runs, and one with `-p:Adk360Aot=false` all of it. An AOT profile recorded from your app makes
 its package smaller and its start faster still: [Ahead of time](aot.md). (In 1.3.1 and before, AOT is
 `dotnet publish -c Release -p:Adk360Aot=true`.)
 

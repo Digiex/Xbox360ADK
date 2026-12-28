@@ -53,13 +53,13 @@ before, only `dotnet publish -p:Adk360Aot=true` does.
 
 | Property | What it does | Default |
 |---|---|---|
-| `Adk360Aot` | `false`: no ahead-of-time images; the console compiles the code as it runs | `true` in Release, `false` in Debug |
+| `Adk360Aot` | `true`: the package is compiled ahead of time. `runtime`: it takes the images that come with the kit, the framework's and Avalonia's, and compiles none; the app's own code runs through the JIT (after 1.3.1). `false`: no ahead-of-time images; the console compiles the code as it runs | `true` in Release, `runtime` in Debug |
 | `Adk360AotReferences` | `false`: the app's project references and NuGet packages aren't compiled ahead of time with it (after 1.3.1) | `true` |
 | `Adk360AotCompileOn` | where the app's images are compiled: `Xenia`, `Devkit`, or `Console` (the app's first start there) | `Xenia`, and the console if that fails |
 | `Adk360XeniaDownload` | `false`: doesn't download a xenia-edge to compile on when none is set | `true` |
 | `Adk360AotJitPool` | the size of the memory for code that's still compiled on the console, such as `0x1000000` | 8 MB |
-| `Adk360AotCompress` | `true`: the images' files and the package's native DLLs (`adkmedia.dll`) are compressed, the images to a quarter of their size: an app starts sooner from a slow drive such as a USB stick and later from the hard drive. A number from 1 to 100: that share of the images' bytes, the largest images first ([Read ahead, and compressed images](aot.md#read-ahead-and-compressed-images); after 1.3.1) | `false` |
-| `Adk360SingleFile` | `true`: the package's assemblies and AOT images go into `default.xex`, after the XEX, packed with LZ4: one file where there were a hundred, a third of the bytes to read, and the start no later from any drive. `store`: the same, not packed ([Ahead of time](aot.md#one-file); after 1.3.1) | `false` |
+| `Adk360AotCompress` | How the AOT images that stay in files are made smaller. `lz4`: packed to a third, for the host to unpack as it reads them; sooner started from any drive. `lzx`: they and the package's native DLLs (`adkmedia.dll`) compressed as XEXs, the images to a quarter; sooner from a slow drive, later from the hard drive. A number from 1 to 100: that share of the images' bytes with `lzx`, the largest first. `false`: as they are ([Read ahead, and compressed images](aot.md#read-ahead-and-compressed-images); after 1.3.1) | `lz4` |
+| `Adk360SingleFile` | What goes into `default.xex`, after the XEX, packed with LZ4. `runtime`: the runtime's and the kit's assemblies and images and the host, behind a stub the console starts; the app's own assemblies and images stay in files. `true`: the app's too, one file where there were a hundred. `store`: every assembly and image, not packed. `false`: nothing ([Ahead of time](aot.md#one-file); after 1.3.1) | `runtime` in an AOT build |
 | `Adk360AotRecordProfile` | `true`: the app records an AOT profile as it runs, `app.aotprofile` beside `default.xex` ([Compiled from a profile](aot.md#compiled-from-a-profile)) | `false` |
 | `Adk360AotRecordSeconds` | how long it records | 150 |
 | `Adk360AotProfileHint` | `false`: no warning (`ADK1001`) that the build has no AOT profile | `true` |
