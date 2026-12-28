@@ -361,7 +361,8 @@
       <_Adk360AotArgs Condition="'$(Adk360SingleFile)' == 'true'">$(_Adk360AotArgs) --packed-host</_Adk360AotArgs>
       <_Adk360AotArgs Condition="'$(Adk360AotJitPool)' != ''">$(_Adk360AotArgs) --jit-pool $(Adk360AotJitPool)</_Adk360AotArgs>
       <_Adk360AotArgs Condition="'$(Adk360AotCompress)' == 'true'">$(_Adk360AotArgs) --compress-images 100</_Adk360AotArgs>
-      <_Adk360AotArgs Condition="'$(Adk360AotCompress)' != '' and '$(Adk360AotCompress)' != 'true' and '$(Adk360AotCompress)' != 'false'">$(_Adk360AotArgs) --compress-images $(Adk360AotCompress)</_Adk360AotArgs>
+      <_Adk360AotArgs Condition="'$(Adk360AotCompress)' == 'lz4' and '$(Adk360SingleFile)' != 'true' and '$(Adk360SingleFile)' != 'store'">$(_Adk360AotArgs) --pack-images</_Adk360AotArgs>
+      <_Adk360AotArgs Condition="'$(Adk360AotCompress)' != '' and '$(Adk360AotCompress)' != 'true' and '$(Adk360AotCompress)' != 'false' and '$(Adk360AotCompress)' != 'lz4'">$(_Adk360AotArgs) --compress-images $(Adk360AotCompress)</_Adk360AotArgs>
       <!-- aot-assemblies.txt, one name a line: the assemblies to compile, in place of the default list. -->
       <_Adk360AotArgs Condition="Exists('$(_Adk360AotList)')">$(_Adk360AotArgs) --assemblies-file &quot;$(_Adk360AotList)&quot;</_Adk360AotArgs>
       <_Adk360AotArgs Condition="Exists('$(_Adk360AotProfile)')">$(_Adk360AotArgs) --profile &quot;$(_Adk360AotProfile)&quot; --profile-only</_Adk360AotArgs>

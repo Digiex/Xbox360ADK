@@ -52,7 +52,7 @@ static class Aot
         string package = null, runtimeProfile = null, options = DefaultOptions, compileOn = "Xenia", profile = null, imageCache = null, compileOnly = null;
         string dllBase = null, shipImages = null;
         uint? jitPool = null;
-        bool profileOnly = false, download = true, packedHost = false;
+        bool profileOnly = false, download = true, packedHost = false, packImages = false;
         int compressShare = 0;
         double compileSeconds = 7200;
         var assemblies = new List<string>();
@@ -81,6 +81,7 @@ static class Aot
                 case "--image-cache": imageCache = Value(); break;
                 case "--compile-only": compileOnly = Value(); break;
                 case "--packed-host": packedHost = true; break;
+                case "--pack-images": packImages = true; break;
                 case "--no-xenia-download": download = false; break;
                 case "--ship-images": shipImages = Path.GetFullPath(Value()); break;
                 case "--compress-images":
@@ -392,7 +393,36 @@ static class Aot
         // first start isn't. With a share under 100, the largest images until that much of the images' bytes is
         // compressed: reading a file and loading the one before go on side by side on the console, so a drive that
         // reads the plain files faster than the console decodes them is best served by some of each.
-        if (compressShare > 0)
+        // Packed with LZ4 instead (Adk360AotCompress=lz4), which the host unpacks on its reader's thread before the
+        // loader is asked, at 400 MB a second: a third of the bytes to read and a plain image for the kernel. The
+        // images alone: a native DLL is the kernel's to read. The file is "ADK360Z1", the image's bytes big-endian
+        // and one block (the runtime's src/mono/xsdk/tests/host.c, NI_PACKED_MAGIC).
+        if (packImages)
+        {
+            var files = lines.Select(l => Path.Combine(package, l.Split(' ')[0])).ToList();
+            long before = 0, after = 0;
+            Parallel.ForEach(files, file =>
+            {
+                byte[] image = File.ReadAllBytes(file);
+                byte[] block = Lz4.Compress(image);
+                if (!Lz4.Decompress(block, image.Length).AsSpan().SequenceEqual(image))
+                    throw new InvalidOperationException($"{Path.GetFileName(file)} doesn't unpack to itself");
+                System.Threading.Interlocked.Add(ref before, image.Length);
+                if (block.Length + 12 >= image.Length)
+                {
+                    System.Threading.Interlocked.Add(ref after, image.Length);
+                    return;
+                }
+                var packed = new byte[12 + block.Length];
+                Encoding.ASCII.GetBytes("ADK360Z1", packed);
+                System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(packed.AsSpan(8), (uint)image.Length);
+                block.CopyTo(packed, 12);
+                File.WriteAllBytes(file, packed);
+                System.Threading.Interlocked.Add(ref after, packed.Length);
+            });
+            Console.WriteLine(FormattableString.Invariant($"{files.Count} images packed (LZ4): {before / 1048576.0:0.0} MB of files in {after / 1048576.0:0.0} MB"));
+        }
+        else if (compressShare > 0)
         {
             // The package's native DLLs with them (adkmedia.dll, an app's own), placed by now: they load the same way,
             // if later, at the app's first use of them.
