@@ -385,7 +385,7 @@ namespace Adk360
             {
                 if (WriteImage(name, source) is { } range)
                 {
-                    File.Move(Folder + name + Image, Game + name + Image, true);
+                    MoveBeside(Folder + name + Image, Game + name + Image);
                     // What the image fits and where it is, should ni.txt be replaced with the build's (ListAgain).
                     WriteWhole(Folder + name + Placed, Encoding.ASCII.GetBytes(
                         $"{fit}{range.Base:X8} {range.End:X8} {new FileInfo(Game + name + Image).Length}\n"));
@@ -401,6 +401,13 @@ namespace Adk360
             foreach (string suffix in new[] { Hash, Source, Image })
                 TryDelete(Folder + name + suffix);
             KeepLines(other => !Same(other, name));
+        }
+
+        // From game:\aot to beside default.xex: copied, as a USB drive refuses a rename into another folder.
+        static void MoveBeside(string from, string to)
+        {
+            WriteWhole(to, File.ReadAllBytes(from));
+            TryDelete(from);
         }
 
         static void List(string name, (uint Base, uint End) range)
@@ -651,12 +658,15 @@ namespace Adk360
         // Writes a file under another name, through to the drive, then gives it its own.
         static void WriteWhole(string path, byte[] bytes)
         {
-            using (var file = new FileStream(Unfinished, FileMode.Create, FileAccess.Write))
+            // Under another name in the file's own folder until it's whole: a USB drive refuses a rename into another
+            // folder (0xC0000022, on the devkit 2026-12-29), which is what ni.txt's and an app's image's would be.
+            string unfinished = path.StartsWith(Folder, StringComparison.OrdinalIgnoreCase) ? Unfinished : path + ".new";
+            using (var file = new FileStream(unfinished, FileMode.Create, FileAccess.Write))
             {
                 file.Write(bytes, 0, bytes.Length);
                 file.Flush(true);
             }
-            File.Move(Unfinished, path, true);
+            File.Move(unfinished, path, true);
         }
 
         static void TryDelete(string path)

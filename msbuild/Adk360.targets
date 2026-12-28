@@ -68,13 +68,13 @@
                             unpacks: sooner loaded from a slow drive (USB), later from a fast one. A number, 1 to
                             100: that share of the images' bytes with lzx, the largest images first. false: none.
                             lzx and a number not with Adk360AotRelink or Adk360AotDll=false (docs/aot.md)
-      Adk360SingleFile      true: the package's assemblies and AOT images go into default.xex, after the XEX, packed
-                            (LZ4), where the host reads and unpacks them: one file where there were a hundred, a
-                            third of the bytes to read. The host goes in packed too, behind a stub of 20 KB that
-                            the console starts and that unpacks and loads it. store: the files there, not packed,
-                            and the host as it is. With Adk360AotDll=false the
-                            images are linked into the XEX and the assemblies follow it. What isn't an assembly or
-                            an image stays beside it (docs/aot.md, "One file")
+      Adk360SingleFile      What goes into default.xex, after the XEX, packed (LZ4), where the host reads and unpacks
+                            it. runtime (an AOT build's default): the runtime's and the kit's assemblies and their
+                            images, what every app has alike, and the host, behind a stub of 20 KB that the console
+                            starts and that unpacks and loads it; the app's own assemblies and images stay in
+                            files. true: the app's too, one file where there were a hundred. store: every assembly
+                            and image there, not packed, and the host as it is. false: nothing. What isn't an
+                            assembly or an image stays beside it (docs/aot.md, "One file")
       Adk360AotRecordProfile true: the app records an AOT profile as it runs, app.aotprofile beside default.xex, over
                             its first Adk360AotRecordSeconds (default: 150)
       Adk360AotProfileHint  false: no warning (ADK1001) that the build has no AOT profile
@@ -109,9 +109,12 @@
     <UseAppHost>false</UseAppHost>
     <GenerateDocumentationFile Condition="'$(GenerateDocumentationFile)' == ''">false</GenerateDocumentationFile>
     <Adk360Package Condition="'$(Adk360Package)' == '' and '$(OutputType)' == 'Exe'">true</Adk360Package>
-    <!-- A Release build's package is compiled ahead of time; a Debug build's runs through the JIT, and builds sooner. -->
+    <!-- A Release build's package is compiled ahead of time. A Debug build's takes the images that come with the kit,
+         the framework's and Avalonia's, and compiles none: its own code runs through the JIT, and it builds as soon. -->
     <Adk360Aot Condition="'$(Adk360Aot)' == '' and '$(Configuration)' == 'Release' and '$(Adk360Package)' == 'true'">true</Adk360Aot>
-    <Adk360SingleFile Condition="'$(Adk360SingleFile)' == '' and '$(Adk360Aot)' == 'true' and '$(Adk360AotDll)' != 'false' and '$(Adk360AotRelink)' != 'true'">runtime</Adk360SingleFile>
+    <Adk360Aot Condition="'$(Adk360Aot)' == '' and '$(Adk360Package)' == 'true' and '$(Adk360AotDll)' != 'false' and '$(Adk360AotRelink)' != 'true'">runtime</Adk360Aot>
+    <_Adk360AotOn Condition="'$(Adk360Aot)' == 'true' or '$(Adk360Aot)' == 'runtime'">true</_Adk360AotOn>
+    <Adk360SingleFile Condition="'$(Adk360SingleFile)' == '' and '$(_Adk360AotOn)' == 'true' and '$(Adk360AotDll)' != 'false' and '$(Adk360AotRelink)' != 'true'">runtime</Adk360SingleFile>
     <!-- The build's helper: built here from msbuild\Adk360.Build in a clone; built already in Adk360.Sdk. -->
     <Adk360BuildTool Condition="'$(Adk360FromPackage)' == 'true'">$(Adk360Root)tools/build/Adk360.Build.dll</Adk360BuildTool>
     <Adk360BuildTool Condition="'$(Adk360FromPackage)' != 'true'">$(Adk360Root)msbuild/Adk360.Build/bin/Release/net10.0/Adk360.Build.dll</Adk360BuildTool>
@@ -259,7 +262,7 @@
   <!-- Adk360Aot, which a Release build has unless it's set to false: the package compiled ahead of time. Not in a
        dotnet publish, whose own package is compiled instead (Adk360PublishAot). -->
   <Target Name="Adk360BuildAot" AfterTargets="Adk360Package" DependsOnTargets="Adk360BuildTool;Adk360AotOptions"
-          Condition="'$(Adk360Package)' == 'true' and '$(Adk360Aot)' == 'true' and '$(_IsPublishing)' != 'true'">
+          Condition="'$(Adk360Package)' == 'true' and '$(_Adk360AotOn)' == 'true' and '$(_IsPublishing)' != 'true'">
     <Exec Condition="'$(_Adk360AotLinked)' != 'true'"
           Command="dotnet &quot;$(Adk360BuildTool)&quot; aot &quot;$(MSBuildProjectDirectory)/bin/$(Configuration)/xbox&quot; $(_Adk360AotArgs)" />
     <!-- PSModulePath cleared: under pwsh 7 it names pwsh's modules, which Windows PowerShell can't load. -->
@@ -310,7 +313,7 @@
     <Copy SourceFiles="@(ResolvedFileToPublish)" DestinationFiles="@(ResolvedFileToPublish->'$(_Adk360PublishStage)/%(RelativePath)')" />
     <Exec Command="dotnet &quot;$(Adk360BuildTool)&quot; package &quot;$(Adk360RuntimeProfile)&quot; &quot;$(_Adk360PublishStage)&quot; &quot;$(_Adk360PublishDir)&quot; $(AssemblyName) $(_Adk360Splash) $(_Adk360Certificates) $(_Adk360Title) $(_Adk360Args)" />
     <RemoveDir Directories="$(_Adk360PublishStage)" />
-    <CallTarget Targets="Adk360PublishAot" Condition="'$(Adk360Aot)' == 'true'" />
+    <CallTarget Targets="Adk360PublishAot" Condition="'$(_Adk360AotOn)' == 'true'" />
     <Exec Condition="'$(Adk360SingleFile)' == 'true' or '$(Adk360SingleFile)' == 'store' or '$(Adk360SingleFile)' == 'runtime'" Command="dotnet &quot;$(Adk360BuildTool)&quot; bundle &quot;$(_Adk360PublishDir)&quot; $(_Adk360BundleArgs) --runtime-profile &quot;$([System.IO.Path]::TrimEndingDirectorySeparator('$(Adk360RuntimeProfile)'))&quot;" />
   </Target>
 
@@ -339,7 +342,7 @@
     <PropertyGroup>
       <_Adk360AotList>$(MSBuildProjectDirectory)/aot-assemblies.txt</_Adk360AotList>
       <_Adk360AotProfile>$(MSBuildProjectDirectory)/app.aotprofile</_Adk360AotProfile>
-      <_Adk360AotLinked Condition="'$(Adk360AotDll)' == 'false' or '$(Adk360AotRelink)' == 'true'">true</_Adk360AotLinked>
+      <_Adk360AotLinked Condition="'$(Adk360Aot)' != 'runtime' and ('$(Adk360AotDll)' == 'false' or '$(Adk360AotRelink)' == 'true')">true</_Adk360AotLinked>
       <_Adk360RuntimeProfileDir>$([System.IO.Path]::TrimEndingDirectorySeparator('$(Adk360RuntimeProfile)'))</_Adk360RuntimeProfileDir>
     </PropertyGroup>
     <!-- The app's other assemblies, compiled with its own: its project references' and its NuGet packages', which are
@@ -364,8 +367,9 @@
     </PropertyGroup>
     <PropertyGroup Condition="'$(_Adk360AotLinked)' != 'true'">
       <_Adk360AotArgs>--runtime-profile &quot;$(_Adk360RuntimeProfileDir)&quot;</_Adk360AotArgs>
-      <_Adk360AotArgs Condition="'@(_Adk360AotReference)' != ''">$(_Adk360AotArgs) @(_Adk360AotReference->'--app-assembly &quot;%(Filename)&quot;', ' ')</_Adk360AotArgs>
-      <_Adk360AotArgs Condition="'$(Adk360AotCompileOn)' != ''">$(_Adk360AotArgs) --compile-on $(Adk360AotCompileOn)</_Adk360AotArgs>
+      <_Adk360AotArgs Condition="'$(Adk360Aot)' == 'runtime'">$(_Adk360AotArgs) --shipped-only</_Adk360AotArgs>
+      <_Adk360AotArgs Condition="'@(_Adk360AotReference)' != '' and '$(Adk360Aot)' != 'runtime'">$(_Adk360AotArgs) @(_Adk360AotReference->'--app-assembly &quot;%(Filename)&quot;', ' ')</_Adk360AotArgs>
+      <_Adk360AotArgs Condition="'$(Adk360AotCompileOn)' != '' and '$(Adk360Aot)' != 'runtime'">$(_Adk360AotArgs) --compile-on $(Adk360AotCompileOn)</_Adk360AotArgs>
       <_Adk360AotArgs Condition="'$(Adk360XeniaDownload)' == 'false'">$(_Adk360AotArgs) --no-xenia-download</_Adk360AotArgs>
       <_Adk360AotArgs Condition="'$(Adk360SingleFile)' == 'true' or '$(Adk360SingleFile)' == 'runtime'">$(_Adk360AotArgs) --packed-host</_Adk360AotArgs>
       <_Adk360AotArgs Condition="'$(Adk360AotJitPool)' != ''">$(_Adk360AotArgs) --jit-pool $(Adk360AotJitPool)</_Adk360AotArgs>
@@ -373,8 +377,8 @@
       <_Adk360AotArgs Condition="('$(Adk360AotCompress)' == 'lz4' or '$(Adk360AotCompress)' == '') and '$(Adk360SingleFile)' != 'store'">$(_Adk360AotArgs) --pack-images</_Adk360AotArgs>
       <_Adk360AotArgs Condition="'$(Adk360AotCompress)' != '' and '$(Adk360AotCompress)' != 'lzx' and '$(Adk360AotCompress)' != 'false' and '$(Adk360AotCompress)' != 'lz4'">$(_Adk360AotArgs) --compress-images $(Adk360AotCompress)</_Adk360AotArgs>
       <!-- aot-assemblies.txt, one name a line: the assemblies to compile, in place of the default list. -->
-      <_Adk360AotArgs Condition="Exists('$(_Adk360AotList)')">$(_Adk360AotArgs) --assemblies-file &quot;$(_Adk360AotList)&quot;</_Adk360AotArgs>
-      <_Adk360AotArgs Condition="Exists('$(_Adk360AotProfile)')">$(_Adk360AotArgs) --profile &quot;$(_Adk360AotProfile)&quot; --profile-only</_Adk360AotArgs>
+      <_Adk360AotArgs Condition="Exists('$(_Adk360AotList)') and '$(Adk360Aot)' != 'runtime'">$(_Adk360AotArgs) --assemblies-file &quot;$(_Adk360AotList)&quot;</_Adk360AotArgs>
+      <_Adk360AotArgs Condition="Exists('$(_Adk360AotProfile)') and '$(Adk360Aot)' != 'runtime'">$(_Adk360AotArgs) --profile &quot;$(_Adk360AotProfile)&quot; --profile-only</_Adk360AotArgs>
     </PropertyGroup>
     <PropertyGroup Condition="'$(_Adk360AotLinked)' == 'true'">
       <_Adk360AotLinkedArgs>-RuntimeProfile '$(_Adk360RuntimeProfileDir)'</_Adk360AotLinkedArgs>
@@ -388,7 +392,7 @@
     </PropertyGroup>
     <Error Condition="'$(_Adk360AotLinked)' == 'true' and '$(Adk360FromPackage)' == 'true'"
            Text="Adk360AotDll=false and Adk360AotRelink=true link the host in WSL against the runtime built from source, which the kit as NuGet packages has no way to: build without them, or with the kit cloned and the runtime built (docs/building-from-source.md)" />
-    <Warning Code="ADK1001" Condition="!Exists('$(_Adk360AotProfile)') and '$(Adk360AotProfileHint)' != 'false'"
+    <Warning Code="ADK1001" Condition="'$(Adk360Aot)' == 'true' and !Exists('$(_Adk360AotProfile)') and '$(Adk360AotProfileHint)' != 'false'"
              Text="No AOT profile (app.aotprofile beside the project): every method of the app and the framework is compiled ahead of time, which works for any app. A profile recorded from the app makes its package smaller and its start faster: https://digiex.github.io/Xbox360ADK/aot/#compiled-from-a-profile (Adk360AotProfileHint=false turns this off)" />
   </Target>
 

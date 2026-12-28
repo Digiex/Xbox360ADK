@@ -52,7 +52,7 @@ static class Aot
         string package = null, runtimeProfile = null, options = DefaultOptions, compileOn = "Xenia", profile = null, imageCache = null, compileOnly = null;
         string dllBase = null, shipImages = null;
         uint? jitPool = null;
-        bool profileOnly = false, download = true, packedHost = false, packImages = false;
+        bool profileOnly = false, download = true, packedHost = false, packImages = false, shippedOnly = false;
         int compressShare = 0;
         double compileSeconds = 7200;
         var assemblies = new List<string>();
@@ -82,6 +82,9 @@ static class Aot
                 case "--compile-only": compileOnly = Value(); break;
                 case "--packed-host": packedHost = true; break;
                 case "--pack-images": packImages = true; break;
+                // The images that come with the kit and no other (Adk360Aot=runtime, a Debug build's): nothing is
+                // compiled, and the app's own assemblies run through the JIT.
+                case "--shipped-only": shippedOnly = true; break;
                 case "--no-xenia-download": download = false; break;
                 case "--ship-images": shipImages = Path.GetFullPath(Value()); break;
                 case "--compress-images":
@@ -211,6 +214,13 @@ static class Aot
             images.Add((name, Path.Combine(imageCache, $"{name}-{Program.Mvid(path)}{References(name, path)}{variant}.s")));
         }
 
+        if (shippedOnly)
+        {
+            images = images.Where(i => Shipped(i.Image) != null).ToList();
+            Console.WriteLine(images.Count > 0
+                ? $"the kit's images: {string.Join(", ", images.Select(i => i.Name))}; the rest runs through the JIT"
+                : "this runtime profile has no image that fits the package's assemblies: everything runs through the JIT");
+        }
         // The app's other assemblies are compiled after the rest, each by itself (below).
         var missing = images.Where(i => !File.Exists(i.Image) && Shipped(i.Image) == null && !own.Contains(i.Name)).ToList();
         var missingOwn = images.Where(i => !File.Exists(i.Image) && Shipped(i.Image) == null && own.Contains(i.Name)).ToList();
