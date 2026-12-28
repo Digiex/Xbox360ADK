@@ -4,8 +4,11 @@
 //
 //   <the XEX> <files, each at a multiple of 0x800> <index> <footer>
 //
-// The index is text, a line each, "<offset> <bytes> <name>"; the footer is 32 bytes: "ADK360 BUNDLE 1\n", then the
-// index's offset, its bytes, the number of files and the XEX's own bytes, big-endian. A file beside default.xex goes
+// The index is text, a line each, "<offset> <bytes there> <the file's bytes> <name>"; the footer is 32 bytes:
+// "ADK360 BUNDLE 2\n", then the index's offset, its bytes, the number of files and the XEX's own bytes, big-endian.
+// A file that takes fewer bytes there than it has is one LZ4 block (Lz4.cs), which the host unpacks as it reads it:
+// a third of the images' bytes to read, and the console still gets plain images to load, where a compressed XEX
+// (Adk360AotCompress) has it unpack them one at a time. `store` leaves them as they are. A file beside default.xex goes
 // before the one of its name in the bundle, so the lists (ni.txt, names.txt, app.txt) and what isn't an assembly or
 // an image stay as they are: native DLLs (adkmedia.dll, which a user may replace), the app's content.
 using System;
@@ -17,7 +20,7 @@ using System.Text;
 
 static class Bundle
 {
-    const string Magic = "ADK360 BUNDLE 1\n";
+    const string Magic = "ADK360 BUNDLE 2\n";
     const int FooterBytes = 32, Align = 0x800;
 
     // The XEX's bytes in a default.xex: all of it, or what comes before its bundle.
@@ -33,7 +36,7 @@ static class Bundle
     }
 
     // The package's assemblies and images into its default.xex, and gone from beside it. Returns how many.
-    public static int Append(string package)
+    public static int Append(string package, bool store = false)
     {
         string xex = Path.Combine(package, "default.xex");
         // The images an app compiles on the console (aot-pending.txt, Adk360.NativeImages) go by the files.
@@ -52,16 +55,28 @@ static class Bundle
         if (File.ReadAllBytes(xex).AsSpan(0, (int)xexBytes).IndexOf(Encoding.ASCII.GetBytes(Magic.TrimEnd('\n'))) < 0)
             throw new InvalidOperationException("Adk360SingleFile: this runtime profile's host doesn't read a package in one file; it takes a profile made after 1.3.1");
         var index = new StringBuilder();
+        // Packed ahead, on every processor: FormApp's 67 MB take a few seconds.
+        var packed = new byte[files.Count][];
+        long raw = 0;
+        System.Threading.Tasks.Parallel.For(0, files.Count, i =>
+        {
+            byte[] bytes = File.ReadAllBytes(files[i]);
+            System.Threading.Interlocked.Add(ref raw, bytes.Length);
+            byte[] block = store || bytes.Length < 64 ? bytes : Lz4.Compress(bytes);
+            if (block != bytes && !Lz4.Decompress(block, bytes.Length).AsSpan().SequenceEqual(bytes))
+                throw new InvalidOperationException($"Adk360SingleFile: {Path.GetFileName(files[i])} doesn't unpack to itself");
+            // One that doesn't shrink (a compressed image) goes as it is.
+            packed[i] = block.Length < bytes.Length ? block : bytes;
+        });
         using (var file = new FileStream(xex, FileMode.Open, FileAccess.ReadWrite))
         {
             file.SetLength(xexBytes);
             file.Seek(0, SeekOrigin.End);
-            foreach (string path in files)
+            for (int i = 0; i < files.Count; i++)
             {
                 Pad(file);
-                byte[] bytes = File.ReadAllBytes(path);
-                index.Append($"{file.Position} {bytes.Length} {Path.GetFileName(path)}\n");
-                file.Write(bytes);
+                index.Append($"{file.Position} {packed[i].Length} {new FileInfo(files[i]).Length} {Path.GetFileName(files[i])}\n");
+                file.Write(packed[i]);
             }
             Pad(file);
             byte[] text = Encoding.ASCII.GetBytes(index.ToString());
@@ -80,7 +95,7 @@ static class Bundle
         foreach (string path in files)
             File.Delete(path);
         Program.WriteFileList(package);
-        Console.WriteLine($"Adk360.Build: {files.Count} assemblies and images in default.xex ({new FileInfo(xex).Length / 1048576.0:0.0} MB)".Replace(',', '.'));
+        Console.WriteLine(FormattableString.Invariant($"Adk360.Build: {files.Count} assemblies and images, {raw / 1048576.0:0.0} MB, in default.xex ({new FileInfo(xex).Length / 1048576.0:0.0} MB)"));
         return files.Count;
     }
 
