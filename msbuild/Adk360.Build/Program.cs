@@ -117,6 +117,10 @@ static class Program
                 case "compress" when args.Length == 3:
                     File.WriteAllBytes(args[2], XexCompress.Compress(File.ReadAllBytes(args[1])));
                     return 0;
+                // bundle <package>: the package's assemblies and images into its default.xex (Bundle.cs).
+                case "bundle" when args.Length == 2:
+                    Bundle.Append(Path.GetFullPath(args[1]));
+                    return 0;
                 // place <package>: the package's native DLLs clear of its host and each other (NativeDlls.cs).
                 case "place" when args.Length == 2:
                     NativeDlls.Place(Path.GetFullPath(args[1]));
@@ -151,7 +155,7 @@ static class Program
                     Console.Error.WriteLine("usage: adk360 configure | run <package> | devkit <package> | aot <package> --runtime-profile <profile> " +
                         "| store <package> <out folder> --manifest <silverdash-app.json> [--version <version>] " +
                         "| package <profile> <app output> <package> <app name> [--splash <png>] [--certificates <pem>] [--default-certificates <pem>] [--title-id <id>] [--title-name <name>] [--title-icon <png>] [argument...] | title <xex> [--title-id <id> [--title-name <name>] [--title-icon <png>] | --like <xex>] | splash <png> <out> " +
-                        "| place <package> | rebase <dll> <relocs> <base> <out> | compress <dll> <out> | nidll ... | nativecalls ... | publicize ... | mvid <assembly>... (Program.cs says what each does)");
+                        "| place <package> | rebase <dll> <relocs> <base> <out> | compress <dll> <out> | bundle <package> | nidll ... | nativecalls ... | publicize ... | mvid <assembly>... (Program.cs says what each does)");
                     return 2;
             }
         }

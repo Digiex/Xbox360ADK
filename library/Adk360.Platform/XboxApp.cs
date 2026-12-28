@@ -387,9 +387,8 @@ public static partial class XboxApp
         // hold the Inter of an older build: registered, Inter's fonts cost 0.06 s of the start.
         bool noInter = typeof(TApp).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
             .Any(a => a.Key == "Adk360.InterFont" && a.Value == "false");
-        var inter = !noInter && File.Exists(Path.Combine(AppContext.BaseDirectory, "Avalonia.Fonts.Inter.dll"))
-            ? Type.GetType("Avalonia.AppBuilderExtension, Avalonia.Fonts.Inter")?.GetMethod("WithInterFont")
-            : null;
+        // Not by its file: a package in one file (Adk360SingleFile) has its assemblies in default.xex.
+        var inter = noInter ? null : Type.GetType("Avalonia.AppBuilderExtension, Avalonia.Fonts.Inter")?.GetMethod("WithInterFont");
         if (inter != null)
         {
             inter.Invoke(null, new object[] { builder });

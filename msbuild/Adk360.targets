@@ -66,6 +66,10 @@
                             slow drive (USB), later from a fast one. A number, 1 to 100: that share of the images'
                             bytes, the largest images first. Not with Adk360AotRelink or Adk360AotDll=false
                             (docs/aot.md)
+      Adk360SingleFile      true: the package's assemblies and AOT images go into default.xex, after the XEX, where
+                            the host reads them: one file where there were a hundred. With Adk360AotDll=false the
+                            images are linked into the XEX and the assemblies follow it. What isn't an assembly or
+                            an image stays beside it (docs/aot.md, "One file")
       Adk360AotRecordProfile true: the app records an AOT profile as it runs, app.aotprofile beside default.xex, over
                             its first Adk360AotRecordSeconds (default: 150)
       Adk360AotProfileHint  false: no warning (ADK1001) that the build has no AOT profile
@@ -258,6 +262,12 @@
           EnvironmentVariables="PSModulePath=" />
   </Target>
 
+  <!-- Adk360SingleFile: the package's assemblies and images into its default.xex, once they are all there. -->
+  <Target Name="Adk360BuildBundle" AfterTargets="Adk360BuildAot" DependsOnTargets="Adk360BuildTool"
+          Condition="'$(Adk360Package)' == 'true' and '$(Adk360SingleFile)' == 'true' and '$(_IsPublishing)' != 'true'">
+    <Exec Command="dotnet &quot;$(Adk360BuildTool)&quot; bundle &quot;$(MSBuildProjectDirectory)/bin/$(Configuration)/xbox&quot;" />
+  </Target>
+
   <!-- dotnet run: the app's package in xenia (adk360 run, Xenia from adk360 configure or tools\Configure.ps1), its log
        printed as it's written, until the app ends or xenia is closed; with -p:Adk360RunHeadless=true, without xenia's
        window. With -p:Adk360RunOn=Devkit, on the devkit instead (adk360 devkit, Devkit from the same settings): sent to
@@ -295,6 +305,7 @@
     <Exec Command="dotnet &quot;$(Adk360BuildTool)&quot; package &quot;$(Adk360RuntimeProfile)&quot; &quot;$(_Adk360PublishStage)&quot; &quot;$(_Adk360PublishDir)&quot; $(AssemblyName) $(_Adk360Splash) $(_Adk360Certificates) $(_Adk360Title) $(_Adk360Args)" />
     <RemoveDir Directories="$(_Adk360PublishStage)" />
     <CallTarget Targets="Adk360PublishAot" Condition="'$(Adk360Aot)' == 'true'" />
+    <Exec Condition="'$(Adk360SingleFile)' == 'true'" Command="dotnet &quot;$(Adk360BuildTool)&quot; bundle &quot;$(_Adk360PublishDir)&quot;" />
   </Target>
 
   <!-- Adk360Store: dotnet publish -p:Adk360Store=true also writes the app's release for the Silverdash360 store
