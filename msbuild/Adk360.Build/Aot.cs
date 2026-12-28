@@ -52,7 +52,8 @@ static class Aot
         string package = null, runtimeProfile = null, options = DefaultOptions, compileOn = "Xenia", profile = null, imageCache = null, compileOnly = null;
         string dllBase = null, shipImages = null;
         uint? jitPool = null;
-        bool profileOnly = false, download = true, compressImages = false;
+        bool profileOnly = false, download = true;
+        int compressShare = 0;
         double compileSeconds = 7200;
         var assemblies = new List<string>();
         var references = new List<string>();
@@ -81,7 +82,11 @@ static class Aot
                 case "--compile-only": compileOnly = Value(); break;
                 case "--no-xenia-download": download = false; break;
                 case "--ship-images": shipImages = Path.GetFullPath(Value()); break;
-                case "--compress-images": compressImages = true; break;
+                case "--compress-images":
+                    compressShare = int.Parse(Value(), System.Globalization.CultureInfo.InvariantCulture);
+                    if (compressShare < 0 || compressShare > 100)
+                        throw new ArgumentException("--compress-images takes a share of the images' bytes, 0 to 100");
+                    break;
                 default:
                     if (package != null || args[i].StartsWith("--"))
                         throw new ArgumentException($"aot: unexpected {args[i]}");
@@ -370,14 +375,17 @@ static class Aot
             File.Delete(Path.Combine(package, old));
         // The package's copies compressed (Adk360AotCompress, XexCompress.cs), last of all: the ones kept and shipped
         // stay as they were made, which is how they're moved to another base. An image the console compiles on its
-        // first start isn't.
-        if (compressImages)
+        // first start isn't. With a share under 100, the largest images until that much of the images' bytes is
+        // compressed: reading a file and loading the one before go on side by side on the console, so a drive that
+        // reads the plain files faster than the console decodes them is best served by some of each.
+        if (compressShare > 0)
         {
-            var files = lines.Select(l => Path.Combine(package, l.Split(' ')[0])).ToList();
-            long before = files.Sum(f => new FileInfo(f).Length);
-            Parallel.ForEach(files, file => File.WriteAllBytes(file, XexCompress.Compress(File.ReadAllBytes(file))));
-            long after = files.Sum(f => new FileInfo(f).Length);
-            Console.WriteLine($"the images compressed: {before / 1048576.0:0.0} MB in {after / 1048576.0:0.0} MB");
+            var files = lines.Select(l => new FileInfo(Path.Combine(package, l.Split(' ')[0]))).OrderByDescending(f => f.Length).ToList();
+            long before = files.Sum(f => f.Length), wanted = before * compressShare / 100, taken = 0;
+            var chosen = files.TakeWhile(f => taken < wanted && (taken += f.Length) > 0).Select(f => f.FullName).ToList();
+            Parallel.ForEach(chosen, file => File.WriteAllBytes(file, XexCompress.Compress(File.ReadAllBytes(file))));
+            long after = files.Sum(f => new FileInfo(f.FullName).Length);
+            Console.WriteLine(FormattableString.Invariant($"{chosen.Count} of {files.Count} images compressed: {before / 1048576.0:0.0} MB of image files in {after / 1048576.0:0.0} MB"));
         }
         if (pending.Count > 0)
         {

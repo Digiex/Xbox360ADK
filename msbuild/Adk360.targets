@@ -63,7 +63,9 @@
       Adk360XeniaDownload   false: don't download xenia-edge to compile on when the settings have no Xenia
       Adk360AotJitPool      the host's .jit pool's size, e.g. 0x1000000, at least 0x200000 (default: 8 MB)
       Adk360AotCompress     true: the images' files compressed (LZX), a quarter of their size: sooner loaded from a
-                            slow drive (USB), later from a fast one; not with Adk360AotRelink or Adk360AotDll=false (docs/aot.md)
+                            slow drive (USB), later from a fast one. A number, 1 to 100: that share of the images'
+                            bytes, the largest images first. Not with Adk360AotRelink or Adk360AotDll=false
+                            (docs/aot.md)
       Adk360AotRecordProfile true: the app records an AOT profile as it runs, app.aotprofile beside default.xex, over
                             its first Adk360AotRecordSeconds (default: 150)
       Adk360AotProfileHint  false: no warning (ADK1001) that the build has no AOT profile
@@ -339,7 +341,8 @@
       <_Adk360AotArgs Condition="'$(Adk360AotCompileOn)' != ''">$(_Adk360AotArgs) --compile-on $(Adk360AotCompileOn)</_Adk360AotArgs>
       <_Adk360AotArgs Condition="'$(Adk360XeniaDownload)' == 'false'">$(_Adk360AotArgs) --no-xenia-download</_Adk360AotArgs>
       <_Adk360AotArgs Condition="'$(Adk360AotJitPool)' != ''">$(_Adk360AotArgs) --jit-pool $(Adk360AotJitPool)</_Adk360AotArgs>
-      <_Adk360AotArgs Condition="'$(Adk360AotCompress)' == 'true'">$(_Adk360AotArgs) --compress-images</_Adk360AotArgs>
+      <_Adk360AotArgs Condition="'$(Adk360AotCompress)' == 'true'">$(_Adk360AotArgs) --compress-images 100</_Adk360AotArgs>
+      <_Adk360AotArgs Condition="'$(Adk360AotCompress)' != '' and '$(Adk360AotCompress)' != 'true' and '$(Adk360AotCompress)' != 'false'">$(_Adk360AotArgs) --compress-images $(Adk360AotCompress)</_Adk360AotArgs>
       <!-- aot-assemblies.txt, one name a line: the assemblies to compile, in place of the default list. -->
       <_Adk360AotArgs Condition="Exists('$(_Adk360AotList)')">$(_Adk360AotArgs) --assemblies-file &quot;$(_Adk360AotList)&quot;</_Adk360AotArgs>
       <_Adk360AotArgs Condition="Exists('$(_Adk360AotProfile)')">$(_Adk360AotArgs) --profile &quot;$(_Adk360AotProfile)&quot; --profile-only</_Adk360AotArgs>

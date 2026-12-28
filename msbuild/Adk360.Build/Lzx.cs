@@ -7,9 +7,11 @@ using System.IO;
 /// <summary>
 /// LZX with a 32 KB window, as a XEX's image is compressed ("normal" compression): written here from the format alone,
 /// for the images an app's build compresses (XexCompress). The data goes in frames of 32 KB, each one's bits ending on
-/// a 16-bit word, so a frame is a chunk of the file; one block a frame, verbatim or with aligned offsets, whichever is
-/// smaller. Matches come from hash chains with one step of lazy matching: about a quarter of the image's size for
-/// compiled code, some 7% more than xextool makes of the same images.
+/// a 16-bit word, so a frame is a chunk of the file; a block, with its codes, holds four frames, verbatim or with
+/// aligned offsets, whichever is smaller. Each frame is parsed for the fewest bits: every place's matches (the nearest
+/// of each length, from hash chains, and the last three offsets) weighed by what their symbols cost, twice, the second
+/// time with the block's own code as the costs. About a quarter of the image's size for compiled code, the same as
+/// xextool makes of the same images to within half a percent.
 /// </summary>
 static class Lzx
 {
@@ -19,7 +21,9 @@ static class Lzx
     const int Verbatim = 1, Aligned = 2;
     // The furthest back a match reaches: the window less three.
     const int MaxOffset = WindowBytes - 3;
-    const int HashBits = 15, ChainSteps = 96, GoodLength = 64;
+    const int HashBits = 16, ChainSteps = 64, GoodLength = 64, MatchesKept = 16, BlockFrames = 4;
+    // The furthest back two bytes are worth a match.
+    const int NearOffset = 512;
 
     static readonly int[] ExtraBits = new int[PositionSlots + 2], PositionBase = new int[PositionSlots + 2];
 
@@ -234,31 +238,41 @@ static class Lzx
     public static List<byte[]> Compress(byte[] data)
     {
         var chunks = new List<byte[]>();
+        int bytes = data.Length, blockMost = BlockFrames * FrameBytes;
         var head = new int[1 << HashBits];
+        var pairs = new int[1 << 16];
         var chain = new int[WindowBytes];
         Array.Fill(head, -1);
+        Array.Fill(pairs, -1);
         var mainBefore = new byte[MainSymbols];
         var lengthBefore = new byte[SecondaryLengths];
         // A match as the decoder keeps the last three offsets: 0, 1 and 2 name them again.
         int r0 = 1, r1 = 1, r2 = 1;
-        var literals = new int[FrameBytes];
-        var matchLengths = new int[FrameBytes];
-        var matchOffsets = new int[FrameBytes];
-        int inserted = 0;
 
-        int Hash(int at) => ((data[at] << 10) ^ (data[at + 1] << 5) ^ data[at + 2]) & ((1 << HashBits) - 1);
+        // What was found at each place of a block: matches of growing length, each the nearest of its length.
+        var found = new byte[blockMost];
+        var foundLength = new ushort[blockMost * MatchesKept];
+        var foundOffset = new ushort[blockMost * MatchesKept];
+        // A block's tokens: a literal (length 0, its byte) or a match (its length, its offset as the stream has it).
+        var tokenLength = new ushort[blockMost];
+        var tokenValue = new ushort[blockMost];
+        var frameTokens = new int[BlockFrames + 1];
+        // The cheapest way to each place of a frame: its bits, the step that ends there and the offsets after it.
+        var cost = new int[FrameBytes + 1];
+        var stepLength = new ushort[FrameBytes + 1];
+        var stepOffset = new ushort[FrameBytes + 1];
+        var q0 = new int[FrameBytes + 1];
+        var q1 = new int[FrameBytes + 1];
+        var q2 = new int[FrameBytes + 1];
+        var path = new int[FrameBytes];
+        // What each symbol costs, in bits: at first a guess, then the last block's code, then this block's own.
+        var mainCost = new byte[MainSymbols];
+        var lengthCost = new byte[SecondaryLengths];
+        Array.Fill(mainCost, (byte)8, 0, Chars);
+        Array.Fill(mainCost, (byte)9, Chars, MainSymbols - Chars);
+        Array.Fill(lengthCost, (byte)7);
 
-        void Insert(int upTo)
-        {
-            for (; inserted < upTo; inserted++)
-            {
-                if (inserted + 2 >= data.Length)
-                    continue;
-                int hash = Hash(inserted);
-                chain[inserted & (WindowBytes - 1)] = head[hash];
-                head[hash] = inserted;
-            }
-        }
+        int Hash(int at) => ((data[at] << 8) ^ (data[at + 1] << 4) ^ data[at + 2] ^ (data[at + 2] << 9)) & ((1 << HashBits) - 1);
 
         int Same(int at, int from, int most)
         {
@@ -268,118 +282,202 @@ static class Lzx
             return length;
         }
 
-        // The best match at a place, no longer than most: one of the last three offsets when it's nearly as long.
-        (int Length, int Offset) Find(int at, int most)
+        void Insert(int at)
         {
-            if (most < MinMatch)
-                return (0, 0);
-            int length = 0, offset = 0;
-            if (at + 2 < data.Length && most >= 3)
+            if (at + 1 < bytes)
+                pairs[(data[at] << 8) | data[at + 1]] = at;
+            if (at + 2 < bytes)
             {
-                Insert(at);
+                int hash = Hash(at);
+                chain[at & (WindowBytes - 1)] = head[hash];
+                head[hash] = at;
+            }
+        }
+
+        // The matches at a place, none longer than most; the longest one's length.
+        int Find(int at, int slot, int most)
+        {
+            int count = 0, best = 1;
+            if (most >= 2 && at + 1 < bytes)
+            {
+                int from = pairs[(data[at] << 8) | data[at + 1]];
+                if (from >= 0 && at - from <= NearOffset)
+                {
+                    foundLength[slot] = 2;
+                    foundOffset[slot] = (ushort)(at - from);
+                    count = 1;
+                    best = 2;
+                }
+            }
+            if (most >= 3 && at + 2 < bytes)
+            {
                 int steps = ChainSteps;
                 for (int from = head[Hash(at)]; from >= 0 && at - from <= MaxOffset && steps-- > 0; from = chain[from & (WindowBytes - 1)])
                 {
-                    if (data[from + length] != data[at + length])
+                    if (best < most && data[from + best] != data[at + best])
                         continue;
                     int same = Same(at, from, most);
-                    if (same > length)
-                    {
-                        length = same;
-                        offset = at - from;
-                        if (same >= most)
-                            break;
-                    }
-                }
-                // Three bytes from far back cost more than three literals.
-                if (length < 3 || (length == 3 && offset > 2048))
-                    length = 0;
-            }
-            int repeated = 0, repeatedOffset = 0;
-            for (int k = 0; k < 3; k++)
-            {
-                int back = k == 0 ? r0 : k == 1 ? r1 : r2;
-                if (back > at)
-                    continue;
-                int same = Same(at, at - back, most);
-                if (same > repeated)
-                {
-                    repeated = same;
-                    repeatedOffset = back;
+                    if (same <= best || same < 3)
+                        continue;
+                    if (count == MatchesKept)
+                        count--;
+                    foundLength[slot + count] = (ushort)same;
+                    foundOffset[slot + count] = (ushort)(at - from);
+                    count++;
+                    best = same;
+                    if (same >= most)
+                        break;
                 }
             }
-            if (repeated >= MinMatch && repeated + 1 >= length)
-                return (repeated, repeatedOffset);
-            return (length, offset);
+            found[slot / MatchesKept] = (byte)count;
+            return best;
         }
 
-        for (int frame = 0; frame < data.Length; frame += FrameBytes)
+        int MatchCost(int slot, int length) =>
+            mainCost[Chars + (slot << 3) + Math.Min(length - MinMatch, PrimaryLengths)] +
+            (length >= MinMatch + PrimaryLengths ? lengthCost[length - MinMatch - PrimaryLengths] : 0);
+
+        for (int block = 0; block < bytes; block += blockMost)
         {
-            int end = Math.Min(frame + FrameBytes, data.Length);
-            var mainCounts = new int[MainSymbols];
-            var lengthCounts = new int[SecondaryLengths];
-            var alignedCounts = new int[AlignedSymbols];
-            int tokens = 0;
-            // What each token is for the decoder: its main symbol, and for a match its length symbol and offset bits.
-            var mainOf = new int[FrameBytes];
-            var footer = new int[FrameBytes];
-            (int Length, int Offset)? ahead = null;
-            for (int at = frame; at < end;)
+            int blockEnd = Math.Min(block + blockMost, bytes), frames = (blockEnd - block + FrameBytes - 1) / FrameBytes;
+            for (int at = block; at < blockEnd;)
             {
-                var (length, offset) = ahead ?? Find(at, Math.Min(MaxMatch, end - at));
-                ahead = null;
-                if (length >= MinMatch && length < GoodLength && at + 1 < end)
+                int frameEnd = Math.Min(blockEnd, block + ((at - block) / FrameBytes + 1) * FrameBytes);
+                int longest = Find(at, (at - block) * MatchesKept, Math.Min(MaxMatch, frameEnd - at));
+                Insert(at++);
+                // A long match is taken whole: nothing is looked for inside it.
+                if (longest >= GoodLength)
+                    for (int end = at + longest - 1; at < end; at++)
+                    {
+                        found[at - block] = 0;
+                        Insert(at);
+                    }
+            }
+
+            int[] mainCounts = null, lengthCounts = null, alignedCounts = null;
+            int tokens = 0, s0 = r0, s1 = r1, s2 = r2;
+            // Twice: the second time with what the first made of the block as the costs.
+            for (int pass = 0; pass < 2; pass++)
+            {
+                mainCounts = new int[MainSymbols];
+                lengthCounts = new int[SecondaryLengths];
+                alignedCounts = new int[AlignedSymbols];
+                tokens = 0;
+                (r0, r1, r2) = (s0, s1, s2);
+                for (int frame = 0; frame < frames; frame++)
                 {
-                    // One step ahead: a longer match there, and this byte goes as it is. (What was found there holds
-                    // for the next turn: a literal changes none of the last three offsets.)
-                    ahead = Find(at + 1, Math.Min(MaxMatch, end - at - 1));
-                    if (ahead.Value.Length > length + (offset == r0 ? 1 : 0))
-                        length = 0;
-                    else
-                        ahead = null;
+                    int start = block + frame * FrameBytes, size = Math.Min(FrameBytes, blockEnd - start);
+                    Array.Fill(cost, int.MaxValue, 0, size + 1);
+                    cost[0] = 0;
+                    (q0[0], q1[0], q2[0]) = (r0, r1, r2);
+
+                    void Relax(int to, int bits, int length, int offset, int a0, int a1, int a2)
+                    {
+                        if (bits >= cost[to])
+                            return;
+                        cost[to] = bits;
+                        stepLength[to] = (ushort)length;
+                        stepOffset[to] = (ushort)offset;
+                        (q0[to], q1[to], q2[to]) = (a0, a1, a2);
+                    }
+
+                    for (int i = 0; i < size;)
+                    {
+                        int at = start + i, bits = cost[i], a0 = q0[i], a1 = q1[i], a2 = q2[i], most = Math.Min(MaxMatch, size - i);
+                        Relax(i + 1, bits + mainCost[data[at]], 1, 0, a0, a1, a2);
+                        int count = found[at - block], slot = (at - block) * MatchesKept;
+                        int longest = count > 0 ? foundLength[slot + count - 1] : 0;
+                        int repeat0 = a0 <= at ? Same(at, at - a0, most) : 0, repeat1 = a1 <= at ? Same(at, at - a1, most) : 0,
+                            repeat2 = a2 <= at ? Same(at, at - a2, most) : 0;
+                        int repeated = Math.Max(repeat0, Math.Max(repeat1, repeat2));
+                        if (Math.Max(longest, repeated) >= GoodLength)
+                        {
+                            // Long enough to take without weighing what's inside it: one of the last three offsets
+                            // if it's as long.
+                            if (repeated >= longest)
+                            {
+                                if (repeat0 == repeated)
+                                    Relax(i + repeated, bits + MatchCost(0, repeated), repeated, a0, a0, a1, a2);
+                                else if (repeat1 == repeated)
+                                    Relax(i + repeated, bits + MatchCost(1, repeated), repeated, a1, a1, a0, a2);
+                                else
+                                    Relax(i + repeated, bits + MatchCost(2, repeated), repeated, a2, a2, a1, a0);
+                                i += repeated;
+                            }
+                            else
+                            {
+                                int offset = foundOffset[slot + count - 1], position = Slot(offset + 2);
+                                Relax(i + longest, bits + MatchCost(position, longest) + ExtraBits[position], longest, offset, offset, a0, a1);
+                                i += longest;
+                            }
+                            // The way there may not be this one, but there is one: this.
+                            continue;
+                        }
+                        for (int length = MinMatch; length <= repeat0; length++)
+                            Relax(i + length, bits + MatchCost(0, length), length, a0, a0, a1, a2);
+                        for (int length = MinMatch; length <= repeat1; length++)
+                            Relax(i + length, bits + MatchCost(1, length), length, a1, a1, a0, a2);
+                        for (int length = MinMatch; length <= repeat2; length++)
+                            Relax(i + length, bits + MatchCost(2, length), length, a2, a2, a1, a0);
+                        for (int m = 0, length = MinMatch; m < count; m++)
+                        {
+                            int offset = foundOffset[slot + m], position = Slot(offset + 2), extra = ExtraBits[position];
+                            for (int last = Math.Min(foundLength[slot + m], most); length <= last; length++)
+                                Relax(i + length, bits + MatchCost(position, length) + extra, length, offset, offset, a0, a1);
+                        }
+                        i++;
+                    }
+
+                    // The steps, back from the frame's end, then forward as tokens, with the last three offsets as
+                    // the decoder will have them.
+                    int steps = 0;
+                    for (int i = size; i > 0; i -= stepLength[i])
+                        path[steps++] = i;
+                    for (int step = steps - 1; step >= 0; step--)
+                    {
+                        int to = path[step], length = stepLength[to], at = start + to - length;
+                        if (length == 1)
+                        {
+                            tokenLength[tokens] = 0;
+                            tokenValue[tokens++] = data[at];
+                            mainCounts[data[at]]++;
+                            continue;
+                        }
+                        int offset = stepOffset[to], formatted;
+                        if (offset == r0)
+                            formatted = 0;
+                        else if (offset == r1)
+                        {
+                            formatted = 1;
+                            (r0, r1) = (r1, r0);
+                        }
+                        else if (offset == r2)
+                        {
+                            formatted = 2;
+                            (r0, r2) = (r2, r0);
+                        }
+                        else
+                        {
+                            formatted = offset + 2;
+                            (r0, r1, r2) = (offset, r0, r1);
+                        }
+                        int position = Slot(formatted);
+                        tokenLength[tokens] = (ushort)length;
+                        tokenValue[tokens++] = (ushort)formatted;
+                        mainCounts[Chars + (position << 3) + Math.Min(length - MinMatch, PrimaryLengths)]++;
+                        if (length >= MinMatch + PrimaryLengths)
+                            lengthCounts[length - MinMatch - PrimaryLengths]++;
+                        if (ExtraBits[position] >= 3)
+                            alignedCounts[(formatted - PositionBase[position]) & 7]++;
+                    }
+                    frameTokens[frame + 1] = tokens;
                 }
-                if (length < MinMatch)
-                {
-                    literals[tokens] = data[at];
-                    matchLengths[tokens] = 0;
-                    mainOf[tokens] = data[at];
-                    mainCounts[data[at]]++;
-                    tokens++;
-                    at++;
-                    continue;
-                }
-                int formatted;
-                if (offset == r0)
-                    formatted = 0;
-                else if (offset == r1)
-                {
-                    formatted = 1;
-                    (r0, r1) = (r1, r0);
-                }
-                else if (offset == r2)
-                {
-                    formatted = 2;
-                    (r0, r2) = (r2, r0);
-                }
-                else
-                {
-                    formatted = offset + 2;
-                    (r0, r1, r2) = (offset, r0, r1);
-                }
-                int slot = Slot(formatted);
-                int header = Math.Min(length - MinMatch, PrimaryLengths);
-                matchLengths[tokens] = length;
-                matchOffsets[tokens] = formatted;
-                mainOf[tokens] = Chars + (slot << 3) + header;
-                footer[tokens] = slot;
-                mainCounts[mainOf[tokens]]++;
-                if (header == PrimaryLengths)
-                    lengthCounts[length - MinMatch - PrimaryLengths]++;
-                if (ExtraBits[slot] >= 3)
-                    alignedCounts[(formatted - PositionBase[slot]) & 7]++;
-                tokens++;
-                Insert(Math.Min(at + length, data.Length));
-                at += length;
+                // The costs from this pass: a symbol it didn't use costs more than any it did.
+                byte[] mainNow = CodeLengths(mainCounts, 16), lengthNow = CodeLengths(lengthCounts, 16);
+                for (int i = 0; i < MainSymbols; i++)
+                    mainCost[i] = mainNow[i] != 0 ? mainNow[i] : (byte)(i < Chars ? 13 : 15);
+                for (int i = 0; i < SecondaryLengths; i++)
+                    lengthCost[i] = lengthNow[i] != 0 ? lengthNow[i] : (byte)10;
             }
 
             byte[] main = CodeLengths(mainCounts, 16), lengths = CodeLengths(lengthCounts, 16), aligned = CodeLengths(alignedCounts, 7);
@@ -394,38 +492,48 @@ static class Lzx
             }
             bool useAligned = alignedBits < plainBits;
 
-            var bits = new BitWriter();
-            if (frame == 0)
-                bits.Write(0, 1); // no translation of x86 calls
-            bits.Write(useAligned ? Aligned : Verbatim, 3);
-            bits.Write((end - frame) >> 8, 16);
-            bits.Write((end - frame) & 0xFF, 8);
-            if (useAligned)
-                foreach (byte length in aligned)
-                    bits.Write(length, 3);
-            WriteLengths(bits, main, mainBefore, 0, Chars);
-            WriteLengths(bits, main, mainBefore, Chars, MainSymbols);
-            WriteLengths(bits, lengths, lengthBefore, 0, SecondaryLengths);
-            for (int t = 0; t < tokens; t++)
+            for (int frame = 0; frame < frames; frame++)
             {
-                int symbol = mainOf[t];
-                bits.Write(mainCodes[symbol], main[symbol]);
-                if (matchLengths[t] == 0)
-                    continue;
-                int extraLength = matchLengths[t] - MinMatch - PrimaryLengths;
-                if (extraLength >= 0)
-                    bits.Write(lengthCodes[extraLength], lengths[extraLength]);
-                int slot = footer[t], extra = ExtraBits[slot], value = matchOffsets[t] - PositionBase[slot];
-                if (useAligned && extra >= 3)
+                var bits = new BitWriter();
+                if (frame == 0)
                 {
-                    if (extra > 3)
-                        bits.Write(value >> 3, extra - 3);
-                    bits.Write(alignedCodes[value & 7], aligned[value & 7]);
+                    if (block == 0)
+                        bits.Write(0, 1); // no translation of x86 calls
+                    bits.Write(useAligned ? Aligned : Verbatim, 3);
+                    bits.Write((blockEnd - block) >> 8, 16);
+                    bits.Write((blockEnd - block) & 0xFF, 8);
+                    if (useAligned)
+                        foreach (byte length in aligned)
+                            bits.Write(length, 3);
+                    WriteLengths(bits, main, mainBefore, 0, Chars);
+                    WriteLengths(bits, main, mainBefore, Chars, MainSymbols);
+                    WriteLengths(bits, lengths, lengthBefore, 0, SecondaryLengths);
                 }
-                else if (extra > 0)
-                    bits.Write(value, extra);
+                for (int t = frameTokens[frame]; t < frameTokens[frame + 1]; t++)
+                {
+                    int length = tokenLength[t], value = tokenValue[t];
+                    if (length == 0)
+                    {
+                        bits.Write(mainCodes[value], main[value]);
+                        continue;
+                    }
+                    int slot = Slot(value), symbol = Chars + (slot << 3) + Math.Min(length - MinMatch, PrimaryLengths);
+                    bits.Write(mainCodes[symbol], main[symbol]);
+                    int extraLength = length - MinMatch - PrimaryLengths;
+                    if (extraLength >= 0)
+                        bits.Write(lengthCodes[extraLength], lengths[extraLength]);
+                    int extra = ExtraBits[slot], low = value - PositionBase[slot];
+                    if (useAligned && extra >= 3)
+                    {
+                        if (extra > 3)
+                            bits.Write(low >> 3, extra - 3);
+                        bits.Write(alignedCodes[low & 7], aligned[low & 7]);
+                    }
+                    else if (extra > 0)
+                        bits.Write(low, extra);
+                }
+                chunks.Add(bits.End());
             }
-            chunks.Add(bits.End());
             mainBefore = main;
             lengthBefore = lengths;
         }
