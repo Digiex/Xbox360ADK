@@ -54,6 +54,7 @@
 
     A Release build's package is compiled ahead of time (docs/aot.md); a Debug build's isn't. Properties for it:
       Adk360Aot             false: no ahead-of-time images, the app runs through the JIT (default: true in Release).
+      Adk360AotReferences   false: the app's project references and NuGet packages aren't compiled with it.
                             aot-assemblies.txt beside the project chooses the assemblies, app.aotprofile beside it has
                             only the methods it lists compiled
       Adk360AotCompileOn    Xenia (the default), Devkit, or Console: where missing images are compiled. Console
@@ -320,8 +321,19 @@
       <_Adk360AotLinked Condition="'$(Adk360AotDll)' == 'false' or '$(Adk360AotRelink)' == 'true'">true</_Adk360AotLinked>
       <_Adk360RuntimeProfileDir>$([System.IO.Path]::TrimEndingDirectorySeparator('$(Adk360RuntimeProfile)'))</_Adk360RuntimeProfileDir>
     </PropertyGroup>
+    <!-- The app's other assemblies, compiled with its own: its project references' and its NuGet packages', which are
+         the copy-local references that aren't the kit's or Avalonia's (those the default list has, or leaves to the
+         JIT). Adk360AotReferences=false leaves them to the JIT, as an aot-assemblies.txt does. -->
+    <PropertyGroup>
+      <_Adk360KitPackages>;Adk360.Controls;Adk360.NativeImages;Adk360.Platform;Adk360.Runtime.Xenon;Adk360.Sdk;Avalonia;Avalonia.BuildServices;Avalonia.Fonts.Inter;Avalonia.HarfBuzz;Avalonia.Headless;Avalonia.Remote.Protocol;Avalonia.Skia;Avalonia.Themes.Simple;HarfBuzzSharp;MicroCom.Runtime;SkiaSharp;</_Adk360KitPackages>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(Adk360AotReferences)' != 'false'">
+      <_Adk360AotReference Include="@(ReferenceCopyLocalPaths)"
+                           Condition="'%(Extension)' == '.dll' and '%(ReferenceCopyLocalPaths.DestinationSubDirectory)' == '' and '%(ReferenceCopyLocalPaths.AssetType)' != 'native' and !$(_Adk360KitPackages.Contains(';%(ReferenceCopyLocalPaths.NuGetPackageId);')) and !$([System.String]::Copy('%(Filename)').StartsWith('Adk360.'))" />
+    </ItemGroup>
     <PropertyGroup Condition="'$(_Adk360AotLinked)' != 'true'">
       <_Adk360AotArgs>--runtime-profile &quot;$(_Adk360RuntimeProfileDir)&quot;</_Adk360AotArgs>
+      <_Adk360AotArgs Condition="'@(_Adk360AotReference)' != ''">$(_Adk360AotArgs) @(_Adk360AotReference->'--app-assembly &quot;%(Filename)&quot;', ' ')</_Adk360AotArgs>
       <_Adk360AotArgs Condition="'$(Adk360AotCompileOn)' != ''">$(_Adk360AotArgs) --compile-on $(Adk360AotCompileOn)</_Adk360AotArgs>
       <_Adk360AotArgs Condition="'$(Adk360XeniaDownload)' == 'false'">$(_Adk360AotArgs) --no-xenia-download</_Adk360AotArgs>
       <_Adk360AotArgs Condition="'$(Adk360AotJitPool)' != ''">$(_Adk360AotArgs) --jit-pool $(Adk360AotJitPool)</_Adk360AotArgs>

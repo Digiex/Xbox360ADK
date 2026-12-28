@@ -236,7 +236,7 @@ static class Program
             yield return metadata.GetString(metadata.GetAssemblyReference(handle).Name);
     }
 
-    static bool IsManaged(string path)
+    internal static bool IsManaged(string path)
     {
         try
         {

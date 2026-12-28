@@ -54,6 +54,7 @@ static class Aot
         bool profileOnly = false, download = true;
         double compileSeconds = 7200;
         var assemblies = new List<string>();
+        var references = new List<string>();
         List<string> env = null;
         for (int i = 0; i < args.Length; i++)
         {
@@ -62,6 +63,7 @@ static class Aot
             {
                 case "--runtime-profile": runtimeProfile = Value(); break;
                 case "--assembly": assemblies.Add(Value()); break;
+                case "--app-assembly": references.Add(Value()); break;
                 case "--assemblies-file":
                     assemblies.AddRange(File.ReadAllLines(Value()).Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith('#')));
                     break;
@@ -118,9 +120,21 @@ static class Aot
             string path = Path.Combine(package, renamed.TryGetValue(file, out string shortName) ? shortName : file);
             return File.Exists(path) ? path : null;
         }
-        if (assemblies.Count == 0)
+        bool listed = assemblies.Count > 0;
+        if (!listed)
             assemblies.AddRange(new[] { app, "Adk360.Platform", "Adk360.Controls", "Avalonia.Base", "Avalonia.Controls", "Avalonia.Skia",
                 "SkiaSharp", "System.Private.CoreLib", "System.Linq", "System.Collections", "Avalonia.Themes.Simple", "Adk360.NativeImages" });
+        // The app's other assemblies, with the default list alone: a native DLL among them, or one that isn't in the
+        // package, is passed over. One of them that doesn't compile is left to the JIT, with a warning (below).
+        var own = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (listed)
+            references.Clear();
+        foreach (string name in references)
+            if (!assemblies.Contains(name, StringComparer.OrdinalIgnoreCase) && PackageFile(name) is string file && Program.IsManaged(file))
+            {
+                assemblies.Add(name);
+                own.Add(name);
+            }
 
         // Images compiled other than by default (the options, the environment, a profile) are cached by a hash of how,
         // as tools\Aot-XboxApp.ps1 named them.
@@ -134,7 +148,7 @@ static class Aot
         // Adk360.Platform that left Adk360.Controls.dll as it was. So an image is cached by its assembly's references
         // as well: a hash of the module version ids of the package's assemblies it references, and of theirs. CoreLib
         // isn't among them; the cache's folder is one CoreLib's.
-        var references = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+        var referenced = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
         var mvids = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
         string References(string name, string path)
         {
@@ -144,8 +158,8 @@ static class Aot
             while (pending.Count > 0)
             {
                 var from = pending.Dequeue();
-                if (!references.TryGetValue(from.Name, out string[] names))
-                    references[from.Name] = names = Program.References(from.Path).ToArray();
+                if (!referenced.TryGetValue(from.Name, out string[] names))
+                    referenced[from.Name] = names = Program.References(from.Path).ToArray();
                 foreach (string reference in names)
                 {
                     if (reference.Equals("System.Private.CoreLib", StringComparison.OrdinalIgnoreCase) ||
@@ -188,7 +202,10 @@ static class Aot
             images.Add((name, Path.Combine(imageCache, $"{name}-{Program.Mvid(path)}{References(name, path)}{variant}.s")));
         }
 
-        var missing = images.Where(i => !File.Exists(i.Image) && Shipped(i.Image) == null).ToList();
+        // The app's other assemblies are compiled after the rest, each by itself (below).
+        var missing = images.Where(i => !File.Exists(i.Image) && Shipped(i.Image) == null && !own.Contains(i.Name)).ToList();
+        var missingOwn = images.Where(i => !File.Exists(i.Image) && Shipped(i.Image) == null && own.Contains(i.Name)).ToList();
+        bool compiled = true;
         // Images compiled as the console compiles them itself can be left to it; a build with a profile or its own
         // options would get others there, so it stops instead.
         bool consoleCan = variant == "" && compileOnly == null && shipImages == null;
@@ -205,12 +222,32 @@ static class Aot
             }
             catch (Exception e) when (consoleCan && e is not ArgumentException)
             {
+                compiled = false;
                 // As MSBuild reads a warning from a tool's output.
                 Console.WriteLine($"adk360 aot : warning ADK1002: the images couldn't be compiled on {compileOn}: {e.Message.ReplaceLineEndings(" ").TrimEnd('.')}. " +
                     "The app is packaged without them and compiles them on the console at its first start, which takes a while there. " +
                     "(Adk360Aot=false builds without ahead-of-time images; https://digiex.github.io/Xbox360ADK/aot/)");
             }
         }
+        // A library the app references may hold code the compiler can't take: it runs through the JIT, as it did
+        // before these were compiled, and the rest of the app is compiled as it is. When nothing could be compiled
+        // here, they're the console's to try with the rest.
+        var left = new List<string>();
+        if (compiled && compileOn != "Console")
+            foreach (var image in missingOwn)
+            {
+                try
+                {
+                    Compile(package, compiler, new List<(string Name, string Image)> { image }, options, env, profile, profileOnly, compileOn, download, compileSeconds);
+                }
+                catch (Exception e) when (e is not ArgumentException)
+                {
+                    left.Add(image.Name);
+                    Console.WriteLine($"adk360 aot : warning ADK1003: {image.Name} couldn't be compiled ahead of time and runs through the JIT: {e.Message.ReplaceLineEndings(" ").TrimEnd('.')}. " +
+                        "(Adk360AotReferences=false compiles none of the app's references; aot-assemblies.txt lists the assemblies to compile; https://digiex.github.io/Xbox360ADK/aot/)");
+                }
+            }
+        images = images.Where(i => !left.Contains(i.Name)).ToList();
         var pending = images.Where(i => !File.Exists(i.Image) && Shipped(i.Image) == null).Select(i => i.Name).ToList();
         images = images.Where(i => !pending.Contains(i.Name)).ToList();
 

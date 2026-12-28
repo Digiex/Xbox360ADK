@@ -54,6 +54,7 @@ before, only `dotnet publish -p:Adk360Aot=true` does.
 | Property | What it does | Default |
 |---|---|---|
 | `Adk360Aot` | `false`: no ahead-of-time images; the console compiles the code as it runs | `true` in Release, `false` in Debug |
+| `Adk360AotReferences` | `false`: the app's project references and NuGet packages aren't compiled ahead of time with it (after 1.3.1) | `true` |
 | `Adk360AotCompileOn` | where the app's images are compiled: `Xenia`, `Devkit`, or `Console` (the app's first start there) | `Xenia`, and the console if that fails |
 | `Adk360XeniaDownload` | `false`: doesn't download a xenia-edge to compile on when none is set | `true` |
 | `Adk360AotJitPool` | the size of the memory for code that's still compiled on the console, such as `0x1000000` | 8 MB |

@@ -30,7 +30,7 @@ does a Release build with `-p:Adk360Aot=false`, or `<Adk360Aot>false</Adk360Aot>
 1. **It takes the images that come with the kit.** CoreLib, `System.Linq`, `System.Collections`, Avalonia's four,
    SkiaSharp and the kit's own libraries are the same in every app, so the kit brings their images compiled already
    ([below](#the-images-that-come-with-the-kit)).
-2. **It compiles the app's own assembly**, in xenia-edge on the PC, which it downloads if you have none set
+2. **It compiles the app's own assembly**, and after 1.3.1 the libraries it references, in xenia-edge on the PC, which it downloads if you have none set
    ([The xenia it compiles on](#the-xenia-it-compiles-on)). HelloApp's takes about 10 seconds. The image is kept, so a
    build with no change to the code compiles nothing.
 3. **If that compile fails**, the build warns (`ADK1002`) and still makes the package. The app then compiles its own
@@ -152,13 +152,22 @@ It takes files beside the project (`aot-assemblies.txt`, `app.aotprofile`, below
 
 **Which assemblies get images.** By default:
 - the app's own assembly;
+- after 1.3.1, the assemblies the app brings itself: those of its project references and of its NuGet packages (and of
+  the packages those need). `<Adk360AotReferences>false</Adk360AotReferences>` leaves them to the JIT, as before;
 - `Adk360.Platform`, `Adk360.Controls` and `Adk360.NativeImages`;
 - `Avalonia.Base`, `Avalonia.Controls`, `Avalonia.Skia`, `Avalonia.Themes.Simple` (after 1.3.1) and `SkiaSharp`;
 - `System.Private.CoreLib`, `System.Linq` and `System.Collections`.
 
+The app's references are compiled on its build, each by itself, and cached like its own assembly. One that doesn't
+compile is left to the JIT with a warning (`ADK1003`), and the rest of the package is made as usual. A test app with
+a library project and Newtonsoft.Json 13.0.3 built both in xenia-edge and ran with its 14 images there (2026-12-28):
+Newtonsoft.Json's image is 3 MB for a 0.7 MB assembly. A big package costs its size several times over, which an
+[AOT profile](#compiled-from-a-profile) brings down. A build that links the images into the host
+(`Adk360AotDll=false`, `Adk360AotRelink=true`) still compiles the default list without them.
+
 To choose others, list them in `aot-assemblies.txt` beside the project, one name a line (`#` starts a comment line).
-The file replaces the default list rather than adding to it, so to add an assembly, list the defaults above too,
-with the app's own assembly by its name. Assemblies without an image still run through the JIT, in the host's `.jit`
+The file replaces the default list rather than adding to it, the app's references included, so to add an assembly,
+list the defaults above too, with the app's own assembly by its name. Assemblies without an image still run through the JIT, in the host's `.jit`
 pool (below):
 code that generates a lot of it at run time, such as `dynamic` (`Microsoft.CSharp` and `System.Linq.Expressions`) or
 Deflate, GZip and Brotli (`System.IO.Compression`, `System.IO.Compression.Brotli`), does better with its assemblies

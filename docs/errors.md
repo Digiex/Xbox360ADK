@@ -19,6 +19,7 @@ brings it back from a devkit.
 | The controller does nothing | nothing has the focus. `FocusHelper.Focus(control)` gives it once the control is shown ([Focus](controls.md#focus)) |
 | A timer stops | its `Tick` threw: Avalonia stops it without a word (below) |
 | It starts slowly | the console compiles the app's code as it runs: a Debug build, or one with `Adk360Aot=false`. Build in Release, and record an [AOT profile](aot.md#compiled-from-a-profile) |
+| The build warns `ADK1003` | a library the app references couldn't be compiled ahead of time; it runs through the JIT, and the app works as it did. The warning has the reason ([Ahead of time](aot.md#building-an-app-ahead-of-time)) |
 | The first start shows "Compiling, please wait" | the PC couldn't compile the app's code (the build warned, `ADK1002`), so the console does, once ([Ahead of time](aot.md#when-the-pc-cant-compile-the-consoles-first-start)) |
 | `dotnet run` says no xenia is set | `adk360 configure --xenia <path>` ([Run it](getting-started.md#3-run-it)) |
 | Files can't be written in xenia | started by hand it needs `--allow_game_relative_writes=true`; `dotnet run` passes it |
