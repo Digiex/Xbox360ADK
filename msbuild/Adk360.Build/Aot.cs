@@ -37,6 +37,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 
 static class Aot
 {
@@ -51,7 +52,7 @@ static class Aot
         string package = null, runtimeProfile = null, options = DefaultOptions, compileOn = "Xenia", profile = null, imageCache = null, compileOnly = null;
         string dllBase = null, shipImages = null;
         uint? jitPool = null;
-        bool profileOnly = false, download = true;
+        bool profileOnly = false, download = true, compressImages = false;
         double compileSeconds = 7200;
         var assemblies = new List<string>();
         var references = new List<string>();
@@ -80,6 +81,7 @@ static class Aot
                 case "--compile-only": compileOnly = Value(); break;
                 case "--no-xenia-download": download = false; break;
                 case "--ship-images": shipImages = Path.GetFullPath(Value()); break;
+                case "--compress-images": compressImages = true; break;
                 default:
                     if (package != null || args[i].StartsWith("--"))
                         throw new ArgumentException($"aot: unexpected {args[i]}");
@@ -366,6 +368,17 @@ static class Aot
                 File.Delete(old);
         foreach (string old in new[] { "aot.dll", "ahead.txt", "aot-pending.txt" })
             File.Delete(Path.Combine(package, old));
+        // The package's copies compressed (Adk360AotCompress, XexCompress.cs), last of all: the ones kept and shipped
+        // stay as they were made, which is how they're moved to another base. An image the console compiles on its
+        // first start isn't.
+        if (compressImages)
+        {
+            var files = lines.Select(l => Path.Combine(package, l.Split(' ')[0])).ToList();
+            long before = files.Sum(f => new FileInfo(f).Length);
+            Parallel.ForEach(files, file => File.WriteAllBytes(file, XexCompress.Compress(File.ReadAllBytes(file))));
+            long after = files.Sum(f => new FileInfo(f).Length);
+            Console.WriteLine($"the images compressed: {before / 1048576.0:0.0} MB in {after / 1048576.0:0.0} MB");
+        }
         if (pending.Count > 0)
         {
             File.WriteAllText(Path.Combine(package, "aot-pending.txt"), string.Join("\r\n", pending) + "\r\n", Encoding.ASCII);
