@@ -21,6 +21,10 @@ The folder can be written when the app runs from the hard drive or a USB stick, 
 a user copies over, keeps what's in `data`, as the package has no such folder. [StorageApp](samples.md#storageapp) is a small app that
 keeps files this way.
 
+An app made to run from a USB stick starts sooner with its ahead-of-time images compressed
+(`<Adk360AotCompress>true</Adk360AotCompress>`, [Project settings](project-settings.md)): there's a quarter as much
+of them to read. From the hard drive it starts later that way, so it's off unless set.
+
 ## Paths
 
 | Path | Is |

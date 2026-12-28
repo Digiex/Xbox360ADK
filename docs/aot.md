@@ -146,7 +146,8 @@ While an assembly compiles, the console shows the app's splash image with "Compi
 dark box below the middle, its dots counting: the compiler's host draws it when `app.txt` starts `--aot=`.
 
 It takes files beside the project (`aot-assemblies.txt`, `app.aotprofile`, below) and properties:
-`Adk360AotCompileOn` (`Xenia`, `Devkit` or `Console`), `Adk360XeniaDownload` (below), `Adk360AotJitPool`, `Adk360AotDll` (`false` links the images into
+`Adk360AotCompileOn` (`Xenia`, `Devkit` or `Console`), `Adk360XeniaDownload` (below), `Adk360AotJitPool`,
+`Adk360AotCompress` ("Read ahead, and compressed images", below), `Adk360AotDll` (`false` links the images into
 `default.xex`) and `Adk360AotRelink` (`true` links the host for this app alone, the images still in their files:
 "Native code nothing calls", below).
 
@@ -482,29 +483,43 @@ so does a package with a file `ni-file.txt` beside `default.xex`.
 
 **Compressed images.** `<Adk360AotCompress>true</Adk360AotCompress>` compresses the package's `.ni.dll` files
 (LZX, the compression the console's loader reads): a quarter of their size, so less to read and more for the
-console to do. It pays on a slow drive and costs on a fast one, so it's off by default. The build compresses the
-package's copies last, with an encoder of its own (`Lzx.cs`, `XexCompress.cs`: no other tool is needed, on any
-host), and decodes each again to check it against the image it came from. The images kept on the PC and the ones
-that come with the kit stay as they are, and an image the console compiles on its first start isn't compressed.
-`adk360 compress <dll> <out>` does one file. A build that links the host for the app (`Adk360AotRelink`, or `Adk360AotDll` set to `false`) doesn't compress.
+console to do. It pays on a slow drive and costs on a fast one, so it's off by default: set it for an app that
+runs from a USB stick. A number from 1 to 100 in place of `true` compresses that share of the images' bytes, the
+largest images first (`35` is CoreLib's alone in the table below); that came out between the two on both drives,
+and best on neither.
 
-FormApp's 12 images (whole assemblies, 43.7 MB of files; 11.3 MB compressed, the package folder 88 MB and 55 MB) on
-the devkit, 2026-12-28, three starts of each, all 12 images loaded in every one:
+The build compresses the package's copies last, with an encoder of its own (`Lzx.cs`, `XexCompress.cs`: no other
+tool is needed, on any host). It weighs each place's matches by the bits they cost, and makes the same size as
+xextool does of the same images, to within half a percent; it adds about 4 s to FormApp's build. Each compressed image is
+decoded again and checked against the one it came from, so an image the console couldn't load fails the build
+instead. The images kept on the PC and the ones that come with the kit stay as they are, and an image the console
+compiles on its first start isn't compressed. `adk360 compress <dll> <out>` does one file. A build that links the
+host for the app (`Adk360AotRelink`, or `Adk360AotDll` set to `false`) doesn't compress.
 
-| | images loaded in | first frame after `main` |
-|---|---|---|
-| SATA SSD, as in 1.3.1 | 1.51 s | 5.28–5.29 s |
-| SATA SSD, read ahead | 1.48 s | 5.25–5.27 s |
-| SATA SSD, read ahead, compressed | 2.15 s | 5.92–5.93 s |
-| USB drive, as in 1.3.1 | 4.60–4.64 s | 9.4–9.9 s |
-| USB drive, read ahead | 3.94–4.13 s | 9.1–9.6 s |
-| USB drive, read ahead, compressed | 2.87–3.10 s | 7.8–8.5 s |
+FormApp's 12 images (whole assemblies, 43.7 MB of files, the package folder 87 MB) on the devkit, 2026-12-28, three
+starts of each, all 12 images loaded in every one. The first row of each drive is 1.3.1's host, measured earlier
+the same day:
+
+| | image files | images loaded in | first frame after `main` |
+|---|---|---|---|
+| SATA SSD, as in 1.3.1 | 43.7 MB | 1.51 s | 5.28–5.29 s |
+| SATA SSD, read ahead | 43.7 MB | 1.45–1.48 s | 5.25–5.41 s |
+| SATA SSD, read ahead, `35` | 30.8 MB | 1.66–1.67 s | 5.46–5.47 s |
+| SATA SSD, read ahead, `60` | 22.9 MB | 1.82–1.83 s | 5.61–5.62 s |
+| SATA SSD, read ahead, `true` | 10.5 MB | 2.10 s | 5.88–5.89 s |
+| USB drive, as in 1.3.1 | 43.7 MB | 4.60–4.64 s | 9.4–9.9 s |
+| USB drive, read ahead | 43.7 MB | 3.90–3.92 s | 9.1–9.9 s |
+| USB drive, read ahead, `35` | 30.8 MB | 3.39–3.44 s | 8.9–9.3 s |
+| USB drive, read ahead, `60` | 22.9 MB | 2.87–2.88 s | 8.4–9.2 s |
+| USB drive, read ahead, `true` | 10.5 MB | 2.96–3.02 s | 7.8–8.2 s |
 
 From the SSD the files are read in 0.6 s and the console's own work on them takes 1.2 s, 2.0 s compressed, which
-no thread of ours shortens: reading ahead gains little there and compression loses 0.65 s. From the USB drive the
-files take 3.6 s to read, 0.95 s compressed. In xenia reading a file is slower than loading it, so an app's images
-are in about 1.4 s later than before there (they still load while the app starts). A retail console hasn't run
-either yet.
+no thread of ours shortens: reading ahead gains little there and compression loses 0.6 s. From the USB drive the
+plain files take 3.6 s to read and the compressed ones under a second. With `60` the images are in soonest there,
+the drive and the console each busy about as long, but the first frame comes soonest with all of them compressed:
+the app reads its assemblies from the same drive, and has it sooner. In xenia reading a file is slower than
+loading it, so an app's images are in about 1.4 s later than before there (they still load while the app starts).
+A retail console hasn't run either yet.
 
 ## Compiling on the console
 
