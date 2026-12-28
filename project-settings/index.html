@@ -1996,7 +1996,7 @@ before, only <code>dotnet publish -p:Adk360Aot=true</code> does.</p>
 </tr>
 <tr>
 <td><code>Adk360AotCompress</code></td>
-<td><code>true</code>: the images' files are compressed, a quarter of their size: an app starts sooner from a slow drive such as a USB stick and later from the hard drive. A number from 1 to 100: that share of the images' bytes, the largest images first (<a href="../aot/#read-ahead-and-compressed-images">Read ahead, and compressed images</a>; after 1.3.1)</td>
+<td><code>true</code>: the images' files and the package's native DLLs (<code>adkmedia.dll</code>) are compressed, the images to a quarter of their size: an app starts sooner from a slow drive such as a USB stick and later from the hard drive. A number from 1 to 100: that share of the images' bytes, the largest images first (<a href="../aot/#read-ahead-and-compressed-images">Read ahead, and compressed images</a>; after 1.3.1)</td>
 <td><code>false</code></td>
 </tr>
 <tr>
