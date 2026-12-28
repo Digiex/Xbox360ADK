@@ -69,9 +69,9 @@ it's given a `Height`, so this one shows in a `StackPanel` as it is; across, it 
 `App.axaml` adds the theme as `<adk:XboxTheme />` in `Application.Styles`. Under `XboxTheme` a XAML view has the same
 rule as one built in code: `ItemsControl` shows its items, laid out by its `ItemsPanel`, so lists bound to data work;
 Avalonia's own `Button`, `CheckBox`, `Slider`, `ListBox`, `ComboBox`, `TabControl`, `TextBox` and some more have the kit's
-look and work with a controller ([Avalonia's own controls](controls.md#avalonias-own-controls)); the others, and all of
-them in 1.3.1 and before, have no template and draw nothing, and an app that wants them adds `SimpleTheme`
-([Getting started](getting-started.md#your-own-app)).
+look and work with a controller, and the others take `SimpleTheme`'s template by themselves
+([Avalonia's own controls](controls.md#avalonias-own-controls)). In 1.3.1 and before none of them has a template: they
+draw nothing, and an app that wants them adds `SimpleTheme` ([Getting started](getting-started.md#your-own-app)).
 Text is `Palette.Text`, white, unless an element or a style gives it a colour: the window's `Foreground` is set by the
 theme and inherited, so a plain `<TextBlock Text="Hello" />` shows on the black window.
 

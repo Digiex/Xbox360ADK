@@ -241,7 +241,7 @@ FocusHelper.Focus(volume);                      // something has to have the foc
 
 | Button | What it does |
 |---|---|
-| D-pad | moves the focus to the nearest control that way. Along a `Slider` it changes the value by `SmallChange`; in a list or an open `ComboBox` it moves along the rows; on a tab it shows the next page |
+| D-pad | moves the focus to the nearest control that way. Along a `Slider` it changes the value by `SmallChange`; in a list, a `TreeView` or an open `ComboBox` it moves along the rows; on a tab it shows the next page; on a `NumericUpDown` up and down change the number |
 | A | presses a `Button`, turns a `ToggleButton`, `CheckBox`, `RadioButton`, `ToggleSwitch` or `Expander`, opens a `ComboBox` and picks its row, and on a `TextBox` opens the console's keyboard with its text |
 | B | closes an open `ComboBox`; otherwise it's left to the page, for going back |
 
@@ -257,14 +257,26 @@ FocusHelper.Focus(volume);                      // something has to have the foc
   `PlaceholderText`, for at most its `MaxLength` characters (256 without one).
 - **Nothing is made until it's used.** Each template is built the first time a control of its type is shown, so the
   theme takes no longer to add than before, and an app without these controls pays nothing for them.
-- **Not covered:** menus, tool tips, flyouts, `DatePicker`, `Calendar`, `TreeView`, `DataGrid`, `NumericUpDown`,
-  `AutoCompleteBox`, `SplitView` and the rest. They draw nothing under `XboxTheme`; `SimpleTheme` has them, without the
-  controller's focus frame.
+- **Every other control of Avalonia's** (`Menu`, `ContextMenu`, `TreeView`, `NumericUpDown`, `DatePicker`,
+  `TimePicker`, `Calendar`, `AutoCompleteBox`, `SplitView`, tool tips, flyouts and the rest) takes the template
+  Avalonia's `SimpleTheme` has for it, in its dark colours with the kit's accent. The app adds nothing for that:
+  `XboxTheme` makes `SimpleTheme` the first time one of them joins a page, and the log says so
+  (`XboxTheme: SimpleTheme made for a Menu, 160 ms`, in xenia-edge). An app with none of them never makes it.
+    - They keep a desktop's proportions, with smaller rows and buttons than the kit's, and no accent frame on the
+      focused one.
+    - The page with the first of them is slow to show once: FormApp's third page took about 3 s in xenia-edge
+      (2.6 to 3.2 s over three runs), where `SimpleTheme` has no ahead-of-time image. Make such a page when it's
+      first shown, not at the start.
+    - The controller reaches them through `PadKeys` as keys. Checked: a `Menu` (A opens, the D-pad moves, B closes), a
+      `TreeView` (up and down along its rows, left and right close and open one), a `NumericUpDown` (up and down change
+      it, A opens the keyboard) and a `DatePicker` (A opens it, the D-pad turns its wheels, A takes the date). The
+      others aren't checked.
+    - `DataGrid` and `ColorPicker` are packages of their own with theme files of their own, and aren't part of this.
 - A class of your own that derives from one of these takes its template with
   `protected override Type StyleKeyOverride => typeof(Button);`, as under any Avalonia theme.
 
-[FormApp](samples.md#formapp) has all of them on a page. Its check passes in xenia-edge on an AOT build (19 of 19,
-2026-12-28); none of it has run on a console yet.
+[FormApp](samples.md#formapp) has all of them on a page, and some of the others on its third. Its check passes in
+xenia-edge on an AOT build (31 of 31, 2026-12-28); none of it has run on a console yet.
 
 ## Where they come from
 

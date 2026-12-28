@@ -195,6 +195,8 @@ radio buttons, a switch, a slider with two progress bars, a drop-down list, a te
 first page of a `TabControl`. Nothing in the view is set up for the controller: `XboxTheme` draws each control, with an
 accent frame on the focused one, and `PadKeys` gives it the controller ([Controls](controls.md#avalonias-own-controls)).
 The D-pad moves between them and changes the slider, A presses, opens the list or the console's keyboard, B closes.
+The third page has a `Menu`, a `TreeView`, a `NumericUpDown`, a `DatePicker` and a `Calendar`, which `XboxTheme` has no
+template of its own for: they take `SimpleTheme`'s, made when the page is first shown.
 
 ![FormApp: a page of buttons, switches, a slider, a drop-down list, a text box and a list](images/form.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
 

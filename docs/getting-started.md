@@ -149,8 +149,9 @@ public static class Program
 text, images and the kit's controls ([controls.md](controls.md)) can add `Adk360.Controls.XboxTheme` in its place:
 it makes only the templates an app uses, and the start is shorter: adding it takes 0.11 s on the console where SimpleTheme takes 0.49 s, and Silverdash360 reached its first frame 0.2–0.3 s sooner.
 It has the kit's look for the Avalonia controls an app on a console uses most, and lets a controller work them
-([Avalonia's own controls](controls.md#avalonias-own-controls)); in 1.3.1 and before, `Button`, `TextBox`, `ListBox` and the
-rest draw nothing under it. Its
+([Avalonia's own controls](controls.md#avalonias-own-controls)); the rest take `SimpleTheme`'s template, which it makes
+only when one of them is first shown. In 1.3.1 and before, `Button`, `TextBox`, `ListBox` and the rest draw nothing
+under it. Its
 window's text is white (`Palette.Text`), so a `TextBlock` with no colour of its own shows on the black window.
 
 The screen is 1280x720 in Avalonia's units. On a 1080p widescreen TV the app draws at 1920x1080, the layout scaled 1.5, so text is as sharp as the console's own; elsewhere it draws at 1280x720 and the console scales it to the TV's mode, except on a standard-definition TV (480i, 576i), where the frame is drawn onto the console's own front buffer, across it on a widescreen setting and between black bars on 4:3. `XboxApp.Native1080p = false` before `XboxApp.Run`, or an `env:ADK360_DISPLAY=720p` line in `app.txt`, keeps it at 1280x720. The controller's buttons, sticks and triggers
