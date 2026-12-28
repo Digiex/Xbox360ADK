@@ -264,9 +264,9 @@ FocusHelper.Focus(volume);                      // something has to have the foc
   (`XboxTheme: SimpleTheme made for a Menu, 160 ms`, in xenia-edge). An app with none of them never makes it.
     - They keep a desktop's proportions, with smaller rows and buttons than the kit's, and no accent frame on the
       focused one.
-    - The page with the first of them is slow to show once: FormApp's third page took about 3 s in xenia-edge
-      (2.6 to 3.2 s over three runs), where `SimpleTheme` has no ahead-of-time image. Make such a page when it's
-      first shown, not at the start.
+    - The page with the first of them is slow to show once: FormApp's third page took 1.6 s in xenia-edge on a
+      Release build, which has `SimpleTheme`'s ahead-of-time image, and 2.6 to 3.2 s without the image. Make such a
+      page when it's first shown, not at the start.
     - The controller reaches them through `PadKeys` as keys. Checked: a `Menu` (A opens, the D-pad moves, B closes), a
       `TreeView` (up and down along its rows, left and right close and open one), a `NumericUpDown` (up and down change
       it, A opens the keyboard) and a `DatePicker` (A opens it, the D-pad turns its wheels, A takes the date). The

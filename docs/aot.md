@@ -19,7 +19,7 @@ does a Release build with `-p:Adk360Aot=false`, or `<Adk360Aot>false</Adk360Aot>
 - **The JIT's pool stays small**, since less code is compiled while the app runs.
 
 **What it costs:**
-- **The package is larger.** HelloApp's is 87 MB instead of 46 MB, with every method of ten assemblies compiled. An
+- **The package is larger.** HelloApp's is 87 MB instead of 46 MB, with every method of ten assemblies compiled (eleven after 1.3.1, about 3 MB more). An
   [AOT profile](#compiled-from-a-profile) recorded from the app brings that down, and starts it faster still.
 - **Once an app is running, AOT code is about as fast as the JIT's.** On a devkit the Avalonia bench's managed work was
   a little slower with AOT. The details are in dotnet-runtime-xenon's `src/mono/xsdk/CONSOLE.md`, under "Ahead of time"
@@ -27,7 +27,7 @@ does a Release build with `-p:Adk360Aot=false`, or `<Adk360Aot>false</Adk360Aot>
 
 ## What a Release build does
 
-1. **It takes the images that come with the kit.** CoreLib, `System.Linq`, `System.Collections`, Avalonia's three,
+1. **It takes the images that come with the kit.** CoreLib, `System.Linq`, `System.Collections`, Avalonia's four,
    SkiaSharp and the kit's own libraries are the same in every app, so the kit brings their images compiled already
    ([below](#the-images-that-come-with-the-kit)).
 2. **It compiles the app's own assembly**, in xenia-edge on the PC, which it downloads if you have none set
@@ -49,8 +49,12 @@ project file turns it off.
 
 The runtime package (`Adk360.Runtime.Xenon`, [NuGet packages](nuget.md)) and a release's runtime have, in
 `aot\images`, the image of each assembly every app has alike: `System.Private.CoreLib`, `System.Linq`,
-`System.Collections`, `Avalonia.Base`, `Avalonia.Controls`, `Avalonia.Skia`, `SkiaSharp`, and in the package
-`Adk360.Platform`, `Adk360.Controls` and `Adk360.NativeImages`. They're 42 MB, about 12.5 MB of the package's download.
+`System.Collections`, `Avalonia.Base`, `Avalonia.Controls`, `Avalonia.Skia`, `Avalonia.Themes.Simple`, `SkiaSharp`, and in
+the package `Adk360.Platform`, `Adk360.Controls` and `Adk360.NativeImages`. They're 45 MB; without
+`Avalonia.Themes.Simple`'s 2.7 MB, which is new after 1.3.1, they were 42 MB and about 12.5 MB of the package's download.
+`Avalonia.Themes.Simple` is there for the controls `XboxTheme` leaves to `SimpleTheme`
+([Controls](controls.md#avalonias-own-controls)): with its image FormApp's page of them showed in 1.6 s in xenia-edge
+instead of 2.6 to 3.1 s, and an app's 11 or 12 images loaded in the same 0.19 to 0.22 s (two runs each, 2026-12-28).
 
 - **When one is used.** An image fits one build of its assembly and of the assemblies that one references. The build
   checks that for each (the module version ids, as for the images it keeps itself), and takes the kit's image when it
@@ -149,7 +153,7 @@ It takes files beside the project (`aot-assemblies.txt`, `app.aotprofile`, below
 **Which assemblies get images.** By default:
 - the app's own assembly;
 - `Adk360.Platform`, `Adk360.Controls` and `Adk360.NativeImages`;
-- `Avalonia.Base`, `Avalonia.Controls`, `Avalonia.Skia` and `SkiaSharp`;
+- `Avalonia.Base`, `Avalonia.Controls`, `Avalonia.Skia`, `Avalonia.Themes.Simple` (after 1.3.1) and `SkiaSharp`;
 - `System.Private.CoreLib`, `System.Linq` and `System.Collections`.
 
 To choose others, list them in `aot-assemblies.txt` beside the project, one name a line (`#` starts a comment line).

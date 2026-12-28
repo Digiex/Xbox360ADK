@@ -2,7 +2,7 @@
 // with no PowerShell and no WSL, on any OS xenia-edge (or a devkit's XBDM) can be reached from.
 //
 // For each assembly (--assembly, repeated; by default the app's own, the ADK's libraries, Avalonia's and Skia's that the
-// UI runs on, and CoreLib, System.Linq and System.Collections):
+// UI runs on with its SimpleTheme, and CoreLib, System.Linq and System.Collections):
 // 1. Its image is looked up in the image cache (--image-cache; <Settings.UserFolder>/aot-images/<the profile's
 //    AotCompiler id, CacheFolder>, since an image fits only the runtime that compiled it), by the assembly's module version id
 //    and those of the package's assemblies it references.
@@ -120,7 +120,7 @@ static class Aot
         }
         if (assemblies.Count == 0)
             assemblies.AddRange(new[] { app, "Adk360.Platform", "Adk360.Controls", "Avalonia.Base", "Avalonia.Controls", "Avalonia.Skia",
-                "SkiaSharp", "System.Private.CoreLib", "System.Linq", "System.Collections", "Adk360.NativeImages" });
+                "SkiaSharp", "System.Private.CoreLib", "System.Linq", "System.Collections", "Avalonia.Themes.Simple", "Adk360.NativeImages" });
 
         // Images compiled other than by default (the options, the environment, a profile) are cached by a hash of how,
         // as tools\Aot-XboxApp.ps1 named them.

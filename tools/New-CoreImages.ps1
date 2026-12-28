@@ -7,7 +7,7 @@ come with the kit").
 An app's build takes these as they are instead of compiling CoreLib, Avalonia and the rest itself, which leaves it its own
 assembly to compile. An image fits one build of its assembly and of what that references, so:
 
-- the framework's (CoreLib, System.Linq, System.Collections, Avalonia's, SkiaSharp) are the profile's and the pinned
+- the framework's (CoreLib, System.Linq, System.Collections, Avalonia's with its SimpleTheme, SkiaSharp) are the profile's and the pinned
   Avalonia's own, the same for every app;
 - the kit's libraries' (Adk360.Platform, Adk360.Controls, Adk360.NativeImages) fit the DLLs in the NuGet packages, which
   -Packages names: a clone builds its own libraries, whose images its first AOT build compiles.
@@ -38,7 +38,7 @@ Copy-Item -Recurse (Join-Path $root 'samples\ui\HelloApp\bin\Release\xbox') $wor
 try {
     # In the order an app's build lays them out, so that most apps take them where they are.
     $assemblies = @('Avalonia.Base', 'Avalonia.Controls', 'Avalonia.Skia', 'SkiaSharp', 'System.Private.CoreLib', 'System.Linq',
-        'System.Collections')
+        'System.Collections', 'Avalonia.Themes.Simple')
     if ($Packages) {
         if (-not $Version) { throw '-Packages needs -Version' }
         Add-Type -AssemblyName System.IO.Compression.FileSystem
