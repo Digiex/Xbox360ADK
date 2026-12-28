@@ -114,7 +114,15 @@ static class XexCompress
             }
             place = (end + 7) & ~7;
             if (place + FormatBytes > headerSize || header.AsSpan(place).IndexOfAnyExcept((byte)0) >= 0)
-                throw new InvalidDataException("no room in the XEX's headers for the compressed image's");
+            {
+                // No padding to put it in: the headers grow by a sector, and it goes where they ended.
+                place = headerSize;
+                headerSize += BlockAlign;
+                if (headerSize > 0x10000)
+                    throw new InvalidDataException("no room in the XEX's headers for the compressed image's");
+                Array.Resize(ref header, headerSize);
+                PutBe(header, 8, (uint)headerSize);
+            }
             PutBe(header, formatAt + 4, (uint)place);
         }
         PutBe(header, place, FormatBytes);

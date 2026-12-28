@@ -373,19 +373,24 @@ static class Aot
                 File.Delete(old);
         foreach (string old in new[] { "aot.dll", "ahead.txt", "aot-pending.txt" })
             File.Delete(Path.Combine(package, old));
-        // The package's copies compressed (Adk360AotCompress, XexCompress.cs), last of all: the ones kept and shipped
+        // The package's copies compressed (Adk360AotCompress, XexCompress.cs), last of all (the list of files, which has
+        // their sizes, is written after this): the ones kept and shipped
         // stay as they were made, which is how they're moved to another base. An image the console compiles on its
         // first start isn't. With a share under 100, the largest images until that much of the images' bytes is
         // compressed: reading a file and loading the one before go on side by side on the console, so a drive that
         // reads the plain files faster than the console decodes them is best served by some of each.
         if (compressShare > 0)
         {
-            var files = lines.Select(l => new FileInfo(Path.Combine(package, l.Split(' ')[0]))).OrderByDescending(f => f.Length).ToList();
+            // The package's native DLLs with them (adkmedia.dll, an app's own), placed by now: they load the same way,
+            // if later, at the app's first use of them.
+            var files = lines.Select(l => l.Split(' ')[0]).Concat(NiDll.NativeDllRanges(package).Select(d => d.File))
+                .Select(f => new FileInfo(Path.Combine(package, f))).Where(f => XexCompress.IsBasic(File.ReadAllBytes(f.FullName)))
+                .OrderByDescending(f => f.Length).ToList();
             long before = files.Sum(f => f.Length), wanted = before * compressShare / 100, taken = 0;
             var chosen = files.TakeWhile(f => taken < wanted && (taken += f.Length) > 0).Select(f => f.FullName).ToList();
             Parallel.ForEach(chosen, file => File.WriteAllBytes(file, XexCompress.Compress(File.ReadAllBytes(file))));
             long after = files.Sum(f => new FileInfo(f.FullName).Length);
-            Console.WriteLine(FormattableString.Invariant($"{chosen.Count} of {files.Count} images compressed: {before / 1048576.0:0.0} MB of image files in {after / 1048576.0:0.0} MB"));
+            Console.WriteLine(FormattableString.Invariant($"{chosen.Count} of {files.Count} images and native DLLs compressed: {before / 1048576.0:0.0} MB of files in {after / 1048576.0:0.0} MB"));
         }
         if (pending.Count > 0)
         {
