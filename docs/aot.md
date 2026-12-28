@@ -147,7 +147,7 @@ dark box below the middle, its dots counting: the compiler's host draws it when 
 
 It takes files beside the project (`aot-assemblies.txt`, `app.aotprofile`, below) and properties:
 `Adk360AotCompileOn` (`Xenia`, `Devkit` or `Console`), `Adk360XeniaDownload` (below), `Adk360AotJitPool`,
-`Adk360AotCompress` ("Read ahead, and compressed images", below), `Adk360AotDll` (`false` links the images into
+`Adk360AotCompress` ("Read ahead, and compressed images", below), `Adk360SingleFile` ("One file", below), `Adk360AotDll` (`false` links the images into
 `default.xex`) and `Adk360AotRelink` (`true` links the host for this app alone, the images still in their files:
 "Native code nothing calls", below).
 
@@ -544,6 +544,43 @@ images and the DLL.
 
 So the retail firmware has the load from memory and behaves as the devkit does: all 24 starts there ran VideoApp's
 21 checks and went back to the dashboard, and the 18 that could read their images ahead did.
+
+### One file
+
+*After 1.3.1.* With `<Adk360SingleFile>true</Adk360SingleFile>` the build puts the package's assemblies and AOT
+images into `default.xex`, after the XEX itself: FormApp's 106 files become nine, an 86 MB `default.xex` among
+them (53 MB with `Adk360AotCompress`). The console's loader reads a XEX by the sizes in its headers, so what follows
+it costs the start nothing: with 70 MB after it the devkit reached `main` at the same time from its SSD (19.56 s
+both ways) and within the spread from a USB drive (20.9–21.1 s against 20.8 s). The host finds the bundle by the 32
+bytes at the end of its own file, gives the runtime each assembly from it as the assembly is asked for, and reads
+the images from it ahead of their loads as it reads their files.
+
+What stays beside `default.xex`: the lists (`app.txt`, `ni.txt`, `names.txt`, `files.txt`), native DLLs
+(`adkmedia.dll`, which a user may replace), and everything the app opens by its path. A file beside `default.xex`
+goes before the one of its name in the bundle. With `Adk360AotDll=false` the images are linked into the XEX and the
+assemblies follow it.
+
+FormApp from the same console's SSD and a slow USB drive, three starts of each, 2026-12-28. On the devkit, from the
+restart to the first frame; on the retail firmware, started from Silverdash, from `main` to the first frame (what
+comes before `main` can't be timed there). Compressed is `Adk360AotCompress=true`; linked is `Adk360AotDll=false`.
+
+| | devkit, SSD | devkit, USB | retail, SSD | retail, USB |
+|---|---|---|---|---|
+| files | 24.75–24.82 s | 30.6–31.2 s | 5.46–5.55 s | 9.2–9.7 s |
+| one file | 24.76–24.81 s | 30.7–31.2 s | 5.16–5.28 s | 9.4–9.8 s |
+| files, compressed | 25.38–25.41 s | 29.3–29.7 s | 5.80–5.85 s | 7.7 s |
+| one file, compressed | 25.43–25.45 s | 28.9–29.5 s | 5.80–5.85 s | 7.9–9.0 s |
+| linked, files | 24.73–24.79 s | 30.7–31.8 s | 4.19–4.24 s | 5.7–6.2 s |
+| linked, one file | 24.69–24.79 s | 30.7–31.5 s | 4.19–4.26 s | 6.0–6.4 s |
+
+So one file is for copying and updating an app, not for its start: it starts as its files do. The linked host's
+first frame comes sooner after `main` and its `main` as much later (1.0 s from the SSD, 3.5 s from the USB drive on
+the devkit), the console having 57 MB of XEX to load first.
+
+Limits: it takes a runtime profile made after 1.3.1 (the build says so with an older one); a package with images
+left for the console to compile (`aot-pending.txt`) is left in its files, with a warning; and code that looks for
+an assembly's file (`File.Exists` on a `.dll` beside the app) finds none. Satellite assemblies in culture folders
+and an app's own native DLLs stay where they are.
 
 ## Compiling on the console
 
