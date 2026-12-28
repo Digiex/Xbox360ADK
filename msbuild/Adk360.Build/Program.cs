@@ -123,12 +123,21 @@ static class Program
                 {
                     var rest = args.Skip(2).ToList();
                     bool store = rest.Remove("--store");
+                    // --runtime: what every app has alike goes in, the runtime profile's libraries and the kit's
+                    // assemblies (--kit <name>, each), and the app's own stay in their files with their images.
+                    bool runtimeOnly = rest.Remove("--runtime");
                     string runtimeProfile = null;
-                    if (rest.Count == 2 && rest[0] == "--runtime-profile")
-                        runtimeProfile = Path.GetFullPath(rest[1]);
-                    else if (rest.Count != 0)
-                        throw new ArgumentException("bundle <package> [--store] [--runtime-profile <folder>]");
-                    Bundle.Append(Path.GetFullPath(args[1]), store, runtimeProfile);
+                    var kit = new List<string>();
+                    for (int i = 0; i < rest.Count; i += 2)
+                    {
+                        if (i + 1 < rest.Count && rest[i] == "--runtime-profile")
+                            runtimeProfile = Path.GetFullPath(rest[i + 1]);
+                        else if (i + 1 < rest.Count && rest[i] == "--kit")
+                            kit.Add(rest[i + 1]);
+                        else
+                            throw new ArgumentException("bundle <package> [--store] [--runtime (--kit <assembly>)...] [--runtime-profile <folder>]");
+                    }
+                    Bundle.Append(Path.GetFullPath(args[1]), store, runtimeProfile, runtimeOnly ? kit : null);
                     return 0;
                 }
                 // place <package>: the package's native DLLs clear of its host and each other (NativeDlls.cs).

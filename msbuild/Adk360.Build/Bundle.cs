@@ -70,22 +70,61 @@ static class Bundle
 
     // The package's assemblies and images into its default.xex, and gone from beside it; its host too, behind the
     // runtime profile's stub, if the AOT step left a host that is a module. Returns how many files went in.
-    public static int Append(string package, bool store = false, string runtimeProfile = null)
+    //
+    // kitAssemblies, where it isn't null, names the kit's and Avalonia's assemblies (Adk360SingleFile=runtime): they,
+    // the runtime profile's own libraries and the images of both go in, what every app has alike, and any other
+    // assembly stays in its file with its image, where the app's code and an update find it.
+    // An assembly whose image the console is to compile (aot-pending.txt, Adk360.NativeImages) stays in its file
+    // either way: the console reads it there to tell which build of it the image fits.
+    public static int Append(string package, bool store = false, string runtimeProfile = null, IReadOnlyCollection<string> kitAssemblies = null)
     {
         string xex = Path.Combine(package, "default.xex");
-        // The images an app compiles on the console (aot-pending.txt, Adk360.NativeImages) go by the files.
-        if (File.Exists(Path.Combine(package, "aot-pending.txt")))
+        var stay = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> runtime = null;
+        if (kitAssemblies != null)
         {
-            Console.WriteLine("Adk360.Build: warning: Adk360SingleFile: the package is left in its files, because some of its images are still to be compiled on the console (aot-pending.txt)");
-            return 0;
+            runtime = new HashSet<string>(kitAssemblies, StringComparer.OrdinalIgnoreCase);
+            // The profile's libraries, and CoreLib beside its host.
+            foreach (string folder in runtimeProfile == null ? Array.Empty<string>() : new[] { "libraries", "package" })
+                if (Directory.Exists(Path.Combine(runtimeProfile, folder)))
+                    runtime.UnionWith(Directory.GetFiles(Path.Combine(runtimeProfile, folder), "*.dll").Select(f => Path.GetFileNameWithoutExtension(f)));
+        }
+        string pendingList = Path.Combine(package, "aot-pending.txt");
+        if (File.Exists(pendingList))
+            stay.UnionWith(File.ReadAllLines(pendingList).Select(l => l.Trim()).Where(l => l.Length > 0));
+        // By the names the files have here: a long one's was cut short (names.txt, "<short> <long>" a line).
+        var longNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        string namesList = Path.Combine(package, "names.txt");
+        if (File.Exists(namesList))
+            foreach (string[] parts in File.ReadAllLines(namesList).Select(l => l.Split(' ', 2)).Where(p => p.Length == 2))
+                longNames[parts[0]] = parts[1].Trim();
+        bool Stays(string path)
+        {
+            string name = Path.GetFileName(path);
+            if (name.EndsWith(".ni.dll", StringComparison.OrdinalIgnoreCase))
+            {
+                string of = name.Substring(0, name.Length - ".ni.dll".Length);
+                // An image named by its place in the list (ni12.ni.dll, Aot.cs) is of a long-named assembly, which
+                // none of the runtime's with an image is.
+                return stay.Contains(of) || (runtime != null && !runtime.Contains(of));
+            }
+            string assembly = Path.GetFileNameWithoutExtension(longNames.GetValueOrDefault(name, name));
+            return stay.Contains(assembly) || (runtime != null && !runtime.Contains(assembly));
         }
         var files = Directory.GetFiles(package, "*.dll")
             .Where(f => f.EndsWith(".ni.dll", StringComparison.OrdinalIgnoreCase) || Program.IsManaged(f))
+            .Where(f => !Stays(f))
             .OrderBy(f => Path.GetFileName(f), StringComparer.OrdinalIgnoreCase).ToList();
         byte[] whole = File.ReadAllBytes(xex);
         long xexBytes = XexBytes(xex);
         byte[] front = whole.AsSpan(0, (int)xexBytes).ToArray();
         bool module = (BinaryPrimitives.ReadUInt32BigEndian(front.AsSpan(4)) & ModuleFlagDll) != 0;
+        // A host that doesn't look for a bundle would find no assembly in one: the package stays in its files.
+        if (kitAssemblies != null && front.AsSpan().IndexOf(Encoding.ASCII.GetBytes(Magic.TrimEnd('\n'))) < 0)
+        {
+            Console.WriteLine("Adk360.Build: the package stays in its files: this runtime profile's host reads none from default.xex (a profile made after 1.3.1 does)");
+            return 0;
+        }
         // What a bundle from a build before this one holds stays, but for the files that are beside it again; its
         // host stays unless this build brought another.
         var carried = Entries(whole).Where(e => !(module && e.Name == HostName) &&
@@ -114,12 +153,26 @@ static class Bundle
         var index = new StringBuilder();
         // Packed ahead, on every processor: FormApp's 67 MB take a few seconds.
         var packed = new byte[files.Count][];
+        var rawBytes = new long[files.Count];
         long raw = 0;
         System.Threading.Tasks.Parallel.For(0, files.Count, i =>
         {
             byte[] bytes = File.ReadAllBytes(files[i]);
-            System.Threading.Interlocked.Add(ref raw, bytes.Length);
-            packed[i] = Pack(Path.GetFileName(files[i]), bytes, store);
+            // An image the AOT step packed for its file (Adk360AotCompress=lz4, Aot.cs: "ADK360Z1", its bytes, one
+            // block) goes in as that block, or as itself with store.
+            if (bytes.Length > 12 && bytes.AsSpan(0, 8).SequenceEqual("ADK360Z1"u8))
+            {
+                rawBytes[i] = BinaryPrimitives.ReadUInt32BigEndian(bytes.AsSpan(8));
+                packed[i] = bytes.AsSpan(12).ToArray();
+                if (store)
+                    packed[i] = Lz4.Decompress(packed[i], (int)rawBytes[i]);
+            }
+            else
+            {
+                rawBytes[i] = bytes.Length;
+                packed[i] = Pack(Path.GetFileName(files[i]), bytes, store);
+            }
+            System.Threading.Interlocked.Add(ref raw, rawBytes[i]);
         });
         // The host first, then what was there, then the files, by name.
         var entries = new List<(string Name, long Raw, byte[] Data)>();
@@ -127,7 +180,7 @@ static class Bundle
             entries.Add(packedHost.Value);
         entries.AddRange(carried.Where(e => e.Name == HostName));
         entries.AddRange(carried.Where(e => e.Name != HostName)
-            .Concat(files.Select((f, i) => (Name: Path.GetFileName(f), Raw: new FileInfo(f).Length, Data: packed[i])))
+            .Concat(files.Select((f, i) => (Name: Path.GetFileName(f), Raw: rawBytes[i], Data: packed[i])))
             .OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase));
         using (var file = new FileStream(xex, FileMode.Create, FileAccess.ReadWrite))
         {
@@ -157,7 +210,7 @@ static class Bundle
             File.Delete(path);
         Program.WriteFileList(package);
         string hostToo = packedHost is { } h ? FormattableString.Invariant($", and the host, {h.Raw / 1048576.0:0.0} MB in {h.Data.Length / 1048576.0:0.0} MB, behind a stub") : "";
-        Console.WriteLine(FormattableString.Invariant($"Adk360.Build: {files.Count} assemblies and images, {raw / 1048576.0:0.0} MB{hostToo}, in default.xex ({new FileInfo(xex).Length / 1048576.0:0.0} MB)"));
+        Console.WriteLine(FormattableString.Invariant($"Adk360.Build: {files.Count} {(kitAssemblies != null ? "of the runtime's " : "")}assemblies and images, {raw / 1048576.0:0.0} MB{hostToo}, in default.xex ({new FileInfo(xex).Length / 1048576.0:0.0} MB)"));
         return files.Count;
     }
 

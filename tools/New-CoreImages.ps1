@@ -55,7 +55,7 @@ try {
     }
     $images = Join-Path $RuntimeProfile 'aot\images'
     if (Test-Path $images) { Remove-Item -Recurse -Force $images }
-    $arguments = @($tool, 'aot', $work, '--runtime-profile', $RuntimeProfile, '--ship-images', $images)
+    $arguments = @($tool, 'aot', $work, '--runtime-profile', $RuntimeProfile, '--ship-images', $images, '--packed-host')
     foreach ($assembly in $assemblies) { $arguments += '--assembly', $assembly }
     dotnet @arguments
     if ($LASTEXITCODE) { throw 'compiling the images failed' }

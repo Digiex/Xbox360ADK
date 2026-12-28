@@ -287,12 +287,9 @@ static class Aot
         var title = File.Exists(defaultXex) ? HostXex.Title(File.ReadAllBytes(defaultXex)) : new HostXex.TitleInfo(null);
         // For a package in one file (Bundle.cs), the host linked as a module, which the bundle step packs and puts a stub
         // in front of: this file is the host for now, at its own base, so that its pool, the native DLLs and the images
-        // are laid out around it as around any host. Not with images left to the console, which lays them out after
-        // default.xex and would find the stub there.
+        // are laid out around it as around any host.
         string moduleHost = Path.Combine(runtimeProfile, "aot", "host-module.xex");
-        if (packedHost && pending.Count > 0)
-            packedHost = false;
-        else if (packedHost && !(File.Exists(moduleHost) && File.Exists(Path.Combine(runtimeProfile, "aot", "stub.xex"))))
+        if (packedHost && !(File.Exists(moduleHost) && File.Exists(Path.Combine(runtimeProfile, "aot", "stub.xex"))))
         {
             Console.WriteLine("the host stays unpacked in default.xex: this runtime profile has no aot/host-module.xex and aot/stub.xex (a profile made after 1.3.1 has)");
             packedHost = false;
