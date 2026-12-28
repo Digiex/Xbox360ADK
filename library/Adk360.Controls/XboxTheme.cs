@@ -8,8 +8,8 @@
 // ItemsControl's template is only its items, laid out by its ItemsPanel: it has no look of its own, so any theme's
 // would be the same, and lists bound to data need it. ScrollViewer's is its content, scrolled by the wheel and the right
 // stick (StickScroll.cs), and a thin mark of where it is at its edge, for a page of text. A templated control of
-// Avalonia's that XboxTheme.Controls.cs has no template for (a Menu, a DatePicker, a TreeView) draws nothing: an app
-// that uses one adds SimpleTheme instead.
+// Avalonia's that XboxTheme.Controls.cs has no template for (a Menu, a DatePicker, a TreeView) takes SimpleTheme's,
+// which is made the first time one is shown (XboxTheme.Fallback.cs).
 //
 // The window's template is SimpleTheme's (MIT, Avalonia 12.2.1): its background, and a VisualLayerManager over the
 // content, which adorners and overlays need. The window's text is Palette.Text, so text that sets no colour of its own
@@ -44,8 +44,8 @@ namespace Adk360.Controls
     /// work under it. A <c>ScrollViewer</c> shows its content, scrolled by the right stick (<see cref="StickScroll"/>)
     /// and a mouse's wheel, with a thin mark at its edge of where it is, unless its scroll bar's visibility is
     /// <c>Hidden</c>. Any other templated control of Avalonia's (a <c>Menu</c>, a <c>DatePicker</c>, a
-    /// <c>TreeView</c>) has no template under it and draws nothing: an app that uses one adds <c>SimpleTheme</c>
-    /// instead.
+    /// <c>TreeView</c>) takes the template Avalonia's <c>SimpleTheme</c> has for it, in its dark colours:
+    /// <c>SimpleTheme</c> is made the first time one of them is shown, and never in an app with none.
     /// <para>
     /// The window's <c>Foreground</c> is <see cref="Palette.Text"/>, so text that sets no colour of its own is white on
     /// the black window, and follows <see cref="Palette.Text"/> when the app changes its colour. A colour set on an
@@ -65,6 +65,7 @@ namespace Adk360.Controls
             Resources[typeof(ItemsControl)] = ItemsTheme();
             Resources[typeof(ScrollViewer)] = ScrollTheme();
             AddControlThemes();
+            Resources.MergedDictionaries.Add(new Fallback());
             StickScroll.Enable();
             PadKeys.Enable();
         }

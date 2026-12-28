@@ -1,4 +1,5 @@
-// FormApp's view: a TabControl with a page of Avalonia's controls and a page of text. Every control is an ordinary
+// FormApp's view: a TabControl with a page of Avalonia's controls, a page of text and a page of the controls that take
+// SimpleTheme's templates (MorePage.cs). Every control is an ordinary
 // Avalonia one, with nothing set for the controller: XboxTheme draws it and PadKeys works it.
 using System.Linq;
 using Adk360.Controls;
@@ -27,6 +28,7 @@ public class MainView : UserControl
     readonly Expander more = new() { Header = "More", Content = Text("An Expander's content shows while it's open.", Palette.SubText) };
     readonly ListBox list = new() { ItemsSource = Enumerable.Range(1, 12).Select(i => $"Row {i}").ToArray(), Height = 190 };
     readonly TabControl tabs = new();
+    MorePage morePage;
     readonly TextBlock said = Text("Nothing pressed yet.", Palette.SubText);
     int presses;
 
@@ -73,6 +75,17 @@ public class MainView : UserControl
                 "The D-pad moves between them, A presses or opens, B closes.", Palette.Text),
         });
 
+        // The third page is made when it's first shown: its controls take SimpleTheme's templates, and XboxTheme makes
+        // SimpleTheme when the first of them joins the page, not at the app's start.
+        var moreHolder = new ContentControl();
+        var moreTab = new TabItem { Header = "More", Content = moreHolder };
+        tabs.Items.Add(moreTab);
+        tabs.SelectionChanged += (_, _) =>
+        {
+            if (tabs.SelectedItem == moreTab)
+                moreHolder.Content ??= morePage = new MorePage();
+        };
+
         Content = new DockPanel
         {
             Margin = new Thickness(96, 54),
@@ -95,6 +108,17 @@ public class MainView : UserControl
     {
         DockPanel.SetDock(control, dock);
         return control;
+    }
+
+    // The part of a control that takes the focus: a NumericUpDown's TextBox, a DatePicker's button.
+    static Control Inner(Control control) => control.GetVisualDescendants().OfType<Control>().First(part => part.Focusable);
+
+    // Gives it the focus and waits until it has it: a page just shown takes it a frame or two later.
+    async System.Threading.Tasks.Task Focus(Control control)
+    {
+        FocusHelper.Focus(control);
+        for (int i = 0; i < 60 && Focused != control; i++)
+            await Checks.Wait(50);
     }
 
     object Focused => TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
@@ -163,6 +187,48 @@ public class MainView : UserControl
         Checks.Check("right on a tab shows the next page", tabs.SelectedIndex == 1, $"{Focused} {tabs.SelectedIndex}");
         await Checks.Press(GamePadButton.DPadLeft);
         Checks.Check("and left the first again", tabs.SelectedIndex == 0);
+        var shown = System.Diagnostics.Stopwatch.StartNew();
+        tabs.SelectedIndex = 2;
+        for (int i = 0; i < 200 && (morePage == null || TopLevel.GetTopLevel((Control)morePage.Tree.Items[0]) == null); i++)
+            await Checks.Wait(50);
+        System.Console.WriteLine($"FormApp: the third page was shown after {shown.ElapsedMilliseconds} ms");
+        await Checks.Wait(500);
+        Control[] others = { morePage.Menu, morePage.Tree, morePage.Number, morePage.Date, morePage.Calendar };
+        Checks.Check("the controls XboxTheme has no template for have SimpleTheme's", others.All(c => c.GetVisualChildren().Any()),
+            string.Join(" ", others.Where(c => !c.GetVisualChildren().Any()).Select(c => c.GetType().Name)));
+        var drive = (TreeViewItem)morePage.Tree.Items[0];
+        await Focus(drive);
+        await Checks.Press(GamePadButton.DPadDown, 2);
+        Checks.Check("down goes along a TreeView's rows", Focused is TreeViewItem { Header: "Music" }, $"{Focused} {(Focused as TreeViewItem)?.Header}");
+        await Focus(drive);
+        await Checks.Press(GamePadButton.DPadLeft);
+        Checks.Check("left closes a TreeView's row", !drive.IsExpanded, $"{Focused}");
+        await Checks.Press(GamePadButton.DPadRight);
+        Checks.Check("and right opens it", drive.IsExpanded, $"{Focused}");
+        await Focus(morePage.Number.GetVisualDescendants().OfType<TextBox>().First());
+        await Checks.Press(GamePadButton.DPadUp, 2);
+        Checks.Check("up raises a NumericUpDown", morePage.Number.Value == 5, $"{Focused} {morePage.Number.Value}");
+        await Checks.Press(GamePadButton.DPadDown);
+        Checks.Check("and down lowers it", morePage.Number.Value == 4, $"{Focused} {morePage.Number.Value}");
+        var file = (MenuItem)morePage.Menu.Items[0];
+        await Focus(file);
+        await Checks.Press(GamePadButton.A);
+        await Checks.Wait(300);
+        Checks.Check("A opens a Menu", file.IsSubMenuOpen, $"{Focused} {(Focused as MenuItem)?.Header}");
+        await Checks.Press(GamePadButton.DPadDown);
+        Checks.Check("down goes along its items", Focused is MenuItem { Header: "Open" or "Save" }, $"{Focused} {(Focused as MenuItem)?.Header}");
+        await Checks.Press(GamePadButton.B);
+        await Checks.Wait(300);
+        Checks.Check("B closes it", !file.IsSubMenuOpen, $"{Focused}");
+        await Focus(Inner(morePage.Date));
+        await Checks.Press(GamePadButton.A);
+        await Checks.Wait(500);
+        Checks.Check("A opens a DatePicker", Focused != null && Focused != (object)morePage.Date && !ReferenceEquals((Focused as Control)?.TemplatedParent, morePage.Date), $"{Focused}");
+        await Checks.Press(GamePadButton.DPadDown);
+        await Checks.Press(GamePadButton.A);
+        await Checks.Wait(500);
+        Checks.Check("down and A pick a date", morePage.Date.SelectedDate?.Day != 15 || morePage.Date.SelectedDate?.Month != 1, $"{Focused} {morePage.Date.SelectedDate}");
+        tabs.SelectedIndex = 0;
         FocusHelper.Focus(press);
     }
 }

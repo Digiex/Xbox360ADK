@@ -7,10 +7,13 @@
 //   B       Escape
 //   D-pad   the arrow; where the control has no use for it, the focus moves to the nearest control that way
 //
+// A TreeView's rows and a NumericUpDown's number are moved here: they take a keyboard's arrows and not these.
+//
 // The kit's own controls (TileGrid, Hub, the pages) take the GamePad events themselves and set Handled, so nothing of
 // this reaches them, and with one of them focused nothing here acts: a page moves the focus out of a grid itself, as
 // before.
 using System;
+using System.Collections.Generic;
 using Adk360.Input;
 using Adk360.Platform;
 using Avalonia;
@@ -19,12 +22,13 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 namespace Adk360.Controls
 {
     /// <summary>
     /// Lets a controller work Avalonia's own controls (<c>Button</c>, <c>CheckBox</c>, <c>Slider</c>, <c>ListBox</c>,
-    /// <c>TabControl</c>, <c>ComboBox</c>, <c>TextBox</c> and the like): A presses or opens the focused one, B closes
+    /// <c>TabControl</c>, <c>ComboBox</c>, <c>TextBox</c>, <c>TreeView</c>, <c>Menu</c> and the like): A presses or opens the focused one, B closes
     /// what's open, and the D-pad changes its value or selection, or moves the focus to the nearest control that
     /// way. <see cref="XboxTheme"/> turns it on; an app with another theme calls <see cref="Enable"/>.
     /// </summary>
@@ -101,8 +105,11 @@ namespace Adk360.Controls
 
         // Avalonia's controls that take keys. A ListBox's and a ComboBox's rows are ListBoxItems, an Expander's header a
         // ToggleButton, which is a Button, as a CheckBox, a RadioButton and a ToggleSwitch are.
+        // Any other control of Avalonia's takes them too (a TreeViewItem, a MenuItem, a day of a Calendar): the ones
+        // SimpleTheme draws under XboxTheme.
         static bool Takes(InputElement focused) =>
-            focused is Button or Slider or ListBoxItem or ListBox or TabItem or TextBox or ComboBox;
+            focused is Button or Slider or ListBoxItem or ListBox or TabItem or TextBox or ComboBox ||
+            focused.GetType().Assembly == typeof(Button).Assembly;
 
         static bool Direction(TopLevel window, InputElement focused, Key key, NavigationDirection direction)
         {
@@ -114,6 +121,25 @@ namespace Adk360.Controls
                 bool more = key is Avalonia.Input.Key.Right or Avalonia.Input.Key.Up;
                 slider.Value += (more != slider.IsDirectionReversed ? 1 : -1) * slider.SmallChange;
                 return true;
+            }
+            // A NumericUpDown's focus is on the TextBox in it: up and down change its number.
+            if (vertical && focused is TextBox { TemplatedParent: NumericUpDown number })
+            {
+                decimal value = (number.Value ?? 0) + (key == Avalonia.Input.Key.Up ? number.Increment : -number.Increment);
+                number.Value = Math.Clamp(value, number.Minimum, number.Maximum);
+                return true;
+            }
+            // A TreeView's rows, the open ones in the order they're shown: a TreeView moves along them for a keyboard's
+            // arrows and not for these. Past its first or last row the focus moves on.
+            if (vertical && focused is TreeViewItem row && row.FindAncestorOfType<TreeView>() is { } tree)
+            {
+                var rows = new List<TreeViewItem>();
+                foreach (Visual visual in tree.GetVisualDescendants())
+                    if (visual is TreeViewItem { IsEffectivelyVisible: true } shown)
+                        rows.Add(shown);
+                int at = rows.IndexOf(row) + (key == Avalonia.Input.Key.Down ? 1 : -1);
+                if (at >= 0 && at < rows.Count && rows[at].Focus(NavigationMethod.Directional))
+                    return true;
             }
             // A closed ComboBox takes up and down for its selection: the focus couldn't leave it.
             bool keeps = focused switch

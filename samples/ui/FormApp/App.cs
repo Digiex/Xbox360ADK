@@ -1,6 +1,7 @@
 // FormApp: Avalonia's own controls on the console, under XboxTheme's templates and worked with a controller: buttons,
 // a check box, radio buttons, a switch, a slider and progress bars, a drop-down list, a text box, an expander and a
-// list, on the pages of a TabControl.
+// list, on the pages of a TabControl. The third page (MorePage.cs) has controls XboxTheme has no template of its own
+// for, which take SimpleTheme's.
 //
 // The D-pad moves between them and changes a value, A presses, opens or types, B closes (Adk360.Controls' PadKeys).
 //

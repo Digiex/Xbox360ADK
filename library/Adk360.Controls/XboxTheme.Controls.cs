@@ -33,7 +33,8 @@ namespace Adk360.Controls
 
         // Themes with nothing in them, for the parts a template gives a look itself: without one a part would take
         // the theme of its type, and its sizes with it.
-        static readonly ControlTheme BareRepeatButton = new(typeof(RepeatButton)), BareToggleButton = new(typeof(ToggleButton));
+        static readonly ControlTheme BareRepeatButton = new(typeof(RepeatButton)), BareToggleButton = new(typeof(ToggleButton)),
+            BareThumb = new(typeof(Thumb));
 
         void AddControlThemes()
         {
@@ -56,6 +57,11 @@ namespace Adk360.Controls
             Later(typeof(Label), () => ContentTheme(typeof(Label)));
             Later(typeof(HeaderedContentControl), HeaderedTheme);
             Later(typeof(Separator), SeparatorTheme);
+            // What a ComboBox's list is shown in, over the page.
+            Later(typeof(OverlayPopupHost), () => ContentTheme(typeof(OverlayPopupHost)));
+            // Parts with no look here: a TextBox's handles for a finger, and a Thumb, which whatever holds one draws.
+            Later(typeof(TextSelectionHandle), () => new ControlTheme(typeof(TextSelectionHandle)));
+            Later(typeof(Thumb), () => new ControlTheme(typeof(Thumb)));
         }
 
         void Later(Type type, Func<ControlTheme> make) => ((ResourceDictionary)Resources).AddDeferred(type, _ => make());
@@ -265,7 +271,7 @@ namespace Adk360.Controls
                 var track = new Track
                 {
                     Name = "PART_Track", IgnoreThumbDrag = true,
-                    Thumb = new Thumb { Template = new FuncControlTemplate<Thumb>((_, _) => knob) },
+                    Thumb = new Thumb { Theme = BareThumb, Template = new FuncControlTemplate<Thumb>((_, _) => knob) },
                     DecreaseButton = Side("PART_DecreaseButton", less),
                     IncreaseButton = Side("PART_IncreaseButton", more),
                 };
