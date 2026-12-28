@@ -486,7 +486,7 @@ console to do. It pays on a slow drive and costs on a fast one, so it's off by d
 package's copies last, with an encoder of its own (`Lzx.cs`, `XexCompress.cs`: no other tool is needed, on any
 host), and decodes each again to check it against the image it came from. The images kept on the PC and the ones
 that come with the kit stay as they are, and an image the console compiles on its first start isn't compressed.
-`adk360 compress <dll> <out>` does one file.
+`adk360 compress <dll> <out>` does one file. A build that links the host for the app (`Adk360AotRelink`, or `Adk360AotDll` set to `false`) doesn't compress.
 
 FormApp's 12 images (whole assemblies, 43.7 MB of files; 11.3 MB compressed, the package folder 88 MB and 55 MB) on
 the devkit, 2026-12-28, three starts of each, all 12 images loaded in every one:

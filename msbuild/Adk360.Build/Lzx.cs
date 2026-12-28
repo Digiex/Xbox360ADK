@@ -9,7 +9,7 @@ using System.IO;
 /// for the images an app's build compresses (XexCompress). The data goes in frames of 32 KB, each one's bits ending on
 /// a 16-bit word, so a frame is a chunk of the file; one block a frame, verbatim or with aligned offsets, whichever is
 /// smaller. Matches come from hash chains with one step of lazy matching: about a quarter of the image's size for
-/// compiled code, a little more than the console's own tools make.
+/// compiled code, some 7% more than xextool makes of the same images.
 /// </summary>
 static class Lzx
 {
