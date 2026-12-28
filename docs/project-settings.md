@@ -59,7 +59,7 @@ before, only `dotnet publish -p:Adk360Aot=true` does.
 | `Adk360XeniaDownload` | `false`: doesn't download a xenia-edge to compile on when none is set | `true` |
 | `Adk360AotJitPool` | the size of the memory for code that's still compiled on the console, such as `0x1000000` | 8 MB |
 | `Adk360AotCompress` | `true`: the images' files and the package's native DLLs (`adkmedia.dll`) are compressed, the images to a quarter of their size: an app starts sooner from a slow drive such as a USB stick and later from the hard drive. A number from 1 to 100: that share of the images' bytes, the largest images first ([Read ahead, and compressed images](aot.md#read-ahead-and-compressed-images); after 1.3.1) | `false` |
-| `Adk360SingleFile` | `true`: the package's assemblies and AOT images go into `default.xex`, after the XEX: one file where there were a hundred, which starts as its files do ([Ahead of time](aot.md#one-file); after 1.3.1) | `false` |
+| `Adk360SingleFile` | `true`: the package's assemblies and AOT images go into `default.xex`, after the XEX, packed with LZ4: one file where there were a hundred, a third of the bytes to read, and the start no later from any drive. `store`: the same, not packed ([Ahead of time](aot.md#one-file); after 1.3.1) | `false` |
 | `Adk360AotRecordProfile` | `true`: the app records an AOT profile as it runs, `app.aotprofile` beside `default.xex` ([Compiled from a profile](aot.md#compiled-from-a-profile)) | `false` |
 | `Adk360AotRecordSeconds` | how long it records | 150 |
 | `Adk360AotProfileHint` | `false`: no warning (`ADK1001`) that the build has no AOT profile | `true` |
