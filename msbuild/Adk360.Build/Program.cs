@@ -117,10 +117,20 @@ static class Program
                 case "compress" when args.Length == 3:
                     File.WriteAllBytes(args[2], XexCompress.Compress(File.ReadAllBytes(args[1])));
                     return 0;
-                // bundle <package> [--store]: the package's assemblies and images into its default.xex, packed unless --store (Bundle.cs).
-                case "bundle" when args.Length == 2 || (args.Length == 3 && args[2] == "--store"):
-                    Bundle.Append(Path.GetFullPath(args[1]), args.Length == 3);
+                // bundle <package> [--store] [--runtime-profile <folder>]: the package's assemblies and images into its
+                // default.xex, packed unless --store; its host too, behind the profile's stub, if it is one to pack (Bundle.cs).
+                case "bundle" when args.Length >= 2:
+                {
+                    var rest = args.Skip(2).ToList();
+                    bool store = rest.Remove("--store");
+                    string runtimeProfile = null;
+                    if (rest.Count == 2 && rest[0] == "--runtime-profile")
+                        runtimeProfile = Path.GetFullPath(rest[1]);
+                    else if (rest.Count != 0)
+                        throw new ArgumentException("bundle <package> [--store] [--runtime-profile <folder>]");
+                    Bundle.Append(Path.GetFullPath(args[1]), store, runtimeProfile);
                     return 0;
+                }
                 // place <package>: the package's native DLLs clear of its host and each other (NativeDlls.cs).
                 case "place" when args.Length == 2:
                     NativeDlls.Place(Path.GetFullPath(args[1]));
@@ -170,6 +180,14 @@ static class Program
 
     static int Title(string xex, string[] options)
     {
+        // A package in one file: the title is its first XEX's (the host's, or the stub's in front of a packed host).
+        if (Bundle.XexBytes(xex) is long front && front != new FileInfo(xex).Length)
+        {
+            if (options.Length > 0)
+                throw new ArgumentException("title: this default.xex holds its package (Adk360SingleFile): set the title in the project, which sets it before the package goes in");
+            Console.WriteLine($"{xex}: {HostXex.Describe(HostXex.Title(File.ReadAllBytes(xex).AsSpan(0, (int)front).ToArray()))}");
+            return 0;
+        }
         string id = null, name = null, icon = null, like = null;
         for (int i = 0; i < options.Length; i += 2)
         {

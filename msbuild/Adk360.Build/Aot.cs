@@ -52,7 +52,7 @@ static class Aot
         string package = null, runtimeProfile = null, options = DefaultOptions, compileOn = "Xenia", profile = null, imageCache = null, compileOnly = null;
         string dllBase = null, shipImages = null;
         uint? jitPool = null;
-        bool profileOnly = false, download = true;
+        bool profileOnly = false, download = true, packedHost = false;
         int compressShare = 0;
         double compileSeconds = 7200;
         var assemblies = new List<string>();
@@ -80,6 +80,7 @@ static class Aot
                 case "--jit-pool": jitPool = ParseBytes(Value()); break;
                 case "--image-cache": imageCache = Value(); break;
                 case "--compile-only": compileOnly = Value(); break;
+                case "--packed-host": packedHost = true; break;
                 case "--no-xenia-download": download = false; break;
                 case "--ship-images": shipImages = Path.GetFullPath(Value()); break;
                 case "--compress-images":
@@ -283,8 +284,20 @@ static class Aot
         string defaultXex = Path.Combine(package, "default.xex");
         // The title the package step gave the app (HostXex.cs), which the host it replaces has.
         var title = File.Exists(defaultXex) ? HostXex.Title(File.ReadAllBytes(defaultXex)) : new HostXex.TitleInfo(null);
-        File.Copy(host, defaultXex, true);
-        Console.WriteLine($"the host: the profile's aot/host.xex, every native entry point in it; {images.Count} images into .ni.dll files");
+        // For a package in one file (Bundle.cs), the host linked as a module, which the bundle step packs and puts a stub
+        // in front of: this file is the host for now, at its own base, so that its pool, the native DLLs and the images
+        // are laid out around it as around any host. Not with images left to the console, which lays them out after
+        // default.xex and would find the stub there.
+        string moduleHost = Path.Combine(runtimeProfile, "aot", "host-module.xex");
+        if (packedHost && pending.Count > 0)
+            packedHost = false;
+        else if (packedHost && !(File.Exists(moduleHost) && File.Exists(Path.Combine(runtimeProfile, "aot", "stub.xex"))))
+        {
+            Console.WriteLine("the host stays unpacked in default.xex: this runtime profile has no aot/host-module.xex and aot/stub.xex (a profile made after 1.3.1 has)");
+            packedHost = false;
+        }
+        File.Copy(packedHost ? moduleHost : host, defaultXex, true);
+        Console.WriteLine($"the host: the profile's aot/{(packedHost ? "host-module.xex, to be packed behind aot/stub.xex" : "host.xex")}, every native entry point in it; {images.Count} images into .ni.dll files");
         // Its pool, from the least it was linked with to what the app wants. A profile made before profile.json said how
         // much that is has a host that takes the linked pool alone (2 MB).
         uint? linkedPool = ProfileValue(runtimeProfile, "AotHostJitPool") is string linked ? ParseBytes(linked) : null;

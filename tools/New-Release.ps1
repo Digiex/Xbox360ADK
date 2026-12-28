@@ -135,6 +135,10 @@ Copy-Item -Recurse (Join-Path $profileDir 'package'), (Join-Path $profileDir 'li
 if ($aot) {
     $aotTarget = New-Item -ItemType Directory -Force (Join-Path $target 'aot')
     Copy-Item $aotHosts $aotTarget
+    # The stub and the host as a module, for a package in one file with its host packed (Adk360SingleFile); a profile
+    # without them makes such a package with its host as it is.
+    $packedHost = @('aot\stub.xex', 'aot\host-module.xex') | ForEach-Object { Join-Path $profileDir $_ }
+    if (-not ($packedHost | Where-Object { -not (Test-Path $_) })) { Copy-Item $packedHost $aotTarget }
 }
 Copy-Item -Recurse $media (Join-Path $stage 'runtime\media')
 

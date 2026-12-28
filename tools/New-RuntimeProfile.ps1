@@ -131,6 +131,18 @@ if ($Aot) {
         "OUT=$AotOut TITLE=host.c XSDK=$xsdk bash src/mono/xsdk/link_check.sh | tail -1; " +
         "python3 $xsdk/tools/elf2xex.py $AotOut/link_check.elf '$(ConvertTo-WslPath $aotDir.FullName)/host.xex' > /dev/null")
     if (-not (Test-Path (Join-Path $aotDir 'host.xex'))) { throw 'linking the AOT host failed' }
+    # For a package in one file (Adk360SingleFile, msbuild\Adk360.Build\Bundle.cs): the same host linked as a module
+    # past the end of stub.xex, the 20 KB title that takes its place as default.xex, unpacks it from the bundle after
+    # itself and has the kernel load it from memory (the runtime's src/mono/xsdk/tests/stub.c). adk360 bundle checks
+    # that the two fit.
+    "linking the stub and the host as a module in WSL ($distro)"
+    $stubRange = Invoke-Wsl $distro ("set -eo pipefail; cd '$runtimeWsl'; XSDK=$xsdk bash src/mono/xsdk/link_stub.sh " +
+        "'$(ConvertTo-WslPath $aotDir.FullName)/stub.xex'")
+    if ("$stubRange" -notmatch 'to (0x[0-9A-F]{8})') { throw "linking the stub failed: $stubRange" }
+    Invoke-Wsl $distro ("set -eo pipefail; cd '$runtimeWsl'; SKIA=1 SKIA_OUT=$SkiaOut V4X=1 CRYPTO=1 $native JIT_POOL=0x200000 " +
+        "HOST_MODULE=$($Matches[1]) OUT=$AotOut TITLE=host.c XSDK=$xsdk bash src/mono/xsdk/link_check.sh | tail -1; " +
+        "python3 $xsdk/tools/elf2xex.py --title-dll $AotOut/link_check.elf '$(ConvertTo-WslPath $aotDir.FullName)/host-module.xex' > /dev/null")
+    if (-not (Test-Path (Join-Path $aotDir 'host-module.xex'))) { throw 'linking the host as a module failed' }
 }
 
 # Every library of the shared framework, as the runtime pack has them (each its Linux build where it has one), but

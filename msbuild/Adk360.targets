@@ -68,7 +68,9 @@
                             (docs/aot.md)
       Adk360SingleFile      true: the package's assemblies and AOT images go into default.xex, after the XEX, packed
                             (LZ4), where the host reads and unpacks them: one file where there were a hundred, a
-                            third of the bytes to read. store: the same, not packed. With Adk360AotDll=false the
+                            third of the bytes to read. The host goes in packed too, behind a stub of 20 KB that
+                            the console starts and that unpacks and loads it. store: the files there, not packed,
+                            and the host as it is. With Adk360AotDll=false the
                             images are linked into the XEX and the assemblies follow it. What isn't an assembly or
                             an image stays beside it (docs/aot.md, "One file")
       Adk360AotRecordProfile true: the app records an AOT profile as it runs, app.aotprofile beside default.xex, over
@@ -269,7 +271,7 @@
     <PropertyGroup>
       <_Adk360BundleArgs Condition="'$(Adk360SingleFile)' == 'store'">--store</_Adk360BundleArgs>
     </PropertyGroup>
-    <Exec Command="dotnet &quot;$(Adk360BuildTool)&quot; bundle &quot;$(MSBuildProjectDirectory)/bin/$(Configuration)/xbox&quot; $(_Adk360BundleArgs)" />
+    <Exec Command="dotnet &quot;$(Adk360BuildTool)&quot; bundle &quot;$(MSBuildProjectDirectory)/bin/$(Configuration)/xbox&quot; $(_Adk360BundleArgs) --runtime-profile &quot;$([System.IO.Path]::TrimEndingDirectorySeparator('$(Adk360RuntimeProfile)'))&quot;" />
   </Target>
 
   <!-- dotnet run: the app's package in xenia (adk360 run, Xenia from adk360 configure or tools\Configure.ps1), its log
@@ -309,7 +311,7 @@
     <Exec Command="dotnet &quot;$(Adk360BuildTool)&quot; package &quot;$(Adk360RuntimeProfile)&quot; &quot;$(_Adk360PublishStage)&quot; &quot;$(_Adk360PublishDir)&quot; $(AssemblyName) $(_Adk360Splash) $(_Adk360Certificates) $(_Adk360Title) $(_Adk360Args)" />
     <RemoveDir Directories="$(_Adk360PublishStage)" />
     <CallTarget Targets="Adk360PublishAot" Condition="'$(Adk360Aot)' == 'true'" />
-    <Exec Condition="'$(Adk360SingleFile)' == 'true'" Command="dotnet &quot;$(Adk360BuildTool)&quot; bundle &quot;$(_Adk360PublishDir)&quot;" />
+    <Exec Condition="'$(Adk360SingleFile)' == 'true'" Command="dotnet &quot;$(Adk360BuildTool)&quot; bundle &quot;$(_Adk360PublishDir)&quot; --runtime-profile &quot;$([System.IO.Path]::TrimEndingDirectorySeparator('$(Adk360RuntimeProfile)'))&quot;" />
     <Exec Condition="'$(Adk360SingleFile)' == 'store'" Command="dotnet &quot;$(Adk360BuildTool)&quot; bundle &quot;$(_Adk360PublishDir)&quot; --store" />
   </Target>
 
@@ -356,6 +358,7 @@
       <_Adk360AotArgs Condition="'@(_Adk360AotReference)' != ''">$(_Adk360AotArgs) @(_Adk360AotReference->'--app-assembly &quot;%(Filename)&quot;', ' ')</_Adk360AotArgs>
       <_Adk360AotArgs Condition="'$(Adk360AotCompileOn)' != ''">$(_Adk360AotArgs) --compile-on $(Adk360AotCompileOn)</_Adk360AotArgs>
       <_Adk360AotArgs Condition="'$(Adk360XeniaDownload)' == 'false'">$(_Adk360AotArgs) --no-xenia-download</_Adk360AotArgs>
+      <_Adk360AotArgs Condition="'$(Adk360SingleFile)' == 'true'">$(_Adk360AotArgs) --packed-host</_Adk360AotArgs>
       <_Adk360AotArgs Condition="'$(Adk360AotJitPool)' != ''">$(_Adk360AotArgs) --jit-pool $(Adk360AotJitPool)</_Adk360AotArgs>
       <_Adk360AotArgs Condition="'$(Adk360AotCompress)' == 'true'">$(_Adk360AotArgs) --compress-images 100</_Adk360AotArgs>
       <_Adk360AotArgs Condition="'$(Adk360AotCompress)' != '' and '$(Adk360AotCompress)' != 'true' and '$(Adk360AotCompress)' != 'false'">$(_Adk360AotArgs) --compress-images $(Adk360AotCompress)</_Adk360AotArgs>
