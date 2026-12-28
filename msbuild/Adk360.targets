@@ -62,10 +62,12 @@
                             there's no app.aotprofile
       Adk360XeniaDownload   false: don't download xenia-edge to compile on when the settings have no Xenia
       Adk360AotJitPool      the host's .jit pool's size, e.g. 0x1000000, at least 0x200000 (default: 8 MB)
-      Adk360AotCompress     true: the images' files and native DLLs compressed (LZX), a quarter of their size: sooner loaded from a
-                            slow drive (USB), later from a fast one. A number, 1 to 100: that share of the images'
-                            bytes, the largest images first. Not with Adk360AotRelink or Adk360AotDll=false
-                            (docs/aot.md)
+      Adk360AotCompress     lz4 (the default): the images' files packed with LZ4, a third of their size, which the
+                            host unpacks as it reads them: sooner loaded from any drive. lzx: the images' files and
+                            native DLLs compressed as XEXs, a quarter of their size, which the console's loader
+                            unpacks: sooner loaded from a slow drive (USB), later from a fast one. A number, 1 to
+                            100: that share of the images' bytes with lzx, the largest images first. false: none.
+                            lzx and a number not with Adk360AotRelink or Adk360AotDll=false (docs/aot.md)
       Adk360SingleFile      true: the package's assemblies and AOT images go into default.xex, after the XEX, packed
                             (LZ4), where the host reads and unpacks them: one file where there were a hundred, a
                             third of the bytes to read. The host goes in packed too, behind a stub of 20 KB that
@@ -360,9 +362,9 @@
       <_Adk360AotArgs Condition="'$(Adk360XeniaDownload)' == 'false'">$(_Adk360AotArgs) --no-xenia-download</_Adk360AotArgs>
       <_Adk360AotArgs Condition="'$(Adk360SingleFile)' == 'true'">$(_Adk360AotArgs) --packed-host</_Adk360AotArgs>
       <_Adk360AotArgs Condition="'$(Adk360AotJitPool)' != ''">$(_Adk360AotArgs) --jit-pool $(Adk360AotJitPool)</_Adk360AotArgs>
-      <_Adk360AotArgs Condition="'$(Adk360AotCompress)' == 'true'">$(_Adk360AotArgs) --compress-images 100</_Adk360AotArgs>
-      <_Adk360AotArgs Condition="'$(Adk360AotCompress)' == 'lz4' and '$(Adk360SingleFile)' != 'true' and '$(Adk360SingleFile)' != 'store'">$(_Adk360AotArgs) --pack-images</_Adk360AotArgs>
-      <_Adk360AotArgs Condition="'$(Adk360AotCompress)' != '' and '$(Adk360AotCompress)' != 'true' and '$(Adk360AotCompress)' != 'false' and '$(Adk360AotCompress)' != 'lz4'">$(_Adk360AotArgs) --compress-images $(Adk360AotCompress)</_Adk360AotArgs>
+      <_Adk360AotArgs Condition="'$(Adk360AotCompress)' == 'lzx'">$(_Adk360AotArgs) --compress-images 100</_Adk360AotArgs>
+      <_Adk360AotArgs Condition="('$(Adk360AotCompress)' == 'lz4' or '$(Adk360AotCompress)' == '') and '$(Adk360SingleFile)' != 'true' and '$(Adk360SingleFile)' != 'store'">$(_Adk360AotArgs) --pack-images</_Adk360AotArgs>
+      <_Adk360AotArgs Condition="'$(Adk360AotCompress)' != '' and '$(Adk360AotCompress)' != 'lzx' and '$(Adk360AotCompress)' != 'false' and '$(Adk360AotCompress)' != 'lz4'">$(_Adk360AotArgs) --compress-images $(Adk360AotCompress)</_Adk360AotArgs>
       <!-- aot-assemblies.txt, one name a line: the assemblies to compile, in place of the default list. -->
       <_Adk360AotArgs Condition="Exists('$(_Adk360AotList)')">$(_Adk360AotArgs) --assemblies-file &quot;$(_Adk360AotList)&quot;</_Adk360AotArgs>
       <_Adk360AotArgs Condition="Exists('$(_Adk360AotProfile)')">$(_Adk360AotArgs) --profile &quot;$(_Adk360AotProfile)&quot; --profile-only</_Adk360AotArgs>

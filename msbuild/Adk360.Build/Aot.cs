@@ -397,7 +397,9 @@ static class Aot
         // loader is asked, at 400 MB a second: a third of the bytes to read and a plain image for the kernel. The
         // images alone: a native DLL is the kernel's to read. The file is "ADK360Z1", the image's bytes big-endian
         // and one block (the runtime's src/mono/xsdk/tests/host.c, NI_PACKED_MAGIC).
-        if (packImages)
+        if (packImages && File.ReadAllBytes(host).AsSpan().IndexOf("ADK360 HOST READS ADK360Z1"u8) < 0)
+            Console.WriteLine("the images' files stay as they are: this runtime profile's host reads none packed with LZ4 (a profile made after 1.3.1 does)");
+        else if (packImages)
         {
             var files = lines.Select(l => Path.Combine(package, l.Split(' ')[0])).ToList();
             long before = 0, after = 0;
