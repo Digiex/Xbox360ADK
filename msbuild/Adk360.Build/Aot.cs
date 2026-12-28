@@ -217,9 +217,19 @@ static class Aot
         if (shippedOnly)
         {
             images = images.Where(i => Shipped(i.Image) != null).ToList();
-            Console.WriteLine(images.Count > 0
-                ? $"the kit's images: {string.Join(", ", images.Select(i => i.Name))}; the rest runs through the JIT"
-                : "this runtime profile has no image that fits the package's assemblies: everything runs through the JIT");
+            // All of them or none: with some of the framework left to the JIT the app would want the JIT host's larger
+            // pool, so the package stays as the package step made it, with that host (an app that pins another
+            // Avalonia, a profile with no images or no AOT host).
+            if (images.Count == 0 || images.Count < shipped.Count || !File.Exists(Path.Combine(runtimeProfile, "aot", "host.xex")))
+            {
+                Console.WriteLine(shipped.Count == 0
+                    ? "this runtime profile has no images of its own: the package is left to the JIT"
+                    : $"the kit's images don't all fit the package's assemblies ({images.Count} of {shipped.Count} do): the package is left to the JIT");
+                foreach (string old in Directory.GetFiles(package, "*.ni.dll").Concat(new[] { "aot.txt", "ni.txt", "aot-pending.txt" }.Select(f => Path.Combine(package, f))))
+                    File.Delete(old);
+                return 0;
+            }
+            Console.WriteLine($"the kit's images: {string.Join(", ", images.Select(i => i.Name))}; the rest runs through the JIT");
         }
         // The app's other assemblies are compiled after the rest, each by itself (below).
         var missing = images.Where(i => !File.Exists(i.Image) && Shipped(i.Image) == null && !own.Contains(i.Name)).ToList();
@@ -413,7 +423,7 @@ static class Aot
             Parallel.ForEach(files, file =>
             {
                 byte[] image = File.ReadAllBytes(file);
-                byte[] block = Lz4.Compress(image);
+                byte[] block = Lz4.CompressCached(image);
                 if (!Lz4.Decompress(block, image.Length).AsSpan().SequenceEqual(image))
                     throw new InvalidOperationException($"{Path.GetFileName(file)} doesn't unpack to itself");
                 System.Threading.Interlocked.Add(ref before, image.Length);

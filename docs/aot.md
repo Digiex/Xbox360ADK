@@ -8,9 +8,13 @@ called. Compiled ahead of time (AOT), the methods come compiled already, as imag
 `dotnet publish -c Release` all make an AOT package, with nothing to set up.
 
 **A Debug build takes the images that come with the kit and compiles none** (`Adk360Aot=runtime`): the framework's
-and Avalonia's code is the compiled code a Release build has, and the app's own assemblies run through the JIT, so
-it builds as soon as it did. An AOT profile and `aot-assemblies.txt` are a Release build's and are passed over.
-FormApp's Debug build takes 15 s. On the devkit, 2026-12-29, one start of each, from the restart to the first
+and Avalonia's code is the compiled code a Release build has, and the app's own assemblies run through the JIT. An
+AOT profile and `aot-assemblies.txt` are a Release build's and are passed over. When the kit's images don't all fit
+the app's assemblies (an app that pins another Avalonia) or the runtime profile has none, the build says so and
+leaves the package to the JIT, as with `Adk360Aot=false`; so does a build that records a profile
+(`Adk360AotRecordProfile`). FormApp's Debug build with nothing changed takes 5.2 s where the JIT's took 4.4 s; the
+first one takes 6 s longer, packing the runtime's files, which are then kept packed in the user's folder for the
+kit (`lz4-cache`, 35 MB, what isn't asked for in 30 days goes). On the devkit, 2026-12-29, one start of each, from the restart to the first
 frame: 25.0 s from the SSD and 28.6 s from a USB drive, where the same build with `Adk360Aot=false` took 32.6 s
 and 39.2 s; its 31 checks used 1.8 MB of the host's JIT pool where that one used 7.1 MB.
 
@@ -607,7 +611,13 @@ devkit and the retail firmware. An assembly whose image the build left to the co
 (`aot-pending.txt`) stays in its file too, whichever setting.
 
 **The bundle's file goes before a file of its name beside it.** A build copied over an older one's files leaves
-that one's hundred assemblies there; the host says how many it passed over and uses its own.
+that one's hundred assemblies there; the host says how many it passed over and uses its own (FormApp over its
+1.3.1-style package in xenia-edge: 95 passed over, 31 of 31). To replace one of the runtime's assemblies, build
+with `Adk360SingleFile=false`.
+
+**From an AOT profile** (`app.aotprofile`) the kit's images aren't used and every image is compiled from the
+profile, the runtime's too; those go into `default.xex` in the kit's images' place. FormApp from a profile of 18
+seconds: a package of 25 MB, `default.xex` 23.8 MB of it, its 12 images 8.6 MB.
 
 **When it doesn't apply.** A build with `Adk360Aot=false`, which runs through the JIT, keeps its files; so does a
 build that links the images into the host (`Adk360AotDll=false`, `Adk360AotRelink`). A runtime profile whose host reads no bundle

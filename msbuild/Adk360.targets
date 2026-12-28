@@ -114,7 +114,7 @@
     <!-- A Release build's package is compiled ahead of time. A Debug build's takes the images that come with the kit,
          the framework's and Avalonia's, and compiles none: its own code runs through the JIT, and it builds as soon. -->
     <Adk360Aot Condition="'$(Adk360Aot)' == '' and '$(Configuration)' == 'Release' and '$(Adk360Package)' == 'true'">true</Adk360Aot>
-    <Adk360Aot Condition="'$(Adk360Aot)' == '' and '$(Adk360Package)' == 'true' and '$(Adk360AotDll)' != 'false' and '$(Adk360AotRelink)' != 'true'">runtime</Adk360Aot>
+    <Adk360Aot Condition="'$(Adk360Aot)' == '' and '$(Adk360Package)' == 'true' and '$(Adk360AotDll)' != 'false' and '$(Adk360AotRelink)' != 'true' and '$(Adk360AotRecordProfile)' != 'true'">runtime</Adk360Aot>
     <_Adk360AotOn Condition="'$(Adk360Aot)' == 'true' or '$(Adk360Aot)' == 'runtime'">true</_Adk360AotOn>
     <Adk360SingleFile Condition="'$(Adk360SingleFile)' == '' and '$(_Adk360AotOn)' == 'true' and '$(Adk360AotDll)' != 'false' and '$(Adk360AotRelink)' != 'true'">runtime</Adk360SingleFile>
     <!-- The build's helper: built here from msbuild\Adk360.Build in a clone; built already in Adk360.Sdk. -->

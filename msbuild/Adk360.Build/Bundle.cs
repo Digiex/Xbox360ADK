@@ -61,7 +61,7 @@ static class Bundle
 
     static byte[] Pack(string name, byte[] bytes, bool store)
     {
-        byte[] block = store || bytes.Length < 64 ? bytes : Lz4.Compress(bytes);
+        byte[] block = store || bytes.Length < 64 ? bytes : Lz4.CompressCached(bytes);
         if (block != bytes && !Lz4.Decompress(block, bytes.Length).AsSpan().SequenceEqual(bytes))
             throw new InvalidOperationException($"Adk360SingleFile: {name} doesn't unpack to itself");
         // One that doesn't shrink (a compressed image) goes as it is.
@@ -111,6 +111,9 @@ static class Bundle
             string assembly = Path.GetFileNameWithoutExtension(longNames.GetValueOrDefault(name, name));
             return stay.Contains(assembly) || (runtime != null && !runtime.Contains(assembly));
         }
+        // A package the AOT step left to the JIT (a Debug build none of the kit's images fit) stays in its files.
+        if (kitAssemblies != null && !File.Exists(Path.Combine(package, "aot.txt")))
+            return 0;
         var files = Directory.GetFiles(package, "*.dll")
             .Where(f => f.EndsWith(".ni.dll", StringComparison.OrdinalIgnoreCase) || Program.IsManaged(f))
             .Where(f => !Stays(f))

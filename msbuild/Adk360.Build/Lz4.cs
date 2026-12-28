@@ -175,4 +175,42 @@ static class Lz4
             throw new InvalidOperationException("LZ4: the block isn't the length it should be");
         return data;
     }
+
+    // Compress, with what it made kept in the user's folder for the kit (lz4-cache, a file by the bytes' SHA-256):
+    // every build packs the same runtime files, 66 MB of them, which takes seconds each time. A file of 64 KB or
+    // more only; one not asked for in 30 days goes. A cache that can't be read or written is passed over.
+    public static byte[] CompressCached(byte[] bytes)
+    {
+        if (bytes.Length < 0x10000)
+            return Compress(bytes);
+        string folder = System.IO.Path.Combine(Settings.UserFolder, "lz4-cache");
+        string file = System.IO.Path.Combine(folder, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant() + $"-{bytes.Length}.lz4");
+        try
+        {
+            if (System.IO.File.Exists(file))
+            {
+                byte[] kept = System.IO.File.ReadAllBytes(file);
+                System.IO.File.SetLastWriteTimeUtc(file, DateTime.UtcNow);
+                return kept;
+            }
+        }
+        catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException)
+        {
+        }
+        byte[] block = Compress(bytes);
+        try
+        {
+            System.IO.Directory.CreateDirectory(folder);
+            string unfinished = file + "." + Guid.NewGuid().ToString("n");
+            System.IO.File.WriteAllBytes(unfinished, block);
+            System.IO.File.Move(unfinished, file, true);
+            if (Random.Shared.Next(50) == 0)
+                foreach (var old in System.Linq.Enumerable.Where(new System.IO.DirectoryInfo(folder).GetFiles(), f => f.LastWriteTimeUtc < DateTime.UtcNow.AddDays(-30)))
+                    old.Delete();
+        }
+        catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException)
+        {
+        }
+        return block;
+    }
 }
