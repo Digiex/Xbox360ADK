@@ -2164,8 +2164,7 @@ in <code>runtime\media</code>, so only step 3 is needed there. From source:</p>
 </li>
 </ol>
 <p>Without the DLL beside <code>default.xex</code>, <code>MediaPlayer.Open</code> throws a <code>MediaException</code> saying so.</p>
-<p><strong>Xenia and 0x84000000.</strong> In xenia-edge, JIT code in the 64 KB from 0x84000000 doesn't run (<code>Code fetch fault at
-84000000</code>); the cause isn't known, nor whether a console does the same. A host with FFmpeg linked in was large enough
+<p><strong>Xenia and 0x84000000.</strong> In xenia-edge, JIT code in the 64 KB from 0x84000000 doesn't run (<code>Code fetch fault at 84000000</code>); the cause isn't known, nor whether a console does the same. A host with FFmpeg linked in was large enough
 for its JIT pool to reach that address in VideoApp's run, which is one reason FFmpeg is in a DLL now: the plain host's
 pool starts at 0x83350000 and VideoApp's run used 3.6 MB of it. A host whose JIT code does reach it can be made with
 <code>New-RuntimeProfile.ps1 -JitAvoid84</code> (the runtime's <code>link_check.sh</code> <code>JIT_AVOID_84=1</code>), which pads the image's <code>.bss</code>

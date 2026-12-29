@@ -1763,9 +1763,8 @@
 <p>The folder can be written when the app runs from the hard drive or a USB stick, not from a disc. An app that updates itself, or that
 a user copies over, keeps what's in <code>data</code>, as the package has no such folder. <a href="../samples/#storageapp">StorageApp</a> is a small app that
 keeps files this way.</p>
-<p>An app made to run from a USB stick starts sooner with its ahead-of-time images compressed
-(<code>&lt;Adk360AotCompress&gt;true&lt;/Adk360AotCompress&gt;</code>, <a href="../project-settings/">Project settings</a>): there's a quarter as much
-of them to read. From the hard drive it starts later that way, so it's off unless set.</p>
+<p>An AOT build packs the app's ahead-of-time images and puts the runtime's files into <code>default.xex</code>, which starts it
+sooner from a USB stick and no later from the hard drive (<a href="../aot/#one-file">Ahead of time</a>).</p>
 <h2 id="paths">Paths<a class="headerlink" href="#paths" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

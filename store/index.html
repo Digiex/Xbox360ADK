@@ -1866,8 +1866,7 @@ and listed by itself. What a release carries is in the store's
 <p>The build stops with the problems it found, rather than making a release the store would refuse: the fields' lengths
 and values, file names the console's drives don't take, a package over 1 GB, a picture of the wrong kind or size.
 <code>Adk360StoreManifest</code> and <code>Adk360StoreDir</code> change where the manifest is read from and the assets go; the store folder
-must be new, empty, or a previous release's. <code>adk360 store &lt;package&gt; &lt;out folder&gt; --manifest &lt;silverdash-app.json&gt;
-[--version &lt;version&gt;]</code> does the same for a package made another way.</p>
+must be new, empty, or a previous release's. <code>adk360 store &lt;package&gt; &lt;out folder&gt; --manifest &lt;silverdash-app.json&gt; [--version &lt;version&gt;]</code> does the same for a package made another way.</p>
 <p>With <code>-p:Adk360Aot=true</code> the assets are made after the package is compiled ahead of time, from the compiled package.
 The template's release workflow does this, on a xenia-edge the build downloads
 (<a href="../github-actions/">Building on GitHub</a>).</p>

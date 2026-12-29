@@ -2168,8 +2168,7 @@ workflow for an hour. No key is kept anywhere. A version published to nuget.org 
 </code></pre></div>
 <p>(or Actions &gt; Publish to nuget.org &gt; Run workflow). The run stops unless it finds all nine packages at the tag's
 version, and <code>--skip-duplicate</code> makes a second run push only what the first didn't.</p>
-<p>By hand instead, with an API key from nuget.org: <code>dotnet nuget push dist\nuget\*.&lt;version&gt;.nupkg -s
-https://api.nuget.org/v3/index.json -k &lt;key&gt;</code>.</p>
+<p>By hand instead, with an API key from nuget.org: <code>dotnet nuget push dist\nuget\*.&lt;version&gt;.nupkg -s https://api.nuget.org/v3/index.json -k &lt;key&gt;</code>.</p>
 <h2 id="tested-2026-12-09">Tested (2026-12-09)<a class="headerlink" href="#tested-2026-12-09" title="Permanent link">&para;</a></h2>
 <p>0.2.0, from its packages in a local feed and an empty package cache (2026-12-10): a template app that uses libraries
 the earlier profiles didn't have (System.Text.Json, System.Data, LINQ to XML, <code>XmlSerializer</code>, Dataflow, PLINQ, code
@@ -2185,15 +2184,13 @@ cache and packages from <code>dist\nuget</code>:</p>
 <li><code>dotnet publish -p:Adk360Aot=true</code> compiled ten images on xenia in 162 s, into <code>%LOCALAPPDATA%\Adk360\aot-images</code>,
     and wrote no file in the NuGet cache. On the devkit it loaded the ten <code>.ni.dll</code> files from 0x89000000 and drew its
     UI; in xenia it dismissed its splash at 2.6 s.</li>
-<li>In a clean Windows Sandbox with only the .NET 10.0.405 SDK: <code>dotnet new install Adk360.Templates</code> and <code>dotnet new
-    xbox360app</code> from a local feed, then <code>dotnet build</code>, <code>-p:Adk360Media=true</code> and <code>dotnet publish</code> (no AOT: no
+<li>In a clean Windows Sandbox with only the .NET 10.0.405 SDK: <code>dotnet new install Adk360.Templates</code> and <code>dotnet new xbox360app</code> from a local feed, then <code>dotnet build</code>, <code>-p:Adk360Media=true</code> and <code>dotnet publish</code> (no AOT: no
     xenia there) all worked; <code>Configure.ps1</code> from the package stopped under the default policy (Restricted) and ran
     after <code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code>, saving to <code>%LOCALAPPDATA%</code>.</li>
 <li><code>-p:Adk360Media=true</code> put <code>adkmedia.dll</code>, <code>COPYING.LGPLv2.1</code> and <code>FFMPEG-NOTICE.txt</code> in the package, and
     <code>-p:Adk360AotDll=false</code> stopped with its message.</li>
 </ul>
-<p>Again with the <code>adk360</code> tool (0.3.0-trial.6), from a local feed and an empty package cache: <code>dotnet tool install
-Adk360.Tool</code> (46 KB) and <code>adk360 configure</code>; the template app built; <code>dotnet publish -p:Adk360Aot=true</code> compiled
+<p>Again with the <code>adk360</code> tool (0.3.0-trial.6), from a local feed and an empty package cache: <code>dotnet tool install Adk360.Tool</code> (46 KB) and <code>adk360 configure</code>; the template app built; <code>dotnet publish -p:Adk360Aot=true</code> compiled
 only its own and the ADK libraries' images (the rest came from the per-user cache) with no PowerShell; <code>adk360 run</code>
 and <code>dotnet run</code> printed its log from xenia; <code>adk360 devkit</code> sent it to the devkit unconverted, where its ten
 <code>.ni.dll</code> images loaded, its splash was dismissed at 2.0 s and it exited with status 0.</p>

@@ -3336,8 +3336,7 @@ debug server for the hub page with a frame presented agrees within 0.1 s. Silver
 its figure is when its debug server first answers with the hub page up.</p>
 <p>What's left of Avalonia's setup (1.3 s, besides the GPU and the theme) is mostly the runtime loading AOT code: on each method's first call,
 resolving its patches and making the vtables of its classes, plus the static constructors that run, and Mono's AOT
-loader opening the assemblies each image refers to. A sampling profile of it (<code>xbdm_profile.py sample --refresh
---threads Main</code>) has the JIT itself at under a fifth now. The same profile showed Mono looking for symbolic links
+loader opening the assemblies each image refers to. A sampling profile of it (<code>xbdm_profile.py sample --refresh --threads Main</code>) has the JIT itself at under a fifth now. The same profile showed Mono looking for symbolic links
 along each assembly's path (<code>mono_path_resolve_symlinks</code>, a <code>stat</code> a part through xsdk's <code>readlink</code>); built with
 <code>HOST_NO_SYMLINKS</code> the runtime skipped that, and every mark up to Avalonia's setup came within 30 ms of before, so it
 was left as it is.</p>
