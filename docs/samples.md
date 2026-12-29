@@ -190,7 +190,7 @@ stay the same, and cuts text that doesn't fit short with "…" unless its `TextT
 
 ## FormApp
 
-[`samples/ui/FormApp`](../samples/ui/FormApp): Avalonia's own controls, in the kit after 1.3.1. Buttons, a check box,
+[`samples/ui/FormApp`](../samples/ui/FormApp): Avalonia's own controls, in the kit from 1.4.0. Buttons, a check box,
 radio buttons, a switch, a slider with two progress bars, a drop-down list, a text box, an expander and a list, on the
 first page of a `TabControl`. Nothing in the view is set up for the controller: `XboxTheme` draws each control, with an
 accent frame on the focused one, and `PadKeys` gives it the controller ([Controls](controls.md#avalonias-own-controls)).
@@ -225,7 +225,7 @@ the clock and counts the frames drawn a second.
 task answered when the dialog closes (null when it's cancelled). The message box has up to three buttons to pick from.
 `Guide.ShowNotification` shows a popup that goes by itself. `OverlayDialog`, beside them, is drawn by the app
 itself. Three more tiles show the console's language and region (`ConsoleLanguage`), have its clock set if it's wrong
-(`ConsoleClock`), and start the app again (`XboxApp.Restart`). After 1.3.1 the grid scrolls sideways to more: who is
+(`ConsoleClock`), and start the app again (`XboxApp.Restart`). From 1.4.0 the grid scrolls sideways to more: who is
 signed in (`ConsoleProfile`), the sign-in dialog, the keyboard's modes, the popup icons, starting a title with launch
 data (`XboxApp.Launch`, here the app itself) and the pass-code box. [The console's own features](console.md) has each.
 The check answers only the overlays: XAM's dialogs wait for a person.

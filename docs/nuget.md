@@ -77,8 +77,8 @@ runtime, which needs WSL or Linux ([Building from source](building-from-source.m
 | `Adk360.Sdk` | `Sdk/Sdk.props` and `Sdk.targets` over `msbuild/Adk360.targets`, and the kit's tool, `Adk360.Build`, built in `tools/build` (.NET 10, any OS), which the build runs | The kit's (`LICENSE.md`) |
 | `Adk360.Platform` | `library\Adk360.Platform`: Avalonia's platform on the console | The kit's |
 | `Adk360.Controls` | `library\Adk360.Controls`: the controls | The kit's |
-| `Adk360.NativeImages` | `library\Adk360.NativeImages`: images compiled on the console. `Adk360.Platform` brings it after 1.3.1; before, an app that loads plugins references it itself ([Ahead of time](aot.md)) | The kit's |
-| `Adk360.Runtime.Xenon` | A runtime profile in `profile\`: `package\default.xex` and CoreLib, `libraries\`, the AOT hosts `aot\compiler.xex` and `aot\host.xex`, and after 1.3.1 the images every app has alike, in `aot\images` | Each part's own, named in its `LICENSE.md`; the texts in `licenses\` |
+| `Adk360.NativeImages` | `library\Adk360.NativeImages`: images compiled on the console. `Adk360.Platform` brings it from 1.4.0; before, an app that loads plugins references it itself ([Ahead of time](aot.md)) | The kit's |
+| `Adk360.Runtime.Xenon` | A runtime profile in `profile\`: `package\default.xex` and CoreLib, `libraries\`, the AOT hosts `aot\compiler.xex` and `aot\host.xex`, and from 1.4.0 the images every app has alike, in `aot\images` | Each part's own, named in its `LICENSE.md`; the texts in `licenses\` |
 | `Adk360.Media` | `media\adkmedia.dll`, with FFmpeg's license and notice | LGPL 2.1 or later for FFmpeg, the kit's for its player: its `LICENSE.md` |
 | `Adk360.Templates` | `dotnet new xbox360app`: HelloApp's code (`samples\ui\HelloApp`) with a project on the SDK | The kit's |
 | `Adk360.Tool` | The `adk360` command (`dotnet tool install -g Adk360.Tool`): the same tool as the SDK's, from `msbuild\Adk360.Build` | The kit's |

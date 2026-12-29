@@ -226,7 +226,7 @@ Call it when a page is shown and after a dialog. A page with nothing to select t
 
 ## Avalonia's own controls
 
-In versions after 1.3.1, `XboxTheme` draws these Avalonia controls in the kit's colours, and a controller works them:
+In versions from 1.4.0, `XboxTheme` draws these Avalonia controls in the kit's colours, and a controller works them:
 `Button`, `RepeatButton`, `ToggleButton`, `CheckBox`, `RadioButton`, `ToggleSwitch`, `Slider`, `ProgressBar`, `ListBox`, `ComboBox`, `TabControl`, `Expander`, `TextBox`, `Label`, `HeaderedContentControl` and `Separator`, with the rows and tabs of the lists (`ListBoxItem`, `ComboBoxItem`, `TabItem`).
 
 ```csharp
@@ -309,7 +309,7 @@ Status:
 | `OnScreenKeyboard` | a grid of keys typed with A, X deleting, space, delete and clear keys, `TextChanged` on every key; Y opens the console's keyboard with the text so far, and says "keyboard" in the legend unless `SystemKeyboard` is off; a USB keyboard or a chatpad types straight into it, Enter raising `Submitted`; with `IsFull`, small letters, a shift key (twice for all capitals) and a page of symbols, for names and passwords, the left stick pressed being shift and the right one the symbols; X held deletes on | `Rune` | Run on a console (ControlsCheck), Y not shown yet; `IsFull` run in xenia only |
 | `Marquee` | text too long for its room, cut with "…", scrolling while its tile is selected | — | Run on a console (ControlsCheck) |
 | `PadKeys` | the controller on Avalonia's own controls: A presses or opens the focused one, B closes, the D-pad changes its value or moves the focus ([above](#avalonias-own-controls)); on with `XboxTheme`, or by `PadKeys.Enable()` | — | Run in xenia (FormApp), not on a console yet |
-| `XboxTheme` | a theme with templates for the window, `ContentControl`, `UserControl`, `ItemsControl` and `ScrollViewer`, and after 1.3.1, made when first used, for Avalonia's buttons, `Slider`, `ProgressBar`, `ListBox`, `ComboBox`, `TabControl`, `Expander` and `TextBox` ([above](#avalonias-own-controls)); for apps drawn from panels, text and the kit's controls, with white text (`Palette.Text`) unless set otherwise: 0.11 s to add on the console where `SimpleTheme` takes 0.49 | `XboxApplication`'s default styles | Run on a console (Silverdash360, ControlsCheck, HelloApp) |
+| `XboxTheme` | a theme with templates for the window, `ContentControl`, `UserControl`, `ItemsControl` and `ScrollViewer`, and from 1.4.0, made when first used, for Avalonia's buttons, `Slider`, `ProgressBar`, `ListBox`, `ComboBox`, `TabControl`, `Expander` and `TextBox` ([above](#avalonias-own-controls)); for apps drawn from panels, text and the kit's controls, with white text (`Palette.Text`) unless set otherwise: 0.11 s to add on the console where `SimpleTheme` takes 0.49 | `XboxApplication`'s default styles | Run on a console (Silverdash360, ControlsCheck, HelloApp) |
 | `StickScroll` | the right stick scrolling Avalonia's `ScrollViewer`, faster the further it's pushed ([input.md](input.md#scrolling-a-page)); on with `XboxTheme`, or by `StickScroll.Enable()` | — | Run in xenia, not on a console yet |
 | `StickDirections` | the left stick as a D-pad, for a page or control that asks for it: `StickDirections.SetIsEnabled(page, true)` ([input.md](input.md#the-left-stick-as-a-d-pad)) | — | Run in xenia, not on a console yet |
 | `Palette` | the kit's colours (accent, text, panels, success, the dialog's dim), its text style, placeholder colours and initials, as Silverdash360's theme has them | — | Run on a console |

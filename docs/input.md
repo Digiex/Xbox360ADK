@@ -112,7 +112,7 @@ it each of the stick's events: `Moved(e, out bool isRepeat)` returns the way to 
 
 A `Button`, a `Slider`, a `ListBox` and Avalonia's other controls take keys, not a controller's buttons. `PadKeys`, on with
 `XboxTheme`, gives the focused one the button nobody handled as its key: A is Enter, B is Escape, and the D-pad the arrows,
-or a move of the focus to the nearest control that way ([Controls](controls.md#avalonias-own-controls)). After 1.3.1.
+or a move of the focus to the nearest control that way ([Controls](controls.md#avalonias-own-controls)). From 1.4.0.
 
 ## Scrolling a page
 
@@ -189,7 +189,7 @@ Guide.IsSystemUiOpenChanged += open => { if (open) player.Pause(); else player.P
 
 `Guide.ShowNotification("Download finished")` shows one of the console's popups, which takes no controller and goes by
 itself. It can be called from any thread. A user can have notifications turned off, and the app isn't told. `Guide.NotificationPosition`
-says where on the screen popups come up, the console's own too ([The console](console.md#popups), after 1.3.1).
+says where on the screen popups come up, the console's own too ([The console](console.md#popups), from 1.4.0).
 
 A dialog answers to one controller. `Guide.ShowKeyboardAsync`, `ShowMessageBoxAsync` and `OnScreenKeyboard`'s Y give it to
 the one that last pressed a button, or the `userIndex` they're given.

@@ -44,7 +44,7 @@ if (pressed == 0)
 The box takes 42 characters of title, 42 of each button and 383 of text. For more buttons, or the app's own look, the kit has
 [`OverlayDialog`](controls.md#a-dialog), which the app draws itself.
 
-After 1.3.1, the box can ask for a pass code instead: four presses of the controller's buttons, triggers and D-pad,
+From 1.4.0, the box can ask for a pass code instead: four presses of the controller's buttons, triggers and D-pad,
 as the console's own parental controls take. The box shows a digit beside each button, and the answer is those four
 digits. The app keeps and compares the code itself:
 
@@ -70,7 +70,7 @@ if (name != null)                       // null: cancelled
 
 [`OnScreenKeyboard`](controls.md#typing) is one that's part of the app's own screen, as a search page has.
 
-After 1.3.1, a `KeyboardMode` says what is typed, and the keyboard opens with the keys for it:
+From 1.4.0, a `KeyboardMode` says what is typed, and the keyboard opens with the keys for it:
 
 ```csharp
 string pin = await Guide.ShowKeyboardAsync("PIN", "Four digits.", KeyboardMode.Numeric, maxLength: 4);
@@ -92,7 +92,7 @@ Guide.ShowNotification("Download finished");
 The console's own popup, which takes no controller and goes by itself. It can be called from any thread. A user can have
 notifications turned off, and the app isn't told.
 
-After 1.3.1, the app says where on the screen popups come up, so they stay clear of its own content:
+From 1.4.0, the app says where on the screen popups come up, so they stay clear of its own content:
 
 ```csharp
 Guide.NotificationPosition = NotificationPosition.TopRight;
@@ -136,7 +136,7 @@ Guide.IsSystemUiOpenChanged += open => { if (open) player.Pause(); else player.P
 
 ## Profiles
 
-After 1.3.1, `ConsoleProfile` says who is signed in: a name to greet, an id to keep a user's own settings under, and
+From 1.4.0, `ConsoleProfile` says who is signed in: a name to greet, an id to keep a user's own settings under, and
 the picture.
 
 ```csharp
@@ -179,7 +179,7 @@ BACK and START held together for a second end the app, wherever it is. `XboxApp.
 
 ## Starting another title
 
-After 1.3.1, `XboxApp.Launch` ends the app and starts another title in its place, for a launcher or an app that hands
+From 1.4.0, `XboxApp.Launch` ends the app and starts another title in its place, for a launcher or an app that hands
 over to another:
 
 ```csharp

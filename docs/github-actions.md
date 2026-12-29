@@ -56,7 +56,7 @@ jobs:
 What an AOT build needs in a workflow you already have:
 
 1. the kit at 1.3.0 or later in the project file, `<Project Sdk="Adk360.Sdk/1.3.0">`;
-2. `-p:Adk360Aot=true` on `dotnet publish` (versions after 1.3.1 compile a Release build ahead of time without it);
+2. `-p:Adk360Aot=true` on `dotnet publish` (versions from 1.4.0 compile a Release build ahead of time without it);
 3. an x64 Ubuntu (or Windows) runner, with Xvfb on Ubuntu: xenia-edge wants a display, even with nothing drawn;
 4. the `actions/cache` step, which isn't required but saves minutes on every build.
 

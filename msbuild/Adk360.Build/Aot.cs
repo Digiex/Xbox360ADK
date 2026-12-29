@@ -311,7 +311,7 @@ static class Aot
         string moduleHost = Path.Combine(runtimeProfile, "aot", "host-module.xex");
         if (packedHost && !(File.Exists(moduleHost) && File.Exists(Path.Combine(runtimeProfile, "aot", "stub.xex"))))
         {
-            Console.WriteLine("the host stays unpacked in default.xex: this runtime profile has no aot/host-module.xex and aot/stub.xex (a profile made after 1.3.1 has)");
+            Console.WriteLine("the host stays unpacked in default.xex: this runtime profile has no aot/host-module.xex and aot/stub.xex (a profile made from 1.4.0 has)");
             packedHost = false;
         }
         File.Copy(packedHost ? moduleHost : host, defaultXex, true);
@@ -415,7 +415,7 @@ static class Aot
         // images alone: a native DLL is the kernel's to read. The file is "ADK360Z1", the image's bytes big-endian
         // and one block (the runtime's src/mono/xsdk/tests/host.c, NI_PACKED_MAGIC).
         if (packImages && File.ReadAllBytes(host).AsSpan().IndexOf("ADK360 HOST READS ADK360Z1"u8) < 0)
-            Console.WriteLine("the images' files stay as they are: this runtime profile's host reads none packed with LZ4 (a profile made after 1.3.1 does)");
+            Console.WriteLine("the images' files stay as they are: this runtime profile's host reads none packed with LZ4 (a profile made from 1.4.0 does)");
         else if (packImages)
         {
             var files = lines.Select(l => Path.Combine(package, l.Split(' ')[0])).ToList();

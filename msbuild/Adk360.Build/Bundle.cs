@@ -125,7 +125,7 @@ static class Bundle
         // A host that doesn't look for a bundle would find no assembly in one: the package stays in its files.
         if (kitAssemblies != null && front.AsSpan().IndexOf(Encoding.ASCII.GetBytes(Magic.TrimEnd('\n'))) < 0)
         {
-            Console.WriteLine("Adk360.Build: the package stays in its files: this runtime profile's host reads none from default.xex (a profile made after 1.3.1 does)");
+            Console.WriteLine("Adk360.Build: the package stays in its files: this runtime profile's host reads none from default.xex (a profile made from 1.4.0 does)");
             return 0;
         }
         // What a bundle from a build before this one holds stays, but for the files that are beside it again; its
@@ -136,14 +136,14 @@ static class Bundle
             return 0;
         // A host that doesn't look for a bundle would find no assembly at all.
         if (front.AsSpan().IndexOf(Encoding.ASCII.GetBytes(Magic.TrimEnd('\n'))) < 0)
-            throw new InvalidOperationException("Adk360SingleFile: this runtime profile's host doesn't read a package in one file; it takes a profile made after 1.3.1");
+            throw new InvalidOperationException("Adk360SingleFile: this runtime profile's host doesn't read a package in one file; it takes a profile made from 1.4.0");
         (string Name, long Raw, byte[] Data)? packedHost = null;
         if (module)
         {
             // The stub takes the host's place and its title; the host keeps the title's ID alone.
             string stubPath = runtimeProfile == null ? null : Path.Combine(runtimeProfile, "aot", "stub.xex");
             if (stubPath == null || !File.Exists(stubPath))
-                throw new InvalidOperationException("Adk360SingleFile: default.xex is a host to pack, and there is no aot/stub.xex to put in front of it: the bundle step takes --runtime-profile, a profile made after 1.3.1");
+                throw new InvalidOperationException("Adk360SingleFile: default.xex is a host to pack, and there is no aot/stub.xex to put in front of it: the bundle step takes --runtime-profile, a profile made from 1.4.0");
             var title = HostXex.Title(front);
             byte[] stub = HostXex.WithTitle(File.ReadAllBytes(stubPath), title);
             byte[] host = title.Name == null && title.Icon == null ? front : HostXex.WithTitle(front, new HostXex.TitleInfo(title.Id));
