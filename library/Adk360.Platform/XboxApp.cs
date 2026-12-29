@@ -347,6 +347,8 @@ public static partial class XboxApp
             int code = RunApp<TApp>(content, configure, lastExit);
             if (restarting && code == 0)
                 StartAgain();
+            if (launchPath != null && code == 0)
+                StartOther();
             return code;
         }
         catch (Exception e)
@@ -588,6 +590,7 @@ public static partial class XboxApp
         {
             // Its exit code may be 0 still, from Exit or Restart before the exception.
             restarting = false;
+            launchPath = null;
             if (exitCode == 0)
                 exitCode = 1;
             CrashEventArgs report = CrashReport.FromException(crash);

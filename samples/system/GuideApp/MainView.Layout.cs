@@ -1,4 +1,4 @@
-// GuideApp's layout, in code: seven buttons as a grid of tiles, the answer under them, and the legend. What the view
+// GuideApp's layout, in code: its buttons as a grid of tiles that scrolls sideways, the answer under them, and the legend. What the view
 // does is in MainView.cs.
 using Adk360.Controls;
 using Avalonia;

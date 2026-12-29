@@ -24,7 +24,7 @@ dotnet run --project samples/input/InputApp/InputApp.csproj -c Release
 | [`ui/FormApp`](#formapp) | Avalonia's own `Button`, `CheckBox`, `Slider`, `ComboBox`, `ListBox`, `TabControl` and the like, worked with a controller |
 | [`ui/ImagesApp`](#imagesapp) | a PNG from the app's folder, decoded on a thread, `Gradients`, placeholders |
 | [`ui/AnimationApp`](#animationapp) | a transition, a keyframe animation, motion from `XboxApp.Frame` |
-| [`system/GuideApp`](#guideapp) | XAM's message box, keyboard and notification popup (`Guide`), `OverlayDialog`, the console's language and clock, starting again |
+| [`system/GuideApp`](#guideapp) | XAM's message box, keyboard and notification popup (`Guide`), `OverlayDialog`, the console's language and clock, profiles, starting again or another title |
 | [`storage/StorageApp`](#storageapp) | files in the app's folder with `System.IO`, and the other drives |
 | [`network/NetworkApp`](#networkapp) | HTTPS and HTTP requests with `HttpClient` |
 | [`media/VideoApp`](#videoapp) | a video with its sound, subtitles and spectrum: `MediaPlayer` and `VideoView` (needs a profile with media) |
@@ -225,8 +225,10 @@ the clock and counts the frames drawn a second.
 task answered when the dialog closes (null when it's cancelled). The message box has up to three buttons to pick from.
 `Guide.ShowNotification` shows a popup that goes by itself. `OverlayDialog`, beside them, is drawn by the app
 itself. Three more tiles show the console's language and region (`ConsoleLanguage`), have its clock set if it's wrong
-(`ConsoleClock`), and start the app again (`XboxApp.Restart`). [The console's own features](console.md) has each. The check
-answers only the overlays: XAM's dialogs wait for a person.
+(`ConsoleClock`), and start the app again (`XboxApp.Restart`). After 1.3.1 the grid scrolls sideways to more: who is
+signed in (`ConsoleProfile`), the sign-in dialog, the keyboard's modes, the popup icons, starting a title with launch
+data (`XboxApp.Launch`, here the app itself) and the pass-code box. [The console's own features](console.md) has each.
+The check answers only the overlays: XAM's dialogs wait for a person.
 
 ![GuideApp: seven tiles, from the message box and the keyboard to the language, the clock and starting again](images/guide.png){ .adk-sample-shot width="960" height="540" loading="lazy" }
 

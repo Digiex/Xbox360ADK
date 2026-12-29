@@ -1219,6 +1219,12 @@ static class Check
         Is("clock: nothing to do on a PC", ConsoleClock.EnsureAsync() is { IsCompletedSuccessfully: true, Result: true }, true);
     }
 
+    static bool Throws<T>(Action call) where T : Exception
+    {
+        try { call(); return false; }
+        catch (T) { return true; }
+    }
+
     static void Languages()
     {
         Is("a notification off the console says it wasn't shown", Guide.ShowNotification("x"), false);
@@ -1227,6 +1233,20 @@ static class Check
         Is("notifications: the position it was given stays", Guide.NotificationPosition, NotificationPosition.TopRight);
         Guide.NotificationPosition = null;
         Is("notifications: null leaves the position", Guide.NotificationPosition, NotificationPosition.TopRight);
+        Is("notifications: a delay off the console says it wasn't taken", Guide.DelayNotifications(TimeSpan.FromSeconds(1)), false);
+        Is("profiles: nobody off the console", ConsoleProfile.SignedIn.Count, 0);
+        Is("profiles: no profile at a controller off the console", ConsoleProfile.Get(0), null);
+        Is("profiles: no profile at a controller there isn't", ConsoleProfile.Get(7), null);
+        Is("sign-in: one to four profiles", Throws<ArgumentOutOfRangeException>(() => Guide.ShowSigninAsync(5)), true);
+        Is("sign-in: the console's own", Throws<PlatformNotSupportedException>(() => Guide.ShowSigninAsync()), true);
+        Is("launch: no launch data off the console", XboxApp.LaunchData.Length, 0);
+        Is("launch: a title that isn't there", Throws<System.IO.FileNotFoundException>(() => XboxApp.Launch("/game:/nothing-here.xex")), true);
+        Is("launch: launch data over 1020 bytes", Throws<ArgumentException>(() => XboxApp.Launch(Environment.ProcessPath, new byte[1021])), true);
+        Is("keyboard modes: the console's values", (int)KeyboardMode.Password, 0x80);
+        Is("notification icons: the default is the one a plain popup has", (int)NotificationIcon.Default, Guide.StarNotification);
+        Is("a notification with an icon off the console says it wasn't shown", Guide.ShowNotification("x", NotificationIcon.Message), false);
+        Is("pass code: the digits the box shows", string.Concat(new ushort[] { 0x5806, 0x5805, 0x5804, 0x5807, 0x5812, 0x5810, 0x5811, 0x5813, 0x5802, 0x5803 }.Select(Guide.PasscodeDigit)), "1234567890");
+        Is("pass code: A isn't a digit", Guide.PasscodeDigit(0x5800), '\0');
         string Rank(uint language, uint locale) =>
             string.Join(' ', ConsoleLanguage.Rank(ConsoleLanguage.LanguageOf(language), ConsoleLanguage.RegionOf(locale), true));
         Is("languages: English menus in Finland", Rank(1, 11), "fi en-FI en");

@@ -44,6 +44,60 @@ public enum MessageBoxIcon
 }
 
 /// <summary>
+/// What the console's keyboard is for (<see cref="Guide.ShowKeyboardAsync(string, string, KeyboardMode, string, int, int)"/>):
+/// the keys it starts with, and for <see cref="Password"/>, text shown as dots.
+/// </summary>
+public enum KeyboardMode
+{
+    /// <summary>The keyboard of the console's language.</summary>
+    Default = 0,
+    /// <summary>Every Latin key.</summary>
+    Full = 1,
+    /// <summary>An e-mail address.</summary>
+    Email = 2,
+    /// <summary>A gamertag.</summary>
+    Gamertag = 4,
+    /// <summary>A phone number.</summary>
+    Phone = 8,
+    /// <summary>A network address.</summary>
+    IpAddress = 0x10,
+    /// <summary>Digits.</summary>
+    Numeric = 0x20,
+    /// <summary>Letters.</summary>
+    Alphabet = 0x40,
+    /// <summary>A password: what is typed shows as dots.</summary>
+    Password = 0x80,
+}
+
+/// <summary>
+/// The icon of one of the console's popups (<see cref="Guide.ShowNotification(string, NotificationIcon)"/>): the ones
+/// of the console's that show an app's own text as it is.
+/// </summary>
+/// <remarks>
+/// The console has more kinds of popup, each with a number
+/// (<see cref="Guide.ShowNotification(string, int)"/> takes any), but the others put the text into a sentence of the
+/// console's own, in the console's language, or show a text of their own: 12 "(text) downloaded", 32 "Can't download
+/// (text)", 33 "Download stopped for (text)", 31 "(text) Ready to play" and 76 "Updating (text)" have the download
+/// icon, and the Guide button opens the console's downloads while one is up; 7 is "(text) signed in" and 6 "(text)
+/// signed out". Numbers the console has no popup for show nothing.
+/// </remarks>
+public enum NotificationIcon
+{
+    /// <summary>The icon the console shows for a player marked as preferred; the kit's default.</summary>
+    Default = 14,
+    /// <summary>An envelope, as for a message.</summary>
+    Message = 3,
+    /// <summary>The icon the console shows for a song starting to play.</summary>
+    Music = 13,
+    /// <summary>The icon the console shows for a player marked as avoided.</summary>
+    Avoid = 15,
+    /// <summary>The icon the console shows for a complaint filed.</summary>
+    Complaint = 16,
+    /// <summary>The icon the console shows for a profile signing in.</summary>
+    Profile = 34,
+}
+
+/// <summary>
 /// Where on the screen the console shows its popups (<see cref="Guide.NotificationPosition"/>).
 /// </summary>
 public enum NotificationPosition
@@ -119,8 +173,10 @@ public static unsafe class Guide
     [DllImport(Xam, EntryPoint = "#650")] static extern nint XamNotifyCreateListener(ulong areas, uint maxVersion);
     [DllImport(Xam, EntryPoint = "#651")] static extern int XNotifyGetNext(nint listener, uint matchId, uint* id, uint* param);
     [DllImport(Xam, EntryPoint = "#652")] static extern void XNotifyPositionUI(uint position);
+    [DllImport(Xam, EntryPoint = "#653")] static extern uint XNotifyDelayUI(uint milliseconds);
     [DllImport(Xam, EntryPoint = "#656")]
     static extern void XNotifyQueueUI(uint type, uint userIndex, ulong priority, char* text, void* context);
+    [DllImport(Xam, EntryPoint = "#700")] static extern uint XamShowSigninUI(uint users, uint flags);
     [DllImport(Xam, EntryPoint = "#705")]
     static extern uint XamShowKeyboardUI(uint userIndex, uint flags, char* defaultText, char* title, char* description,
         char* text, uint textChars, Overlapped* overlapped);
@@ -160,12 +216,12 @@ public static unsafe class Guide
     static readonly List<Call> calls = new();
 
     // Whether a dialog the app or the kit asked for is still up.
-    internal static bool HasDialogs => calls.Count > 0;
+    internal static bool HasDialogs => calls.Count > 0 || signinDialogs > 0;
 
     /// <summary>
     /// Whether the Guide or one of XAM's dialogs is showing, or a dialog the app asked for hasn't been answered yet.
     /// </summary>
-    public static bool IsVisible => open || calls.Count > 0;
+    public static bool IsVisible => open || calls.Count > 0 || signinDialogs > 0;
 
     /// <summary>
     /// Whether XAM may be drawing over the app: while <see cref="IsVisible"/>, and for 8 s after the app starts and after
@@ -237,6 +293,76 @@ public static unsafe class Guide
         return answer.Task;
     }
 
+    // The box asks for a pass code, four presses, in place of a button; and asks for it twice, to be sure of a new one.
+    const uint PasscodeMode = 0x10000, VerifyPasscodeMode = 0x20000;
+
+    /// <summary>
+    /// Shows the console's message box asking for a pass code: four presses of the controller's buttons, as the console's
+    /// own parental controls take. For a lock of the app's own; the app keeps and compares the code itself.
+    /// The box shows a digit beside each button it takes, and the code is those digits: 1 the left trigger, 2 the left
+    /// bumper, 3 the right bumper, 4 the right trigger, 5 left, 6 up, 7 down and 8 right on the D-pad, 9 X and 0 Y.
+    /// </summary>
+    /// <param name="title">The box's title: the console shows 42 characters.</param>
+    /// <param name="text">The message: the console shows 383 characters.</param>
+    /// <param name="verify">Whether the box asks for the code a second time and takes it only when both are the same:
+    /// for setting a new code.</param>
+    /// <param name="userIndex">The user (0-3) whose controller answers; -1, the default, as
+    /// <see cref="ShowMessageBoxAsync"/> takes it.</param>
+    /// <returns>The four digits entered, as the box shows them ("9023" for X, Y, LB, RB), or null when the box was
+    /// cancelled with B.</returns>
+    /// <exception cref="GuideAlreadyVisibleException">The Guide or another dialog is up.</exception>
+    /// <exception cref="PlatformNotSupportedException">This isn't the console.</exception>
+    public static Task<string> ShowPasscodeAsync(string title, string text, bool verify = false,
+        int userIndex = -1)
+    {
+        Call call = Call.Begin(4 * sizeof(ushort));
+        new Span<byte>(call.Answer, 4 * sizeof(ushort)).Clear();
+        char** labels = (char**)call.Alloc(sizeof(char*));
+        labels[0] = call.String("OK", MaxLabel);
+        uint returned = XamShowMessageBoxUI(User(userIndex), call.String(title, MaxLabel), call.String(text, MaxText), 1, labels, 0,
+            verify ? VerifyPasscodeMode : PasscodeMode, (uint*)call.Answer, call.Overlapped);
+        var answer = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        call.Done = result =>
+        {
+            if (result != ErrorSuccess)
+            {
+                answer.SetResult(null);
+                return;
+            }
+            ushort* keys = (ushort*)call.Answer;
+            string digits = "";
+            for (int i = 0; i < 4; i++)
+            {
+                if (PasscodeDigit(keys[i]) is not '\0' and char digit)
+                    digits += digit;
+            }
+            LastPasscodeKeys = $"{keys[0]:X4} {keys[1]:X4} {keys[2]:X4} {keys[3]:X4}";
+            answer.SetResult(digits.Length == 4 ? digits : null);
+        };
+        call.Start(returned);
+        return answer.Task;
+    }
+
+    internal static string LastPasscodeKeys { get; private set; }
+
+    // The console's key codes for the controller's buttons, as a pass code has them.
+    // The digit the box shows beside each button, from the console's key code for it: 1 LT, 2 LB, 3 RB, 4 RT,
+    // 5 left, 6 up, 7 down, 8 right on the D-pad, 9 X, 0 Y.
+    internal static char PasscodeDigit(ushort key) => key switch
+    {
+        0x5806 => '1',
+        0x5805 => '2',
+        0x5804 => '3',
+        0x5807 => '4',
+        0x5812 => '5',
+        0x5810 => '6',
+        0x5811 => '7',
+        0x5813 => '8',
+        0x5802 => '9',
+        0x5803 => '0',
+        _ => '\0',
+    };
+
     /// <summary>
     /// Shows the console's on-screen keyboard.
     /// </summary>
@@ -252,6 +378,26 @@ public static unsafe class Guide
     /// <exception cref="GuideAlreadyVisibleException">The Guide or another dialog is up.</exception>
     /// <exception cref="PlatformNotSupportedException">This isn't the console.</exception>
     public static Task<string> ShowKeyboardAsync(string title, string description, string defaultText = "",
+        int maxLength = 256, int userIndex = -1) =>
+        ShowKeyboardAsync(title, description, KeyboardMode.Default, defaultText, maxLength, userIndex);
+
+    /// <summary>
+    /// Shows the console's on-screen keyboard for a kind of text: digits, an e-mail address, a password.
+    /// </summary>
+    /// <param name="title">The keyboard's title.</param>
+    /// <param name="description">The line under the title, saying what to type.</param>
+    /// <param name="mode">What is typed: the keys the keyboard starts with, and dots for a password. On a PC
+    /// (<see cref="DesktopKeyboard"/>) it changes nothing.</param>
+    /// <param name="defaultText">The text the keyboard starts with.</param>
+    /// <param name="maxLength">The most characters the text may have.</param>
+    /// <param name="userIndex">The user (0-3) whose controller types; -1, the default, for the controller that last
+    /// pressed a button (<see cref="Adk360.Input.GamePadInputs.LastUserIndex"/>), or before any has, the first user
+    /// signed in (user 0 when nobody is).</param>
+    /// <returns>The text accepted, or null when the keyboard was cancelled.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxLength"/> is less than 1.</exception>
+    /// <exception cref="GuideAlreadyVisibleException">The Guide or another dialog is up.</exception>
+    /// <exception cref="PlatformNotSupportedException">This isn't the console.</exception>
+    public static Task<string> ShowKeyboardAsync(string title, string description, KeyboardMode mode, string defaultText = "",
         int maxLength = 256, int userIndex = -1)
     {
         if (maxLength < 1)
@@ -260,7 +406,7 @@ public static unsafe class Guide
             return DesktopKeyboard(title, description, defaultText, maxLength);
         Call call = Call.Begin((maxLength + 1) * sizeof(char));
         char* text = (char*)call.Answer;
-        uint returned = XamShowKeyboardUI(User(userIndex), 0, call.String(defaultText), call.String(title),
+        uint returned = XamShowKeyboardUI(User(userIndex), (uint)mode, call.String(defaultText), call.String(title),
             call.String(description), text, (uint)(maxLength + 1), call.Overlapped);
         var answer = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         call.Done = result => answer.SetResult(result == ErrorSuccess ? new string(text, 0, Length(text, maxLength)) : null);
@@ -269,9 +415,89 @@ public static unsafe class Guide
     }
 
     /// <summary>
-    /// The icon <see cref="ShowNotification(string, int)"/> shows by default: a star.
+    /// Shows the console's sign-in dialog, where the user picks a profile, or makes one, for a controller.
+    /// </summary>
+    /// <remarks>
+    /// The dialog doesn't say what was chosen: read <see cref="ConsoleProfile.SignedIn"/> once the task is done, or take
+    /// <see cref="SigninChanged"/>, which is raised for every sign-in however it came about.
+    /// </remarks>
+    /// <param name="users">How many profiles the dialog asks for, 1 to 4: it shows that many panes.</param>
+    /// <param name="localOnly">Whether the dialog offers only signing in on the console, without Xbox LIVE.</param>
+    /// <returns>A task that is done when the dialog has closed, whether or not anyone signed in.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="users"/> isn't 1 to 4.</exception>
+    /// <exception cref="GuideAlreadyVisibleException">The Guide or another dialog is up, or the console refused.</exception>
+    /// <exception cref="PlatformNotSupportedException">This isn't the console.</exception>
+    public static Task ShowSigninAsync(int users = 1, bool localOnly = false)
+    {
+        if (users < 1 || users > 4)
+            throw new ArgumentOutOfRangeException(nameof(users));
+        Listen();
+        if (noXam)
+            throw new PlatformNotSupportedException("the console's dialogs need XAM: this isn't the console");
+        if (IsVisible)
+            throw new GuideAlreadyVisibleException();
+        if (XamShowSigninUI((uint)users, localOnly ? 1u : 0) != ErrorSuccess)
+            throw new GuideAlreadyVisibleException();
+        // XAM has no call to wait on here: the dialog is up from when its UI opens to when it closes. One that never
+        // opens (XAM had nothing to show) is done after a moment.
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        bool opened = open;
+        long asked = Environment.TickCount64;
+        Action<bool> changed = null;
+        Action tick = null;
+        void Finish()
+        {
+            IsSystemUiOpenChanged -= changed;
+            XboxApp.Frame -= tick;
+            signinDialogs--;
+            done.TrySetResult();
+        }
+        changed = isOpen =>
+        {
+            if (isOpen)
+                opened = true;
+            else if (opened)
+                Finish();
+        };
+        tick = () =>
+        {
+            if (!opened && Environment.TickCount64 - asked > SigninOpensMs)
+                Finish();
+        };
+        signinDialogs++;
+        IsSystemUiOpenChanged += changed;
+        XboxApp.Frame += tick;
+        return done.Task;
+    }
+
+    // How long a sign-in dialog may take to open before it's taken not to have.
+    const int SigninOpensMs = 3000;
+    static int signinDialogs;
+
+    /// <summary>
+    /// The icon <see cref="ShowNotification(string, int)"/> shows by default: <see cref="NotificationIcon.Default"/>'s
+    /// number.
     /// </summary>
     public const int StarNotification = 14;
+
+    /// <summary>
+    /// Shows one of the console's notification popups with one of its icons.
+    /// </summary>
+    /// <param name="text">The text: the console shows 119 characters.</param>
+    /// <param name="icon">The icon.</param>
+    /// <returns>True on the console, which doesn't say whether it shows it; false off it.</returns>
+    public static bool ShowNotification(string text, NotificationIcon icon) => ShowNotification(text, (int)icon);
+
+    /// <summary>
+    /// Shows one of the console's notification popups with one of its icons, at a place on the screen: sets
+    /// <see cref="NotificationPosition"/> first, so the popups after it come up there too.
+    /// </summary>
+    /// <param name="text">The text: the console shows 119 characters.</param>
+    /// <param name="position">Where on the screen.</param>
+    /// <param name="icon">The icon.</param>
+    /// <returns>True on the console, which doesn't say whether it shows it; false off it.</returns>
+    public static bool ShowNotification(string text, NotificationPosition position, NotificationIcon icon) =>
+        ShowNotification(text, position, (int)icon);
 
     // XAM may read a popup's text after the call has returned, so the last few keep theirs; never freed.
     const int NotificationTexts = 8, MaxNotification = 119;
@@ -313,6 +539,24 @@ public static unsafe class Guide
     }
 
     /// <summary>
+    /// Holds the console's popups back for a time: none comes up until it has passed, and those asked for meanwhile
+    /// wait. For a moment that mustn't be covered, such as a video's first seconds.
+    /// </summary>
+    /// <param name="delay">How long, from now.</param>
+    /// <returns>True on the console when it took the delay; false off it.</returns>
+    public static bool DelayNotifications(TimeSpan delay)
+    {
+        try
+        {
+            return XNotifyDelayUI((uint)Math.Clamp(delay.TotalMilliseconds, 0, uint.MaxValue)) == ErrorSuccess;
+        }
+        catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
     /// Shows one of the console's notification popups at a place on the screen: sets
     /// <see cref="NotificationPosition"/>, which stays for the popups after it, and shows it as
     /// <see cref="ShowNotification(string, int)"/> does.
@@ -339,6 +583,8 @@ public static unsafe class Guide
     /// <remarks>
     /// Can be called from any thread, while <see cref="XboxApp"/> runs. A user who has turned notifications off in the
     /// console's settings sees none, and the app isn't told, so a popup mustn't be the only place something is said.
+    /// A number the console has no popup for shows nothing, and on a development kit it stops the app at an assert:
+    /// <see cref="NotificationIcon"/> has the ones that are safe with any text.
     /// </remarks>
     /// <param name="text">The text, a short line: at most 119 characters are given to the console.</param>
     /// <param name="type">The console's number for the kind of notification, which sets its icon.</param>
@@ -375,7 +621,7 @@ public static unsafe class Guide
 
     /// <summary>
     /// On a PC (<see cref="XboxApp.RunDesktop{TApp}"/>), where there's no console's keyboard: what
-    /// <see cref="ShowKeyboardAsync"/> shows, given the title, the description, the text to start with and the most
+    /// <see cref="ShowKeyboardAsync(string, string, string, int, int)"/> shows, given the title, the description, the text to start with and the most
     /// characters. Adk360.Controls' OverlayKeyboard has one.
     /// </summary>
     public static Func<string, string, string, int, Task<string>> DesktopKeyboard { get; set; }

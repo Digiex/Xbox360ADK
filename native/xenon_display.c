@@ -16,6 +16,7 @@
 // return ints and pointers alone. The host is linked by dotnet-runtime-xenon's link_check.sh with V4X=1,
 // NATIVE='<these .c files>' and NATIVE_REGISTER=adk_native_register (tools\New-RuntimeProfile.ps1). This began as
 // dotnet-runtime-xenon's src/mono/xsdk/tests/xenon_display.c.
+#include <errno.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -31,6 +32,7 @@
 #include "xsdk/log.h"
 #include "xsdk/present.h"
 #include "xsdk/thread.h"
+#include "xsdk/xam.h"
 
 int mono_xsdk_pinvoke_register(const char *module, const char *name, void *address);
 
@@ -1253,6 +1255,21 @@ void *adk_native_log_sink(void)
 	return (void *)adk_log_line;
 }
 
+// XboxApp.Launch: ends the title and starts the .xex at path (game:\app.xex, hdd:\Apps\X\default.xex) with size_bytes
+// of launch data. Returns only when it can't, with errno's number.
+static int adk_launch(const char *path, const void *data, int size_bytes)
+{
+	if (xsdk_launch(path, data, (size_t)size_bytes) == 0)
+		return 0;
+	return errno ? errno : -1;
+}
+
+// XboxApp.LaunchData: the data the title was started with, up to size_bytes of it; returns its size.
+static int adk_launch_data(void *buffer, int size_bytes)
+{
+	return (int)xsdk_launch_data(buffer, (size_t)size_bytes);
+}
+
 int adk_native_register(void)
 {
 	static const struct {
@@ -1278,6 +1295,8 @@ int adk_native_register(void)
 		{ "xenon_pad_state", (void *)xenon_pad_state },
 		{ "xenon_thread_move", (void *)xenon_thread_move },
 		{ "adk_native_log_sink", (void *)adk_native_log_sink },
+		{ "adk_launch", (void *)adk_launch },
+		{ "adk_launch_data", (void *)adk_launch_data },
 	};
 	for (size_t i = 0; i < sizeof functions / sizeof functions[0]; i++) {
 		if (mono_xsdk_pinvoke_register("__Internal", functions[i].name, functions[i].address) != 0)

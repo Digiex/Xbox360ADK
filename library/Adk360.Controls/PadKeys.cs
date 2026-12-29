@@ -35,7 +35,7 @@ namespace Adk360.Controls
     /// <remarks>
     /// It acts only on a button no handler set <c>Handled</c> for, and only while one of Avalonia's controls has the
     /// focus, so the kit's controls and a page's own handlers come first. A on a <c>TextBox</c> opens the console's
-    /// keyboard (<see cref="Guide.ShowKeyboardAsync"/>) with its text, titled with its <c>PlaceholderText</c>. A page
+    /// keyboard (<see cref="Guide.ShowKeyboardAsync(string, string, string, int, int)"/>) with its text, titled with its <c>PlaceholderText</c>. A page
     /// gives one of its controls the focus first, with <see cref="FocusHelper.Focus"/>.
     /// </remarks>
     public static class PadKeys

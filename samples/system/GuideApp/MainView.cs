@@ -35,7 +35,17 @@ sealed partial class MainView : UserControl
     {
         NotificationPosition.TopRight, NotificationPosition.BottomRight, NotificationPosition.BottomLeft, NotificationPosition.TopLeft,
     };
-    int notifications;
+    static readonly KeyboardMode[] modes = { KeyboardMode.Numeric, KeyboardMode.Password, KeyboardMode.Email, KeyboardMode.Full };
+    int notifications, keyboards, icons;
+
+    static string Profiles()
+    {
+        var profiles = ConsoleProfile.SignedIn;
+        if (profiles.Count == 0)
+            return "Profiles: nobody is signed in";
+        return "Profiles: " + string.Join("; ", System.Linq.Enumerable.Select(profiles, p =>
+            $"{p.Gamertag} on controller {p.UserIndex + 1}{(p.IsOnline ? ", on Xbox LIVE" : "")}, id {p.OfflineXuid:X16}, picture {p.ReadPicture()?.Length ?? 0} bytes"));
+    }
 
     public MainView(double seconds)
     {
@@ -52,7 +62,16 @@ sealed partial class MainView : UserControl
             ("Language", "ConsoleLanguage"),
             ("Clock", "ConsoleClock.EnsureAsync"),
             ("Start again", "XboxApp.Restart"),
+            ("Profiles", "ConsoleProfile.SignedIn"),
+            ("Sign in", "Guide.ShowSigninAsync"),
+            ("Keyboard, modes", "KeyboardMode"),
+            ("Notification icons", "NotificationIcon"),
+            ("Launch", "XboxApp.Launch"),
+            ("Pass code", "Guide.ShowPasscodeAsync"),
         };
+        // What the title that started this one handed over (the Launch tile starts the app itself, with a line).
+        if (XboxApp.LaunchData is { Length: > 0 } data)
+            answer.Text = $"Launch data: \"{System.Text.Encoding.UTF8.GetString(data)}\"";
         actions.ItemInvoked += async (_, _) => await Open(actions.SelectedIndex);
         FocusHelper.Focus(actions);
 
@@ -120,6 +139,37 @@ sealed partial class MainView : UserControl
                     if (await OverlayDialog.ShowAsync("Start again?", "The app ends and starts again.", new[] { "Start again", "Stay" }, focusButton: 1) == 0)
                         XboxApp.Restart();
                     answer.Text = "Start again: stayed";
+                    break;
+                case 7:
+                    // Who is signed in: a name, an id to keep a user's data under, and the picture's PNG.
+                    answer.Text = Profiles();
+                    break;
+                case 8:
+                    // The console's own dialog; the task is done when it has closed.
+                    await Guide.ShowSigninAsync();
+                    answer.Text = Profiles();
+                    break;
+                case 9:
+                    // Another kind of text each time: digits, a password (dots), an e-mail address, every key.
+                    KeyboardMode mode = modes[keyboards++ % modes.Length];
+                    string typed = await Guide.ShowKeyboardAsync("GuideApp", $"KeyboardMode.{mode}", mode);
+                    answer.Text = typed == null ? $"Keyboard, {mode}: cancelled" : $"Keyboard, {mode}: \"{typed}\"";
+                    break;
+                case 10:
+                    // The next of the console's icons each time.
+                    var icon = Enum.GetValues<NotificationIcon>()[icons++ % Enum.GetValues<NotificationIcon>().Length];
+                    Guide.ShowNotification($"NotificationIcon.{icon}", icon);
+                    answer.Text = $"Notification icon: {icon}";
+                    break;
+                case 11:
+                    // Ends the app and starts another title: here the app itself, with a line it shows when it's up.
+                    XboxApp.Launch("/game:/default.xex", System.Text.Encoding.UTF8.GetBytes($"handed over at {DateTime.Now:HH:mm:ss}"));
+                    answer.Text = "Launch: starting…";
+                    break;
+                case 12:
+                    // Four presses, as the digits the box shows beside the buttons; the app keeps and compares the code.
+                    string code = await Guide.ShowPasscodeAsync("GuideApp", "Enter a pass code.");
+                    answer.Text = code == null ? "Pass code: cancelled" : $"Pass code: {code}";
                     break;
                 default:
                     int? chosen = await OverlayDialog.ShowAsync("GuideApp", "The kit's dialog, drawn by the app.", new[] { "Yes", "No" });

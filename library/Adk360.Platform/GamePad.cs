@@ -162,7 +162,7 @@ public sealed class GamePadButtonEventArgs : RoutedEventArgs
     /// <summary>
     /// The controller the button is on, 0 to 3 (the quadrant of its ring of light, top left first), as the Silverlight
     /// runtime's <c>PlayerIndex</c> gave it; -1 for an event raised by code rather than read from a controller. It
-    /// can be given to <see cref="Adk360.Platform.Guide.ShowKeyboardAsync"/> as its <c>userIndex</c>, -1 meaning the
+    /// can be given to <see cref="Adk360.Platform.Guide.ShowKeyboardAsync(string, string, string, int, int)"/> as its <c>userIndex</c>, -1 meaning the
     /// controller that last pressed a button there. A button of the media remote, or a USB keyboard's key that acts as
     /// one, carries the controller that last pressed a button.
     /// </summary>
