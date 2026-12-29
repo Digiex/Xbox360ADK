@@ -2140,7 +2140,7 @@ JIT. They're copied now.</p>
 they have <code>aot\compiler.xex</code> and <code>aot\host.xex</code>, and the default build, images in <code>.ni.dll</code> files, needs nothing
 else. Making a profile ready yourself, and <code>-NoDll</code> or <code>-Relink</code>, which link the host in WSL, need the
 runtime built from source (<a href="../building-from-source/">Building from source</a>). An older release's profile isn't ready,
-and <code>-Aot</code> stops with a message saying so.</p>
+and an AOT build stops with a message saying so.</p>
 <p>AOT needs the runtime built with Mono's AOT compiler, as well as the plain runtime:</p>
 <div class="highlight"><pre><span></span><code><span class="nv">AOT</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="nv">XSDK</span><span class="o">=</span>~/xsdk<span class="w"> </span>bash<span class="w"> </span>src/mono/xsdk/build.sh
 </code></pre></div>
