@@ -2124,7 +2124,7 @@ it each of the stick's events: <code>Moved(e, out bool isRepeat)</code> returns 
 <h2 id="avalonias-own-controls">Avalonia's own controls<a class="headerlink" href="#avalonias-own-controls" title="Permanent link">&para;</a></h2>
 <p>A <code>Button</code>, a <code>Slider</code>, a <code>ListBox</code> and Avalonia's other controls take keys, not a controller's buttons. <code>PadKeys</code>, on with
 <code>XboxTheme</code>, gives the focused one the button nobody handled as its key: A is Enter, B is Escape, and the D-pad the arrows,
-or a move of the focus to the nearest control that way (<a href="../controls/#avalonias-own-controls">Controls</a>). After 1.3.1.</p>
+or a move of the focus to the nearest control that way (<a href="../controls/#avalonias-own-controls">Controls</a>). From 1.4.0.</p>
 <h2 id="scrolling-a-page">Scrolling a page<a class="headerlink" href="#scrolling-a-page" title="Permanent link">&para;</a></h2>
 <p>The right stick scrolls an Avalonia <code>ScrollViewer</code>, faster the further it's pushed, and a mouse's wheel does too. It's the
 <code>ScrollViewer</code> the focus is in, or else the nearest one to it on the page, so a page of text with nothing to focus scrolls
@@ -2180,7 +2180,7 @@ video is paused from the event:</p>
 </code></pre></div>
 <p><code>Guide.ShowNotification("Download finished")</code> shows one of the console's popups, which takes no controller and goes by
 itself. It can be called from any thread. A user can have notifications turned off, and the app isn't told. <code>Guide.NotificationPosition</code>
-says where on the screen popups come up, the console's own too (<a href="../console/#popups">The console</a>, after 1.3.1).</p>
+says where on the screen popups come up, the console's own too (<a href="../console/#popups">The console</a>, from 1.4.0).</p>
 <p>A dialog answers to one controller. <code>Guide.ShowKeyboardAsync</code>, <code>ShowMessageBoxAsync</code> and <code>OnScreenKeyboard</code>'s Y give it to
 the one that last pressed a button, or the <code>userIndex</code> they're given.</p>
 

@@ -1834,7 +1834,7 @@ at the repository's root; with it elsewhere, give its path after <code>dotnet pu
 <p>What an AOT build needs in a workflow you already have:</p>
 <ol>
 <li>the kit at 1.3.0 or later in the project file, <code>&lt;Project Sdk="Adk360.Sdk/1.3.0"&gt;</code>;</li>
-<li><code>-p:Adk360Aot=true</code> on <code>dotnet publish</code> (versions after 1.3.1 compile a Release build ahead of time without it);</li>
+<li><code>-p:Adk360Aot=true</code> on <code>dotnet publish</code> (versions from 1.4.0 compile a Release build ahead of time without it);</li>
 <li>an x64 Ubuntu (or Windows) runner, with Xvfb on Ubuntu: xenia-edge wants a display, even with nothing drawn;</li>
 <li>the <code>actions/cache</code> step, which isn't required but saves minutes on every build.</li>
 </ol>

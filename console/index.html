@@ -1973,7 +1973,7 @@ invariant culture on the console. On a PC, these are Windows' language and regio
 </code></pre></div>
 <p>The box takes 42 characters of title, 42 of each button and 383 of text. For more buttons, or the app's own look, the kit has
 <a href="../controls/#a-dialog"><code>OverlayDialog</code></a>, which the app draws itself.</p>
-<p>After 1.3.1, the box can ask for a pass code instead: four presses of the controller's buttons, triggers and D-pad,
+<p>From 1.4.0, the box can ask for a pass code instead: four presses of the controller's buttons, triggers and D-pad,
 as the console's own parental controls take. The box shows a digit beside each button, and the answer is those four
 digits. The app keeps and compares the code itself:</p>
 <div class="highlight"><pre><span></span><code><span class="kt">string</span><span class="w"> </span><span class="n">code</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">Guide</span><span class="p">.</span><span class="n">ShowPasscodeAsync</span><span class="p">(</span><span class="s">"Locked"</span><span class="p">,</span><span class="w"> </span><span class="s">"Enter the pass code."</span><span class="p">);</span>
@@ -2019,7 +2019,7 @@ digits. The app keeps and compares the code itself:</p>
 <span class="w">    </span><span class="n">SaveName</span><span class="p">(</span><span class="n">name</span><span class="p">);</span>
 </code></pre></div>
 <p><a href="../controls/#typing"><code>OnScreenKeyboard</code></a> is one that's part of the app's own screen, as a search page has.</p>
-<p>After 1.3.1, a <code>KeyboardMode</code> says what is typed, and the keyboard opens with the keys for it:</p>
+<p>From 1.4.0, a <code>KeyboardMode</code> says what is typed, and the keyboard opens with the keys for it:</p>
 <div class="highlight"><pre><span></span><code><span class="kt">string</span><span class="w"> </span><span class="n">pin</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">Guide</span><span class="p">.</span><span class="n">ShowKeyboardAsync</span><span class="p">(</span><span class="s">"PIN"</span><span class="p">,</span><span class="w"> </span><span class="s">"Four digits."</span><span class="p">,</span><span class="w"> </span><span class="n">KeyboardMode</span><span class="p">.</span><span class="n">Numeric</span><span class="p">,</span><span class="w"> </span><span class="n">maxLength</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span>
 <span class="kt">string</span><span class="w"> </span><span class="n">password</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">Guide</span><span class="p">.</span><span class="n">ShowKeyboardAsync</span><span class="p">(</span><span class="s">"Password"</span><span class="p">,</span><span class="w"> </span><span class="s">"For your account."</span><span class="p">,</span><span class="w"> </span><span class="n">KeyboardMode</span><span class="p">.</span><span class="n">Password</span><span class="p">);</span>
 </code></pre></div>
@@ -2032,7 +2032,7 @@ last pressed a button, unless given a <code>userIndex</code>.</p>
 </code></pre></div>
 <p>The console's own popup, which takes no controller and goes by itself. It can be called from any thread. A user can have
 notifications turned off, and the app isn't told.</p>
-<p>After 1.3.1, the app says where on the screen popups come up, so they stay clear of its own content:</p>
+<p>From 1.4.0, the app says where on the screen popups come up, so they stay clear of its own content:</p>
 <div class="highlight"><pre><span></span><code><span class="n">Guide</span><span class="p">.</span><span class="n">NotificationPosition</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">NotificationPosition</span><span class="p">.</span><span class="n">TopRight</span><span class="p">;</span>
 </code></pre></div>
 <p>The places are the four corners, the middle of each side and <code>Center</code>. The console keeps one position for the whole
@@ -2099,7 +2099,7 @@ covered; the ones asked for meanwhile come up afterwards.</p>
 </code></pre></div>
 <p><a href="../input/#the-guide">Input</a> has the details.</p>
 <h2 id="profiles">Profiles<a class="headerlink" href="#profiles" title="Permanent link">&para;</a></h2>
-<p>After 1.3.1, <code>ConsoleProfile</code> says who is signed in: a name to greet, an id to keep a user's own settings under, and
+<p>From 1.4.0, <code>ConsoleProfile</code> says who is signed in: a name to greet, an id to keep a user's own settings under, and
 the picture.</p>
 <div class="highlight"><pre><span></span><code><span class="k">foreach</span><span class="w"> </span><span class="p">(</span><span class="n">ConsoleProfile</span><span class="w"> </span><span class="n">profile</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">ConsoleProfile</span><span class="p">.</span><span class="n">SignedIn</span><span class="p">)</span>
 <span class="w">    </span><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">$"{profile.Gamertag} on controller {profile.UserIndex + 1}"</span><span class="p">);</span>
@@ -2129,7 +2129,7 @@ when the dialog has closed, whether or not anyone signed in. <code>localOnly: tr
 <p>BACK and START held together for a second end the app, wherever it is. <code>XboxApp.ExitOnBackAndStart = false</code> turns that off, and
 <code>XboxApp.Exit()</code> ends the app from code.</p>
 <h2 id="starting-another-title">Starting another title<a class="headerlink" href="#starting-another-title" title="Permanent link">&para;</a></h2>
-<p>After 1.3.1, <code>XboxApp.Launch</code> ends the app and starts another title in its place, for a launcher or an app that hands
+<p>From 1.4.0, <code>XboxApp.Launch</code> ends the app and starts another title in its place, for a launcher or an app that hands
 over to another:</p>
 <div class="highlight"><pre><span></span><code><span class="n">XboxApp</span><span class="p">.</span><span class="n">Launch</span><span class="p">(</span><span class="s">"/hdd:/Apps/Other/default.xex"</span><span class="p">);</span>
 <span class="n">XboxApp</span><span class="p">.</span><span class="n">Launch</span><span class="p">(</span><span class="s">"/game:/default.xex"</span><span class="p">,</span><span class="w"> </span><span class="n">Encoding</span><span class="p">.</span><span class="n">UTF8</span><span class="p">.</span><span class="n">GetBytes</span><span class="p">(</span><span class="s">"open:settings"</span><span class="p">));</span><span class="w">     </span><span class="c1">// with launch data, here to itself</span>

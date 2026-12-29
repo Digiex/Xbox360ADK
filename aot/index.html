@@ -2042,8 +2042,8 @@ and 39.2 s; its 31 checks used 1.8 MB of the host's JIT pool where that one used
 <p><code>-p:Adk360Aot=false</code>, or <code>&lt;Adk360Aot&gt;false&lt;/Adk360Aot&gt;</code> in the project file, makes either build run through the
 JIT alone.</p>
 <div class="admonition note">
-<p class="admonition-title">After 1.3.1</p>
-<p>This is how the kit builds in versions after 1.3.1. In 1.3.1 and before, only <code>dotnet publish -p:Adk360Aot=true</code>
+<p class="admonition-title">From 1.4.0</p>
+<p>This is how the kit builds in versions from 1.4.0. In 1.3.1 and before, only <code>dotnet publish -p:Adk360Aot=true</code>
 compiles ahead of time, it compiles the framework's images itself (two to three minutes the first time), and a
 compile that fails stops the build.</p>
 </div>
@@ -2055,7 +2055,7 @@ compile that fails stops the build.</p>
 </ul>
 <p><strong>What it costs:</strong></p>
 <ul>
-<li><strong>The package is larger.</strong> HelloApp's is 87 MB instead of 46 MB, with every method of ten assemblies compiled (eleven after 1.3.1, about 3 MB more). An
+<li><strong>The package is larger.</strong> HelloApp's is 87 MB instead of 46 MB, with every method of ten assemblies compiled (eleven from 1.4.0, about 3 MB more). An
     <a href="#compiled-from-a-profile">AOT profile</a> recorded from the app brings that down, and starts it faster still.</li>
 <li><strong>Once an app is running, AOT code is about as fast as the JIT's.</strong> On a devkit the Avalonia bench's managed work was
     a little slower with AOT. The details are in dotnet-runtime-xenon's <code>src/mono/xsdk/CONSOLE.md</code>, under "Ahead of time"
@@ -2066,7 +2066,7 @@ compile that fails stops the build.</p>
 <li><strong>It takes the images that come with the kit.</strong> CoreLib, <code>System.Linq</code>, <code>System.Collections</code>, Avalonia's four,
       SkiaSharp and the kit's own libraries are the same in every app, so the kit brings their images compiled already
       (<a href="#the-images-that-come-with-the-kit">below</a>).</li>
-<li><strong>It compiles the app's own assembly</strong>, and after 1.3.1 the libraries it references, in xenia-edge on the PC, which it downloads if you have none set
+<li><strong>It compiles the app's own assembly</strong>, and from 1.4.0 the libraries it references, in xenia-edge on the PC, which it downloads if you have none set
       (<a href="#the-xenia-it-compiles-on">The xenia it compiles on</a>). HelloApp's takes about 10 seconds. The image is kept, so a
       build with no change to the code compiles nothing.</li>
 <li><strong>If that compile fails</strong>, the build warns (<code>ADK1002</code>) and still makes the package. The app then compiles its own
@@ -2084,7 +2084,7 @@ project file turns it off.</p>
 <code>aot\images</code>, the image of each assembly every app has alike: <code>System.Private.CoreLib</code>, <code>System.Linq</code>,
 <code>System.Collections</code>, <code>Avalonia.Base</code>, <code>Avalonia.Controls</code>, <code>Avalonia.Skia</code>, <code>Avalonia.Themes.Simple</code>, <code>SkiaSharp</code>, and in
 the package <code>Adk360.Platform</code>, <code>Adk360.Controls</code> and <code>Adk360.NativeImages</code>. They're 45 MB; without
-<code>Avalonia.Themes.Simple</code>'s 2.7 MB, which is new after 1.3.1, they were 42 MB and about 12.5 MB of the package's download.
+<code>Avalonia.Themes.Simple</code>'s 2.7 MB, which is new from 1.4.0, they were 42 MB and about 12.5 MB of the package's download.
 <code>Avalonia.Themes.Simple</code> is there for the controls <code>XboxTheme</code> leaves to <code>SimpleTheme</code>
 (<a href="../controls/#avalonias-own-controls">Controls</a>): with its image FormApp's page of them showed in 1.6 s in xenia-edge
 instead of 2.6 to 3.1 s, and an app's 11 or 12 images loaded in the same 0.19 to 0.22 s (two runs each, 2026-12-28).</p>
@@ -2168,10 +2168,10 @@ dark box below the middle, its dots counting: the compiler's host draws it when 
 <p><strong>Which assemblies get images.</strong> By default:</p>
 <ul>
 <li>the app's own assembly;</li>
-<li>after 1.3.1, the assemblies the app brings itself: those of its project references and of its NuGet packages (and of
+<li>from 1.4.0, the assemblies the app brings itself: those of its project references and of its NuGet packages (and of
     the packages those need). <code>&lt;Adk360AotReferences&gt;false&lt;/Adk360AotReferences&gt;</code> leaves them to the JIT, as before;</li>
 <li><code>Adk360.Platform</code>, <code>Adk360.Controls</code> and <code>Adk360.NativeImages</code>;</li>
-<li><code>Avalonia.Base</code>, <code>Avalonia.Controls</code>, <code>Avalonia.Skia</code>, <code>Avalonia.Themes.Simple</code> (after 1.3.1) and <code>SkiaSharp</code>;</li>
+<li><code>Avalonia.Base</code>, <code>Avalonia.Controls</code>, <code>Avalonia.Skia</code>, <code>Avalonia.Themes.Simple</code> (from 1.4.0) and <code>SkiaSharp</code>;</li>
 <li><code>System.Private.CoreLib</code>, <code>System.Linq</code> and <code>System.Collections</code>.</li>
 </ul>
 <p>The app's references are compiled on its build, each by itself, and cached like its own assembly. One that doesn't
@@ -2328,7 +2328,7 @@ app's first 150 seconds to <code>app.aotprofile</code> beside <code>default.xex<
   <code>aotprofile.py stats A B</code> tells how many methods B lists that A doesn't.</p>
 </li>
 </ol>
-<p>An assembly the recorded run called nothing of gets no image at all (after 1.3.1; before, an image with no code in it,
+<p>An assembly the recorded run called nothing of gets no image at all (from 1.4.0; before, an image with no code in it,
 still loaded at every start). It runs through the JIT if something of it is called after all, and the console doesn't
 compile it at the first start: that's only for a build with no profile. HelloApp uses none of the controls that take
 <code>SimpleTheme</code>'s templates, so its profile build has no <code>Avalonia.Themes.Simple</code> image: eleven images, where a build
@@ -2549,7 +2549,7 @@ dashboard (not investigated; no other run was tried there).</p>
     is on the PC, and on the console itself for a plugin (below).</li>
 </ul>
 <h3 id="read-ahead-and-compressed-images">Read ahead, and compressed images<a class="headerlink" href="#read-ahead-and-compressed-images" title="Permanent link">&para;</a></h3>
-<p>Both are after 1.3.1.</p>
+<p>Both are from 1.4.0.</p>
 <p><strong>Read ahead.</strong> The console loads one image at a time, and for each it reads the file and only then checks its
 pages, so the drive waits while pages are checked and the processor while the drive reads. The host therefore reads
 the next image's file on one thread while the console loads the one before from memory on another. It holds two
@@ -2732,7 +2732,7 @@ images and the DLL.</p>
 <p>So the retail firmware has the load from memory and behaves as the devkit does: all 24 starts there ran VideoApp's
 21 checks and went back to the dashboard, and the 18 that could read their images ahead did.</p>
 <h3 id="one-file">One file<a class="headerlink" href="#one-file" title="Permanent link">&para;</a></h3>
-<p><em>After 1.3.1.</em> An AOT build puts what every app has alike into <code>default.xex</code>, after the XEX itself, each file
+<p><em>From 1.4.0.</em> An AOT build puts what every app has alike into <code>default.xex</code>, after the XEX itself, each file
 packed with LZ4: the runtime's libraries, Avalonia's and the kit's assemblies, their AOT images, and the host. The
 app's own assemblies and their images stay in files beside it, with those of its project references and NuGet
 packages. FormApp's 106 files become 11, and its package 36 MB where it was 87 MB. <code>Adk360SingleFile</code> says which:</p>
