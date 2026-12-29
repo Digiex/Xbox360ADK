@@ -1222,6 +1222,11 @@ static class Check
     static void Languages()
     {
         Is("a notification off the console says it wasn't shown", Guide.ShowNotification("x"), false);
+        Is("notifications: no position until the app sets one", Guide.NotificationPosition, null);
+        Is("a notification at a position off the console says it wasn't shown", Guide.ShowNotification("x", NotificationPosition.TopRight), false);
+        Is("notifications: the position it was given stays", Guide.NotificationPosition, NotificationPosition.TopRight);
+        Guide.NotificationPosition = null;
+        Is("notifications: null leaves the position", Guide.NotificationPosition, NotificationPosition.TopRight);
         string Rank(uint language, uint locale) =>
             string.Join(' ', ConsoleLanguage.Rank(ConsoleLanguage.LanguageOf(language), ConsoleLanguage.RegionOf(locale), true));
         Is("languages: English menus in Finland", Rank(1, 11), "fi en-FI en");

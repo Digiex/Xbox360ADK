@@ -31,6 +31,12 @@ sealed class ActionTiles : TileTemplateBase
 
 sealed partial class MainView : UserControl
 {
+    static readonly NotificationPosition[] corners =
+    {
+        NotificationPosition.TopRight, NotificationPosition.BottomRight, NotificationPosition.BottomLeft, NotificationPosition.TopLeft,
+    };
+    int notifications;
+
     public MainView(double seconds)
     {
         InitializeLayout();
@@ -62,7 +68,7 @@ sealed partial class MainView : UserControl
                 await open;
                 Checks.Check("A answers it", answer.Text == "Overlay dialog: Yes", answer.Text);
                 await Open(3);
-                Checks.Check("XAM takes a notification", answer.Text == "Notification: shown", answer.Text);
+                Checks.Check("XAM takes a notification", answer.Text == "Notification: shown, TopRight", answer.Text);
                 await Open(4);
                 Checks.Check("the console's language", ConsoleLanguage.Language.Length > 0 && answer.Text.StartsWith("Language"), answer.Text);
                 await Open(5);
@@ -93,7 +99,10 @@ sealed partial class MainView : UserControl
                     answer.Text = text == null ? "Keyboard: cancelled" : $"Keyboard: \"{text}\"";
                     break;
                 case 3:
-                    answer.Text = Guide.ShowNotification("GuideApp: a notification") ? "Notification: shown" : "Notification: not shown";
+                    // A corner further each time: the console keeps the position for the popups after it too.
+                    var position = corners[notifications++ % corners.Length];
+                    answer.Text = Guide.ShowNotification("GuideApp: a notification", position)
+                        ? $"Notification: shown, {position}" : "Notification: not shown";
                     break;
                 case 4:
                     // The console's language and region, and the best of the languages an app has: its texts' language.

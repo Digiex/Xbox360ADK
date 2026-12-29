@@ -44,6 +44,31 @@ public enum MessageBoxIcon
 }
 
 /// <summary>
+/// Where on the screen the console shows its popups (<see cref="Guide.NotificationPosition"/>).
+/// </summary>
+public enum NotificationPosition
+{
+    /// <summary>The middle of the screen.</summary>
+    Center = 0,
+    /// <summary>The top, in the middle.</summary>
+    TopCenter = 1,
+    /// <summary>The bottom, in the middle.</summary>
+    BottomCenter = 2,
+    /// <summary>The left side, halfway down.</summary>
+    CenterLeft = 4,
+    /// <summary>The top left corner.</summary>
+    TopLeft = 5,
+    /// <summary>The bottom left corner.</summary>
+    BottomLeft = 6,
+    /// <summary>The right side, halfway down.</summary>
+    CenterRight = 8,
+    /// <summary>The top right corner.</summary>
+    TopRight = 9,
+    /// <summary>The bottom right corner.</summary>
+    BottomRight = 10,
+}
+
+/// <summary>
 /// Thrown when the app asks for one of the console's dialogs while the Guide or another dialog is showing, or in the
 /// 0.3 to 0.4 s after one closes. The console shows nothing then; the app can ask again later.
 /// </summary>
@@ -93,6 +118,7 @@ public static unsafe class Guide
     [DllImport(Xam, EntryPoint = "#528")] static extern uint XamUserGetSigninState(uint userIndex);
     [DllImport(Xam, EntryPoint = "#650")] static extern nint XamNotifyCreateListener(ulong areas, uint maxVersion);
     [DllImport(Xam, EntryPoint = "#651")] static extern int XNotifyGetNext(nint listener, uint matchId, uint* id, uint* param);
+    [DllImport(Xam, EntryPoint = "#652")] static extern void XNotifyPositionUI(uint position);
     [DllImport(Xam, EntryPoint = "#656")]
     static extern void XNotifyQueueUI(uint type, uint userIndex, ulong priority, char* text, void* context);
     [DllImport(Xam, EntryPoint = "#705")]
@@ -144,7 +170,7 @@ public static unsafe class Guide
     /// <summary>
     /// Whether XAM may be drawing over the app: while <see cref="IsVisible"/>, and for 8 s after the app starts and after
     /// a notification of XAM's that can come with a toast ("Player1 signed in"), or the app's own
-    /// (<see cref="ShowNotification"/>). A toast moves only as the app
+    /// (<see cref="ShowNotification(string, int)"/>). A toast moves only as the app
     /// presents frames, so while this is true <see cref="XboxApp"/> presents every frame, even when nothing changed.
     /// </summary>
     public static bool KeepsPresenting => IsVisible || Environment.TickCount64 - toastSince < ToastMs ||
@@ -243,7 +269,7 @@ public static unsafe class Guide
     }
 
     /// <summary>
-    /// The icon <see cref="ShowNotification"/> shows by default: a star.
+    /// The icon <see cref="ShowNotification(string, int)"/> shows by default: a star.
     /// </summary>
     public const int StarNotification = 14;
 
@@ -253,6 +279,57 @@ public static unsafe class Guide
     static char* notificationTexts;
     static int nextNotification;
     static long notificationsUntil;
+
+    static NotificationPosition? notificationPosition;
+
+    /// <summary>
+    /// Where on the screen the console shows popups while the app runs: <see cref="ShowNotification(string, int)"/>'s
+    /// and the console's own (a friend signing in, an achievement). Null until the app sets it: the console's own place.
+    /// Setting null changes nothing.
+    /// </summary>
+    /// <remarks>
+    /// The console keeps one position for the whole app, not one for each popup: a popup already waiting behind others
+    /// comes up where the position is by then. Off the console the value is kept and nothing else happens.
+    /// </remarks>
+    public static NotificationPosition? NotificationPosition
+    {
+        get => notificationPosition;
+        set
+        {
+            if (value is not { } position)
+                return;
+            lock (notificationLock)
+            {
+                notificationPosition = position;
+                try
+                {
+                    XNotifyPositionUI((uint)position);
+                }
+                catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException)
+                {
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Shows one of the console's notification popups at a place on the screen: sets
+    /// <see cref="NotificationPosition"/>, which stays for the popups after it, and shows it as
+    /// <see cref="ShowNotification(string, int)"/> does.
+    /// </summary>
+    /// <param name="text">The text, a short line: at most 119 characters are given to the console.</param>
+    /// <param name="position">Where the console shows this popup and the ones after it.</param>
+    /// <param name="type">The console's number for the kind of notification, which sets its icon.</param>
+    /// <returns>True on the console, which doesn't say whether it shows it; false off it.</returns>
+    public static bool ShowNotification(string text, NotificationPosition position, int type = StarNotification)
+    {
+        lock (notificationLock)
+        {
+            if (position != notificationPosition)
+                NotificationPosition = position;
+            return ShowNotification(text, type);
+        }
+    }
 
     /// <summary>
     /// Shows one of the console's notification popups, as for a friend signing in: an icon and a line of text that come up

@@ -188,7 +188,8 @@ Guide.IsSystemUiOpenChanged += open => { if (open) player.Pause(); else player.P
 ```
 
 `Guide.ShowNotification("Download finished")` shows one of the console's popups, which takes no controller and goes by
-itself. It can be called from any thread. A user can have notifications turned off, and the app isn't told.
+itself. It can be called from any thread. A user can have notifications turned off, and the app isn't told. A second
+argument, a `NotificationPosition`, puts it in a corner or at a side ([The console](console.md#popups), after 1.3.1).
 
 A dialog answers to one controller. `Guide.ShowKeyboardAsync`, `ShowMessageBoxAsync` and `OnScreenKeyboard`'s Y give it to
 the one that last pressed a button, or the `userIndex` they're given.

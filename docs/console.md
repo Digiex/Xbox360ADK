@@ -66,6 +66,18 @@ Guide.ShowNotification("Download finished");
 The console's own popup, which takes no controller and goes by itself. It can be called from any thread. A user can have
 notifications turned off, and the app isn't told.
 
+After 1.3.1, a popup can be given a place on the screen, so it stays clear of the app's own content:
+
+```csharp
+Guide.ShowNotification("New message", NotificationPosition.TopRight);
+// or once, for every popup after it:
+Guide.NotificationPosition = NotificationPosition.BottomRight;
+```
+
+The places are the four corners, the middle of each side and `Center`. The console keeps one position for the whole
+app, its own popups (a friend signing in) included, so the one given stays for the popups after it, and a popup still
+waiting behind others comes up where the position is by then.
+
 ## While the Guide is open
 
 The kit lets go of every button, and holds the app's animations still. An app pauses its game or video itself:
