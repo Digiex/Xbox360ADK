@@ -956,11 +956,12 @@ registers and writes it to its log beside the frame's size.
   (1920x1080 at 1080p, 1280x720 at 720p): the console places them by its own record of the display, which the runtime
   left as the system before the app had it, 1280x720 or 640x480. The four corners made a rectangle ending near the
   middle of the screen ([issue 3](https://github.com/Digiex/Xbox360ADK/issues/3)). xsdk now writes that record for the
-  app's frames (xsdk `adk` d8d653b).
+  app's frames (xsdk `adk` a6dfcf0).
 - **With that xsdk, on the devkit over HDMI (2026-12-29),** the console set to each mode in turn: at 1080p the popups
   ran from (0, 80) top left, (1280, 80) top right, (0, 864) bottom left and (1280, 864) bottom right, to (1775, 999) at
   the far corner, in the 1920x1080 frame, and the middle one from (768, 472) to (1110, 607); at 720p from (0, 54),
   (768, 54), (0, 576) and (768, 576) to (1183, 666) in the 1280x720 frame; at 480p, the frame letterboxed, from (0, 0),
   (768, 0), (0, 564) and (768, 564) to (1184, 684). A popup's left edge is on a multiple of 256 pixels where it isn't
   at the frame's own.
+- At 1080p, another copy of the app started over the running one three times in a row came up each time.
 - The places were read from the registers, not looked at on a screen.
