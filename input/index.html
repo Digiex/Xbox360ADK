@@ -2179,7 +2179,8 @@ video is paused from the event:</p>
 <div class="highlight"><pre><span></span><code><span class="n">Guide</span><span class="p">.</span><span class="n">IsSystemUiOpenChanged</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">open</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">open</span><span class="p">)</span><span class="w"> </span><span class="n">player</span><span class="p">.</span><span class="n">Pause</span><span class="p">();</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="n">player</span><span class="p">.</span><span class="n">Play</span><span class="p">();</span><span class="w"> </span><span class="p">};</span>
 </code></pre></div>
 <p><code>Guide.ShowNotification("Download finished")</code> shows one of the console's popups, which takes no controller and goes by
-itself. It can be called from any thread. A user can have notifications turned off, and the app isn't told.</p>
+itself. It can be called from any thread. A user can have notifications turned off, and the app isn't told. <code>Guide.NotificationPosition</code>
+says where on the screen popups come up, the console's own too (<a href="../console/#popups">The console</a>, after 1.3.1).</p>
 <p>A dialog answers to one controller. <code>Guide.ShowKeyboardAsync</code>, <code>ShowMessageBoxAsync</code> and <code>OnScreenKeyboard</code>'s Y give it to
 the one that last pressed a button, or the <code>userIndex</code> they're given.</p>
 

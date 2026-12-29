@@ -2151,7 +2151,7 @@ dotnet<span class="w"> </span>run<span class="w"> </span>--project<span class="w
 </tr>
 <tr>
 <td><a href="#guideapp"><code>system/GuideApp</code></a></td>
-<td>XAM's message box, keyboard and notification popup (<code>Guide</code>), <code>OverlayDialog</code>, the console's language and clock, starting again</td>
+<td>XAM's message box, keyboard and notification popup (<code>Guide</code>), <code>OverlayDialog</code>, the console's language and clock, profiles, starting again or another title</td>
 </tr>
 <tr>
 <td><a href="#storageapp"><code>storage/StorageApp</code></a></td>
@@ -2324,8 +2324,10 @@ the clock and counts the frames drawn a second.</p>
 task answered when the dialog closes (null when it's cancelled). The message box has up to three buttons to pick from.
 <code>Guide.ShowNotification</code> shows a popup that goes by itself. <code>OverlayDialog</code>, beside them, is drawn by the app
 itself. Three more tiles show the console's language and region (<code>ConsoleLanguage</code>), have its clock set if it's wrong
-(<code>ConsoleClock</code>), and start the app again (<code>XboxApp.Restart</code>). <a href="../console/">The console's own features</a> has each. The check
-answers only the overlays: XAM's dialogs wait for a person.</p>
+(<code>ConsoleClock</code>), and start the app again (<code>XboxApp.Restart</code>). After 1.3.1 the grid scrolls sideways to more: who is
+signed in (<code>ConsoleProfile</code>), the sign-in dialog, the keyboard's modes, the popup icons, starting a title with launch
+data (<code>XboxApp.Launch</code>, here the app itself) and the pass-code box. <a href="../console/">The console's own features</a> has each.
+The check answers only the overlays: XAM's dialogs wait for a person.</p>
 <p><img alt="GuideApp: seven tiles, from the message box and the keyboard to the language, the clock and starting again" class="adk-sample-shot" height="540" loading="lazy" src="../images/guide.png" width="960" /></p>
 <h2 id="storageapp">StorageApp<a class="headerlink" href="#storageapp" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/Digiex/Xbox360ADK/tree/main/samples/storage/StorageApp"><code>samples/storage/StorageApp</code></a>: files with .NET's <code>System.IO</code>. The app's folder, the

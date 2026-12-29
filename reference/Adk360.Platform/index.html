@@ -1379,6 +1379,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#consoleprofile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ConsoleProfile
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#crasheventargs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1438,6 +1449,17 @@
     <span class="md-ellipsis">
       
         GuideAlreadyVisibleException
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#keyboardmode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        KeyboardMode
       
     </span>
   </a>
@@ -1537,6 +1559,28 @@
     <span class="md-ellipsis">
       
         MessageBoxIcon
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#notificationicon" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NotificationIcon
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#notificationposition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NotificationPosition
       
     </span>
   </a>
@@ -2062,6 +2106,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#consoleprofile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ConsoleProfile
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#crasheventargs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2121,6 +2176,17 @@
     <span class="md-ellipsis">
       
         GuideAlreadyVisibleException
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#keyboardmode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        KeyboardMode
       
     </span>
   </a>
@@ -2220,6 +2286,28 @@
     <span class="md-ellipsis">
       
         MessageBoxIcon
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#notificationicon" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NotificationIcon
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#notificationposition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NotificationPosition
       
     </span>
   </a>
@@ -2387,6 +2475,10 @@
 <td>The console's language and region, and the language they suggest an app shows. On a PC, Windows' language and region. All of it can be read before <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>.</td>
 </tr>
 <tr>
+<td><a href="#consoleprofile"><code>ConsoleProfile</code></a></td>
+<td>A profile signed in on the console, as it was when read: its name, its ids and its picture. An app greets its user by it, or keeps each user's settings under <a href="#consoleprofile"><code>ConsoleProfile.OfflineXuid</code></a>.</td>
+</tr>
+<tr>
 <td><a href="#crasheventargs"><code>CrashEventArgs</code></a></td>
 <td>The data of <a href="#xboxapp"><code>XboxApp.Crashed</code></a>: how the app ended, and whether a box is about to say so.</td>
 </tr>
@@ -2409,6 +2501,10 @@
 <tr>
 <td><a href="#guidealreadyvisibleexception"><code>GuideAlreadyVisibleException</code></a></td>
 <td>Thrown when the app asks for one of the console's dialogs while the Guide or another dialog is showing, or in the 0.3 to 0.4 s after one closes. The console shows nothing then; the app can ask again later.</td>
+</tr>
+<tr>
+<td><a href="#keyboardmode"><code>KeyboardMode</code></a></td>
+<td>What the console's keyboard is for (<a href="#guide"><code>Guide.ShowKeyboardAsync</code></a>): the keys it starts with, and for <a href="#keyboardmode"><code>KeyboardMode.Password</code></a>, text shown as dots.</td>
 </tr>
 <tr>
 <td><a href="#mediaexception"><code>MediaException</code></a></td>
@@ -2445,6 +2541,14 @@
 <tr>
 <td><a href="#messageboxicon"><code>MessageBoxIcon</code></a></td>
 <td>The icon a message box shows (<a href="#guide"><code>Guide.ShowMessageBoxAsync</code></a>).</td>
+</tr>
+<tr>
+<td><a href="#notificationicon"><code>NotificationIcon</code></a></td>
+<td>The icon of one of the console's popups (<a href="#guide"><code>Guide.ShowNotification</code></a>): the ones of the console's that show an app's own text as it is.</td>
+</tr>
+<tr>
+<td><a href="#notificationposition"><code>NotificationPosition</code></a></td>
+<td>Where on the screen the console shows its popups (<a href="#guide"><code>Guide.NotificationPosition</code></a>).</td>
 </tr>
 <tr>
 <td><a href="#screensaver"><code>ScreenSaver</code></a></td>
@@ -2696,6 +2800,85 @@
 </tr>
 </tbody>
 </table>
+<h2 id="consoleprofile">ConsoleProfile<a class="headerlink" href="#consoleprofile" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">ConsoleProfile</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/ConsoleProfile.cs#L28">source</a></p>
+<p>A profile signed in on the console, as it was when read: its name, its ids and its picture. An app greets its user by it, or keeps each user's settings under <a href="#consoleprofile"><code>ConsoleProfile.OfflineXuid</code></a>.</p>
+<p>Read anew each time: <a href="#guide"><code>Guide.SigninChanged</code></a> says when to read again, and <a href="#guide"><code>Guide.ShowSigninAsync</code></a> lets the user sign in. Off the console nobody is signed in.</p>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public string Gamertag { get; }</code></td>
+<td>The profile's name, up to 15 characters.</td>
+</tr>
+<tr>
+<td><code>public bool IsOnline { get; }</code></td>
+<td>Whether the profile is signed in to Xbox LIVE, not only on the console.</td>
+</tr>
+<tr>
+<td><code>public ulong OfflineXuid { get; }</code></td>
+<td>The id the profile has on this console, the same whether or not it's signed in to Xbox LIVE: what to keep a user's own data under.</td>
+</tr>
+<tr>
+<td><code>public static IReadOnlyList&lt;ConsoleProfile&gt; SignedIn { get; }</code></td>
+<td>The profiles signed in now, by controller; empty when nobody is, and off the console.</td>
+</tr>
+<tr>
+<td><code>public int UserIndex { get; }</code></td>
+<td>The user (0-3): the controller the profile is signed in on.</td>
+</tr>
+<tr>
+<td><code>public ulong Xuid { get; }</code></td>
+<td>The profile's id: the one Xbox LIVE knows it by while it's signed in there, else <a href="#consoleprofile"><code>ConsoleProfile.OfflineXuid</code></a>.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public static ConsoleProfile Get(int userIndex)</code></td>
+<td>The profile signed in on a controller.</td>
+</tr>
+<tr>
+<td><code>public byte[] ReadPicture()</code></td>
+<td>Reads the profile's picture: the bytes of a PNG file, 64 pixels a side, for an <code>Avalonia.Media.Imaging.Bitmap</code>.<br>Reads from the profile's storage, so not something for every frame: read it once, on a thread of the app's if it mustn't hold the UI up.</td>
+</tr>
+<tr>
+<td><code>public override string ToString()</code></td>
+<td>The profile's name and controller.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fields</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public const int MaxUsers = 4</code></td>
+<td>The most profiles signed in at once: one for each controller.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="crasheventargs">CrashEventArgs<a class="headerlink" href="#crasheventargs" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">CrashEventArgs</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">EventArgs</span>
 </code></pre></div>
@@ -2856,7 +3039,7 @@
 <h2 id="guide">Guide<a class="headerlink" href="#guide" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Guide</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/Guide.cs#L85">source</a></p>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/Guide.cs#L164">source</a></p>
 <p>The console's own UI over the app: XAM's message box, on-screen keyboard and notification popups, and whether the Guide or one of XAM's dialogs is up.</p>
 <p>The dialogs' tasks complete on the UI thread. While the Guide or a dialog is up, <a href="#xboxapp"><code>XboxApp</code></a> presents every frame so XAM's UI shows, and the controller's input goes to XAM, not the app: none reaches the app until every button, stick and trigger is let go after it closes. The app's animations stand still meanwhile (<a href="#xboxapp"><code>XboxApp.PausesForGuide</code></a>); <a href="#guide"><code>Guide.IsSystemUiOpenChanged</code></a> tells the app, for what else it pauses.</p>
 <p>Asking for a dialog while one is up, the Guide included, or just after one closes, throws <a href="#guidealreadyvisibleexception"><code>GuideAlreadyVisibleException</code></a>. Off the console the calls throw <a href="https://learn.microsoft.com/dotnet/api/system.platformnotsupportedexception"><code>PlatformNotSupportedException</code></a> (<a href="#guide"><code>Guide.IsAvailable</code></a> says so first).</p>
@@ -2889,6 +3072,10 @@
 <td><code>public static bool KeepsPresenting { get; }</code></td>
 <td>Whether XAM may be drawing over the app: while <a href="#guide"><code>Guide.IsVisible</code></a>, and for 8 s after the app starts and after a notification of XAM's that can come with a toast ("Player1 signed in"), or the app's own (<a href="#guide"><code>Guide.ShowNotification</code></a>). A toast moves only as the app presents frames, so while this is true <a href="#xboxapp"><code>XboxApp</code></a> presents every frame, even when nothing changed.</td>
 </tr>
+<tr>
+<td><code>public static NotificationPosition? NotificationPosition { get; set; }</code></td>
+<td>Where on the screen the console shows popups while the app runs: <a href="#guide"><code>Guide.ShowNotification</code></a>'s and the console's own (a friend signing in, an achievement). Null until the app sets it: the console's own place. Setting null changes nothing.<br>The console keeps one position for the whole app, not one for each popup: a popup already waiting behind others comes up where the position is by then. Off the console the value is kept and nothing else happens.</td>
+</tr>
 </tbody>
 </table>
 <p><strong>Methods</strong></p>
@@ -2901,8 +3088,16 @@
 </thead>
 <tbody>
 <tr>
+<td><code>public static bool DelayNotifications(TimeSpan delay)</code></td>
+<td>Holds the console's popups back for a time: none comes up until it has passed, and those asked for meanwhile wait. For a moment that mustn't be covered, such as a video's first seconds.</td>
+</tr>
+<tr>
 <td><code>public static void Poll()</code></td>
 <td>Takes XAM's notifications and completes the dialogs that have been answered. <a href="#xboxapp"><code>XboxApp</code></a> calls it once a frame on the UI thread; an app calls it only from a frame loop of its own.</td>
+</tr>
+<tr>
+<td><code>public static Task&lt;string&gt; ShowKeyboardAsync(string title, string description, KeyboardMode mode, string defaultText = "", int maxLength = 256, int userIndex = -1)</code></td>
+<td>Shows the console's on-screen keyboard for a kind of text: digits, an e-mail address, a password.</td>
 </tr>
 <tr>
 <td><code>public static Task&lt;string&gt; ShowKeyboardAsync(string title, string description, string defaultText = "", int maxLength = 256, int userIndex = -1)</code></td>
@@ -2914,7 +3109,27 @@
 </tr>
 <tr>
 <td><code>public static bool ShowNotification(string text, int type = 14)</code></td>
-<td>Shows one of the console's notification popups, as for a friend signing in: an icon and a line of text that come up over the app and go by themselves. Nothing is asked and the controller stays the app's. Several are shown one after another.<br>Can be called from any thread, while <a href="#xboxapp"><code>XboxApp</code></a> runs. A user who has turned notifications off in the console's settings sees none, and the app isn't told, so a popup mustn't be the only place something is said.</td>
+<td>Shows one of the console's notification popups, as for a friend signing in: an icon and a line of text that come up over the app and go by themselves. Nothing is asked and the controller stays the app's. Several are shown one after another.<br>Can be called from any thread, while <a href="#xboxapp"><code>XboxApp</code></a> runs. A user who has turned notifications off in the console's settings sees none, and the app isn't told, so a popup mustn't be the only place something is said. A number the console has no popup for shows nothing, and on a development kit it stops the app at an assert: <a href="#notificationicon"><code>NotificationIcon</code></a> has the ones that are safe with any text.</td>
+</tr>
+<tr>
+<td><code>public static bool ShowNotification(string text, NotificationIcon icon)</code></td>
+<td>Shows one of the console's notification popups with one of its icons.</td>
+</tr>
+<tr>
+<td><code>public static bool ShowNotification(string text, NotificationPosition position, int type = 14)</code></td>
+<td>Shows one of the console's notification popups at a place on the screen: sets <a href="#guide"><code>Guide.NotificationPosition</code></a>, which stays for the popups after it, and shows it as <a href="#guide"><code>Guide.ShowNotification</code></a> does.</td>
+</tr>
+<tr>
+<td><code>public static bool ShowNotification(string text, NotificationPosition position, NotificationIcon icon)</code></td>
+<td>Shows one of the console's notification popups with one of its icons, at a place on the screen: sets <a href="#guide"><code>Guide.NotificationPosition</code></a> first, so the popups after it come up there too.</td>
+</tr>
+<tr>
+<td><code>public static Task&lt;string&gt; ShowPasscodeAsync(string title, string text, bool verify = false, int userIndex = -1)</code></td>
+<td>Shows the console's message box asking for a pass code: four presses of the controller's buttons, as the console's own parental controls take. For a lock of the app's own; the app keeps and compares the code itself. The box shows a digit beside each button it takes, and the code is those digits: 1 the left trigger, 2 the left bumper, 3 the right bumper, 4 the right trigger, 5 left, 6 up, 7 down and 8 right on the D-pad, 9 X and 0 Y.</td>
+</tr>
+<tr>
+<td><code>public static Task ShowSigninAsync(int users = 1, bool localOnly = false)</code></td>
+<td>Shows the console's sign-in dialog, where the user picks a profile, or makes one, for a controller.<br>The dialog doesn't say what was chosen: read <a href="#consoleprofile"><code>ConsoleProfile.SignedIn</code></a> once the task is done, or take <a href="#guide"><code>Guide.SigninChanged</code></a>, which is raised for every sign-in however it came about.</td>
 </tr>
 </tbody>
 </table>
@@ -2956,14 +3171,14 @@
 </tr>
 <tr>
 <td><code>public const int StarNotification = 14</code></td>
-<td>The icon <a href="#guide"><code>Guide.ShowNotification</code></a> shows by default: a star.</td>
+<td>The icon <a href="#guide"><code>Guide.ShowNotification</code></a> shows by default: <a href="#notificationicon"><code>NotificationIcon.Default</code></a>'s number.</td>
 </tr>
 </tbody>
 </table>
 <h2 id="guidealreadyvisibleexception">GuideAlreadyVisibleException<a class="headerlink" href="#guidealreadyvisibleexception" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">GuideAlreadyVisibleException</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">InvalidOperationException</span><span class="p">,</span><span class="w"> </span><span class="n">ISerializable</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · inherits <a href="https://learn.microsoft.com/dotnet/api/system.invalidoperationexception"><code>InvalidOperationException</code></a> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/Guide.cs#L50">source</a></p>
+<p>Class in the package <code>Adk360.Platform</code> · inherits <a href="https://learn.microsoft.com/dotnet/api/system.invalidoperationexception"><code>InvalidOperationException</code></a> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/Guide.cs#L129">source</a></p>
 <p>Thrown when the app asks for one of the console's dialogs while the Guide or another dialog is showing, or in the 0.3 to 0.4 s after one closes. The console shows nothing then; the app can ask again later.</p>
 <p><strong>Constructors</strong></p>
 <table>
@@ -2977,6 +3192,58 @@
 <tr>
 <td><code>public GuideAlreadyVisibleException()</code></td>
 <td>Makes the exception with its standard message.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="keyboardmode">KeyboardMode<a class="headerlink" href="#keyboardmode" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="n">KeyboardMode</span>
+</code></pre></div>
+<p>Enum in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/Guide.cs#L50">source</a></p>
+<p>What the console's keyboard is for (<a href="#guide"><code>Guide.ShowKeyboardAsync</code></a>): the keys it starts with, and for <a href="#keyboardmode"><code>KeyboardMode.Password</code></a>, text shown as dots.</p>
+<p><strong>Values</strong></p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Alphabet</code></td>
+<td>Letters.</td>
+</tr>
+<tr>
+<td><code>Default</code></td>
+<td>The keyboard of the console's language.</td>
+</tr>
+<tr>
+<td><code>Email</code></td>
+<td>An e-mail address.</td>
+</tr>
+<tr>
+<td><code>Full</code></td>
+<td>Every Latin key.</td>
+</tr>
+<tr>
+<td><code>Gamertag</code></td>
+<td>A gamertag.</td>
+</tr>
+<tr>
+<td><code>IpAddress</code></td>
+<td>A network address.</td>
+</tr>
+<tr>
+<td><code>Numeric</code></td>
+<td>Digits.</td>
+</tr>
+<tr>
+<td><code>Password</code></td>
+<td>A password: what is typed shows as dots.</td>
+</tr>
+<tr>
+<td><code>Phone</code></td>
+<td>A phone number.</td>
 </tr>
 </tbody>
 </table>
@@ -3538,6 +3805,99 @@
 </tr>
 </tbody>
 </table>
+<h2 id="notificationicon">NotificationIcon<a class="headerlink" href="#notificationicon" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="n">NotificationIcon</span>
+</code></pre></div>
+<p>Enum in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/Guide.cs#L84">source</a></p>
+<p>The icon of one of the console's popups (<a href="#guide"><code>Guide.ShowNotification</code></a>): the ones of the console's that show an app's own text as it is.</p>
+<p>The console has more kinds of popup, each with a number (<a href="#guide"><code>Guide.ShowNotification</code></a> takes any), but the others put the text into a sentence of the console's own, in the console's language, or show a text of their own: 12 "(text) downloaded", 32 "Can't download (text)", 33 "Download stopped for (text)", 31 "(text) Ready to play" and 76 "Updating (text)" have the download icon, and the Guide button opens the console's downloads while one is up; 7 is "(text) signed in" and 6 "(text) signed out". Numbers the console has no popup for show nothing.</p>
+<p><strong>Values</strong></p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Avoid</code></td>
+<td>The icon the console shows for a player marked as avoided.</td>
+</tr>
+<tr>
+<td><code>Complaint</code></td>
+<td>The icon the console shows for a complaint filed.</td>
+</tr>
+<tr>
+<td><code>Default</code></td>
+<td>The icon the console shows for a player marked as preferred; the kit's default.</td>
+</tr>
+<tr>
+<td><code>Message</code></td>
+<td>An envelope, as for a message.</td>
+</tr>
+<tr>
+<td><code>Music</code></td>
+<td>The icon the console shows for a song starting to play.</td>
+</tr>
+<tr>
+<td><code>Profile</code></td>
+<td>The icon the console shows for a profile signing in.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="notificationposition">NotificationPosition<a class="headerlink" href="#notificationposition" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="n">NotificationPosition</span>
+</code></pre></div>
+<p>Enum in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/Guide.cs#L103">source</a></p>
+<p>Where on the screen the console shows its popups (<a href="#guide"><code>Guide.NotificationPosition</code></a>).</p>
+<p><strong>Values</strong></p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BottomCenter</code></td>
+<td>The bottom, in the middle.</td>
+</tr>
+<tr>
+<td><code>BottomLeft</code></td>
+<td>The bottom left corner.</td>
+</tr>
+<tr>
+<td><code>BottomRight</code></td>
+<td>The bottom right corner.</td>
+</tr>
+<tr>
+<td><code>Center</code></td>
+<td>The middle of the screen.</td>
+</tr>
+<tr>
+<td><code>CenterLeft</code></td>
+<td>The left side, halfway down.</td>
+</tr>
+<tr>
+<td><code>CenterRight</code></td>
+<td>The right side, halfway down.</td>
+</tr>
+<tr>
+<td><code>TopCenter</code></td>
+<td>The top, in the middle.</td>
+</tr>
+<tr>
+<td><code>TopLeft</code></td>
+<td>The top left corner.</td>
+</tr>
+<tr>
+<td><code>TopRight</code></td>
+<td>The top right corner.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="screensaver">ScreenSaver<a class="headerlink" href="#screensaver" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">ScreenSaver</span>
 </code></pre></div>
@@ -3839,6 +4199,10 @@
 <td>Whether the app runs on a PC, by <a href="#xboxapp"><code>XboxApp.RunDesktop&lt;TApp&gt;</code></a>.</td>
 </tr>
 <tr>
+<td><code>public static byte[] LaunchData { get; }</code></td>
+<td>The launch data the app was started with (<a href="#xboxapp"><code>XboxApp.Launch</code></a>'s <code>data</code> in the title that started it): empty when it was started without any, and on a PC.</td>
+</tr>
+<tr>
 <td><code>public static bool Native1080p { get; set; }</code></td>
 <td>Whether to draw at 1920x1080 where the output is 1080p and widescreen: sharper text, at 2.25 times the pixels. On by default. Set it before <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a>; the environment variable <code>ADK360_DISPLAY=720p</code> (an <code>env:</code> line in app.txt) turns it off too.</td>
 </tr>
@@ -3888,6 +4252,10 @@
 <tr>
 <td><code>public static void Exit(int code = 0)</code></td>
 <td>Ends the app: once the frame in progress is done, <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> returns <code>code</code> to the host, which goes back to the dashboard.</td>
+</tr>
+<tr>
+<td><code>public static void Launch(string path, byte[] data = null)</code></td>
+<td>Ends the app as <a href="#xboxapp"><code>XboxApp.Exit</code></a> does and starts another title in its place: a game's or another app's <code>default.xex</code>, for a launcher or an app that hands over to another.<br>The other title starts as <a href="#xboxapp"><code>XboxApp.Run&lt;TApp&gt;</code></a> ends, before it returns, as with <a href="#xboxapp"><code>XboxApp.Restart</code></a>: the app saves what it has to before it calls this. Run returns only when the console refuses. To go back to the dashboard, call <a href="#xboxapp"><code>XboxApp.Exit</code></a>. On a PC nothing is started and <a href="#xboxapp"><code>XboxApp.RunDesktop&lt;TApp&gt;</code></a> returns.</td>
 </tr>
 <tr>
 <td><code>public static void Mark(string what)</code></td>
@@ -3962,6 +4330,10 @@
 <tr>
 <td><code>public const int Height = 720</code></td>
 <td>The screen's size in Avalonia's units: 1280x720. Where the console's output is 1080p and widescreen, the app draws at 1920x1080 by default, the layout scaled 1.5 (<a href="#xboxapp"><code>XboxApp.Native1080p</code></a>); elsewhere at 1280x720, which the console scales.</td>
+</tr>
+<tr>
+<td><code>public const int MaxLaunchData = 1020</code></td>
+<td>The most launch data <a href="#xboxapp"><code>XboxApp.Launch</code></a> hands over, in bytes.</td>
 </tr>
 <tr>
 <td><code>public static bool PausesForGuide</code></td>

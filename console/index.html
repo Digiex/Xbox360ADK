@@ -758,10 +758,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#profiles-signing-in-and-out" class="md-nav__link">
+  <a href="#profiles" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Profiles signing in and out
+        Profiles
       
     </span>
   </a>
@@ -784,6 +784,17 @@
     <span class="md-ellipsis">
       
         Leaving the app
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#starting-another-title" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Starting another title
       
     </span>
   </a>
@@ -1853,10 +1864,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#profiles-signing-in-and-out" class="md-nav__link">
+  <a href="#profiles" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Profiles signing in and out
+        Profiles
       
     </span>
   </a>
@@ -1879,6 +1890,17 @@
     <span class="md-ellipsis">
       
         Leaving the app
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#starting-another-title" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Starting another title
       
     </span>
   </a>
@@ -1951,12 +1973,58 @@ invariant culture on the console. On a PC, these are Windows' language and regio
 </code></pre></div>
 <p>The box takes 42 characters of title, 42 of each button and 383 of text. For more buttons, or the app's own look, the kit has
 <a href="../controls/#a-dialog"><code>OverlayDialog</code></a>, which the app draws itself.</p>
+<p>After 1.3.1, the box can ask for a pass code instead: four presses of the controller's buttons, triggers and D-pad,
+as the console's own parental controls take. The box shows a digit beside each button, and the answer is those four
+digits. The app keeps and compares the code itself:</p>
+<div class="highlight"><pre><span></span><code><span class="kt">string</span><span class="w"> </span><span class="n">code</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">Guide</span><span class="p">.</span><span class="n">ShowPasscodeAsync</span><span class="p">(</span><span class="s">"Locked"</span><span class="p">,</span><span class="w"> </span><span class="s">"Enter the pass code."</span><span class="p">);</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">code</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">saved</span><span class="p">)</span><span class="w">                      </span><span class="c1">// "9023" for X, Y, LB, RB; null: cancelled with B</span>
+<span class="w">    </span><span class="n">Unlock</span><span class="p">();</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Digit</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>4</th>
+<th>5</th>
+<th>6</th>
+<th>7</th>
+<th>8</th>
+<th>9</th>
+<th>0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Button</td>
+<td>LT</td>
+<td>LB</td>
+<td>RB</td>
+<td>RT</td>
+<td>D-pad left</td>
+<td>D-pad up</td>
+<td>D-pad down</td>
+<td>D-pad right</td>
+<td>X</td>
+<td>Y</td>
+</tr>
+</tbody>
+</table>
+<p><code>verify: true</code> asks for the code twice and answers only when both are the same, for setting a new one.</p>
 <h2 id="the-keyboard">The keyboard<a class="headerlink" href="#the-keyboard" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="kt">string</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">Guide</span><span class="p">.</span><span class="n">ShowKeyboardAsync</span><span class="p">(</span><span class="s">"Your name"</span><span class="p">,</span><span class="w"> </span><span class="s">"Shown beside your score."</span><span class="p">,</span><span class="w"> </span><span class="s">"Player 1"</span><span class="p">,</span><span class="w"> </span><span class="n">maxLength</span><span class="p">:</span><span class="w"> </span><span class="mi">20</span><span class="p">);</span>
 <span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="k">null</span><span class="p">)</span><span class="w">                       </span><span class="c1">// null: cancelled</span>
 <span class="w">    </span><span class="n">SaveName</span><span class="p">(</span><span class="n">name</span><span class="p">);</span>
 </code></pre></div>
 <p><a href="../controls/#typing"><code>OnScreenKeyboard</code></a> is one that's part of the app's own screen, as a search page has.</p>
+<p>After 1.3.1, a <code>KeyboardMode</code> says what is typed, and the keyboard opens with the keys for it:</p>
+<div class="highlight"><pre><span></span><code><span class="kt">string</span><span class="w"> </span><span class="n">pin</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">Guide</span><span class="p">.</span><span class="n">ShowKeyboardAsync</span><span class="p">(</span><span class="s">"PIN"</span><span class="p">,</span><span class="w"> </span><span class="s">"Four digits."</span><span class="p">,</span><span class="w"> </span><span class="n">KeyboardMode</span><span class="p">.</span><span class="n">Numeric</span><span class="p">,</span><span class="w"> </span><span class="n">maxLength</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span>
+<span class="kt">string</span><span class="w"> </span><span class="n">password</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">Guide</span><span class="p">.</span><span class="n">ShowKeyboardAsync</span><span class="p">(</span><span class="s">"Password"</span><span class="p">,</span><span class="w"> </span><span class="s">"For your account."</span><span class="p">,</span><span class="w"> </span><span class="n">KeyboardMode</span><span class="p">.</span><span class="n">Password</span><span class="p">);</span>
+</code></pre></div>
+<p>The modes are <code>Default</code>, <code>Full</code>, <code>Email</code>, <code>Gamertag</code>, <code>Phone</code>, <code>IpAddress</code>, <code>Numeric</code>, <code>Alphabet</code> and <code>Password</code>,
+which shows what is typed as dots.</p>
 <p>Both throw <code>GuideAlreadyVisibleException</code> while the Guide or another dialog is open, and both answer to the controller that
 last pressed a button, unless given a <code>userIndex</code>.</p>
 <h2 id="popups">Popups<a class="headerlink" href="#popups" title="Permanent link">&para;</a></h2>
@@ -1964,14 +2032,93 @@ last pressed a button, unless given a <code>userIndex</code>.</p>
 </code></pre></div>
 <p>The console's own popup, which takes no controller and goes by itself. It can be called from any thread. A user can have
 notifications turned off, and the app isn't told.</p>
+<p>After 1.3.1, the app says where on the screen popups come up, so they stay clear of its own content:</p>
+<div class="highlight"><pre><span></span><code><span class="n">Guide</span><span class="p">.</span><span class="n">NotificationPosition</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">NotificationPosition</span><span class="p">.</span><span class="n">TopRight</span><span class="p">;</span>
+</code></pre></div>
+<p>The places are the four corners, the middle of each side and <code>Center</code>. The console keeps one position for the whole
+app, and its own popups (a friend signing in) come up there too. A popup already on screen stays where it is; the ones
+after it take the new place. <code>Guide.ShowNotification("New message", NotificationPosition.TopRight)</code> sets the position
+and shows a popup in one call.</p>
+<p>A popup can have another of the console's icons: <code>Guide.ShowNotification("New message", NotificationIcon.Message)</code>.
+<code>NotificationIcon</code> has the six that show the app's text as it is: <code>Default</code>, <code>Message</code> (an envelope), <code>Music</code>, <code>Avoid</code>,
+<code>Complaint</code> and <code>Profile</code>. The console's other kinds of popup put the text into a sentence of its own, in the
+console's language, and <code>ShowNotification(text, number)</code> shows those:</p>
+<table>
+<thead>
+<tr>
+<th>Number</th>
+<th>Icon</th>
+<th>What it reads</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>12</td>
+<td>download</td>
+<td><em>text</em> downloaded</td>
+</tr>
+<tr>
+<td>31</td>
+<td>download</td>
+<td><em>text</em> Ready to play</td>
+</tr>
+<tr>
+<td>32</td>
+<td>download</td>
+<td>Can't download <em>text</em></td>
+</tr>
+<tr>
+<td>33</td>
+<td>download</td>
+<td>Download stopped for <em>text</em></td>
+</tr>
+<tr>
+<td>76</td>
+<td>download</td>
+<td>Updating <em>text</em></td>
+</tr>
+<tr>
+<td>7</td>
+<td>profile</td>
+<td><em>text</em> signed in</td>
+</tr>
+<tr>
+<td>6</td>
+<td>profile, signed out</td>
+<td><em>text</em> signed out</td>
+</tr>
+</tbody>
+</table>
+<p>While a download popup is up, the Guide button opens the console's own downloads. A number the console has no popup
+for shows nothing, and stops the app at an assert on a development kit.</p>
+<p><code>Guide.DelayNotifications(TimeSpan.FromSeconds(10))</code> holds every popup back for that long, for a moment that mustn't be
+covered; the ones asked for meanwhile come up afterwards.</p>
 <h2 id="while-the-guide-is-open">While the Guide is open<a class="headerlink" href="#while-the-guide-is-open" title="Permanent link">&para;</a></h2>
 <p>The kit lets go of every button, and holds the app's animations still. An app pauses its game or video itself:</p>
 <div class="highlight"><pre><span></span><code><span class="n">Guide</span><span class="p">.</span><span class="n">IsSystemUiOpenChanged</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">open</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">open</span><span class="p">)</span><span class="w"> </span><span class="n">player</span><span class="p">.</span><span class="n">Pause</span><span class="p">();</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="n">player</span><span class="p">.</span><span class="n">Play</span><span class="p">();</span><span class="w"> </span><span class="p">};</span>
 </code></pre></div>
 <p><a href="../input/#the-guide">Input</a> has the details.</p>
-<h2 id="profiles-signing-in-and-out">Profiles signing in and out<a class="headerlink" href="#profiles-signing-in-and-out" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><span class="n">Guide</span><span class="p">.</span><span class="n">SigninChanged</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">controllers</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">$"sign-in changed: 0x{controllers:X}"</span><span class="p">);</span><span class="w">   </span><span class="c1">// a bit for each controller</span>
+<h2 id="profiles">Profiles<a class="headerlink" href="#profiles" title="Permanent link">&para;</a></h2>
+<p>After 1.3.1, <code>ConsoleProfile</code> says who is signed in: a name to greet, an id to keep a user's own settings under, and
+the picture.</p>
+<div class="highlight"><pre><span></span><code><span class="k">foreach</span><span class="w"> </span><span class="p">(</span><span class="n">ConsoleProfile</span><span class="w"> </span><span class="n">profile</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">ConsoleProfile</span><span class="p">.</span><span class="n">SignedIn</span><span class="p">)</span>
+<span class="w">    </span><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">$"{profile.Gamertag} on controller {profile.UserIndex + 1}"</span><span class="p">);</span>
+
+<span class="n">ConsoleProfile</span><span class="w"> </span><span class="n">user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ConsoleProfile</span><span class="p">.</span><span class="n">Get</span><span class="p">(</span><span class="n">XboxApp</span><span class="p">.</span><span class="n">GamePads</span><span class="p">.</span><span class="n">LastUserIndex</span><span class="p">);</span><span class="w">     </span><span class="c1">// null: nobody signed in there</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">user</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="k">null</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">user</span><span class="p">.</span><span class="n">ReadPicture</span><span class="p">()</span><span class="w"> </span><span class="k">is</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">png</span><span class="p">)</span>
+<span class="w">    </span><span class="n">picture</span><span class="p">.</span><span class="n">Source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Bitmap</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">MemoryStream</span><span class="p">(</span><span class="n">png</span><span class="p">));</span><span class="w">                       </span><span class="c1">// a PNG, 64 pixels a side</span>
+<span class="kt">string</span><span class="w"> </span><span class="n">settings</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">$"/game:/users/{user?.OfflineXuid:X16}.json"</span><span class="p">;</span>
 </code></pre></div>
+<ul>
+<li><strong><code>OfflineXuid</code></strong> is the profile's id on this console, the same whether or not it's signed in to Xbox LIVE: the one
+    to keep data under. <code>Xuid</code> is the id Xbox LIVE knows it by while it's signed in there.</li>
+<li><strong><code>ReadPicture</code></strong> reads from the profile's storage: read it once, not every frame.</li>
+<li>A <code>ConsoleProfile</code> is what was true when it was read. Read again when the sign-in changes:</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="n">Guide</span><span class="p">.</span><span class="n">SigninChanged</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">controllers</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">Refresh</span><span class="p">();</span><span class="w">        </span><span class="c1">// a bit for each controller whose sign-in changed</span>
+</code></pre></div>
+<p><code>await Guide.ShowSigninAsync()</code> opens the console's sign-in dialog, where the user picks a profile; the task is done
+when the dialog has closed, whether or not anyone signed in. <code>localOnly: true</code> leaves Xbox LIVE out of it.</p>
 <h2 id="keeping-the-screen-from-dimming">Keeping the screen from dimming<a class="headerlink" href="#keeping-the-screen-from-dimming" title="Permanent link">&para;</a></h2>
 <p>The console dims the screen after a few minutes without a button pressed, also during a film:</p>
 <div class="highlight"><pre><span></span><code><span class="n">XboxApp</span><span class="p">.</span><span class="n">Frame</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">ScreenSaver</span><span class="p">.</span><span class="n">Suppressed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">player</span><span class="o">?.</span><span class="n">State</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">MediaState</span><span class="p">.</span><span class="n">Playing</span><span class="p">;</span>
@@ -1981,6 +2128,16 @@ notifications turned off, and the app isn't told.</p>
 <h2 id="leaving-the-app">Leaving the app<a class="headerlink" href="#leaving-the-app" title="Permanent link">&para;</a></h2>
 <p>BACK and START held together for a second end the app, wherever it is. <code>XboxApp.ExitOnBackAndStart = false</code> turns that off, and
 <code>XboxApp.Exit()</code> ends the app from code.</p>
+<h2 id="starting-another-title">Starting another title<a class="headerlink" href="#starting-another-title" title="Permanent link">&para;</a></h2>
+<p>After 1.3.1, <code>XboxApp.Launch</code> ends the app and starts another title in its place, for a launcher or an app that hands
+over to another:</p>
+<div class="highlight"><pre><span></span><code><span class="n">XboxApp</span><span class="p">.</span><span class="n">Launch</span><span class="p">(</span><span class="s">"/hdd:/Apps/Other/default.xex"</span><span class="p">);</span>
+<span class="n">XboxApp</span><span class="p">.</span><span class="n">Launch</span><span class="p">(</span><span class="s">"/game:/default.xex"</span><span class="p">,</span><span class="w"> </span><span class="n">Encoding</span><span class="p">.</span><span class="n">UTF8</span><span class="p">.</span><span class="n">GetBytes</span><span class="p">(</span><span class="s">"open:settings"</span><span class="p">));</span><span class="w">     </span><span class="c1">// with launch data, here to itself</span>
+</code></pre></div>
+<p>The second argument is up to 1020 bytes the other title can read as its launch data; an app made with the kit reads
+them from <code>XboxApp.LaunchData</code>. As with <code>Restart</code>, the other title starts before <code>XboxApp.Run</code> returns, so save first.
+<code>Launch</code> throws <code>FileNotFoundException</code> when there is no file at the path. To go back to the dashboard, call
+<code>XboxApp.Exit()</code>.</p>
 <h2 id="starting-the-app-again">Starting the app again<a class="headerlink" href="#starting-the-app-again" title="Permanent link">&para;</a></h2>
 <p><code>XboxApp.Restart()</code> ends the app and starts it again, after an update of its own files, say. The app starts again before
 <code>XboxApp.Run</code> returns, so what <code>Main</code> does after <code>Run</code> isn't run: save what's needed first.</p>
