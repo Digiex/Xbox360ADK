@@ -290,6 +290,8 @@ bar's style when the count is full. The button legend's texts are attached prope
 
 - **AvaloniaBench**: how fast Avalonia animates on the console ([AvaloniaBench](bench.md)).
 - **ControlsCheck**: checks the controls on the console and logs PASS or FAIL for each ([Controls](controls.md)).
+- **NotifyCheck**: shows one of the console's popups at each corner and in the middle and logs where the console
+  put each ([Console runs](console-runs.md#popups)).
 - **LongNames**: checks that an app and an assembly whose file names were cut to the console's 42 characters still
   start and load by their names.
 - **PluginCheck**: compiles a plugin's native image on the console, beside a broken one that mustn't stop it, and runs

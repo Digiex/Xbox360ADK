@@ -184,7 +184,7 @@ platform's (with XboxNGen's native images) in all six of XboxNGen's benchmark lo
 | [`native`](../native) | the native platform linked into the host XEX: the GPU's device and swapchain over vulkan4xenon, frames drawn on the CPU, the controller, and moving threads between hardware threads |
 | [`msbuild/Adk360.targets`](../msbuild/Adk360.targets) | the build every app runs (the `Adk360.Sdk` package brings it): Avalonia, the libraries, and the app's package |
 | [`samples`](../samples) | sample apps, each about one thing, four of them in XAML ([Samples](samples.md), [XAML or code](xaml.md)) |
-| [`tests`](../tests) | AvaloniaBench ([AvaloniaBench](bench.md)), ControlsCheck, LongNames, PluginCheck and NativeImagesCheck |
+| [`tests`](../tests) | AvaloniaBench ([AvaloniaBench](bench.md)), ControlsCheck, LongNames, NotifyCheck, PluginCheck and NativeImagesCheck |
 | [`tools`](../tools) | making the runtime profile, building, and running in xenia-edge or on a devkit |
 
 ## Requirements
