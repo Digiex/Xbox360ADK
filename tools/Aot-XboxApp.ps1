@@ -50,7 +50,8 @@ another profile is cached apart.
 
 Needs a profile made with tools\New-RuntimeProfile.ps1 -Aot, and Xenia (or Devkit) from
 tools\Configure.ps1; and, when the host is linked (-NoDll, -Relink), WSL with the runtime's AOT build, Skia
-and xsdk, as the profile was made with. tools\Build-XboxApp.ps1 -Aot builds and then runs this.
+and xsdk, as the profile was made with. A build runs this for Adk360AotDll=false and Adk360AotRelink=true
+(tools\Build-XboxApp.ps1 -NoDll, -Relink).
 
 .EXAMPLE
 .\tools\Aot-XboxApp.ps1 -Package samples\ui\HelloApp\bin\Release\xbox

@@ -129,7 +129,7 @@ A release's runtime profile from 0.2.0 on, and `Adk360.Runtime.Xenon` ([NuGet pa
 they have `aot\compiler.xex` and `aot\host.xex`, and the default build, images in `.ni.dll` files, needs nothing
 else. Making a profile ready yourself, and `-NoDll` or `-Relink`, which link the host in WSL, need the
 runtime built from source ([Building from source](building-from-source.md)). An older release's profile isn't ready,
-and `-Aot` stops with a message saying so.
+and an AOT build stops with a message saying so.
 
 AOT needs the runtime built with Mono's AOT compiler, as well as the plain runtime:
 

@@ -320,7 +320,8 @@ static class HostXex
         return Write(parts);
     }
 
-    // Where a database of a name alone goes: after the PE headers, as elf2xex puts it.
+    // Where a database of a name alone goes: after the PE headers, as elf2xex puts it. A host linked as a module
+    // (aot/host-module.xex) has its exports there, so its name goes where an icon would.
     static int NameRoom(Parts parts, int bytes)
     {
         var (_, sections, count) = PeHeaders(parts.Image);
@@ -328,13 +329,13 @@ static class HostXex
         if (at + bytes > TitleNameEnd)
             throw new ArgumentException($"the title's name (Adk360TitleName) is too long by {at + bytes - TitleNameEnd} bytes");
         if (parts.Image.AsSpan(at, bytes).ContainsAnyExcept((byte)0))
-            throw new InvalidDataException("the image has no room for a title's name after its PE headers");
+            return IconRoom(parts, bytes, "name (Adk360TitleName)");
         return at;
     }
 
     // Where a database with an icon goes, too large for that: what's left of a section's last 64 KB page. The read-only
     // data's comes first, then the code's. The data's isn't used, as the program's own memory may start there.
-    static int IconRoom(Parts parts, int bytes)
+    static int IconRoom(Parts parts, int bytes, string what = null)
     {
         const uint WritableSection = 0x80000000;
         byte[] image = parts.Image;
@@ -350,7 +351,8 @@ static class HostXex
             Store(parts, at + bytes);
             return at;
         }
-        throw new InvalidDataException($"the host has no room for the title's icon (Adk360TitleIcon): it takes {bytes} bytes with the name. A smaller PNG may fit");
+        throw new InvalidDataException(what != null ? $"the host has no room for the title's {what}" :
+            $"the host has no room for the title's icon (Adk360TitleIcon): it takes {bytes} bytes with the name. A smaller PNG may fit");
     }
 
     // Has the file store the image up to end, which the zeros after a run of data may cover.

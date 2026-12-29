@@ -113,7 +113,7 @@ WSL. An app's package takes only the libraries the app uses.
 `runtime\xenon\profile.json` records what the profile was made from: the runtime's commit, xsdk's, Skia's,
 vulkan4xenon's and OpenSSL's version.
 
-Build HelloApp as [Getting started](getting-started.md) does, with `-Aot` added to compile it ahead of time.
+Build HelloApp as [Getting started](getting-started.md) does: a Release build compiles it ahead of time.
 
 ## 8. Media playback
 
