@@ -50,6 +50,11 @@ keeps the decoder to one frame at a time (24.5); the player gives each frame its
 in VideoApp, 94 of 94 shown, none late. At 720p
 every codec measured does 28 (HEVC Main 10) or more. Sound decodes 5 times real time or more on one thread.
 
+Those are the speeds of that day's build and clips. The build of 2026-12-30 against the one before it, on other clips
+(FFmpeg-xenon's `xsdk/README.md`, "Bitstreams and inverse DCTs"), at 1080p with six threads: HEVC 31 to 33 frames a second,
+H.264 36 to 37 and a film's 32 to 33, VC-1 53 to 55, MPEG-2 82 to 91, MPEG-4 Part 2 82 to 99, VP9 the same 49; WMV 8, which has
+no threading, 27 to 45. HEVC Main 10, VP8 and interlaced video weren't measured again.
+
 A cover picture in a sound file (MP3, M4A, FLAC) isn't a video track: `Width` is 0 and the file plays as sound.
 
 Over `http://`, the player asks for a 128 KB receive buffer on its connection (FFmpeg's `recv_buffer_size`): the TCP
@@ -200,6 +205,11 @@ seek. In VideoApp: an 8-bit HEVC cut (1080p, 25 fps, AAC) showed 814 of 818 fram
 (1920x800, AC-3) 717 of 758; a heavier Main 10 cut (1920x802, about 4.5 Mbit/s, E-AC-3) about 16 frames a second,
 the decoder at about 19 with the loop filter skipped where it needs 24, the picture kept within 2.5 s of the sound by
 two jumps in 36 s (before: 24 frames shown in 36 s, the rest late).
+
+The build of 2026-12-30 against the one before it, in VideoApp from a file, one run each: a 1080p HEVC film (8-bit, about
+3 Mbit/s, AC-3, 36 s) showed all 850 frames, none late, with the loop filter skipped for 4.5 s; before, 4 were late
+and it was skipped for 15.5 s. A 1080p H.264 film (about 10 Mbit/s, 28 s) still doesn't keep up: 632 of 672 frames shown and
+40 late, the loop filter skipped from the third second on; before, 621 and 46.
 
 **Frames on the screen.** When the app draws on the GPU (`XboxApp.Gpu`), `VideoView` sets the player's output to
 planes and copies each new frame, once an app frame (`XboxApp.Frame`), into three one-channel Skia images (Y, and U
