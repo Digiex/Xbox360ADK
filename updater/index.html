@@ -2102,7 +2102,8 @@ it plans a job and does it as an update's job is done:</p>
 <li>Listed files that aren't there are logged.</li>
 </ul>
 <p>When every step is done, <code>updater\version</code> is written. A step that fails with a file in use is left to <code>updater.xex</code>
-(<code>HandsOver</code>, then <code>Restart</code>), and the next start is told <code>Finished</code> with <code>start.Settled</code>. <code>Settle</code> loads the planner
+(<code>HandsOver</code>, then <code>Restart</code>), and the next start is told <code>Finished</code> with <code>start.Settled</code>. A start that finds such a job
+cut short or failed has <code>start.Settling</code>. <code>Settle</code> loads the planner
 through the JIT the first time: call it once the app is on screen, on a thread of its own.</p>
 <h2 id="the-job-the-kit-plans">The job the kit plans<a class="headerlink" href="#the-job-the-kit-plans" title="Permanent link">&para;</a></h2>
 <p>With no planner, <code>AppUpdater.DefaultJob</code> writes the job from the two versions' <code>files.txt</code>:</p>

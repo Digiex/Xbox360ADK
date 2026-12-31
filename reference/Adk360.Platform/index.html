@@ -3023,7 +3023,7 @@
 <h2 id="appupdater">AppUpdater<a class="headerlink" href="#appupdater" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">AppUpdater</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/AppUpdater.cs#L63">source</a></p>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/AppUpdater.cs#L64">source</a></p>
 <p>Puts a new version of the app in place of the one that is running.</p>
 <p>The app downloads and unpacks its new version into a folder of its own inside its folder (<a href="#releasedownloader"><code>ReleaseDownloader</code></a> does both, and is optional), then calls <a href="#appupdater"><code>AppUpdater.Apply</code></a> and, when that returns, <a href="#appupdater"><code>AppUpdater.Restart</code></a>:</p>
 <div class="highlight"><pre><span></span><code><span class="n">UpdateRun</span><span class="w"> </span><span class="n">run</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">Task</span><span class="p">.</span><span class="n">Run</span><span class="p">(()</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">AppUpdater</span><span class="p">.</span><span class="n">Apply</span><span class="p">(</span><span class="s">"_update"</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">Show</span><span class="p">(</span><span class="n">p</span><span class="p">.</span><span class="n">Done</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">Steps</span><span class="p">)));</span>
@@ -4895,7 +4895,7 @@
 <h2 id="updatestart">UpdateStart<a class="headerlink" href="#updatestart" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">record</span><span class="w"> </span><span class="n">UpdateStart</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">IEquatable</span><span class="o">&lt;</span><span class="n">UpdateStart</span><span class="o">&gt;</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/AppUpdater.cs#L38">source</a></p>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/AppUpdater.cs#L39">source</a></p>
 <p>What <a href="#appupdater"><code>AppUpdater.OnStart</code></a> found.</p>
 <p><strong>Constructors</strong></p>
 <table>
@@ -4907,7 +4907,7 @@
 </thead>
 <tbody>
 <tr>
-<td><code>public UpdateStart(UpdateState State, int StepsDone, int Steps, string Log, bool NeedsSettling, string From, bool Settled)</code></td>
+<td><code>public UpdateStart(UpdateState State, int StepsDone, int Steps, string Log, bool NeedsSettling, string From, bool Settled, bool Settling = false)</code></td>
 <td>What <a href="#appupdater"><code>AppUpdater.OnStart</code></a> found.</td>
 </tr>
 </tbody>
@@ -4936,6 +4936,10 @@
 <tr>
 <td><code>public bool Settled { get; init; }</code></td>
 <td>The job that finished was this version settling in, not an update.</td>
+</tr>
+<tr>
+<td><code>public bool Settling { get; init; }</code></td>
+<td>The job that was cut short or failed is a version settling in, not an update.</td>
 </tr>
 <tr>
 <td><code>public UpdateState State { get; init; }</code></td>
