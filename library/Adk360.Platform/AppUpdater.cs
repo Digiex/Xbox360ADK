@@ -35,8 +35,9 @@ public enum UpdateState
 /// another version or another file list. <see cref="AppUpdater.Settle"/> does it.</param>
 /// <param name="From">The version that settled in last, from <c>updater\version</c>; empty when there is none.</param>
 /// <param name="Settled">The job that finished was this version settling in, not an update.</param>
+/// <param name="Settling">The job that was cut short or failed is a version settling in, not an update.</param>
 public sealed record UpdateStart(UpdateState State, int StepsDone, int Steps, string Log,
-    bool NeedsSettling, string From, bool Settled);
+    bool NeedsSettling, string From, bool Settled, bool Settling = false);
 
 /// <summary>
 /// Puts a new version of the app in place of the one that is running.
@@ -184,7 +185,8 @@ public static class AppUpdater
             }
         }
         (string from, bool same) = Settled(version);
-        return new UpdateStart(state, done, steps, log, !same && state is UpdateState.None or UpdateState.Finished, from, settled);
+        bool settling = state is UpdateState.Interrupted or UpdateState.Failed && File.Exists(NextVersionFile);
+        return new UpdateStart(state, done, steps, log, !same && state is UpdateState.None or UpdateState.Finished, from, settled, settling);
     }
 
     static string Running(string version) => version ?? Assembly.GetEntryAssembly()?.GetName().Version?.ToString() ?? "";

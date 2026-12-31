@@ -83,7 +83,8 @@ it plans a job and does it as an update's job is done:
 - Listed files that aren't there are logged.
 
 When every step is done, `updater\version` is written. A step that fails with a file in use is left to `updater.xex`
-(`HandsOver`, then `Restart`), and the next start is told `Finished` with `start.Settled`. `Settle` loads the planner
+(`HandsOver`, then `Restart`), and the next start is told `Finished` with `start.Settled`. A start that finds such a job
+cut short or failed has `start.Settling`. `Settle` loads the planner
 through the JIT the first time: call it once the app is on screen, on a thread of its own.
 
 ## The job the kit plans
