@@ -16,8 +16,9 @@
 //   launch <file>              what to start at the end, in place of default.xex
 //   # ...                      a comment
 //
-// A ? before a step's name (?rmtree bak) has the job go on when that step fails. Any other failure ends the job there:
-// what was done stays done, the rest is left, and the app is started all the same, to say so.
+// A ? before a step's name (?rmtree old) has the job go on when that step fails. Any other failure ends the job there:
+// what was done stays done, the rest is left, and the app is started all the same, to say so. Every line is read
+// before the first step is taken: a job with a line that isn't a step, or a path outside the app, isn't started.
 //
 // update.done has a byte for each step done, written through to the drive before the next step starts, so a job cut
 // short (the power) goes on where it stopped: a move whose file is no longer at <from> and is at <to> was done. When
@@ -203,8 +204,9 @@ static int remove_tree(const char *path)
 	return result == 0 ? rmdir(path) : -1;
 }
 
-// One step: its name, then its paths. Returns 0, or -1 with errno; -2 for a line that isn't a step.
-static int run(char *line, char launch[PATH_BYTES])
+// One step: its name, then its paths. Returns 0, or -1 with errno; -2 for a line that isn't a step. With check, nothing
+// is done: only whether the line is a step is told.
+static int run(char *line, char launch[PATH_BYTES], bool check)
 {
 	char *fields[3] = { NULL, NULL, NULL };
 	int count = 0;
@@ -220,6 +222,14 @@ static int run(char *line, char launch[PATH_BYTES])
 	const bool two = strcmp(name, "move") == 0 || strcmp(name, "replace") == 0 || strcmp(name, "copy") == 0;
 	if (count != (two ? 3 : 2) || !path_of(fields[1], first) || (two && !path_of(fields[2], second)))
 		return -2;
+	if (check) {
+		static const char *const names[] = { "mkdir", "move", "replace", "copy", "delete", "rmdir", "rmtree", "launch" };
+		for (size_t i = 0; i < sizeof names / sizeof names[0]; i++) {
+			if (strcmp(name, names[i]) == 0)
+				return 0;
+		}
+		return -2;
+	}
 	if (strcmp(name, "mkdir") == 0)
 		return make_folders(first);
 	if (strcmp(name, "move") == 0)
@@ -278,6 +288,36 @@ static bool run_job(char launch[PATH_BYTES])
 		free(text);
 		return false;
 	}
+	// Read through once before anything is done, on a copy: reading a line cuts it up.
+	char *copy = malloc(strlen(text) + 1);
+	if (!copy) {
+		xsdk_log_write("updater: no memory to read update.job: nothing done");
+		(void)fclose(progress);
+		free(text);
+		return false;
+	}
+	strcpy(copy, text);
+	long line_number = 0, bad = 0;
+	for (char *line = copy, *next; line; line = next) {
+		next = strchr(line, '\n');
+		if (next)
+			*next++ = '\0';
+		line[strcspn(line, "\r")] = '\0';
+		if (line_number++ == 0 || line[0] == '\0' || line[0] == '#')
+			continue;
+		char unused[PATH_BYTES];
+		if (run(line + (line[0] == '?'), unused, true) != 0) {
+			xsdk_log_write("updater: line %ld of update.job isn't a step this reads", line_number);
+			bad++;
+		}
+	}
+	free(copy);
+	if (bad) {
+		xsdk_log_write("updater: nothing done");
+		(void)fclose(progress);
+		free(text);
+		return false;
+	}
 	bool ok = true, first_line = true;
 	long step = 0, did = 0;
 	for (char *line = text, *next; ok && line; line = next) {
@@ -309,7 +349,7 @@ static bool run_job(char launch[PATH_BYTES])
 		// What to start is in the job's own words, done before or not.
 		if (was_done && strncmp(line + optional, "launch\t", 7) != 0)
 			continue;
-		const int result = run(line + optional, launch);
+		const int result = run(line + optional, launch, false);
 		if (was_done)
 			continue;
 		if (result == -2) {
