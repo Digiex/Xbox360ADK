@@ -238,8 +238,8 @@ in the ring. Up to 8 frames are decoded ahead.
 
 On the devkit (2026-12-31) VideoApp's 21 checks pass that way, and it played 40 seconds of a 1080p film, 24 frames a second at about
 10 Mbit/s, with all 961 frames shown, none late and nothing skipped, the app drawing 54 times a second and 87 to 95 MB of memory left
-while it played. A cut of about 25 Mbit/s was still
-skipping frames to keep up when it ended.
+while it played. A cut of about 25 Mbit/s showed 958
+of its 960 frames, 2 late; it fell behind twice and left out the loop filter for 4 and 7 seconds to catch up.
 
 A stream the GPU doesn't decode (interlaced, 10-bit, 4:2:2, lossless) goes to the CPU's decoder, from the start or, when it only
 shows later, from the key frame before the clock; so does one with 24 damaged frames in a row, or one there isn't the memory
