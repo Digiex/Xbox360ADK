@@ -94,6 +94,7 @@ nav:
       - Native libraries: native-libraries.md
       - The Silverdash360 store: store.md
       - USB mice: usb-mouse.md
+      - Updating an app's files: updater.md
       - Building from source: building-from-source.md
   - API reference:
       - reference/index.md
