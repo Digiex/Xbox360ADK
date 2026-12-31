@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The kit's updater (AppUpdater, UpdateJob, ReleaseDownloader; docs/updater.md). On a PC, with arguments, it is the
+       managed side of tests\updater_vectors.py and tests\updater_test.py. On the console it is an app that updates
+       itself: built as two versions (-p:Version=1.0.0, 2.0.0), the first finds the second unpacked beside it and puts
+       it in place (UpdaterCheck.cs). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Adk360Updater Condition="'$(Adk360Updater)' == ''">true</Adk360Updater>
+    <Adk360UpdatePlanner Condition="'$(UpdaterCheckPlanner)' == 'true'">$(MSBuildProjectDirectory)\Planner\bin\$(Configuration)\net10.0\planner.dll</Adk360UpdatePlanner>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="UpdaterCheck.cs" />
+  </ItemGroup>
+  <Import Project="..\..\msbuild\Adk360.targets" />
+</Project>

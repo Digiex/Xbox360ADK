@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- UpdaterCheck's planner: the assembly a new version brings as updater\planner.dll, which the version before it
+       loads to plan the update (AppUpdater.Plan). Nothing but .NET's own classes, so any version of the kit can run it. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>planner</AssemblyName>
+    <Nullable>disable</Nullable>
+    <DebugType>none</DebugType>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+  </PropertyGroup>
+</Project>

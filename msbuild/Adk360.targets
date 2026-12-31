@@ -41,6 +41,12 @@
       Adk360Media           true: media playback (MediaPlayer), adkmedia.dll and FFmpeg's licence and notice beside
                             default.xex, from runtime\media (tools\Build-MediaDll.ps1 builds it; docs/media.md)
       Adk360MediaDir        where adkmedia.dll and the two files are (default: the ADK's runtime\media)
+      Adk360Updater         true: updater\updater.xex in the package, the program that finishes an update of the app's own
+                            files once the app has ended (AppUpdater; docs/updater.md), from runtime\updater
+                            (tools\Build-Updater.ps1 builds it)
+      Adk360UpdaterFile     where updater.xex is (default: the ADK's runtime\updater\updater.xex)
+      Adk360UpdatePlanner   an assembly packaged as updater\planner.dll, which plans the update to this version in the
+                            version before it (AppUpdater.Plan)
       Adk360RuntimeVersion  with the kit as packages, Adk360.Runtime.Xenon's version (default: Adk360Version)
 
     dotnet run builds the package and runs it. Properties for it (dotnet run -p:Adk360RunOn=Devkit):
@@ -175,6 +181,26 @@
   <Target Name="Adk360CheckMedia" BeforeTargets="Build" Condition="'$(Adk360Media)' == 'true'">
     <Error Condition="!Exists('$(Adk360MediaDir)/adkmedia.dll')"
            Text="no adkmedia.dll in $(Adk360MediaDir): build it with tools\Build-MediaDll.ps1 (docs/media.md)" />
+  </Target>
+
+  <!-- An app that updates itself: updater.xex, which finishes the job once the app has ended, and the new version's
+       planner, both in the package's updater folder. Neither is an assembly of the app's: the host loads only what is
+       beside default.xex. -->
+  <PropertyGroup Condition="'$(Adk360Updater)' == 'true'">
+    <Adk360UpdaterFile Condition="'$(Adk360UpdaterFile)' == '' and '$(Adk360FromPackage)' == 'true'">$(Adk360Root)tools/updater/updater.xex</Adk360UpdaterFile>
+    <Adk360UpdaterFile Condition="'$(Adk360UpdaterFile)' == ''">$(Adk360Root)runtime/updater/updater.xex</Adk360UpdaterFile>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(Adk360Updater)' == 'true'">
+    <None Include="$(Adk360UpdaterFile)" Link="updater/updater.xex" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Adk360UpdatePlanner)' != ''">
+    <None Include="$(Adk360UpdatePlanner)" Link="updater/planner.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+  <Target Name="Adk360CheckUpdater" BeforeTargets="Build" Condition="'$(Adk360Updater)' == 'true' or '$(Adk360UpdatePlanner)' != ''">
+    <Error Condition="'$(Adk360Updater)' == 'true' and !Exists('$(Adk360UpdaterFile)')"
+           Text="no updater.xex at $(Adk360UpdaterFile): build it with tools\Build-Updater.ps1 (docs/updater.md)" />
+    <Error Condition="'$(Adk360UpdatePlanner)' != '' and !Exists('$(Adk360UpdatePlanner)')"
+           Text="Adk360UpdatePlanner: no assembly at $(Adk360UpdatePlanner): build the planner's project before the app's" />
   </Target>
 
   <!-- The helper the targets below run. -->

@@ -18,7 +18,8 @@ libraries\, and from an AOT profile (-Aot) aot\compiler.xex and aot\host.xex, th
 and run them from .ni.dll files with no WSL (the images themselves are kept per user, not in the profile). The
 packages need an AOT profile. Its profile.json is written again without this PC's paths: the version, and each
 source's commit as published (dotnet-runtime-xenon, xsdk, skia-xenon, vulkan4xenon), with OpenSSL's version. runtime\media is adkmedia.dll with FFmpeg's licence and notice
-(tools\Build-MediaDll.ps1).
+(tools\Build-MediaDll.ps1). runtime\updater is updater.xex, which an app with Adk360Updater takes
+(tools\Build-Updater.ps1); Adk360.Sdk carries it as tools\updater\updater.xex.
 
 Stops when the kit has changes not committed, or the profile isn't made from the runtime checkout's HEAD as it is. A
 source commit that isn't on any of its repository's remote branches is replaced by a published commit with the same
@@ -75,6 +76,13 @@ if (-not $aot -and -not $NoNuGet) {
 $media = Join-Path $root 'runtime\media'
 foreach ($file in 'adkmedia.dll', 'adkmedia.relocs', 'COPYING.LGPLv2.1', 'FFMPEG-NOTICE.txt') {
     if (-not (Test-Path (Join-Path $media $file))) { throw "runtime\media has no ${file}: build it with tools\Build-MediaDll.ps1" }
+}
+$updater = Join-Path $root 'runtime\updater'
+if (-not (Test-Path (Join-Path $updater 'updater.xex'))) { throw 'runtime\updater has no updater.xex: build it with tools\Build-Updater.ps1' }
+# Built from native\updater as committed: updater.commit, which the build writes, names the commit.
+$updaterCommit = git -C $root log -1 --format=%h -- native/updater
+if ((Get-Content -Raw (Join-Path $updater 'updater.commit') -ErrorAction SilentlyContinue) -notmatch "^$updaterCommit\s") {
+    throw "runtime\updater\updater.xex isn't built from native\updater as of ${updaterCommit}: build it again with tools\Build-Updater.ps1"
 }
 # The DLL's notice names the kit commit its source is from: the last one to change native\media.
 $mediaCommit = git -C $root log -1 --format=%h -- native/media
@@ -141,6 +149,7 @@ if ($aot) {
     if (-not ($packedHost | Where-Object { -not (Test-Path $_) })) { Copy-Item $packedHost $aotTarget }
 }
 Copy-Item -Recurse $media (Join-Path $stage 'runtime\media')
+Copy-Item -Recurse $updater (Join-Path $stage 'runtime\updater')
 
 # The license texts of what the host and the libraries are built from (THIRD-PARTY-NOTICES.md), which go with an app
 # that's handed out: from the sources' checkouts.

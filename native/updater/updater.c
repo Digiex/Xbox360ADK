@@ -22,7 +22,12 @@
 //
 // update.done has a byte for each step done, written through to the drive before the next step starts, so a job cut
 // short (the power) goes on where it stopped: a move whose file is no longer at <from> and is at <to> was done. When
-// every step is done, update.job becomes update.last and update.done goes. updater.log, here, says what happened.
+// every step is done, update.job becomes update.last and update.done goes. A job that failed, or wasn't started,
+// becomes update.failed, with update.done as it was: the app, started again, finds no job to hand over a second time,
+// and says so instead. updater.log, here, says what happened.
+//
+// make test builds it for the PC, where tests/updater_vectors.py runs the same jobs through it and through the kit's
+// managed runner (library/Adk360.Platform/UpdateJob.cs), which has to agree with this in every step.
 #include <dirent.h>
 #include <errno.h>
 #include <stdarg.h>
@@ -33,9 +38,31 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#ifdef UPDATER_HOST
+// On a PC, for the tests: started as updater <app's folder>/updater/updater, it logs to stdout and starts nothing.
+#define SEP '/'
+static const char *ExLoadedImageName;
+static void xsdk_log_write(const char *format, ...)
+{
+	va_list arguments;
+	va_start(arguments, format);
+	(void)vprintf(format, arguments);
+	va_end(arguments);
+	(void)putchar('\n');
+}
+static int xsdk_launch(const char *path, const void *data, unsigned size)
+{
+	(void)data;
+	(void)size;
+	(void)printf("launch: %s\n", path);
+	exit(0);
+}
+#else
+#define SEP '\\'
 #include "xsdk/kernel.h"
 #include "xsdk/log.h"
 #include "xsdk/xam.h"
+#endif
 
 enum { PATH_BYTES = 512, FOLDER_BYTES = 300, MAX_JOB_BYTES = 4 << 20, COPY_BYTES = 64 << 10, NAME_BYTES = 42 };
 
@@ -82,7 +109,7 @@ static bool path_of(const char *relative, char out[PATH_BYTES])
 	memcpy(out + folder_bytes, relative, length + 1);
 	for (char *c = out + folder_bytes; *c; c++) {
 		if (*c == '/')
-			*c = '\\';
+			*c = SEP;
 	}
 	return true;
 }
@@ -93,7 +120,7 @@ static int make_folders(const char *path)
 	char part[PATH_BYTES];
 	(void)snprintf(part, sizeof part, "%s", path);
 	for (char *c = part + strlen(app_folder); ; c++) {
-		if (*c != '\\' && *c != '\0')
+		if (*c != SEP && *c != '\0')
 			continue;
 		const char kept = *c;
 		*c = '\0';
@@ -109,7 +136,7 @@ static int make_parent(const char *path)
 {
 	char parent[PATH_BYTES];
 	(void)snprintf(parent, sizeof parent, "%s", path);
-	char *const name = strrchr(parent, '\\');
+	char *const name = strrchr(parent, SEP);
 	if (!name || (size_t)(name - parent) < strlen(app_folder))
 		return 0;
 	*name = '\0';
@@ -191,7 +218,7 @@ static int remove_tree(const char *path)
 		if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0)
 			continue;
 		char inside[PATH_BYTES];
-		if ((size_t)snprintf(inside, sizeof inside, "%s\\%s", path, entry->d_name) >= sizeof inside) {
+		if ((size_t)snprintf(inside, sizeof inside, "%s%c%s", path, SEP, entry->d_name) >= sizeof inside) {
 			errno = ENAMETOOLONG;
 			result = -1;
 		} else {
@@ -210,12 +237,16 @@ static int run(char *line, char launch[PATH_BYTES], bool check)
 {
 	char *fields[3] = { NULL, NULL, NULL };
 	int count = 0;
-	for (char *field = line; field && count < 3; count++) {
+	char *field = line;
+	for (; field && count < 3; count++) {
 		fields[count] = field;
 		field = strchr(field, '\t');
 		if (field)
 			*field++ = '\0';
 	}
+	// More fields than any step takes.
+	if (field)
+		return -2;
 	char first[PATH_BYTES];
 	char second[PATH_BYTES];
 	const char *const name = fields[0];
@@ -268,13 +299,30 @@ static char *read_job(const char *path)
 	return text;
 }
 
+static bool do_job(const char *job, const char *done, const char *last, char launch[PATH_BYTES]);
+
 // Does the steps not yet done. True when the job is done, or there was none.
 static bool run_job(char launch[PATH_BYTES])
 {
-	char job[PATH_BYTES], done[PATH_BYTES], last[PATH_BYTES];
+	char job[PATH_BYTES], done[PATH_BYTES], last[PATH_BYTES], failed[PATH_BYTES];
 	(void)snprintf(job, sizeof job, "%supdate.job", own_folder);
 	(void)snprintf(done, sizeof done, "%supdate.done", own_folder);
 	(void)snprintf(last, sizeof last, "%supdate.last", own_folder);
+	(void)snprintf(failed, sizeof failed, "%supdate.failed", own_folder);
+	const bool ok = do_job(job, done, last, launch);
+	// A job left as it is would be handed over again by the app that finds it: put aside, it's the app's to report.
+	if (!ok && exists(job)) {
+		(void)remove_file(failed);
+		if (rename(job, failed) != 0)
+			xsdk_log_write("updater: update.job not put aside as update.failed (errno %d)", errno);
+	} else if (ok) {
+		(void)remove_file(failed);
+	}
+	return ok;
+}
+
+static bool do_job(const char *job, const char *done, const char *last, char launch[PATH_BYTES])
+{
 	char *text = read_job(job);
 	if (!text) {
 		xsdk_log_write("updater: no update.job to do (errno %d)", errno);
@@ -382,16 +430,26 @@ static bool run_job(char launch[PATH_BYTES])
 	return ok;
 }
 
+#ifdef UPDATER_HOST
+int main(int count, char **arguments)
+{
+	if (count != 2) {
+		(void)fprintf(stderr, "updater <app's folder>/updater/updater\n");
+		return 3;
+	}
+	ExLoadedImageName = arguments[1];
+#else
 int main(void)
 {
-	const char *const name = strrchr(ExLoadedImageName, '\\');
+#endif
+	const char *const name = strrchr(ExLoadedImageName, SEP);
 	if (!name || (size_t)(name - ExLoadedImageName) + 2 > sizeof own_folder) {
 		xsdk_log_write("updater: no folder in %s", ExLoadedImageName);
 		return 1;
 	}
 	(void)snprintf(own_folder, sizeof own_folder, "%.*s", (int)(name - ExLoadedImageName) + 1, ExLoadedImageName);
 	(void)snprintf(app_folder, sizeof app_folder, "%.*s", (int)(name - ExLoadedImageName), ExLoadedImageName);
-	char *const above = strrchr(app_folder, '\\');
+	char *const above = strrchr(app_folder, SEP);
 	if (!above || above == app_folder) {
 		xsdk_log_write("updater: %s isn't in a folder of an app's", ExLoadedImageName);
 		return 1;
