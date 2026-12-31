@@ -20,11 +20,13 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
 #include <vulkan/vulkan.h>
 
+#include "media/adk_gpu.h"
 #include "vulkan4xenon.h"
 #include "xenon_display_shaders.h"
 #include "xsdk/gpu.h"
@@ -59,6 +61,9 @@ enum {
 	// xenon_display_open's answers past the errors.
 	OPENED_WITH_DISPLAY = 0,
 	OPENED_WITHOUT_DISPLAY = 1,
+	// XsdkGpu.cs, PlaneUsage: Skia takes no image without the transfers.
+	XENON_GPU_PLANE_USAGE =
+		VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
 };
 
 // The two triangles over the whole screen: clip space, then texture coordinates, the texture's top row at the top.
@@ -72,7 +77,8 @@ static const float quad[QUAD_VERTICES][VERTEX_FLOATS] = {
 };
 
 static const char *const instance_extensions[] = { VK_KHR_SURFACE_EXTENSION_NAME, VK_KHR_DISPLAY_EXTENSION_NAME };
-static const char *const device_extensions[] = { VK_KHR_SWAPCHAIN_EXTENSION_NAME };
+static const char *const device_extensions[] = { VK_KHR_SWAPCHAIN_EXTENSION_NAME, VK_KHR_EXTERNAL_MEMORY_EXTENSION_NAME,
+	VK_EXT_EXTERNAL_MEMORY_HOST_EXTENSION_NAME };
 
 static struct {
 	bool open;
@@ -1255,6 +1261,117 @@ void *adk_native_log_sink(void)
 	return (void *)adk_log_line;
 }
 
+// xsdk's src/pthread_private.h.
+void xsdk_gpu_thread_end(void);
+
+static void lock_gpu(void *opaque)
+{
+	(void)opaque;
+	v4x_queue_lock(display.queue);
+}
+
+static void unlock_gpu(void *opaque)
+{
+	(void)opaque;
+	v4x_queue_unlock(display.queue);
+}
+
+// The GPU for adkmedia.dll to decode video on beside what the app draws, which MediaPlayer hands it (media/adk_gpu.h);
+// NULL until the display is open.
+const void *adk_native_gpu(void)
+{
+	static const AdkGpu gpu = {
+		.version = ADK_GPU_VERSION,
+		.size_bytes = sizeof(AdkGpu),
+		.shader_bytes = sizeof(XsdkShader),
+		.blend_bytes = sizeof(XsdkBlend),
+		.blend_state_bytes = sizeof(XsdkBlendState),
+		.lock = lock_gpu,
+		.unlock = unlock_gpu,
+		.address = xsdk_gpu_address,
+		.alloc = xsdk_gpu_alloc,
+		.free = xsdk_gpu_free,
+		.blend_state = xsdk_gpu_blend_state,
+		.clock_value = xsdk_gpu_clock_value,
+		.draw = xsdk_gpu_draw,
+		.fence = xsdk_gpu_fence,
+		.fence_done = xsdk_gpu_fence_done,
+		.invalidate = xsdk_gpu_invalidate,
+		.reserve = xsdk_gpu_reserve,
+		.set_blend = xsdk_gpu_set_blend,
+		.set_shaders = xsdk_gpu_set_shaders,
+		.set_target = xsdk_gpu_set_target,
+		.set_vertex_constants = xsdk_gpu_set_vertex_constants,
+		.set_vertices = xsdk_gpu_set_vertices,
+		.write_clock = xsdk_gpu_write_clock,
+		.shader_load = xsdk_shader_load,
+		.shader_free = xsdk_shader_free,
+		.thread_end = xsdk_gpu_thread_end,
+	};
+	return display.open ? &gpu : NULL;
+}
+
+// A decoded frame's plane as an image to draw from, where it lies: one byte a sample, linear, its rows width bytes apart
+// (a multiple of 256), at a 4 KB address of the GPU's memory. The image goes with xenon_gpu_plane_free, the memory stays
+// its owner's.
+typedef struct {
+	VkImage image;
+	VkDeviceMemory memory;
+} Plane;
+
+void xenon_gpu_plane_free(void *handle)
+{
+	Plane *const plane = handle;
+	if (!plane)
+		return;
+	vkDestroyImage(display.device, plane->image, NULL);
+	vkFreeMemory(display.device, plane->memory, NULL);
+	free(plane);
+}
+
+void *xenon_gpu_plane(void *memory, int width, int height, uint64_t *image)
+{
+	Plane *const plane = calloc(1, sizeof(*plane));
+	if (!plane)
+		return NULL;
+	const VkImageCreateInfo info = {
+		.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
+		.imageType = VK_IMAGE_TYPE_2D,
+		.format = VK_FORMAT_R8_UNORM,
+		.extent = { (uint32_t)width, (uint32_t)height, 1 },
+		.mipLevels = 1,
+		.arrayLayers = 1,
+		.samples = VK_SAMPLE_COUNT_1_BIT,
+		.tiling = VK_IMAGE_TILING_LINEAR,
+		.usage = XENON_GPU_PLANE_USAGE,
+		.initialLayout = VK_IMAGE_LAYOUT_PREINITIALIZED,
+	};
+	bool good = ok("vkCreateImage (plane)", vkCreateImage(display.device, &info, NULL, &plane->image));
+	if (good) {
+		VkMemoryRequirements requirements;
+		vkGetImageMemoryRequirements(display.device, plane->image, &requirements);
+		const VkImportMemoryHostPointerInfoEXT import = {
+			.sType = VK_STRUCTURE_TYPE_IMPORT_MEMORY_HOST_POINTER_INFO_EXT,
+			.handleType = VK_EXTERNAL_MEMORY_HANDLE_TYPE_HOST_ALLOCATION_BIT_EXT,
+			.pHostPointer = memory,
+		};
+		const VkMemoryAllocateInfo allocate = {
+			.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
+			.pNext = &import,
+			.allocationSize = requirements.size,
+			.memoryTypeIndex = 0,
+		};
+		good = ok("vkAllocateMemory (plane)", vkAllocateMemory(display.device, &allocate, NULL, &plane->memory)) &&
+			ok("vkBindImageMemory (plane)", vkBindImageMemory(display.device, plane->image, plane->memory, 0));
+	}
+	if (!good) {
+		xenon_gpu_plane_free(plane);
+		return NULL;
+	}
+	*image = (uint64_t)plane->image;
+	return plane;
+}
+
 // XboxApp.Launch: ends the title and starts the .xex at path (game:\app.xex, hdd:\Apps\X\default.xex) with size_bytes
 // of launch data. Returns only when it can't, with errno's number.
 static int adk_launch(const char *path, const void *data, int size_bytes)
@@ -1295,6 +1412,9 @@ int adk_native_register(void)
 		{ "xenon_pad_state", (void *)xenon_pad_state },
 		{ "xenon_thread_move", (void *)xenon_thread_move },
 		{ "adk_native_log_sink", (void *)adk_native_log_sink },
+		{ "adk_native_gpu", (void *)adk_native_gpu },
+		{ "xenon_gpu_plane", (void *)xenon_gpu_plane },
+		{ "xenon_gpu_plane_free", (void *)xenon_gpu_plane_free },
 		{ "adk_launch", (void *)adk_launch },
 		{ "adk_launch_data", (void *)adk_launch_data },
 	};

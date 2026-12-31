@@ -10,7 +10,8 @@
 //   libswscale (adk_media_lock_frame), or as its Y, U and V planes for the GPU to convert as it draws
 //   (adk_media_set_output, adk_media_lock_planes); a frame already late is dropped unconverted. Falling behind, it
 //   skips the loop filter and then every other frame nothing refers to, or all of them, and stops skipping once it
-//   keeps up again (set_skip_level);
+//   keeps up again (set_skip_level). H.264 it decodes on the GPU where it can (gpu_video.c), whose frames the app draws
+//   where they are (adk_media_take_planes);
 // - the subtitle thread, in a player with subtitle tracks, decodes the chosen one's as their time nears (subtitle_main).
 // The clock runs on the time it was last set at and the wall clock from then: the audio sets it as each frame plays,
 // so it follows the audio, and goes on without it where there is none, or none left.
@@ -58,6 +59,7 @@
 #include <libswresample/swresample.h>
 #include <libswscale/swscale.h>
 
+#include "gpu_video.h"
 #include "runtime.h"
 #include "xsdk/audio.h"
 #include "xsdk/export.h"
@@ -100,6 +102,13 @@ enum {
 	PRESENT_HARDWARE_THREAD = 1,
 	DECODER_HARDWARE_THREADS = 0x3F,
 	DECODER_THREADS = 6,
+	// With the GPU making the samples: the sixth hardware thread makes its lists (gpu_video.c). At 1080p on the devkit five
+	// gave 37 pictures a second, four 33.5 (FFmpeg-xenon's xsdk/README.md).
+	GPU_DECODER_THREADS = 5,
+	GPU_DECODER_HARDWARE_THREADS = 0x1F,
+	// Its frames decoded ahead, and this many damaged ones in a row send the stream to the CPU's decoder.
+	GPU_DECODE_AHEAD = 8,
+	GPU_MAX_DAMAGED = 24,
 	THREAD_STACK_BYTES = 256 * 1024,
 	// The packet queues: the demuxer waits once the video has this much queued, or the audio, alone, this much.
 	VIDEO_QUEUE_BYTES = 8 * 1024 * 1024,
@@ -272,11 +281,13 @@ struct Player {
 	int audio_track_count, subtitle_track_count;
 	SubtitleFile subtitle_files[MAX_SUBTITLE_FILES];
 	int subtitle_file_count;
-	AVCodecContext *video, *audio;
+	AVCodecContext *video, *audio; // video under lock where another thread reads it: fall_back changes it
+	GpuVideo *gpu;                 // video's, or NULL when it decodes on the CPU
 	AVBSFContext *unpack; // MPEG-4 Part 2's packed B-frames into packets of their own, on the video thread
 	pthread_t demux_thread, video_thread, present_thread, audio_thread, subtitle_thread;
 	bool demux_started, video_started, present_started, audio_started, subtitle_started;
 	FrameFifo decoded;
+	int cpu_decode_ahead; // its limit when the CPU decodes
 
 	// Everything below is under lock; changed is broadcast on every change.
 	pthread_mutex_t lock;
@@ -1130,6 +1141,42 @@ static bool resync(Player *p, AVRational time_base)
 	return true;
 }
 
+static int open_decoder(AVStream *stream, bool video, bool gpu, AVCodecContext **out, GpuVideo **gpu_out);
+
+// On the video thread: the GPU can't decode this stream (gpu_video.h), so the CPU does from here, or from the key frame
+// before it.
+static bool fall_back(Player *p, int why)
+{
+	xsdk_log_write("adk_media: the GPU can't decode this video (%s): the CPU does", av_err2str(why));
+	AVCodecContext *next = NULL;
+	AVCodecContext *const last = p->video;
+	GpuVideo *const gpu = p->gpu;
+	// The GPU's memory first, all but the frames': the CPU's decoder needs as much.
+	pthread_mutex_lock(&p->lock);
+	p->video = NULL;
+	p->gpu = NULL;
+	fifo_clear(&p->decoded);
+	pthread_mutex_unlock(&p->lock);
+	avcodec_free_context(&(AVCodecContext *){ last });
+	adk_gpu_video_close(gpu);
+	const int r = open_decoder(p->format->streams[p->video_index], true, false, &next, NULL);
+	pthread_mutex_lock(&p->lock);
+	p->video = next;
+	if (r >= 0) {
+		p->decoded.limit = p->cpu_decode_ahead;
+		if (!p->seek_requested) {
+			p->seek_requested = true;
+			p->seek_us = clock_now(p);
+			set_clock(p, p->seek_us);
+		}
+	} else {
+		p->failed = true;
+	}
+	pthread_cond_broadcast(&p->changed);
+	pthread_mutex_unlock(&p->lock);
+	return r >= 0;
+}
+
 // The video thread: decodes ahead of the clock into the FIFO of DECODE_AHEAD frames, waiting only while it's full, so
 // that the decoder (its frame threads) keeps working while a frame waits for its time, and a run of frames slower to
 // decode than their rate draws on what's queued instead of coming late. The present thread hands them out.
@@ -1139,7 +1186,7 @@ static void *video_main(void *arg)
 	FrameFifo *f = &p->decoded;
 	AVFrame *frame = av_frame_alloc();
 	AVRational time_base = p->format->streams[p->video_index]->time_base;
-	int serial = -1;
+	int serial = -1, damaged = 0;
 	bool skip_next = true;
 	pthread_mutex_lock(&p->lock);
 	while (frame && !p->quit) {
@@ -1198,6 +1245,15 @@ static void *video_main(void *arg)
 				}
 				if (r < 0)
 					break;
+				// Its samples made: the present thread takes it from here.
+				if (p->gpu) {
+					if (adk_gpu_video_wait(p->gpu, frame) < 0) {
+						damaged++;
+						av_frame_unref(frame);
+						continue;
+					}
+					damaged = 0;
+				}
 				int64_t pts = to_us(frame->best_effort_timestamp, time_base);
 				pts = pts == AV_NOPTS_VALUE ? AV_NOPTS_VALUE : pts - start_us(p);
 				pthread_mutex_lock(&p->lock);
@@ -1225,6 +1281,17 @@ static void *video_main(void *arg)
 				f->grown = FFMAX(f->grown, f->count);
 				pthread_cond_broadcast(&p->changed);
 				pthread_mutex_unlock(&p->lock);
+			}
+		}
+		if (p->gpu) {
+			const int refused = adk_gpu_video_refused(p->gpu);
+			if (refused || damaged >= GPU_MAX_DAMAGED) {
+				if (!fall_back(p, refused ? refused : AVERROR_INVALIDDATA)) {
+					pthread_mutex_lock(&p->lock);
+					break;
+				}
+				// The decoder is new: nothing to flush.
+				serial = -1;
 			}
 		}
 		pthread_mutex_lock(&p->lock);
@@ -1268,8 +1335,6 @@ static void audio_fifo_drop(AudioFifo *f, int samples)
 		f->head_us += av_rescale(samples, AV_TIME_BASE, XSDK_AUDIO_RATE_HZ);
 }
 
-static int open_decoder(AVStream *stream, bool video, AVCodecContext **out);
-
 // What the audio thread keeps.
 typedef struct {
 	AudioFifo fifo;
@@ -1308,7 +1373,7 @@ static void audio_change_track(Player *p, Audio *a)
 	AVStream *stream = p->audio_tracks[p->audio_track].stream;
 	pthread_mutex_unlock(&p->lock);
 	AVCodecContext *opened = NULL;
-	const int r = open_decoder(stream, false, &opened);
+	const int r = open_decoder(stream, false, false, &opened, NULL);
 	if (r < 0)
 		av_log(NULL, AV_LOG_ERROR, "adk_media: no decoder for the audio track (%d)\n", r);
 	pthread_mutex_lock(&p->lock);
@@ -1601,8 +1666,10 @@ done:
 	return NULL;
 }
 
-static int open_decoder(AVStream *stream, bool video, AVCodecContext **out)
+// gpu: an H.264 video on the GPU if it can be, *gpu_out then.
+static int open_decoder(AVStream *stream, bool video, bool gpu, AVCodecContext **out, GpuVideo **gpu_out)
 {
+	GpuVideo *on_gpu = NULL;
 	const AVCodec *codec = avcodec_find_decoder(stream->codecpar->codec_id);
 	if (!codec)
 		return AVERROR_DECODER_NOT_FOUND;
@@ -1615,6 +1682,13 @@ static int open_decoder(AVStream *stream, bool video, AVCodecContext **out)
 		if (video) {
 			c->thread_count = DECODER_THREADS;
 			c->thread_type = FF_THREAD_FRAME | FF_THREAD_SLICE;
+			if (gpu) {
+				c->thread_count = GPU_DECODER_THREADS;
+				on_gpu = adk_gpu_video_open(c);
+				if (!on_gpu)
+					c->thread_count = DECODER_THREADS;
+			}
+			av_xsdk_set_hardware_threads(on_gpu ? GPU_DECODER_HARDWARE_THREADS : DECODER_HARDWARE_THREADS);
 		}
 		// FFmpeg here has no iconv, and refuses a subtitle that isn't UTF-8: ass_text converts those itself.
 		if (stream->codecpar->codec_type == AVMEDIA_TYPE_SUBTITLE)
@@ -1623,9 +1697,12 @@ static int open_decoder(AVStream *stream, bool video, AVCodecContext **out)
 	}
 	if (r < 0) {
 		avcodec_free_context(&c);
+		adk_gpu_video_close(on_gpu);
 		return r;
 	}
 	*out = c;
+	if (gpu_out)
+		*gpu_out = on_gpu;
 	return 0;
 }
 
@@ -1704,6 +1781,7 @@ static void player_free(Player *p)
 	clear_queues(p);
 	cues_clear(p);
 	avcodec_free_context(&p->video);
+	adk_gpu_video_close(p->gpu);
 	av_bsf_free(&p->unpack);
 	avcodec_free_context(&p->audio);
 	for (int i = 0; i < p->subtitle_file_count; i++)
@@ -2639,7 +2717,7 @@ static void *subtitle_main(void *arg)
 			pthread_mutex_unlock(&p->lock);
 			if (changed) {
 				avcodec_free_context(&decoder);
-				const int r = track ? open_decoder(track->stream, false, &decoder) : 0;
+				const int r = track ? open_decoder(track->stream, false, false, &decoder, NULL) : 0;
 				if (r < 0)
 					av_log(NULL, AV_LOG_ERROR, "adk_media: no decoder for the subtitles (%d)\n", r);
 			} else if (decoder) {
@@ -2702,6 +2780,7 @@ typedef struct {
 	char *languages; // separated by commas, the first first
 	char *subtitles[MAX_SUBTITLE_FILES];
 	int subtitle_count;
+	bool gpu; // decode on the GPU where it can
 } OpenOptions;
 
 // Languages as files name them: ISO 639-1, then the codes of ISO 639-2, the bibliographic and the terminological one.
@@ -3043,7 +3122,7 @@ static int open_media(Player *p, const char *url, const OpenOptions *o)
 		return r;
 	choose_tracks(p, o->languages);
 	if (p->video_index >= 0) {
-		if (open_decoder(p->format->streams[p->video_index], true, &p->video) < 0) {
+		if (open_decoder(p->format->streams[p->video_index], true, o->gpu, &p->video, &p->gpu) < 0) {
 			av_log(NULL, AV_LOG_ERROR, "adk_media: no decoder for the video\n");
 			p->video_index = -1;
 		} else {
@@ -3066,9 +3145,12 @@ static int open_media(Player *p, const char *url, const OpenOptions *o)
 			const int64_t frame_bytes = FFMAX((int64_t)par->width * par->height * 3 / 2, 1) *
 				(desc && desc->comp[0].depth > 8 ? 2 : 1);
 			p->decoded.limit = (int)av_clip64(DECODE_AHEAD_BYTES / frame_bytes, DECODE_AHEAD_MIN, DECODE_AHEAD);
+			p->cpu_decode_ahead = p->decoded.limit;
+			if (p->gpu)
+				p->decoded.limit = FFMIN(p->decoded.limit, GPU_DECODE_AHEAD);
 		}
 	}
-	if (p->audio_index >= 0 && open_decoder(p->audio_tracks[p->audio_track].stream, false, &p->audio) < 0) {
+	if (p->audio_index >= 0 && open_decoder(p->audio_tracks[p->audio_track].stream, false, false, &p->audio, NULL) < 0) {
 		av_log(NULL, AV_LOG_ERROR, "adk_media: no decoder for the audio\n");
 		p->audio_index = p->audio_track = -1;
 	}
@@ -3213,6 +3295,8 @@ int adk_media_open_options(const char *url, const char *options, int token)
 			o.timeout_ms = (int)strtol(value, NULL, 10);
 		else if (!strcmp(line, "user_agent"))
 			o.user_agent = value;
+		else if (!strcmp(line, "gpu"))
+			o.gpu = *value == '1';
 		else if (!strcmp(line, "languages"))
 			o.languages = value;
 		else if (!strcmp(line, "subtitles") && o.subtitle_count < MAX_SUBTITLE_FILES)
@@ -3455,7 +3539,9 @@ int adk_media_codecs(int id, char *buffer, int bytes)
 		return AVERROR(EINVAL);
 	const AVCodec *audio = p->audio_track >= 0 ?
 		avcodec_find_decoder(p->audio_tracks[p->audio_track].stream->codecpar->codec_id) : NULL;
-	snprintf(buffer, (size_t)bytes, "%s %s %s", p->video ? p->video->codec->name : "-", audio ? audio->name : "-",
+	const AVCodec *video = p->video_index >= 0 ?
+		avcodec_find_decoder(p->format->streams[p->video_index]->codecpar->codec_id) : NULL;
+	snprintf(buffer, (size_t)bytes, "%s %s %s", video ? video->name : "-", audio ? audio->name : "-",
 		p->format->iformat->name);
 	return 0;
 }
@@ -3594,6 +3680,18 @@ int adk_media_set_output(int id, int output)
 	return 0;
 }
 
+// 709 or 601: the frame's own matrix, or by its height when it doesn't say.
+static int matrix_of(const AVFrame *f)
+{
+	return f->colorspace == AVCOL_SPC_BT709 ? 709 :
+		f->colorspace == AVCOL_SPC_BT470BG || f->colorspace == AVCOL_SPC_SMPTE170M ? 601 : f->height > 576 ? 709 : 601;
+}
+
+static bool full_range(const AVFrame *f)
+{
+	return f->color_range == AVCOL_RANGE_JPEG || f->format == AV_PIX_FMT_YUVJ420P;
+}
+
 // The video frame due now as 8-bit 4:2:0 planes (adk_media_set_output), held for the caller until
 // adk_media_unlock_frame: planes[0] Y, planes[1] U (Cb) and planes[2] V (Cr), the chroma half the width and height
 // rounded up; out[0] the width, out[1] the height, out[2] to out[4] each plane's bytes a row, out[5] the frame's number
@@ -3616,13 +3714,67 @@ int adk_media_lock_planes(int id, uint8_t **planes, int32_t *out)
 		out[0] = f->width;
 		out[1] = f->height;
 		out[5] = p->ready_number[locked];
-		out[6] = f->colorspace == AVCOL_SPC_BT709 ? 709 :
-			f->colorspace == AVCOL_SPC_BT470BG || f->colorspace == AVCOL_SPC_SMPTE170M ? 601 :
-			f->height > 576 ? 709 : 601;
-		out[7] = f->color_range == AVCOL_RANGE_JPEG || f->format == AV_PIX_FMT_YUVJ420P;
+		out[6] = matrix_of(f);
+		out[7] = full_range(f);
 	}
 	pthread_mutex_unlock(&p->lock);
 	return locked >= 0;
+}
+
+// The video frame due now when it's the GPU's, for the app to draw where it is: *hold keeps it, past the player's end too,
+// until adk_media_release_planes, by when what draws it must be in the GPU's commands. planes[0] Y, [1] U and [2] V as
+// linear textures of one byte a sample, each with its borders; out[0], out[1] and out[5] to out[7] as
+// adk_media_lock_planes', out[2] Y's bytes a row and out[3] U's and V's, which are also the textures' widths, out[4] Y's
+// rows and out[8] U's and V's, and out[9] and out[10] where the picture begins in them, across and down alike. last is
+// the number of the frame taken last. 1 with a frame, 0 when there's none newer, and 2 when it's not the GPU's: for
+// adk_media_lock_planes.
+int adk_media_take_planes(int id, int last, void **hold, uint8_t **planes, int32_t *out)
+{
+	Player *p = find(id);
+	if (!p)
+		return AVERROR(EINVAL);
+	pthread_mutex_lock(&p->lock);
+	const int at = p->ready >= 0 ? p->ready : p->locked;
+	const AVFrame *f = at >= 0 && p->kinds[at] & HOLDS_PLANES ? p->planes[at] : NULL;
+	GpuFrame g;
+	int r = 0;
+	if (f && p->ready_number[at] != last) {
+		if (!adk_gpu_video_frame(f, &g)) {
+			r = 2;
+		} else if (!(*hold = av_frame_clone(f))) {
+			r = AVERROR(ENOMEM);
+		} else {
+			for (int i = 0; i < 3; i++)
+				planes[i] = g.planes[i];
+			out[0] = f->width;
+			out[1] = f->height;
+			out[2] = g.pitch[0];
+			out[3] = g.pitch[1];
+			out[4] = g.rows[0];
+			out[5] = p->ready_number[at];
+			out[6] = matrix_of(f);
+			out[7] = full_range(f);
+			out[8] = g.rows[1];
+			out[9] = g.border[0];
+			out[10] = g.border[1];
+			r = 1;
+		}
+	}
+	pthread_mutex_unlock(&p->lock);
+	return r;
+}
+
+int adk_media_release_planes(void *hold)
+{
+	av_frame_free(&(AVFrame *){ hold });
+	return 0;
+}
+
+// The host's GPU (adk_gpu.h), for players opened with the option gpu=1 to decode on. 0, or AVERROR(ENOSYS) when the host
+// is of another version than the DLL: then the CPU decodes.
+int adk_media_set_gpu(const void *table)
+{
+	return adk_gpu_set(table) ? 0 : AVERROR(ENOSYS);
 }
 
 // Hands the frame adk_media_lock_frame gave back; it stays the one given until a newer one is ready.
@@ -3772,9 +3924,17 @@ int adk_media_details(int id, char *buffer, int bytes)
 	if (!p || bytes <= 0)
 		return AVERROR(EINVAL);
 	char video[256] = "", audio[256] = "";
-	if (p->video)
+	const char *threading = "-";
+	int decoder_threads = 0;
+	// The audio thread changes its decoder with the track, and the video thread its own (fall_back).
+	pthread_mutex_lock(&p->lock);
+	const bool gpu = p->gpu;
+	if (p->video) {
 		avcodec_string(video, sizeof(video), p->video, 0);
-	pthread_mutex_lock(&p->lock); // the audio thread changes the decoder with the track
+		decoder_threads = p->video->thread_count;
+		threading = p->video->active_thread_type == FF_THREAD_FRAME ? "frame" :
+			p->video->active_thread_type == FF_THREAD_SLICE ? "slice" : "none";
+	}
 	if (p->audio)
 		avcodec_string(audio, sizeof(audio), p->audio, 0);
 	pthread_mutex_unlock(&p->lock);
@@ -3797,14 +3957,12 @@ int adk_media_details(int id, char *buffer, int bytes)
 		"read_bytes=%" PRId64 "\nvideo_queue_bytes=%" PRId64 "\naudio_queue_bytes=%" PRId64 "\nclock_ms=%" PRId64 "\n"
 		"shown_ms=%" PRId64 "\ndecoder_threads=%d\nthreading=%s\nscale_threads=%d\nskip=%d\noutput=%s\n"
 		"frames_ahead=%d\nframes_ahead_limit=%d\ndropped_no_buffer=%d\nresyncs=%d\n"
-		"other_audio_bytes=%" PRId64 "\nsubtitle_bytes=%" PRId64 "\n",
+		"other_audio_bytes=%" PRId64 "\nsubtitle_bytes=%" PRId64 "\ndecoder=%s\nfree_bytes=%u\n",
 		video, audio, p->format->iformat->long_name ? p->format->iformat->long_name : p->format->iformat->name,
 		p->format->bit_rate, video_rate, audio_rate, read, video_queue, audio_queue, clock / 1000, shown / 1000,
-		p->video ? p->video->thread_count : 0,
-		!p->video ? "-" : p->video->active_thread_type == FF_THREAD_FRAME ? "frame" :
-			p->video->active_thread_type == FF_THREAD_SLICE ? "slice" : "none",
+		decoder_threads, threading,
 		SCALE_THREADS, p->skip_level, output == OUTPUT_PLANES ? "planes" : "bgra", ahead, ahead_limit, no_buffer,
-		resyncs, spare, subtitles);
+		resyncs, spare, subtitles, gpu ? "gpu" : "cpu", (unsigned)adk_media_runtime_free_bytes());
 	return 0;
 }
 
@@ -3959,3 +4117,6 @@ XSDK_EXPORT(34, adk_media_subtitle);
 XSDK_EXPORT(35, adk_media_subtitle_pixels);
 XSDK_EXPORT(36, adk_media_samples);
 XSDK_EXPORT(37, adk_media_spectrum);
+XSDK_EXPORT(38, adk_media_set_gpu);
+XSDK_EXPORT(39, adk_media_take_planes);
+XSDK_EXPORT(40, adk_media_release_planes);

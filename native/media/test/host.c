@@ -8,6 +8,7 @@
 #include <string.h>
 #include <time.h>
 
+#include "gpu_video.h"
 #include "host.h"
 #include "runtime.h"
 #include "xsdk/audio.h"
@@ -149,4 +150,42 @@ int32_t adk_media_runtime_start(uint32_t heap_bytes, void (*sink)(const char *li
 uint32_t adk_media_runtime_free_bytes(void)
 {
 	return UINT32_MAX;
+}
+
+// No GPU here: the player decodes on the CPU.
+bool adk_gpu_set(const void *table)
+{
+	(void)table;
+	return false;
+}
+
+GpuVideo *adk_gpu_video_open(AVCodecContext *context)
+{
+	(void)context;
+	return NULL;
+}
+
+int adk_gpu_video_wait(GpuVideo *video, const AVFrame *frame)
+{
+	(void)video;
+	(void)frame;
+	return 0;
+}
+
+int adk_gpu_video_refused(GpuVideo *video)
+{
+	(void)video;
+	return 0;
+}
+
+void adk_gpu_video_close(GpuVideo *video)
+{
+	(void)video;
+}
+
+bool adk_gpu_video_frame(const AVFrame *frame, GpuFrame *out)
+{
+	(void)frame;
+	(void)out;
+	return false;
 }

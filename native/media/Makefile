@@ -16,8 +16,8 @@ BUILD := build
 BASE := 88000000
 
 FFMPEG_LIBS := $(FFMPEG_OUT)/lib/libavformat.a $(FFMPEG_OUT)/lib/libavcodec.a $(FFMPEG_OUT)/lib/libswscale.a \
-	$(FFMPEG_OUT)/lib/libswresample.a $(FFMPEG_OUT)/lib/libavutil.a $(FFMPEG_OUT)/lib/libz.a
-OBJECTS := $(BUILD)/runtime.o $(BUILD)/adk_media.o
+	$(FFMPEG_OUT)/lib/libswresample.a $(FFMPEG_OUT)/lib/libavutil.a $(FFMPEG_OUT)/lib/libz.a $(FFMPEG_OUT)/lib/libh264gpu.a
+OBJECTS := $(BUILD)/runtime.o $(BUILD)/adk_media.o $(BUILD)/gpu_video.o $(BUILD)/gpu_host.o
 
 CFLAGS := -mcpu=cell -fno-pic -O2 -g -std=gnu17 -Wall -Wextra -Werror -I$(XSDK)/include -I$(FFMPEG_OUT)/include
 LIBS := -Wl,--start-group $(FFMPEG_LIBS) $(XSDK)/build/libxsdk.a -lc -lm -lgcc -Wl,--end-group
@@ -42,7 +42,7 @@ $(BUILD)/adkmedia.elf: $(OBJECTS) $(FFMPEG_LIBS) adkmedia.ld $(XSDK)/build/libxs
 		-Wl,-Map,$(BUILD)/adkmedia.map -o $@ $(OBJECTS) $(LIBS)
 
 $(BUILD)/adk_media.o: | ffmpeg-check
-$(BUILD)/%.o: %.c runtime.h | $(BUILD)
+$(BUILD)/%.o: %.c runtime.h gpu_video.h adk_gpu.h | $(BUILD)
 	$(CC) $(CFLAGS) -ffunction-sections -fdata-sections -c $< -o $@
 
 # FFMPEG_OUT built from the FFmpeg-xenon commit this was tested with.

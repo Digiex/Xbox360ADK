@@ -225,6 +225,23 @@ planes right after opening shows it while paused. VideoApp checks the red corner
 on the screen, read back from the GPU (`XsdkGpu.CaptureNext`). In Xenia that readback found the corner black once in three runs (2026-12-08), the next run
 passing; on the devkit it has passed each time.
 
+**Decoding on the GPU.** H.264, progressive, 8-bit and 4:2:0, is decoded on the GPU when the app draws on it: FFmpeg's
+five threads read the bitstream, a sixth thread (hardware thread 5) makes the GPU's lists, and vertex shaders that write
+memory make the samples (FFmpeg-xenon's `xsdk/gpu`, its `xsdk/README.md`; parts are from GOffrier-DEV's FFmpeg fork, used
+with permission). The host has the console's one GPU ring open, not `adkmedia.dll`, so the host hands the DLL a table of
+xsdk's functions (`native/media/adk_gpu.h`; `adk_native_gpu` in `native/xenon_display.c`, `adk_media_set_gpu`), and the DLL
+holds vulkan4xenon's queue lock around each run of commands it writes: the app's drawing goes in between pictures.
+`VideoView` copies nothing then: `MediaPlayer.TakeGpuFrame` holds the frame, `XsdkGpu.WrapPlane` makes each plane an image
+over the decoder's memory (`VK_EXT_external_memory_host`), and the same shader samples them, past the frame's borders. The
+frame is let go when its draw operation is, after the submit that sampled it, and the next picture written there comes later
+in the ring. Up to 8 frames are decoded ahead.
+
+A stream the GPU doesn't decode (interlaced, 10-bit, 4:2:2, lossless) goes to the CPU's decoder, from the start or, when it only
+shows later, from the key frame before the clock; so does one with 24 damaged frames in a row, or one there isn't the memory
+for. The log says so, and `MediaPlayer.Details()` has `decoder` (`gpu` or `cpu`) and `free_bytes`. `MediaOptions.GpuDecoding =
+false` keeps a video on the CPU: for an app that reads the frames itself (`CopyFrame`, `CopyPlanes`), as the CPU reads the
+GPU's memory slowly.
+
 **Planes a whole number of words wide.** Each plane's image is made a few texels wider than the video, up to a multiple
 of 4, from the bytes past the width in the frame's own rows (FFmpeg pads them); the shader never samples past the
 video's last texels. vulkan4xenon uploads a texture through xsdk, which tiles rows of whole words a run at a time and
@@ -417,6 +434,7 @@ plugins (https, HLS, request headers) to the player this way (its `LocalMediaSer
 | `Play()`, `Pause()`, `Seek(time)`, `Position`, `Volume` (0-1) | the usual |
 | `State` (`Paused`, `Playing`, `Ended`, `Failed`); `StateChanged`, `Ended`, `Failed` | read and raised on the UI thread, once a frame |
 | `Output` (`Bgra`, `Planes`) | what the player makes of each frame: BGRA on the CPU (the default), or the planes for the GPU |
+| `TakeGpuFrame(lastNumber, out frame)` | the newest frame when the GPU decoded it, to draw from where it is (`GpuVideoFrame`; `XsdkGpu.WrapPlane` makes an image of each plane); `VideoView` uses it |
 | `CopyFrame(lastNumber, copy)`, `CopyPlanes(lastNumber, copy)` | the newest frame, BGRA or planes (`VideoPlanes`: the three planes, their rows, the matrix and range), for a view of the app's own; `VideoView` uses them |
 | `GetSpectrum(bands)`, `GetSamples(samples)`, `Level` | what's heard now, for bars that move with music (below) |
 | `Stats` | frames decoded, shown and dropped, the audio's frames queued, played and silent, the packets queued |

@@ -145,7 +145,7 @@ sealed partial class MainView : UserControl
             var d = player.Details();
             string Get(string key) => d.TryGetValue(key, out string value) ? value : "?";
             Console.WriteLine($"VideoApp: {status.Text}; {s.FramesDecoded} decoded, skipping level {Get("skip")}, " +
-                $"{Get("video_queue_bytes")} bytes of video queued, {Get("clock_ms")} ms on the clock and {Get("shown_ms")} shown; " +
+                $"{Get("video_queue_bytes")} bytes of video queued, {Get("clock_ms")} ms on the clock and {Get("shown_ms")} shown, decoded on the {Get("decoder").ToUpperInvariant()}, {Get("free_bytes")} bytes free; " +
                 $"{XboxApp.Frames} frames drawn, {XboxApp.Presented} presented");
             if (player.State == MediaState.Ended)
                 XboxApp.Exit(0);

@@ -128,6 +128,70 @@ public sealed class MediaOptions
     /// is left out, with a line in the log.
     /// </summary>
     public IReadOnlyList<string> SubtitleFiles { get; set; }
+
+    /// <summary>
+    /// Whether the console's GPU may decode the video, true by default: H.264, progressive and 8-bit, when the app draws on
+    /// the GPU (<see cref="XboxApp.Gpu"/>). The CPU decodes everything else, and a video the GPU turns out not to manage.
+    /// Its frames are for the GPU to draw, as <c>VideoView</c> does; the CPU reads them slowly, so set it to false for an
+    /// app that takes them with <see cref="MediaPlayer.CopyFrame"/> or <see cref="MediaPlayer.CopyPlanes"/>.
+    /// </summary>
+    public bool GpuDecoding { get; set; } = true;
+}
+
+/// <summary>
+/// A video frame the GPU decoded, in the GPU's memory (<see cref="MediaPlayer.TakeGpuFrame"/>): three planes, each a
+/// texture of one byte a sample whose rows are as long as it's wide, the picture within its borders. It stays as it is
+/// until disposed, past its player's end too.
+/// </summary>
+public sealed unsafe class GpuVideoFrame : IDisposable
+{
+    nint hold;
+
+    internal GpuVideoFrame(void* hold, byte** planes, int* frame)
+    {
+        this.hold = (nint)hold;
+        (Y, U, V) = ((nint)planes[0], (nint)planes[1], (nint)planes[2]);
+        (Width, Height, Number, Matrix, FullRange) = (frame[0], frame[1], frame[5], frame[6], frame[7] != 0);
+        LumaSize = (frame[2], frame[4]);
+        ChromaSize = (frame[3], frame[8]);
+        (LumaBorder, ChromaBorder) = (frame[9], frame[10]);
+    }
+
+    /// <summary>The Y plane's memory, its borders with it.</summary>
+    public nint Y { get; }
+    /// <summary>The U (Cb) plane's.</summary>
+    public nint U { get; }
+    /// <summary>The V (Cr) plane's.</summary>
+    public nint V { get; }
+    /// <summary>The picture's width in pixels.</summary>
+    public int Width { get; }
+    /// <summary>The picture's height in pixels.</summary>
+    public int Height { get; }
+    /// <summary>The Y plane's size, borders and all: its width is its rows' bytes.</summary>
+    public (int Width, int Height) LumaSize { get; }
+    /// <summary>The U and the V plane's size, as <see cref="LumaSize"/>.</summary>
+    public (int Width, int Height) ChromaSize { get; }
+    /// <summary>The samples left of the picture in Y, and the rows above it.</summary>
+    public int LumaBorder { get; }
+    /// <summary>The samples left of the picture in U and in V, and the rows above it.</summary>
+    public int ChromaBorder { get; }
+    /// <summary>The frame's number: from 1, one more each frame shown.</summary>
+    public int Number { get; }
+    /// <summary>The colour matrix: 709 (BT.709) or 601 (BT.601).</summary>
+    public int Matrix { get; }
+    /// <summary>Whether the values are 0-255 rather than video range.</summary>
+    public bool FullRange { get; }
+
+    /// <summary>
+    /// Lets the frame go, for the decoder to use its memory again. What draws it has to be submitted to the GPU first:
+    /// a custom draw operation disposes it in its own Dispose.
+    /// </summary>
+    public void Dispose()
+    {
+        nint held = Interlocked.Exchange(ref hold, 0);
+        if (held != 0)
+            MediaPlayer.Release(held);
+    }
 }
 
 /// <summary>
@@ -436,12 +500,39 @@ public sealed unsafe class MediaPlayer : IDisposable
     // AVERROR(EBUSY), AVERROR(ETIMEDOUT) with the console's C library, and AVERROR_EXIT: an open cancelled.
     const int BusyError = -16, TimedOutError = -116, ExitError = -('E' | 'X' << 8 | 'I' << 16 | 'T' << 24);
 
+    static bool? gpuReady;
+
+    // Hands adkmedia.dll the GPU, once the app draws on it.
+    static bool GpuReady()
+    {
+        lock (startLock)
+        {
+            if (gpuReady != null || XboxApp.Gpu == null)
+                return gpuReady == true;
+            try
+            {
+                nint gpu = adk_native_gpu();
+                gpuReady = gpu != 0 && adk_media_set_gpu(gpu) == 0;
+                if (gpuReady == false)
+                    Console.WriteLine("MediaPlayer: the runtime profile and adkmedia.dll are of different versions: no decoding on the GPU");
+            }
+            catch (EntryPointNotFoundException)
+            {
+                Console.WriteLine("MediaPlayer: the runtime profile or adkmedia.dll is older than decoding on the GPU");
+                gpuReady = false;
+            }
+            return gpuReady == true;
+        }
+    }
+
     static int OpenNative(string target, bool fetched, MediaOptions options, ref int token)
     {
         var lines = new StringBuilder();
         void Add(string key, string value) => lines.Append(key).Append('=').Append(value.ReplaceLineEndings(" ")).Append('\n');
         if (fetched)
             Add("io", "1");
+        if (options.GpuDecoding && GpuReady())
+            Add("gpu", "1");
         Add("timeout_ms", (options.Timeout < TimeSpan.Zero ? 0 : (long)Math.Clamp(options.Timeout.TotalMilliseconds, 1, int.MaxValue / 8)).ToString());
         if (!string.IsNullOrEmpty(options.UserAgent))
             Add("user_agent", options.UserAgent);
@@ -953,6 +1044,30 @@ public sealed unsafe class MediaPlayer : IDisposable
         }
     }
 
+    /// <summary>
+    /// The newest video frame when the GPU decoded it, to draw from where it is; the caller disposes it.
+    /// </summary>
+    /// <param name="lastNumber">The number of the frame taken last, or 0: that frame isn't given again.</param>
+    /// <param name="frame">The frame, or null when there's none newer or the CPU decoded it.</param>
+    /// <returns>Whether that settles it: false for a frame the CPU decoded, which <see cref="CopyPlanes"/> gives.</returns>
+    public bool TakeGpuFrame(int lastNumber, out GpuVideoFrame frame)
+    {
+        frame = null;
+        if (id == 0)
+            return true;
+        if (gpuReady != true)
+            return false;
+        void* hold;
+        byte** planes = stackalloc byte*[3];
+        int* values = stackalloc int[11];
+        int taken = adk_media_take_planes(id, lastNumber, &hold, planes, values);
+        if (taken == 1)
+            frame = new GpuVideoFrame(hold, planes, values);
+        return taken != 2;
+    }
+
+    internal static void Release(nint hold) => adk_media_release_planes(hold);
+
     void Poll()
     {
         if (id == 0)
@@ -1042,5 +1157,10 @@ public sealed unsafe class MediaPlayer : IDisposable
     [DllImport(Dll, EntryPoint = "#36")] static extern int adk_media_samples(int id, float* samples, int count);
     [DllImport(Dll, EntryPoint = "#37")] static extern int adk_media_spectrum(int id, float* bands, int count);
 
+    [DllImport(Dll, EntryPoint = "#38")] static extern int adk_media_set_gpu(nint gpu);
+    [DllImport(Dll, EntryPoint = "#39")] static extern int adk_media_take_planes(int id, int last, void** hold, byte** planes, int* frame);
+    [DllImport(Dll, EntryPoint = "#40")] static extern int adk_media_release_planes(nint hold);
+
+    [DllImport("__Internal")] static extern nint adk_native_gpu();
     [DllImport("__Internal")] static extern nint adk_native_log_sink();
 }

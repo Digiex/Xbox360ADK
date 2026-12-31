@@ -9,7 +9,8 @@
 // (MediaPlayer.Output Planes), and the GPU converts them to RGB as it draws them: a shader of Skia's (SkSL) samples the
 // three planes, uploaded as one-channel images, and applies the frame's matrix (BT.601 or BT.709) and range. The copy on
 // the UI thread is then 1.5 bytes a pixel (0.6 MB at 480p, 1.4 MB at 720p, 3.1 MB at 1080p), and the player's thread
-// converts nothing. Drawn without a GPU, the player converts each frame to BGRA (libswscale, on the CPU) and the view
+// converts nothing. A frame the GPU decoded (MediaOptions.GpuDecoding) isn't copied at all: the shader samples it where the
+// decoder left it (MediaPlayer.TakeGpuFrame). Drawn without a GPU, the player converts each frame to BGRA (libswscale, on the CPU) and the view
 // copies that, 4 bytes a pixel, into a bitmap Skia scales as it draws.
 //
 // A subtitle is made into a bitmap when it changes, or the view's size does, and only that is drawn with each frame.
@@ -187,7 +188,8 @@ namespace Adk360.Controls
             bool copied;
             try
             {
-                copied = usePlanes ? current.CopyPlanes(shown, CopyPlanes) : current.CopyFrame(shown, CopyBgra);
+                copied = !usePlanes ? current.CopyFrame(shown, CopyBgra) :
+                    current.TakeGpuFrame(shown, out GpuVideoFrame taken) ? TakePlanes(taken) : current.CopyPlanes(shown, CopyPlanes);
             }
             catch (ObjectDisposedException)
             {
@@ -326,12 +328,20 @@ namespace Adk360.Controls
             return new Rect((Bounds.Width - width) / 2, (Bounds.Height - height) / 2, width, height);
         }
 
-        void CopyPlanes(VideoPlanes frame)
+        void CopyPlanes(VideoPlanes frame) => ShowPlanes(PlaneFrame.Copy(frame), frame.Number);
+
+        bool TakePlanes(GpuVideoFrame frame)
         {
-            PlaneFrame next = PlaneFrame.Copy(frame);
+            if (frame != null)
+                ShowPlanes(PlaneFrame.Take(frame), frame.Number);
+            return frame != null;
+        }
+
+        void ShowPlanes(PlaneFrame next, int number)
+        {
             ReleasePlanes();
             planes = next;
-            shown = frame.Number;
+            shown = number;
         }
 
         unsafe void CopyBgra(nint pixels, int width, int height, int pitch, int number)
@@ -386,7 +396,54 @@ namespace Adk360.Controls
             /// The last texel centres the shader samples in Y and in U and V: their images may be wider (Padded).
             /// </summary>
             public float[] Edge;
+            /// <summary>
+            /// Where the picture begins in Y, across and down, and in U and V: past a decoded frame's borders.
+            /// </summary>
+            public float[] Origin = new float[4];
+            // A frame the GPU decoded, and its images' handles once they're made, as it's first drawn (Wrap).
+            GpuVideoFrame frame;
+            nint planeY, planeU, planeV;
             int refs = 1;
+
+            public static PlaneFrame Take(GpuVideoFrame p)
+            {
+                float luma = p.LumaBorder, chroma = p.ChromaBorder;
+                int cw = (p.Width + 1) / 2, ch = (p.Height + 1) / 2;
+                var f = new PlaneFrame
+                {
+                    frame = p,
+                    Width = p.Width,
+                    Height = p.Height,
+                    Origin = new[] { luma, luma, chroma, chroma },
+                    Edge = new[] { luma + p.Width - 0.5f, luma + p.Height - 0.5f, chroma + cw - 0.5f, chroma + ch - 0.5f },
+                };
+                f.SetMatrix(p.Matrix, p.FullRange);
+                return f;
+            }
+
+            // On the render thread: the images, if they can be made.
+            public bool Wrap()
+            {
+                if (Y != null)
+                    return true;
+                if (frame == null || XboxApp.Gpu is not XsdkGpu gpu)
+                    return false;
+                Y = gpu.WrapPlane(frame.Y, frame.LumaSize.Width, frame.LumaSize.Height, out planeY);
+                U = gpu.WrapPlane(frame.U, frame.ChromaSize.Width, frame.ChromaSize.Height, out planeU);
+                V = gpu.WrapPlane(frame.V, frame.ChromaSize.Width, frame.ChromaSize.Height, out planeV);
+                if (Y != null && U != null && V != null)
+                    return true;
+                Drop();
+                return false;
+            }
+
+            void Drop()
+            {
+                foreach ((SKImage image, nint handle) in new[] { (Y, planeY), (U, planeU), (V, planeV) })
+                    if (image != null)
+                        XboxApp.Gpu.DropPlane(image, handle);
+                Y = U = V = null;
+            }
 
             public static PlaneFrame Copy(VideoPlanes p)
             {
@@ -400,17 +457,22 @@ namespace Adk360.Controls
                     V = Plane(p.V, cw, ch, p.StrideV),
                     Edge = new[] { p.Width - 0.5f, p.Height - 0.5f, cw - 0.5f, ch - 0.5f },
                 };
+                f.SetMatrix(p.Matrix, p.FullRange);
+                return f;
+            }
+
+            void SetMatrix(int matrix, bool fullRange)
+            {
                 // Y' = (Y - yo) ys and C' = (C - 128/255) cs, then R = Y' + 2(1 - kr) Cr', B = Y' + 2(1 - kb) Cb',
                 // G = Y' - 2 kb (1 - kb) / kg Cb' - 2 kr (1 - kr) / kg Cr'.
-                double kr = p.Matrix == 709 ? 0.2126 : 0.299, kb = p.Matrix == 709 ? 0.0722 : 0.114, kg = 1 - kr - kb;
-                double ys = p.FullRange ? 1 : 255.0 / 219, yo = p.FullRange ? 0 : 16.0 / 255;
-                double cs = p.FullRange ? 1 : 255.0 / 224, co = 128.0 / 255;
+                double kr = matrix == 709 ? 0.2126 : 0.299, kb = matrix == 709 ? 0.0722 : 0.114, kg = 1 - kr - kb;
+                double ys = fullRange ? 1 : 255.0 / 219, yo = fullRange ? 0 : 16.0 / 255;
+                double cs = fullRange ? 1 : 255.0 / 224, co = 128.0 / 255;
                 float[] Row(double u, double v) =>
                     new[] { (float)ys, (float)(u * cs), (float)(v * cs), (float)-(ys * yo + (u + v) * cs * co) };
-                f.R = Row(0, 2 * (1 - kr));
-                f.G = Row(-2 * kb * (1 - kb) / kg, -2 * kr * (1 - kr) / kg);
-                f.B = Row(2 * (1 - kb), 0);
-                return f;
+                R = Row(0, 2 * (1 - kr));
+                G = Row(-2 * kb * (1 - kb) / kg, -2 * kr * (1 - kr) / kg);
+                B = Row(2 * (1 - kb), 0);
             }
 
             // A plane as an image whose rows are a whole number of words, taking the bytes past its width from the
@@ -434,6 +496,12 @@ namespace Adk360.Controls
             {
                 if (Interlocked.Decrement(ref refs) != 0)
                     return;
+                if (frame != null)
+                {
+                    Drop();
+                    frame.Dispose();
+                    return;
+                }
                 Y?.Dispose();
                 U?.Dispose();
                 V?.Dispose();
@@ -451,9 +519,10 @@ uniform float4 rowR;
 uniform float4 rowG;
 uniform float4 rowB;
 uniform float4 edge;
+uniform float4 origin;
 half4 main(float2 p) {
-    float2 q = min(p * 0.5, edge.zw);
-    float3 c = float3(y.eval(min(p, edge.xy)).r, u.eval(q).r, v.eval(q).r);
+    float2 q = min(p * 0.5 + origin.zw, edge.zw);
+    float3 c = float3(y.eval(min(p + origin.xy, edge.xy)).r, u.eval(q).r, v.eval(q).r);
     return half4(half(dot(rowR.xyz, c) + rowR.w), half(dot(rowG.xyz, c) + rowG.w), half(dot(rowB.xyz, c) + rowB.w), 1);
 }";
 
@@ -492,6 +561,8 @@ half4 main(float2 p) {
                 if (feature == null)
                     return;
                 using ISkiaSharpApiLease lease = feature.Lease();
+                if (!frame.Wrap())
+                    return;
                 SKCanvas canvas = lease.SkCanvas;
                 using SKShader ys = frame.Y.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, Linear);
                 using SKShader us = frame.U.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, Linear);
@@ -502,6 +573,7 @@ half4 main(float2 p) {
                     ["rowG"] = frame.G,
                     ["rowB"] = frame.B,
                     ["edge"] = frame.Edge,
+                    ["origin"] = frame.Origin,
                 };
                 var children = new SKRuntimeEffectChildren(Effect)
                 {

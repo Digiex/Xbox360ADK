@@ -46,12 +46,19 @@ public sealed unsafe class XsdkGpu : ISkiaGpu, IPlatformGraphics
     [DllImport("__Internal")] static extern void xenon_gpu_wait_vblank();
     [DllImport("__Internal")] static extern void xenon_gpu_shader_counts(uint* counts);
     [DllImport("__Internal")] static extern void xenon_gpu_present_stats(uint* counts);
+    [DllImport("__Internal")] static extern nint xenon_gpu_plane(nint memory, int width, int height, ulong* image);
+    [DllImport("__Internal")] static extern void xenon_gpu_plane_free(nint plane);
 
     const int OpenedWithDisplay = 0, OpenedWithoutDisplay = 1;
     const uint VkApiVersion10 = 1u << 22;
     const uint VkFormatB8G8R8A8Unorm = 44;
     const uint VkImageTilingOptimal = 0;
     const uint VkImageLayoutUndefined = 0;
+    const uint VkFormatR8Unorm = 9;
+    const uint VkImageTilingLinear = 1;
+    const uint VkImageLayoutPreinitialized = 8;
+    // xenon_display.c, XENON_GPU_PLANE_USAGE: sampled, and the transfers.
+    const uint PlaneUsage = 0x4 | 0x1 | 0x2;
     // COLOR_ATTACHMENT, and the transfer bits Skia wants on every image it wraps (check_image_info): the swapchain's
     // images are only drawn into, but a capture copies one out, which vulkan4xenon allows.
     const uint VkImageUsage = 0x10 | 0x1 | 0x2;
@@ -279,6 +286,67 @@ public sealed unsafe class XsdkGpu : ISkiaGpu, IPlatformGraphics
     /// </summary>
     public void Dispose() { }
 
+    readonly List<(SKImage Image, nint Plane)> dropped = new();
+
+    /// <summary>
+    /// A plane of one byte a sample in the GPU's memory (<see cref="GpuVideoFrame"/>) as a Skia image, drawn from where it
+    /// is, nothing copied; null when it can't be. On the render thread, while the context is current, as in a custom draw
+    /// operation's Render.
+    /// </summary>
+    /// <param name="memory">Its first byte, at a multiple of 4096.</param>
+    /// <param name="width">Its width, a multiple of 256: its rows' bytes.</param>
+    /// <param name="height">Its rows.</param>
+    /// <param name="handle">For <see cref="DropPlane"/>, with the image.</param>
+    public SKImage WrapPlane(nint memory, int width, int height, out nint handle)
+    {
+        ulong image;
+        handle = xenon_gpu_plane(memory, width, height, &image);
+        if (handle == 0)
+            return null;
+        var info = new GRVkImageInfo
+        {
+            Image = image,
+            ImageTiling = VkImageTilingLinear,
+            ImageLayout = VkImageLayoutPreinitialized,
+            Format = VkFormatR8Unorm,
+            ImageUsageFlags = PlaneUsage,
+            SampleCount = 1,
+            LevelCount = 1,
+            CurrentQueueFamily = VkQueueFamilyIgnored,
+        };
+        using var texture = new GRBackendTexture(width, height, info);
+        SKImage wrapped = SKImage.FromTexture(GrContext, texture, GRSurfaceOrigin.TopLeft, SKColorType.Gray8, SKAlphaType.Opaque);
+        if (wrapped == null)
+        {
+            xenon_gpu_plane_free(handle);
+            handle = 0;
+        }
+        return wrapped;
+    }
+
+    /// <summary>
+    /// Gives a <see cref="WrapPlane"/> image back, from any thread: it's freed after the next frame, on the render thread.
+    /// </summary>
+    public void DropPlane(SKImage image, nint handle)
+    {
+        lock (dropped)
+            dropped.Add((image, handle));
+    }
+
+    // After a frame's submit, on the render thread, under the lock: vulkan4xenon has replayed all that drew them.
+    void FreeDropped()
+    {
+        lock (dropped)
+        {
+            foreach ((SKImage image, nint handle) in dropped)
+            {
+                image.Dispose();
+                xenon_gpu_plane_free(handle);
+            }
+            dropped.Clear();
+        }
+    }
+
     // ISkiaGpu
     /// <summary>The GPU as Avalonia's graphics context: this object.</summary>
     public IPlatformGraphicsContext PlatformGraphicsContext => this;
@@ -410,6 +478,7 @@ public sealed unsafe class XsdkGpu : ISkiaGpu, IPlatformGraphics
                 if (presented != 0)
                     throw new InvalidOperationException($"xenon_gpu_present returned {presented}");
                 window.FrameDone();
+                gpu.FreeDropped();
                 gpu.PurgeUnused();
             }
             finally
