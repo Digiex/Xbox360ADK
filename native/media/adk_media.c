@@ -733,15 +733,15 @@ static int packet_nonref(const AVCodecContext *c, const AVPacket *packet)
 	return -1;
 }
 
-// On the video thread, before each packet: the decoder skips what set_skip_level asked for. Every other frame nothing
-// refers to (level 2) goes by the packets of those where packet_nonref knows them, else by every other packet (the
-// decoder skips them only if they're of such a frame): the frames shown then miss one in three or four, not every
-// other one. The frame threads take the setting with each packet.
+// On the video thread, before each packet (NULL at the end): the decoder skips what set_skip_level asked for. Every
+// other frame nothing refers to (level 2) goes by the packets of those where packet_nonref knows them, else by every
+// other packet (the decoder skips them only if they're of such a frame): the frames shown then miss one in three or
+// four, not every other one. The frame threads take the setting with each packet.
 static void apply_skip_level(Player *p, int level, const AVPacket *packet, bool *skip_next)
 {
 	p->video->skip_loop_filter = level >= 1 ? AVDISCARD_ALL : AVDISCARD_DEFAULT;
 	bool skip = level >= 3;
-	if (level == 2 && packet_nonref(p->video, packet) != 0) {
+	if (level == 2 && packet && packet_nonref(p->video, packet) != 0) {
 		skip = *skip_next;
 		*skip_next = !*skip_next;
 	}

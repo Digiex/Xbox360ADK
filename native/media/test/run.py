@@ -386,6 +386,23 @@ def side_file_seek():
 
 
 @test
+def behind_at_end():
+    """H.264 at 1800 frames a second on one core, too fast to decode, to its end."""
+    clip = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../samples/media/VideoApp/Assets/clip.mp4')
+    ffmpeg('-stream_loop', '5', '-i', clip, '-an', '-c', 'copy', '-bsf:v', 'setts=ts=TS/60', 'fast.mp4')
+    cores = os.sched_getaffinity(0)
+    os.sched_setaffinity(0, {min(cores)})
+    try:
+        out = play('fast.mp4', 'play', 'end', 'close')
+    finally:
+        os.sched_setaffinity(0, cores)
+    levels = re.findall(r'adk_media: video (?:behind|caught up), skipping (.*) at', play.log)
+    check(levels and levels[-1] == 'the loop filter and every other non-reference frame', 'the end comes while behind',
+          levels)
+    check('end state 3' in out, 'and it ends')
+
+
+@test
 def cover_art():
     out = play('cover.flac', 'info', 'aspect', 'play', 'wait=800', 'tone', 'state', 'close')
     check('0x0, ' in out and 'aspect 0:1' in out and near(tones(out)[0], 440, 10), "an album's cover is no video")
