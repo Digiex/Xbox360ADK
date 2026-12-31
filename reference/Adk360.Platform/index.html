@@ -1434,6 +1434,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#gpuvideoframe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GpuVideoFrame
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#guide" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2161,6 +2172,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#gpuvideoframe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GpuVideoFrame
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#guide" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2493,6 +2515,10 @@
 <tr>
 <td><a href="#displayreset"><code>DisplayReset</code></a></td>
 <td>What <a href="#xsdkgpu"><code>XsdkGpu.ResetDisplay</code></a> did.</td>
+</tr>
+<tr>
+<td><a href="#gpuvideoframe"><code>GpuVideoFrame</code></a></td>
+<td>A video frame the GPU decoded, in the GPU's memory (<a href="#mediaplayer"><code>MediaPlayer.TakeGpuFrame</code></a>): three planes, each a texture of one byte a sample whose rows are as long as it's wide, the picture within its borders. It stays as it is until disposed, past its player's end too.</td>
 </tr>
 <tr>
 <td><a href="#guide"><code>Guide</code></a></td>
@@ -3007,7 +3033,7 @@
 <h2 id="displayreset">DisplayReset<a class="headerlink" href="#displayreset" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="n">DisplayReset</span>
 </code></pre></div>
-<p>Enum in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/XsdkGpu.cs#L455">source</a></p>
+<p>Enum in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/XsdkGpu.cs#L524">source</a></p>
 <p>What <a href="#xsdkgpu"><code>XsdkGpu.ResetDisplay</code></a> did.</p>
 <p><strong>Values</strong></p>
 <table>
@@ -3033,6 +3059,85 @@
 <tr>
 <td><code>Unavailable</code></td>
 <td>Nothing changed: there's no display (Xenia), the first frame hasn't been shown yet, or the output is a size the kit scales to itself (a monitor's).</td>
+</tr>
+</tbody>
+</table>
+<h2 id="gpuvideoframe">GpuVideoFrame<a class="headerlink" href="#gpuvideoframe" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">GpuVideoFrame</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">IDisposable</span>
+</code></pre></div>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L147">source</a></p>
+<p>A video frame the GPU decoded, in the GPU's memory (<a href="#mediaplayer"><code>MediaPlayer.TakeGpuFrame</code></a>): three planes, each a texture of one byte a sample whose rows are as long as it's wide, the picture within its borders. It stays as it is until disposed, past its player's end too.</p>
+<p><strong>Properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public int ChromaBorder { get; }</code></td>
+<td>The samples left of the picture in U and in V, and the rows above it.</td>
+</tr>
+<tr>
+<td><code>public (int Width, int Height) ChromaSize { get; }</code></td>
+<td>The U and the V plane's size, as <a href="#gpuvideoframe"><code>GpuVideoFrame.LumaSize</code></a>.</td>
+</tr>
+<tr>
+<td><code>public bool FullRange { get; }</code></td>
+<td>Whether the values are 0-255 rather than video range.</td>
+</tr>
+<tr>
+<td><code>public int Height { get; }</code></td>
+<td>The picture's height in pixels.</td>
+</tr>
+<tr>
+<td><code>public int LumaBorder { get; }</code></td>
+<td>The samples left of the picture in Y, and the rows above it.</td>
+</tr>
+<tr>
+<td><code>public (int Width, int Height) LumaSize { get; }</code></td>
+<td>The Y plane's size, borders and all: its width is its rows' bytes.</td>
+</tr>
+<tr>
+<td><code>public int Matrix { get; }</code></td>
+<td>The colour matrix: 709 (BT.709) or 601 (BT.601).</td>
+</tr>
+<tr>
+<td><code>public int Number { get; }</code></td>
+<td>The frame's number: from 1, one more each frame shown.</td>
+</tr>
+<tr>
+<td><code>public nint U { get; }</code></td>
+<td>The U (Cb) plane's.</td>
+</tr>
+<tr>
+<td><code>public nint V { get; }</code></td>
+<td>The V (Cr) plane's.</td>
+</tr>
+<tr>
+<td><code>public int Width { get; }</code></td>
+<td>The picture's width in pixels.</td>
+</tr>
+<tr>
+<td><code>public nint Y { get; }</code></td>
+<td>The Y plane's memory, its borders with it.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public void Dispose()</code></td>
+<td>Lets the frame go, for the decoder to use its memory again. What draws it has to be submitted to the GPU first: a custom draw operation disposes it in its own Dispose.</td>
 </tr>
 </tbody>
 </table>
@@ -3250,7 +3355,7 @@
 <h2 id="mediaexception">MediaException<a class="headerlink" href="#mediaexception" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">MediaException</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Exception</span><span class="p">,</span><span class="w"> </span><span class="n">ISerializable</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · inherits <a href="https://learn.microsoft.com/dotnet/api/system.exception"><code>Exception</code></a> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L178">source</a></p>
+<p>Class in the package <code>Adk360.Platform</code> · inherits <a href="https://learn.microsoft.com/dotnet/api/system.exception"><code>Exception</code></a> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L243">source</a></p>
 <p>Thrown when a <a href="#mediaplayer"><code>MediaPlayer</code></a> can't open, play or start: the message says what it was doing.</p>
 <p><strong>Constructors</strong></p>
 <table>
@@ -3340,7 +3445,7 @@
 <h2 id="mediaoptions">MediaOptions<a class="headerlink" href="#mediaoptions" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">MediaOptions</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L103">source</a></p>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L104">source</a></p>
 <p>How <a href="#mediaplayer"><code>MediaPlayer.OpenAsync</code></a> opens media.</p>
 <p><strong>Properties</strong></p>
 <table>
@@ -3351,6 +3456,10 @@
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>public bool GpuDecoding { get; set; }</code></td>
+<td>Whether the console's GPU may decode the video, true by default: H.264, progressive and 8-bit, when the app draws on the GPU (<a href="#xboxapp"><code>XboxApp.Gpu</code></a>). The CPU decodes everything else, and a video the GPU turns out not to manage. Its frames are for the GPU to draw, as <code>VideoView</code> does; the CPU reads them slowly, so set it to false for an app that takes them with <a href="#mediaplayer"><code>MediaPlayer.CopyFrame</code></a> or <a href="#mediaplayer"><code>MediaPlayer.CopyPlanes</code></a>.</td>
+</tr>
 <tr>
 <td><code>public IReadOnlyList&lt;string&gt; PreferredLanguages { get; set; }</code></td>
 <td>The languages to play in, as ISO 639 codes ("fi", "fin" or "fi-FI"), the most wanted first. The audio starts with the first of them the media has, else with the file's own choice. A forced subtitle track in the audio's language is on from the start; other subtitles start off.</td>
@@ -3372,7 +3481,7 @@
 <h2 id="mediaplayer">MediaPlayer<a class="headerlink" href="#mediaplayer" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">MediaPlayer</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">IDisposable</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L214">source</a></p>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L279">source</a></p>
 <p>Plays a video or audio file, or an http:// URL: the sound through the console's audio, the pictures for a <code>VideoView</code> (Adk360.Controls) to show. adkmedia.dll, the kit's native playback over FFmpeg, goes beside default.xex (<code>Adk360Media</code> in the app's project) and is loaded the first time a player opens.</p>
 <div class="highlight"><pre><span></span><code><span class="kt">var</span><span class="w"> </span><span class="n">player</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">MediaPlayer</span><span class="p">.</span><span class="n">OpenAsync</span><span class="p">(</span><span class="s">"Assets/clip.mp4"</span><span class="p">);</span>
 <span class="n">video</span><span class="p">.</span><span class="n">Player</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">player</span><span class="p">;</span><span class="w">          </span><span class="c1">// a VideoView in the layout</span>
@@ -3546,6 +3655,10 @@
 <td><code>public void Seek(TimeSpan position)</code></td>
 <td>Moves to <code>position</code>: decoding goes back to the key frame at or before it, and playback goes on from the time itself, playing or paused as it was.</td>
 </tr>
+<tr>
+<td><code>public bool TakeGpuFrame(int lastNumber, out GpuVideoFrame frame)</code></td>
+<td>The newest video frame when the GPU decoded it, to draw from where it is; the caller disposes it.</td>
+</tr>
 </tbody>
 </table>
 <p><strong>Events</strong></p>
@@ -3574,7 +3687,7 @@
 <h2 id="mediastate">MediaState<a class="headerlink" href="#mediastate" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="n">MediaState</span>
 </code></pre></div>
-<p>Enum in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L28">source</a></p>
+<p>Enum in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L29">source</a></p>
 <p>Whether a <a href="#mediaplayer"><code>MediaPlayer</code></a> is playing, and how it stopped.</p>
 <p><strong>Values</strong></p>
 <table>
@@ -3606,7 +3719,7 @@
 <h2 id="mediastats">MediaStats<a class="headerlink" href="#mediastats" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">readonly</span><span class="w"> </span><span class="k">record</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">MediaStats</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">IEquatable</span><span class="o">&lt;</span><span class="n">MediaStats</span><span class="o">&gt;</span>
 </code></pre></div>
-<p>Struct in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L82">source</a></p>
+<p>Struct in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L83">source</a></p>
 <p>A <a href="#mediaplayer"><code>MediaPlayer</code></a>'s counts since it opened (<a href="#mediaplayer"><code>MediaPlayer.Stats</code></a>), for a check that playback keeps up.</p>
 <p><strong>Constructors</strong></p>
 <table>
@@ -3669,7 +3782,7 @@
 <h2 id="mediasubtitle">MediaSubtitle<a class="headerlink" href="#mediasubtitle" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">MediaSubtitle</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L137">source</a></p>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L202">source</a></p>
 <p>The subtitle a <a href="#mediaplayer"><code>MediaPlayer</code></a> shows (<a href="#mediaplayer"><code>MediaPlayer.Subtitle</code></a>): text, or a picture, as Blu-ray, DVD and DVB subtitles are.</p>
 <p><strong>Properties</strong></p>
 <table>
@@ -3721,7 +3834,7 @@
 <h2 id="mediatrack">MediaTrack<a class="headerlink" href="#mediatrack" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">record</span><span class="w"> </span><span class="n">MediaTrack</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">IEquatable</span><span class="o">&lt;</span><span class="n">MediaTrack</span><span class="o">&gt;</span>
 </code></pre></div>
-<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L98">source</a></p>
+<p>Class in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L99">source</a></p>
 <p>An audio or subtitle track of a <a href="#mediaplayer"><code>MediaPlayer</code></a>'s media (<a href="#mediaplayer"><code>MediaPlayer.AudioTracks</code></a>, <a href="#mediaplayer"><code>MediaPlayer.SubtitleTracks</code></a>).</p>
 <p><strong>Constructors</strong></p>
 <table>
@@ -4049,7 +4162,7 @@
 <h2 id="videooutput">VideoOutput<a class="headerlink" href="#videooutput" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="n">VideoOutput</span>
 </code></pre></div>
-<p>Enum in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L43">source</a></p>
+<p>Enum in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L44">source</a></p>
 <p>What a <a href="#mediaplayer"><code>MediaPlayer</code></a> makes of its video frames (<a href="#mediaplayer"><code>MediaPlayer.Output</code></a>).</p>
 <p><strong>Values</strong></p>
 <table>
@@ -4073,7 +4186,7 @@
 <h2 id="videoplanes">VideoPlanes<a class="headerlink" href="#videoplanes" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">public</span><span class="w"> </span><span class="k">readonly</span><span class="w"> </span><span class="k">record</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">VideoPlanes</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">IEquatable</span><span class="o">&lt;</span><span class="n">VideoPlanes</span><span class="o">&gt;</span>
 </code></pre></div>
-<p>Struct in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L67">source</a></p>
+<p>Struct in the package <code>Adk360.Platform</code> · <a href="https://github.com/Digiex/Xbox360ADK/blob/main/library/Adk360.Platform/MediaPlayer.cs#L68">source</a></p>
 <p>A video frame as 8-bit 4:2:0 planes, as <a href="#mediaplayer"><code>MediaPlayer.CopyPlanes</code></a> hands it out: Y at <code>Width</code> x <code>Height</code>, U (Cb) and V (Cr) at half that each way, rounded up. The pointers are good only while the copy callback runs.</p>
 <p><strong>Constructors</strong></p>
 <table>
@@ -4452,6 +4565,10 @@
 <td>Does nothing: the GPU lives as long as the app.</td>
 </tr>
 <tr>
+<td><code>public void DropPlane(SKImage image, nint handle)</code></td>
+<td>Gives a <a href="#xsdkgpu"><code>XsdkGpu.WrapPlane</code></a> image back, from any thread: it's freed after the next frame, on the render thread.</td>
+</tr>
+<tr>
 <td><code>public IDisposable EnsureCurrent()</code></td>
 <td>Takes the lock Skia's context is used under, until the returned object is disposed.</td>
 </tr>
@@ -4502,6 +4619,10 @@
 <tr>
 <td><code>public void WaitForVblank()</code></td>
 <td>Waits for a vblank past the one the last call returned at. Called once a frame, it keeps frames at the display's pace, whether or not they drew anything.</td>
+</tr>
+<tr>
+<td><code>public SKImage WrapPlane(nint memory, int width, int height, out nint handle)</code></td>
+<td>A plane of one byte a sample in the GPU's memory (<a href="#gpuvideoframe"><code>GpuVideoFrame</code></a>) as a Skia image, drawn from where it is, nothing copied; null when it can't be. On the render thread, while the context is current, as in a custom draw operation's Render.</td>
 </tr>
 </tbody>
 </table>
