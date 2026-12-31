@@ -15,6 +15,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
@@ -502,6 +503,13 @@ public sealed unsafe class MediaPlayer : IDisposable
 
     static bool? gpuReady;
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    static bool HandOverGpu()
+    {
+        nint gpu = adk_native_gpu();
+        return gpu != 0 && adk_media_set_gpu(gpu) == 0;
+    }
+
     // Hands adkmedia.dll the GPU, once the app draws on it.
     static bool GpuReady()
     {
@@ -511,14 +519,16 @@ public sealed unsafe class MediaPlayer : IDisposable
                 return gpuReady == true;
             try
             {
-                nint gpu = adk_native_gpu();
-                gpuReady = gpu != 0 && adk_media_set_gpu(gpu) == 0;
+                // An older host or DLL doesn't have them, which compiled code ends the app over; Prelink throws.
+                Marshal.Prelink(((Func<nint>)adk_native_gpu).Method);
+                Marshal.Prelink(((Func<nint, int>)adk_media_set_gpu).Method);
+                gpuReady = HandOverGpu();
                 if (gpuReady == false)
                     Console.WriteLine("MediaPlayer: the runtime profile and adkmedia.dll are of different versions: no decoding on the GPU");
             }
-            catch (EntryPointNotFoundException)
+            catch (Exception e)
             {
-                Console.WriteLine("MediaPlayer: the runtime profile or adkmedia.dll is older than decoding on the GPU");
+                Console.WriteLine($"MediaPlayer: the runtime profile or adkmedia.dll is older than decoding on the GPU ({e.GetType().Name}: {e.Message})");
                 gpuReady = false;
             }
             return gpuReady == true;
