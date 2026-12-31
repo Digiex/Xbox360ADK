@@ -318,6 +318,16 @@ public sealed class UpdateJob
                     }
                     throw;
                 }
+                // Seen on a console, with a kit of 2026-12: a file renamed into another folder under another name
+                // stayed in its own folder, under the new name, and the rename said it had worked. Put where it goes.
+                if (!File.Exists(second))
+                {
+                    string astray = Path.Combine(Path.GetDirectoryName(first), Path.GetFileName(second));
+                    if (!File.Exists(astray))
+                        throw new IOException($"{step.Second} isn't there after the move");
+                    File.Copy(astray, second);
+                    File.Delete(astray);
+                }
                 break;
             case "copy":
                 using (var from = new FileStream(first, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))

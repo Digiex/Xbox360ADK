@@ -14,7 +14,12 @@ On a PC there is no such program and none is needed: Windows lets a running app'
     All of it runs on a PC, and its tests pass there. On a retail console (2026-12-31, kernel 2.0.17559, hard
     drive) `tests\UpdaterCheck` 1.0.0 updated itself to 2.0.0: the planner was loaded and run through the JIT, its
     runner did 21 of the job's 25 steps in the app, `updater.xex` did the last 4, the program among them, and 2.0.0
-    was told the update had finished. Not tried on a console: a USB drive, a job that fails, a job cut short. On a console with the runtime of kit 1.4.0 and before, the app itself can
+    was told the update had finished. 2.0.0 then settled in: 3 steps in the app, 2 by `updater.xex`. Not tried on
+    a console: a USB drive, a job that fails, a job cut short.
+
+    Found there, with a host of the kit's 1.4 line: a file renamed into another folder under another name stayed in
+    its own folder under the new name, and the rename reported success. The runner looks for that and puts the file
+    where it goes. On a console with the runtime of kit 1.4.0 and before, the app itself can
     move nothing into another folder, so every job is handed to `updater.xex` at its first move.
 
 ## In an app
@@ -53,11 +58,33 @@ UpdateStart start = AppUpdater.OnStart();
 | `Interrupted` | A job was cut short, by the power say. `AppUpdater.Continue()` goes on with it, then `Restart()`. Found three starts in a row, it becomes `Failed`. |
 | `Failed` | A job failed, in the app with nothing to hand it to, or in `updater.xex`. Some files may be the new version's and some the old one's. `start.Log` has what `updater.xex` logged. `Continue()` tries again from the step that failed; `Forget()` drops the job. |
 
-`OnStart` also checks the app's files against `files.txt`, the list the build writes, once for each list: on the first
-start of a version, however it got there. Assemblies beside `default.xex` that the list doesn't have are an older
-version's, and the host loads every one: they are moved into `bak` (`start.Stale`, `start.StaleMoved`; above zero,
-start the app again). Listed files that aren't there are named in `start.Missing`. This is what tidies up after an
-update done by an older app that knew nothing of the kit's updater.
+`OnStart` changes nothing of the app's and costs a few file lookups, so it can run before the first frame.
+
+## Settling in
+
+A version can also arrive without the kit's updater: by an older app's own updater, by a helper, or copied by hand.
+Its planner never ran then. So each version settles in once, on its first start, however it got there:
+
+```csharp
+UpdateRun settle = AppUpdater.Settle(progress);        // null: settled in already
+if (settle != null && (!settle.Finished && AppUpdater.HandsOver || AppUpdater.RestartAdvised))
+    AppUpdater.Restart();
+```
+
+`updater\version` names the version that settled in last, and the file list it came with. When it names the running
+one, `Settle` reads that file and returns null; `start.NeedsSettling` says the same without doing anything. Otherwise
+it plans a job and does it as an update's job is done:
+
+- Assemblies beside `default.xex` that `files.txt` doesn't have are an older version's, and the host loads every one:
+  they go into `bak`. `RestartAdvised` is true then, since they were loaded with the app.
+- The version's own steps, from `Settle` in its `UpdatePlanner.cs` (below): data moved to where this version keeps
+  it, folders it no longer has removed. `update["from"]` is the version that settled in last, empty when there was
+  no `updater\version`. The steps have to bear being done twice: they run after an update of the kit's too.
+- Listed files that aren't there are logged.
+
+When every step is done, `updater\version` is written. A step that fails with a file in use is left to `updater.xex`
+(`HandsOver`, then `Restart`), and the next start is told `Finished` with `start.Settled`. `Settle` loads the planner
+through the JIT the first time: call it once the app is on screen, on a thread of its own.
 
 ## The job the kit plans
 
@@ -100,6 +127,13 @@ public static partial class UpdatePlanner
 }
 ```
 
+The same class can take `Settle`, with the same two arguments, for [settling in](#settling-in):
+
+```csharp
+    static partial void Settle(IReadOnlyDictionary<string, string> update, ref string job) =>
+        job += "?move\tsettings.txt\tData/settings.txt\nrmtree\tOldCache\n";
+```
+
 `update` has `app` (the app's folder), `staged`, `backup`, `from` (the old version), `platform` (`xbox360` or `pc`)
 and `job`, the default job's text, which `Change` may add to or replace.
 
@@ -108,6 +142,7 @@ What the old version asks of the assembly, by name and nothing else:
 | | |
 |---|---|
 | `public static string Plan(IReadOnlyDictionary<string, string> update)` | The job as text; null for the default job. |
+| `public static string Settle(IReadOnlyDictionary<string, string> update)` | The job that settles the version in, as text; `update` has `app`, `backup`, `from`, `to`, `platform` and `job`. Asked of the running version's own `updater\planner.dll`. |
 | `public static string Run(IReadOnlyDictionary<string, string> update, Action<int, int, string> progress)` | Does the job in `update["job"]` from the step `update["done"]` counts to, keeping that count. Null when every step is done, or else what stopped it. |
 
 - **When either fails.** A planner that can't be loaded, throws, or returns a job with a line that's wrong is logged

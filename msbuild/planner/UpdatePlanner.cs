@@ -34,6 +34,23 @@ public static partial class UpdatePlanner
     static partial void Change(IReadOnlyDictionary<string, string> update, ref string job);
 
     /// <summary>
+    /// The job that settles this version in on its first start (<c>AppUpdater.Settle</c>), however it got there:
+    /// the kit's (<c>update["job"]</c>, which moves an older version's assemblies away), as the app's own
+    /// <c>UpdatePlanner.cs</c> changed it. <c>update["from"]</c> is the version that settled in last, empty when
+    /// that isn't known. Its steps have to bear being done twice.
+    /// </summary>
+    public static string Settle(IReadOnlyDictionary<string, string> update)
+    {
+        string job = update["job"];
+        Settle(update, ref job);
+        return job;
+    }
+
+    // The app's part, as Change above:
+    //     static partial void Settle(IReadOnlyDictionary<string, string> update, ref string job) => job += "rmtree\tOldCache\n";
+    static partial void Settle(IReadOnlyDictionary<string, string> update, ref string job);
+
+    /// <summary>
     /// Does the job in <c>update["job"]</c> from the step <c>update["done"]</c> counts to. Null when every step is
     /// done, or else what stopped it.
     /// </summary>

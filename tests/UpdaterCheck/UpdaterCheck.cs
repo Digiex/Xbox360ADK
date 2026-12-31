@@ -5,7 +5,8 @@
 //   job <app>                             goes on with the job in <app>\updater, as AppUpdater.Continue
 //   apply <app> <staged> [from]           plans and does the update to the version in <app>\<staged>
 //   plan <app> <staged> [from]            prints the job it would do
-//   start <app>                           AppUpdater.OnStart
+//   start <app> [version]                 AppUpdater.OnStart
+//   settle <app> [version]                AppUpdater.Settle
 //   fetch <api> <repository> <suffix> <zip> <folder> [tag]    finds, downloads and unpacks a release
 // "desktop" before a command runs it as an app on a PC does (XboxApp.IsDesktop); without it, by the console's rules.
 //
@@ -53,7 +54,7 @@ static class Program
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
         };
         UpdateStart start = AppUpdater.OnStart();
-        Console.WriteLine($"UpdaterCheck: version {Version}, updater.xex {(AppUpdater.HasNativeUpdater ? "there" : "missing")}, start {start.State} {start.StepsDone}/{start.Steps}, stale {start.Stale.Count} moved {start.StaleMoved}, missing {start.Missing.Count}");
+        Console.WriteLine($"UpdaterCheck: version {Version}, updater.xex {(AppUpdater.HasNativeUpdater ? "there" : "missing")}, start {start.State} {start.StepsDone}/{start.Steps}, {(start.NeedsSettling ? $"to settle in after \"{start.From}\"" : "settled in")}{(start.Settled ? ", by updater.xex" : "")}");
         if (start.Log != null)
             Console.WriteLine("UpdaterCheck: updater.xex's log:\n" + start.Log.TrimEnd());
         XboxApp.FirstPresented += () => Next(start, text);
@@ -94,15 +95,39 @@ static class Program
         }
         else
         {
-            if (start.State == UpdateState.Finished)
+            if (start.State == UpdateState.Finished && !start.Settled)
             {
                 Report(Version == "2.0.0", $"version {Version} started after an update");
                 Report(File.Exists(Path.Combine(AppUpdater.AppFolder, AppUpdater.BackupFolder, "default.xex")), "the version before is in bak");
-                Report(start.Missing.Count == 0, $"no file of the list is missing ({string.Join(", ", start.Missing.Take(5))})");
             }
-            else
+            // Settling in: on the first start of a version, whatever brought it there.
+            UpdateRun settle = await Task.Run(() => AppUpdater.Settle());
+            if (settle != null)
             {
-                Console.WriteLine($"UpdaterCheck: nothing to update to: no {Staged} beside the app");
+                Console.WriteLine($"UpdaterCheck: settling in took {settle.Steps} steps, {settle.DoneNow} done in the app{(settle.Finished ? "" : $", stopped by: {settle.Error}")}");
+                if (!settle.Finished && !AppUpdater.HandsOver)
+                {
+                    Report(false, "settling in failed and there is no updater.xex to finish it");
+                    XboxApp.Exit(1);
+                    return;
+                }
+                if (!settle.Finished || AppUpdater.RestartAdvised)
+                {
+                    Report(true, settle.Finished ? "starting again without the older version's assemblies" : "the rest of settling in is handed to updater.xex");
+                    AppUpdater.Restart();
+                    return;
+                }
+            }
+            if (settle != null || start.Settled)
+            {
+                string app = AppUpdater.AppFolder;
+                Report(!AppUpdater.OnStart().NeedsSettling, $"version {Version} has settled in{(start.Settled ? ", finished by updater.xex" : "")}");
+                Report(!File.Exists(Path.Combine(app, "old-place.txt")) && !Directory.Exists(Path.Combine(app, "OldCache")), "what the older version left is gone");
+                Report(File.Exists(Path.Combine(app, "Data", "new-place.txt")) && !File.Exists(Path.Combine(app, "new-place.txt")), "and what it kept is where this version keeps it");
+            }
+            else if (start.State == UpdateState.None)
+            {
+                Console.WriteLine("UpdaterCheck: settled in already, and nothing to update to");
             }
             XboxApp.Exit();
         }
@@ -146,13 +171,21 @@ static class Program
                 case "start":
                 {
                     AppUpdater.AppFolder = arguments[1];
-                    UpdateStart start = AppUpdater.OnStart();
+                    UpdateStart start = AppUpdater.OnStart(arguments.Length > 2 ? arguments[2] : null);
                     Console.WriteLine($"state: {start.State}");
                     Console.WriteLine($"done: {start.StepsDone}/{start.Steps}");
-                    Console.WriteLine($"stale: {string.Join(",", start.Stale)}");
-                    Console.WriteLine($"moved: {start.StaleMoved}");
-                    Console.WriteLine($"missing: {string.Join(",", start.Missing)}");
+                    Console.WriteLine($"needs: {start.NeedsSettling}");
+                    Console.WriteLine($"from: {start.From}");
+                    Console.WriteLine($"settled: {start.Settled}");
                     return 0;
+                }
+                case "settle":
+                {
+                    AppUpdater.AppFolder = arguments[1];
+                    UpdateRun run = AppUpdater.Settle(null, arguments.Length > 2 ? arguments[2] : null);
+                    Console.WriteLine($"restart: {AppUpdater.RestartAdvised}");
+                    Console.WriteLine($"hands: {AppUpdater.HandsOver}");
+                    return Say(run);
                 }
                 case "fetch":
                 {

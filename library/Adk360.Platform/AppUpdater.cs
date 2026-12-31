@@ -26,18 +26,17 @@ public enum UpdateState
 /// <summary>
 /// What <see cref="AppUpdater.OnStart"/> found.
 /// </summary>
-/// <param name="State">Whether an update finished, was cut short or failed.</param>
+/// <param name="State">Whether a job finished, was cut short or failed.</param>
 /// <param name="StepsDone">Steps of the job that were done, for <see cref="UpdateState.Interrupted"/> and
 /// <see cref="UpdateState.Failed"/>.</param>
 /// <param name="Steps">Steps in that job.</param>
 /// <param name="Log">What <c>updater.xex</c> logged on its last run; null when it didn't run.</param>
-/// <param name="Stale">Assemblies beside the app's program that its file list doesn't have, left by an older version:
-/// the host loads every one. Moved into <see cref="AppUpdater.BackupFolder"/> where that went.</param>
-/// <param name="StaleMoved">How many of <paramref name="Stale"/> were moved: above zero, the app should start again
-/// (<see cref="XboxApp.Restart"/>), since they were loaded with it.</param>
-/// <param name="Missing">Files the app's file list has that aren't there.</param>
+/// <param name="NeedsSettling">This version hasn't settled in yet: <c>updater\version</c> isn't there, or names
+/// another version or another file list. <see cref="AppUpdater.Settle"/> does it.</param>
+/// <param name="From">The version that settled in last, from <c>updater\version</c>; empty when there is none.</param>
+/// <param name="Settled">The job that finished was this version settling in, not an update.</param>
 public sealed record UpdateStart(UpdateState State, int StepsDone, int Steps, string Log,
-    IReadOnlyList<string> Stale, int StaleMoved, IReadOnlyList<string> Missing);
+    bool NeedsSettling, string From, bool Settled);
 
 /// <summary>
 /// Puts a new version of the app in place of the one that is running.
@@ -58,8 +57,8 @@ public sealed record UpdateStart(UpdateState State, int StepsDone, int Steps, st
 /// all. Then the rest of the job is left to <c>updater.xex</c>, a small program the build puts in the app's
 /// <c>updater</c> folder when the project sets <c>Adk360Updater</c>: Restart starts it, the app ends, it finishes the
 /// job with no file in use and starts the app again. Without it, and on a PC, a job that fails stays failed.</para>
-/// <para>Call <see cref="OnStart"/> when the app starts, to learn that an update finished, or failed, and to clear
-/// out what an older version left.</para>
+/// <para>Call <see cref="OnStart"/> when the app starts, to learn that an update finished or failed, and
+/// <see cref="Settle"/> once it is on screen, to clear out what an older version left.</para>
 /// </remarks>
 public static class AppUpdater
 {
@@ -86,7 +85,9 @@ public static class AppUpdater
     static string LastFile => InFolder("update.last");
     static string FailedFile => InFolder("update.failed");
     static string TriesFile => InFolder("update.tries");
-    static string SeenFile => InFolder("files.seen");
+    static string VersionFile => InFolder("version");
+    // What VersionFile becomes when the job under way, a version settling in, is done.
+    static string NextVersionFile => InFolder("update.version");
 
     /// <summary>Whether the app has <c>updater.xex</c>, which finishes a job the running app can't.</summary>
     public static bool HasNativeUpdater => File.Exists(InFolder(Program));
@@ -111,26 +112,26 @@ public static class AppUpdater
     /// <summary>
     /// Says which assemblies beside the program are the app's to keep though no file list has them, by file name:
     /// copies of plugins the app put there itself, say. Without it every such assembly counts as an older version's,
-    /// and <see cref="OnStart"/> and <see cref="DefaultJob"/> move it into <see cref="BackupFolder"/>. Native images
+    /// and <see cref="Settle"/> and <see cref="DefaultJob"/> move it into <see cref="BackupFolder"/>. Native images
     /// (<c>.ni.dll</c>) are always kept.
     /// </summary>
     public static Func<string, bool> Keep { get; set; }
 
     /// <summary>
-    /// Tells what became of an update, and checks the app's files against its file list. For the start of the app,
-    /// before or after <see cref="XboxApp.Run{TApp}"/> starts; it reads two small files when there's nothing to tell.
+    /// Tells what became of an update, and whether this version has settled in. For the start of the app, before or
+    /// after <see cref="XboxApp.Run{TApp}"/> starts: it looks for four small files and reads one, and changes nothing
+    /// of the app's.
     /// </summary>
     /// <remarks>
     /// A job found unfinished three starts in a row is put aside as failed, so an app that goes on with it at every
-    /// start (<see cref="Continue"/>) doesn't do so for ever. The files are checked when the app's file list
-    /// (<c>files.txt</c>, which the build writes) isn't the one last checked: on the first start of a version,
-    /// however it got there, an updater of an older kit's included.
+    /// start (<see cref="Continue"/>) doesn't do so for ever.
     /// </remarks>
-    /// <param name="checkFiles">False leaves the files unchecked.</param>
-    public static UpdateStart OnStart(bool checkFiles = true)
+    /// <param name="version">The running version, as <see cref="Settle"/> takes it.</param>
+    public static UpdateStart OnStart(string version = null)
     {
         var state = UpdateState.None;
         int done = 0, steps = 0;
+        bool settled = false;
         try
         {
             if (File.Exists(JobFile) && !File.Exists(FailedFile))
@@ -159,6 +160,12 @@ public static class AppUpdater
                 File.Delete(TriesFile);
                 // The job's copy of the planner, which updater.xex leaves when it is the one to finish.
                 File.Delete(InFolder(PlannerCopy));
+                // A version settling in, finished by updater.xex: settled now.
+                if (File.Exists(NextVersionFile))
+                {
+                    File.Move(NextVersionFile, VersionFile, true);
+                    settled = true;
+                }
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -176,12 +183,130 @@ public static class AppUpdater
             {
             }
         }
-        var stale = new List<string>();
-        var missing = new List<string>();
-        int moved = 0;
-        if (checkFiles && state is UpdateState.None or UpdateState.Finished)
-            moved = CheckFiles(stale, missing);
-        return new UpdateStart(state, done, steps, log, stale, moved, missing);
+        (string from, bool same) = Settled(version);
+        return new UpdateStart(state, done, steps, log, !same && state is UpdateState.None or UpdateState.Finished, from, settled);
+    }
+
+    static string Running(string version) => version ?? Assembly.GetEntryAssembly()?.GetName().Version?.ToString() ?? "";
+
+    // What updater\version has to say for this version to have settled in: the version, and the file list it came
+    // with, by size and time, so that a build of the same version over another counts as new.
+    static string Mark(string version)
+    {
+        string list = Path.Combine(AppFolder, FileList);
+        var info = new FileInfo(list);
+        return Running(version) + "\n" + (info.Exists ? $"{info.Length} {info.LastWriteTimeUtc.Ticks}" : "") + "\n";
+    }
+
+    // The version that settled in last, and whether it is this one.
+    static (string From, bool Same) Settled(string version)
+    {
+        try
+        {
+            if (!File.Exists(VersionFile))
+                return ("", false);
+            string text = File.ReadAllText(VersionFile);
+            return (text.Split('\n')[0].Trim(), text == Mark(version));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return ("", false);
+        }
+    }
+
+    /// <summary>
+    /// Whether <see cref="Settle"/> moved assemblies of an older version away from beside the program. The host
+    /// loaded them with the app: start the app again (<see cref="Restart"/>) to be rid of them.
+    /// </summary>
+    public static bool RestartAdvised { get; private set; }
+
+    /// <summary>
+    /// Settles this version in, once: what its own planner has to do after it is in place, however it got there, by
+    /// an update of the kit's, an older app's own updater, or files copied by hand.
+    /// </summary>
+    /// <remarks>
+    /// <para><c>updater\version</c> names the version that settled in last. When it names this one, nothing is done
+    /// and null returned, at the cost of reading that file. Otherwise a job is planned and done as an update's is:
+    /// assemblies beside the program that the file list (<c>files.txt</c>) doesn't have, an older version's, go into
+    /// <see cref="BackupFolder"/>; then whatever the version's planner adds (<c>Settle</c> in its
+    /// <c>UpdatePlanner.cs</c>): files moved to where this version keeps them, folders it no longer has removed. The
+    /// steps have to bear being done twice, since they are also done after an update that did them already.</para>
+    /// <para>When every step is done, <c>updater\version</c> is written. When one fails with a file in use,
+    /// <see cref="HandsOver"/> is true: <see cref="Restart"/> has <c>updater.xex</c> finish it, and the version counts
+    /// as settled when the app starts next. It loads the planner through the JIT the first time: call it once the app
+    /// is on screen, not before.</para>
+    /// </remarks>
+    /// <param name="progress">Called before each step and at the end.</param>
+    /// <param name="version">The running version; by default the app's assembly's.</param>
+    /// <returns>Null when the version had settled in already; otherwise how the job went.</returns>
+    public static UpdateRun Settle(Action<UpdateProgress> progress = null, string version = null)
+    {
+        (string from, bool same) = Settled(version);
+        if (same || File.Exists(JobFile) || File.Exists(FailedFile))
+            return null;
+        var job = new UpdateJob();
+        List<string> list = ReadList(Path.Combine(AppFolder, FileList));
+        if (list != null)
+        {
+            var listed = new HashSet<string>(list, StringComparer.OrdinalIgnoreCase);
+            foreach (string name in StaleBeside(listed))
+                job.Replace(name, BackupFolder + "/" + name);
+            string[] missing = listed.Where(f => !File.Exists(Path.Combine(AppFolder, f.Replace('/', Path.DirectorySeparatorChar)))).ToArray();
+            if (missing.Length > 0)
+                Console.WriteLine($"AppUpdater: {missing.Length} files of this version's list aren't there: {string.Join(", ", missing.Take(8))}");
+        }
+        bool stale = job.Steps.Count > 0;
+        string planner = InFolder(Planner);
+        if (File.Exists(planner))
+        {
+            try
+            {
+                MethodInfo settle = PlannerMethod(planner, "Settle");
+                var update = new Dictionary<string, string>
+                {
+                    ["app"] = AppFolder,
+                    ["backup"] = BackupFolder,
+                    ["from"] = from,
+                    ["to"] = Running(version),
+                    ["platform"] = XboxApp.IsDesktop ? "pc" : "xbox360",
+                    ["job"] = job.ToString(),
+                };
+                if (settle?.Invoke(null, new object[] { update }) is string text && text.Length > 0)
+                {
+                    UpdateJob planned = UpdateJob.Parse(text);
+                    string wrong = planned.Check(MaxNameBytes);
+                    if (wrong != null)
+                        throw new FormatException(wrong);
+                    job = planned;
+                }
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"AppUpdater: this version's planner isn't used to settle in: {(e as TargetInvocationException)?.InnerException?.Message ?? e.Message}");
+            }
+        }
+        string mark = Mark(version);
+        Directory.CreateDirectory(Path.Combine(AppFolder, Folder));
+        if (job.Steps.Count == 0)
+        {
+            File.WriteAllText(VersionFile, mark);
+            return new UpdateRun(true, 0, 0, 0, null, null, null);
+        }
+        Console.WriteLine($"AppUpdater: version {Running(version)} settles in{(from.Length > 0 ? " after " + from : "")}: {job.Steps.Count} steps");
+        stagedPlanner = File.Exists(planner) ? planner : null;
+        try
+        {
+            Begin(job.ToString());
+        }
+        finally
+        {
+            stagedPlanner = null;
+        }
+        File.WriteAllText(NextVersionFile, mark);
+        // Run writes the version file when every step is done.
+        UpdateRun run = Run(job, progress);
+        RestartAdvised |= stale && (run.Finished || HandsOver);
+        return run;
     }
 
     static (int Done, int Steps) Counted(string job)
@@ -208,50 +333,6 @@ public static class AppUpdater
         Directory.GetFiles(AppFolder, "*.dll").Select(Path.GetFileName)
             .Where(n => !listed.Contains(n) && !IsImage(n) && Keep?.Invoke(n) != true)
             .OrderBy(n => n, StringComparer.OrdinalIgnoreCase);
-
-    static int CheckFiles(List<string> stale, List<string> missing)
-    {
-        try
-        {
-            string list = Path.Combine(AppFolder, FileList);
-            if (!File.Exists(list))
-                return 0;
-            var info = new FileInfo(list);
-            string stamp = $"{info.Length} {info.LastWriteTimeUtc.Ticks}";
-            if (File.Exists(SeenFile) && File.ReadAllText(SeenFile) == stamp)
-                return 0;
-            var listed = new HashSet<string>(ReadList(list), StringComparer.OrdinalIgnoreCase);
-            missing.AddRange(listed.Where(f => !File.Exists(Path.Combine(AppFolder, f.Replace('/', Path.DirectorySeparatorChar)))));
-            stale.AddRange(StaleBeside(listed));
-            int moved = 0;
-            foreach (string name in stale)
-            {
-                try
-                {
-                    string to = Path.Combine(AppFolder, BackupFolder, name);
-                    Directory.CreateDirectory(Path.GetDirectoryName(to));
-                    File.Move(Path.Combine(AppFolder, name), to, true);
-                    moved++;
-                }
-                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-                {
-                    Console.WriteLine($"AppUpdater: {name} is an older version's and couldn't be moved away: {e.Message}");
-                }
-            }
-            // Not marked as checked while something stale is still there: the next start tries again.
-            if (moved == stale.Count)
-            {
-                Directory.CreateDirectory(Path.Combine(AppFolder, Folder));
-                File.WriteAllText(SeenFile, stamp);
-            }
-            return moved;
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            Console.WriteLine($"AppUpdater: the app's files weren't checked: {e.Message}");
-            return 0;
-        }
-    }
 
     /// <summary>
     /// The job the kit plans by itself for a new version unpacked in <paramref name="staged"/>, a folder inside the
@@ -575,6 +656,9 @@ public static class AppUpdater
             File.Delete(FailedFile);
             File.Delete(TriesFile);
             File.Delete(InFolder(PlannerCopy));
+            // A version settling in, gone on with after a start: settled now.
+            if (File.Exists(NextVersionFile))
+                File.Move(NextVersionFile, VersionFile, true);
             Console.WriteLine($"AppUpdater: {run.Steps} steps, {run.DoneBefore} done before, {run.DoneNow} done now");
         }
         else
@@ -592,7 +676,7 @@ public static class AppUpdater
     /// </summary>
     public static void Forget()
     {
-        foreach (string file in new[] { JobFile, DoneFile, FailedFile, TriesFile, InFolder(PlannerCopy) })
+        foreach (string file in new[] { JobFile, DoneFile, FailedFile, TriesFile, InFolder(PlannerCopy), NextVersionFile })
             File.Delete(file);
     }
 

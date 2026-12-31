@@ -114,8 +114,8 @@ def default_job(run):
         check('the new updater.xex was brought in, and the job is put away as update.last',
               updater_files(app) == ['extra.bin', 'update.last', 'updater.xex'] and tree(app, skip=())['updater/updater.xex'] == 'the new updater', updater_files(app))
         start = run('start', app)
-        check('the next start is told an update finished, and finds nothing stale or missing',
-              (start.get('state'), start.get('stale'), start.get('missing')) == ('Finished', '', ''), start['text'])
+        check('the next start is told an update finished, and that the version has yet to settle in',
+              (start.get('state'), start.get('needs'), start.get('settled')) == ('Finished', 'True', 'False'), start['text'])
         check('the start after that is told nothing', run('start', app).get('state') == 'None')
     finally:
         shutil.rmtree(app, ignore_errors=True)
@@ -249,18 +249,70 @@ def failures(run):
             shutil.rmtree(app, ignore_errors=True)
 
 
-def first_start(run):
-    # A version that got there by an older updater: its list is new to the kit, and an assembly of the old one is left.
+def settling(run, kit):
+    with open(kit, 'rb') as file:
+        code = file.read()
+    # A version that got there by an older updater: no version file, an assembly of the old one left, and things the
+    # version's planner clears (tests/UpdaterCheck/UpdatePlanner.cs).
+    files = {'default.xex': 'p', 'App.dll': 'a', 'Old.dll': 'left behind', 'App.ni.dll': 'image', 'old-place.txt': 'kept',
+             'OldCache/c.bin': 'cache', 'files.txt': 'App.dll\r\ndefault.xex\r\nAssets/x.png\r\n', 'updater/planner.dll': code}
     app = tempfile.mkdtemp(prefix='updtest-')
     try:
-        write(app, {'default.xex': 'p', 'App.dll': 'a', 'Old.dll': 'left behind', 'App.ni.dll': 'image', 'files.txt': 'App.dll\r\ndefault.xex\r\nAssets/x.png\r\n'})
-        start = run('start', app)
-        check('the first start moves an assembly no list has into bak, and names a listed file that is missing',
-              (start.get('state'), start.get('stale'), start.get('moved'), start.get('missing')) == ('None', 'Old.dll', '1', 'Assets/x.png')
-              and tree(app).get('bak/Old.dll') == 'left behind' and 'App.ni.dll' in tree(app), start['text'])
+        write(app, files)
+        start = run('start', app, '2.0.0')
+        check('with no version file, a start is told the version has yet to settle in', (start.get('state'), start.get('needs'), start.get('from')) == ('None', 'True', ''), start['text'])
+        result = run('settle', app, '2.0.0')
+        got = tree(app)
+        check('settling in moves an older version\'s assembly into bak and does the planner\'s steps, with its runner',
+              result.get('result') == 'finished' and got.get('bak/Old.dll') == 'left behind' and 'Old.dll' not in got and 'App.ni.dll' in got
+              and got.get('Data/new-place.txt') == 'kept' and not os.path.exists(os.path.join(app, 'OldCache'))
+              and os.path.isdir(os.path.join(app, 'settled-from-nothing')) and "run by the new version's runner" in result['text'], result['text'] + str(got))
+        check('it advises a restart, names a listed file that is missing, and writes the version file',
+              result.get('restart') == 'True' and "1 files of this version's list aren't there: Assets/x.png" in result['text']
+              and 'version' in updater_files(app) and 'update.version' not in updater_files(app), result['text'] + str(updater_files(app)))
+        start = run('start', app, '2.0.0')
         write(app, {'Later.dll': 'put there since'})
-        start = run('start', app)
-        check('the files are checked once for a list, not at every start', start.get('stale') == '' and 'Later.dll' in tree(app), start['text'])
+        again = run('settle', app, '2.0.0')
+        check('settled in, a start says so and Settle does nothing', start.get('needs') == 'False' and again.get('result') == 'none' and 'Later.dll' in tree(app), start['text'] + again['text'])
+        start = run('start', app, '3.0.0')
+        check('another version is told it has yet to settle in, and which one did last', (start.get('needs'), start.get('from')) == ('True', '2.0.0'), start['text'])
+        result = run('settle', app, '3.0.0')
+        check('its planner is told the version before, and its steps bear being done again',
+              result.get('result') == 'finished' and os.path.isdir(os.path.join(app, 'settled-from-2.0.0')) and 'bak/Later.dll' in tree(app), result['text'])
+    finally:
+        shutil.rmtree(app, ignore_errors=True)
+    # No planner and nothing stale: settled without a job.
+    app = tempfile.mkdtemp(prefix='updtest-')
+    try:
+        write(app, {'default.xex': 'p', 'App.dll': 'a', 'files.txt': 'App.dll\r\ndefault.xex\r\n'})
+        result = run('settle', app, '1.0.0')
+        check('with nothing to do, the version file is written and no job made',
+              result.get('result') == 'finished' and result.get('steps', '').startswith('0 ') and updater_files(app) == ['version'], result['text'] + str(updater_files(app)))
+    finally:
+        shutil.rmtree(app, ignore_errors=True)
+    # A step the app can't do, with updater.xex there: handed over, and settled when that has finished it.
+    app = tempfile.mkdtemp(prefix='updtest-')
+    try:
+        write(app, {**files, 'bak': 'a file where the folder goes', 'updater/updater.xex': 'the updater'})
+        result = run('settle', app, '2.0.0')
+        check('a step that fails while settling in is left to updater.xex, and the version is not yet settled',
+              result.get('result') == 'failed' and result.get('hands') == 'True' and 'update.job' in updater_files(app)
+              and 'update.version' in updater_files(app) and 'version' not in updater_files(app), result['text'] + str(updater_files(app)))
+        # As updater.xex leaves it when it has finished the job.
+        os.remove(os.path.join(app, 'updater', 'update.done')) if os.path.exists(os.path.join(app, 'updater', 'update.done')) else None
+        os.rename(os.path.join(app, 'updater', 'update.job'), os.path.join(app, 'updater', 'update.last'))
+        start = run('start', app, '2.0.0')
+        check('the start after updater.xex finished it is told the version settled in',
+              (start.get('state'), start.get('settled'), start.get('needs')) == ('Finished', 'True', 'False'), start['text'])
+    finally:
+        shutil.rmtree(app, ignore_errors=True)
+    # A planner that can't be used: the kit's own steps alone.
+    app = tempfile.mkdtemp(prefix='updtest-')
+    try:
+        write(app, {**files, 'updater/planner.dll': b'not an assembly'})
+        result = run('settle', app, '2.0.0')
+        check('a planner that can\'t be loaded leaves the kit\'s own steps', result.get('result') == 'finished' and 'bak/Old.dll' in tree(app)
+              and 'old-place.txt' in tree(app) and "isn't used to settle in" in result['text'], result['text'])
     finally:
         shutil.rmtree(app, ignore_errors=True)
 
@@ -293,8 +345,8 @@ def as_pc_app(run):
     app = tempfile.mkdtemp(prefix='updtest-')
     try:
         write(app, {'default.xex': 'p', 'App.dll': 'a', 'Old.dll': 'left', 'Plugin.Mine.dll': 'kept', 'files.txt': 'App.dll\r\ndefault.xex\r\n'})
-        start = run('start', app, keep='Plugin.')
-        check('a start leaves an assembly the app says it keeps', start.get('stale') == 'Old.dll' and 'Plugin.Mine.dll' in tree(app), start['text'])
+        result = run('settle', app, '1.0.0', keep='Plugin.')
+        check('settling in leaves an assembly the app says it keeps', result.get('result') == 'finished' and 'bak/Old.dll' in tree(app) and 'Plugin.Mine.dll' in tree(app), result['text'])
     finally:
         shutil.rmtree(app, ignore_errors=True)
 
@@ -401,7 +453,7 @@ def main():
     planner(run, arguments.planner)
     kit_planner(run, os.path.join(os.path.dirname(arguments.check), 'updater', 'planner.dll'))
     failures(run)
-    first_start(run)
+    settling(run, os.path.join(os.path.dirname(arguments.check), 'updater', 'planner.dll'))
     as_pc_app(run)
     downloader(run)
     print(f'{count} checks, {len(failed)} failed')

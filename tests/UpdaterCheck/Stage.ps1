@@ -22,4 +22,8 @@ foreach ($version in '1.0.0', '2.0.0') {
     $to = if ($version -eq '1.0.0') { $staged } else { Join-Path $staged '_update' }
     Copy-Item -Recurse (Join-Path $here 'bin\Release\xbox') $to
 }
+# What an older version left, for version 2.0.0 to clear when it settles in (UpdatePlanner.cs).
+'kept by the older version' | Set-Content (Join-Path $staged 'old-place.txt') -Encoding ascii
+New-Item -ItemType Directory (Join-Path $staged 'OldCache') | Out-Null
+'cached' | Set-Content (Join-Path $staged 'OldCache\cache.bin') -Encoding ascii
 "staged in ${staged}: version 1.0.0, with 2.0.0 in _update"
