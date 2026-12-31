@@ -293,9 +293,31 @@ public sealed class UpdateJob
                 }
                 Directory.CreateDirectory(Path.GetDirectoryName(second));
                 if (Directory.Exists(first))
+                {
                     Directory.Move(first, second);
-                else
+                    break;
+                }
+                try
+                {
                     File.Move(first, second);
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    // .NET copies a file it can't rename and then deletes the original; when that fails too, for a
+                    // file in use, the copy stays. Left there, it would have the step refused when it's tried again,
+                    // by updater.xex too: there's something at the new name.
+                    if (File.Exists(first) && File.Exists(second))
+                    {
+                        try
+                        {
+                            File.Delete(second);
+                        }
+                        catch (Exception again) when (again is IOException or UnauthorizedAccessException)
+                        {
+                        }
+                    }
+                    throw;
+                }
                 break;
             case "copy":
                 using (var from = new FileStream(first, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))

@@ -11,9 +11,10 @@ the app ends, the program finishes the job while no file is in use, and starts t
 On a PC there is no such program and none is needed: Windows lets a running app's files be moved aside.
 
 !!! note "What has been tried"
-    All of it runs on a PC, and its tests pass there. `updater.xex` has done real updates on a console. The managed
-    side, `AppUpdater` in an app, has updated `tests\UpdaterCheck` in xenia, planner and all, where files move
-    freely: its first run on a console is still to do (`tests\UpdaterCheck\Stage.ps1` stages it). On a console with the runtime of kit 1.4.0 and before, the app itself can
+    All of it runs on a PC, and its tests pass there. On a retail console (2026-12-31, kernel 2.0.17559, hard
+    drive) `tests\UpdaterCheck` 1.0.0 updated itself to 2.0.0: the planner was loaded and run through the JIT, its
+    runner did 21 of the job's 25 steps in the app, `updater.xex` did the last 4, the program among them, and 2.0.0
+    was told the update had finished. Not tried on a console: a USB drive, a job that fails, a job cut short. On a console with the runtime of kit 1.4.0 and before, the app itself can
     move nothing into another folder, so every job is handed to `updater.xex` at its first move.
 
 ## In an app
@@ -73,40 +74,54 @@ the exception: set `AppUpdater.Keep` to name the ones the app put there itself, 
 taken for an older version's and moved into `bak`. The `updater` folder isn't part of the
 job: the new version's `updater.xex` is copied in before the job starts.
 
-## A planner of the new version's own
+## The planner: a version's own reader and runner
 
-A version that has to do more, move its data or drop a folder the default job knows nothing of, brings a planner: an
-assembly packaged as `updater\planner.dll`, with
+Every app with `Adk360Updater` also gets `updater\planner.dll`. The build compiles it from the kit's own source, the
+job reader and runner (`UpdateJob.cs`) and a small `UpdatePlanner` class, against .NET alone. It is the *old* version
+that loads it, from the new version's folder, and has it plan and run the update: through the JIT on the console,
+since no image is compiled for it. So an update to a version is read and done by that version's own code, whatever
+kit the version before was built with.
+
+A version that has to do more than the default job, move its data or drop a folder, adds its part as
+`UpdatePlanner.cs` beside the project (or `Adk360UpdatePlannerSource`). It is compiled into the same assembly, not
+into the app:
 
 ```csharp
-public static class UpdatePlanner
+using System;
+using System.Collections.Generic;
+
+public static partial class UpdatePlanner
 {
-    public static string Plan(IReadOnlyDictionary<string, string> update)
+    static partial void Change(IReadOnlyDictionary<string, string> update, ref string job)
     {
-        string job = update["job"];                  // the default job's text
         if (Version.Parse(update["from"]) < new Version(2, 0))
             job += "move\tsettings.txt\tData/settings.txt\n";
-        return job;                                  // null: the default job
     }
 }
 ```
 
-```xml
-<Adk360UpdatePlanner>..\Planner\bin\Release\net10.0\planner.dll</Adk360UpdatePlanner>
-```
+`update` has `app` (the app's folder), `staged`, `backup`, `from` (the old version), `platform` (`xbox360` or `pc`)
+and `job`, the default job's text, which `Change` may add to or replace.
 
-It is the *old* version that loads it, from the new version's folder, and runs it: through the JIT on the console,
-since no image is compiled for it. `update` has `app` (the app's folder), `staged`, `backup`, `from` (the old
-version), `platform` (`xbox360` or `pc`) and `job`.
+What the old version asks of the assembly, by name and nothing else:
 
-- **It uses nothing of the kit.** The kit's classes it would get are the old version's, already loaded; a newer
-  `Adk360.Platform` can't be loaded over them. So the planner writes its job as text and needs no job writer: plain
-  .NET, in a class library of its own. Code it needs, it brings itself.
+| | |
+|---|---|
+| `public static string Plan(IReadOnlyDictionary<string, string> update)` | The job as text; null for the default job. |
+| `public static string Run(IReadOnlyDictionary<string, string> update, Action<int, int, string> progress)` | Does the job in `update["job"]` from the step `update["done"]` counts to, keeping that count. Null when every step is done, or else what stopped it. |
+
+- **When either fails.** A planner that can't be loaded, throws, or returns a job with a line that's wrong is logged
+  and not used: the default job is done. A runner that throws is logged and the old version's own runner goes on from
+  the steps counted.
+- **It uses nothing of the kit.** The kit's classes it would get are the old version's, already loaded, and a newer
+  `Adk360.Platform` can't be loaded over them. That is why the reader and runner are compiled *into* the planner.
+  The build warns (ADK1004) when a planner references an assembly that is neither .NET's nor the kit's: the version
+  that loads it may not have it.
 - **A job of a newer kind.** If a later kit's jobs start with another first line than `adk360-job 1`, the old version
-  can't read them. It then doesn't try: with the new version's `updater.xex` copied in, it writes the planner's text
-  as it is and hands it over whole. That program reads every line before it does anything.
-- **When it fails.** A planner that can't be loaded, throws, or returns a job with a line that's wrong is logged and
-  not used: the default job is done.
+  can't read them and doesn't try: the new version's runner does the job, and what it leaves goes to the new
+  version's `updater.xex`, which was copied in first.
+- **An assembly of your own** in place of the built one: `Adk360UpdatePlanner`, the path of a DLL with those two
+  methods on a public class `UpdatePlanner`.
 
 ## Downloading a release
 
@@ -209,7 +224,7 @@ are open elsewhere. `-Test` also builds it for the PC and runs the job tests thr
 | | |
 |---|---|
 | `tests\updater_vectors.py` | 43 jobs, each through `updater.c` built for the PC and through `UpdateJob`: the two have to leave the same files and the same marks. |
-| `tests\updater_test.py` | The default job, a planner (and one that throws, returns a bad job, a newer kind of job, or is no assembly), what a start is told, the name limit, and the downloader against a stand-in for GitHub that redirects. |
+| `tests\updater_test.py` | The default job, the planner the kit builds and one made by hand (which throws, returns a bad job or a newer kind of job, has a runner that throws, or is no assembly), what a start is told, a PC app's rules, and the downloader against a stand-in for GitHub that redirects. |
 | `tests\UpdaterCheck` | The app both use on a PC. On the console it updates itself: version 1.0.0 with version 2.0.0 unpacked in `_update` beside it. |
 
 ## What has been tried
@@ -224,7 +239,7 @@ On 2026-12-31, on a retail kernel 2.0.17559, from the hard drive and from a USB 
 | Clearing a `bak` folder that has files and folders in it | Works |
 | Silverdash360 1.1.0 updated to a later build, 158 steps | Works, from both drives |
 
-Those runs were of the program before it marked a failed job as `update.failed`; that, and all of `AppUpdater`, have
-run on a PC only.
+A job put aside as `update.failed` has been seen on a console once, by a bug since fixed (a move the app couldn't
+finish left a copy at the new name); the app that started said so and ended.
 
 Not tried: the power going during a job on a real console, a drive that fills up during a `copy`, and a memory unit.

@@ -26,8 +26,9 @@ Any of them can be given on the command line instead, for one build: `dotnet bui
 | `Adk360TitleIcon` | the icon they show, a 64x64 PNG of at most 32 KB | none |
 | `Adk360Arguments` | `Main`'s arguments, separated by `;` | none |
 | `Adk360Media` | `true`: video, music and sounds ([Media playback](media.md)) | `false` |
-| `Adk360Updater` | `true`: `updater\updater.xex` in the package, the program that finishes an update of the app's own files once the app has ended ([Updating an app's files](updater.md)). |
-| `Adk360UpdatePlanner` | An assembly packaged as `updater\planner.dll`, which plans the update to this version in the version before it. |
+| `Adk360Updater` | `true`: `updater\updater.xex` in the package, the program that finishes an update of the app's own files once the app has ended, and `updater\planner.dll`, the version's own job reader and runner ([Updating an app's files](updater.md)). |
+| `Adk360UpdatePlannerSource` | The app's own part of its update planner, compiled into `updater\planner.dll` with the kit's (default: `UpdatePlanner.cs` beside the project, when there is one). |
+| `Adk360UpdatePlanner` | An assembly of the app's own making, packaged as `updater\planner.dll` in place of the one the build makes. |
 | `Adk360InterFont` | `false`: leaves out Inter, for an app with a font of its own ([Fonts](fonts.md)) | `true` |
 | `Adk360CertificateFile` | the certificate authorities HTTPS trusts, a PEM file; `none` for no file ([HTTPS](networking.md#https)) | `ssl\cert.pem` beside the project, or else Mozilla's |
 

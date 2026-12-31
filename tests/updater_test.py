@@ -133,6 +133,9 @@ def planner(run, dll):
         check('a new version\'s planner is run, with the version before and the platform',
               result.get('result') == 'finished' and os.path.isdir(os.path.join(app, 'planned-from-1.2.3-on-xbox360')), result['text'])
         check('the planner\'s own steps are done with the default job\'s', got == after, got)
+        check('the job is run by the new version\'s runner, whose copy goes with the job when it is done',
+              'ran-by-the-new-runner' in updater_files(app) and 'update.planner' not in updater_files(app)
+              and "run by the new version's runner" in result['text'], result['text'] + str(updater_files(app)))
     finally:
         shutil.rmtree(app, ignore_errors=True)
     for how in 'refuse', 'bad':
@@ -161,10 +164,32 @@ def planner(run, dll):
               result.get('result') == 'finished' and tree(app)['default.xex'] == 'new program', result['text'])
     finally:
         shutil.rmtree(app, ignore_errors=True)
+    app = app_with_update({'updater/planner.dll': code})
+    write(app, {'runner-throws': ''})
+    try:
+        result = run('apply', app, '_update')
+        check('a runner that throws leaves the job to this version\'s runner',
+              result.get('result') == 'finished' and "runner isn't used" in result['text'] and tree(app)['default.xex'] == 'new program'
+              and 'ran-by-the-new-runner' not in updater_files(app), result['text'])
+    finally:
+        shutil.rmtree(app, ignore_errors=True)
     app = app_with_update({'updater/planner.dll': b'not an assembly'})
     try:
         result = run('apply', app, '_update')
         check('a planner that is no assembly leaves the default job', result.get('result') == 'finished' and tree(app) == AFTER, result['text'])
+    finally:
+        shutil.rmtree(app, ignore_errors=True)
+
+
+def kit_planner(run, dll):
+    with open(dll, 'rb') as file:
+        code = file.read()
+    app = app_with_update({'updater/planner.dll': code})
+    try:
+        result = run('apply', app, '_update', '1.2.3')
+        check('the planner the kit builds plans with the app\'s own part and runs the job itself',
+              result.get('result') == 'finished' and os.path.isdir(os.path.join(app, 'kit-planner-from-1.2.3'))
+              and "run by the new version's runner" in result['text'] and {k: v for k, v in tree(app).items()} == AFTER, result['text'])
     finally:
         shutil.rmtree(app, ignore_errors=True)
 
@@ -374,6 +399,7 @@ def main():
     run = Runner(arguments.check)
     default_job(run)
     planner(run, arguments.planner)
+    kit_planner(run, os.path.join(os.path.dirname(arguments.check), 'updater', 'planner.dll'))
     failures(run)
     first_start(run)
     as_pc_app(run)

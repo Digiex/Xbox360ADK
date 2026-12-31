@@ -75,6 +75,8 @@ public static class AppUpdater
 
     const string Program = "updater.xex";
     const string Planner = "planner.dll";
+    // The planner of the version a job leads to, kept with the job.
+    const string PlannerCopy = "update.planner";
     const string FileList = "files.txt";
     const string MainProgram = "default.xex";
 
@@ -155,6 +157,8 @@ public static class AppUpdater
                 state = UpdateState.Finished;
                 File.Move(LastFile, InFolder("update.old"), true);
                 File.Delete(TriesFile);
+                // The job's copy of the planner, which updater.xex leaves when it is the one to finish.
+                File.Delete(InFolder(PlannerCopy));
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -308,6 +312,13 @@ public static class AppUpdater
     /// <c>pc</c>) and <c>job</c> (the default job's text), and returns a job's text, or null for the default one. It
     /// is how a version moves files the default job knows nothing of, differently for each version it comes from.
     /// When it can't be loaded, throws, or returns a job that can't be read, the default job is used.</para>
+    /// <para>The class may also have</para>
+    /// <code>public static string Run(IReadOnlyDictionary&lt;string, string&gt; update, Action&lt;int, int, string&gt; progress)</code>
+    /// <para>the new version's own runner, which does the job's file work in the old version in place of the old
+    /// version's: <c>job</c> and <c>done</c> are the job's file and the file that counts its steps, which it has to
+    /// keep as <see cref="UpdateJob.Run"/> does. It returns null when every step is done, or else what stopped it.
+    /// When it throws, the old version's runner goes on from the steps counted. <see cref="UpdateJob"/>'s source uses
+    /// nothing but .NET, and compiles into a planner as it is.</para>
     /// <para>The planner writes its job as text and uses none of the kit's classes: the kit it would get is the old
     /// version's, loaded already, and a newer one can't be loaded over it. A job of a newer kind than the old version
     /// reads, which only the new version's <c>updater.xex</c> can do, isn't given up for that:
@@ -327,12 +338,10 @@ public static class AppUpdater
             return fallback;
         try
         {
-            // From its bytes: the file isn't held, and is moved or removed with the rest.
-            Assembly assembly = Assembly.Load(File.ReadAllBytes(planner));
-            Type type = assembly.GetExportedTypes().FirstOrDefault(t => t.Name == "UpdatePlanner")
-                ?? throw new MissingMemberException("no public class UpdatePlanner");
-            MethodInfo plan = type.GetMethod("Plan", BindingFlags.Public | BindingFlags.Static)
-                ?? throw new MissingMemberException("no public static Plan");
+            // A planner may bring a runner alone.
+            MethodInfo plan = PlannerMethod(planner, "Plan");
+            if (plan == null)
+                return fallback;
             var update = new Dictionary<string, string>
             {
                 ["app"] = AppFolder,
@@ -370,6 +379,59 @@ public static class AppUpdater
         }
     }
 
+    static string loadedFrom;
+    static Type loadedPlanner;
+
+    // A public static method of the planner's UpdatePlanner class; null when it has none of that name. Throws when
+    // the file is no assembly, or has no such class.
+    static MethodInfo PlannerMethod(string file, string name)
+    {
+        string key = $"{file} {new FileInfo(file).Length} {File.GetLastWriteTimeUtc(file).Ticks}";
+        if (loadedFrom != key)
+        {
+            // From its bytes: the file isn't held, and is moved or removed with the rest.
+            Assembly assembly = Assembly.Load(File.ReadAllBytes(file));
+            loadedPlanner = assembly.GetExportedTypes().FirstOrDefault(t => t.Name == "UpdatePlanner")
+                ?? throw new MissingMemberException("no public class UpdatePlanner");
+            loadedFrom = key;
+        }
+        return loadedPlanner.GetMethod(name, BindingFlags.Public | BindingFlags.Static);
+    }
+
+    // The new version's runner, when its planner has one: it does the job's file work in place of this version's.
+    // Null when there is none, or it threw: this version's then goes on from the steps update.done counts.
+    static UpdateRun RunByPlanner(UpdateJob job, Action<UpdateProgress> progress)
+    {
+        string file = InFolder(PlannerCopy);
+        if (!File.Exists(file))
+            return null;
+        try
+        {
+            MethodInfo runner = PlannerMethod(file, "Run");
+            if (runner == null)
+                return null;
+            long before = File.Exists(DoneFile) ? new FileInfo(DoneFile).Length : 0;
+            var update = new Dictionary<string, string>
+            {
+                ["app"] = AppFolder,
+                ["job"] = JobFile,
+                ["done"] = DoneFile,
+                ["platform"] = XboxApp.IsDesktop ? "pc" : "xbox360",
+            };
+            Action<int, int, string> report = (done, steps, what) => progress?.Invoke(new UpdateProgress(done, steps, null));
+            string error = runner.Invoke(null, new object[] { update, report }) as string;
+            long after = File.Exists(DoneFile) ? new FileInfo(DoneFile).Length : 0;
+            Console.WriteLine("AppUpdater: the job was run by the new version's runner");
+            return new UpdateRun(string.IsNullOrEmpty(error), job?.Steps.Count ?? (int)after, (int)before, (int)Math.Max(0, after - before),
+                null, string.IsNullOrEmpty(error) ? null : error, job?.Steps.LastOrDefault(s => s.Name == "launch")?.First);
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"AppUpdater: the new version's runner isn't used: {(e as TargetInvocationException)?.InnerException?.Message ?? e.Message}");
+            return null;
+        }
+    }
+
     /// <summary>
     /// Plans the job for the new version in <paramref name="staged"/> (<see cref="Plan(string, string)"/>) and does it.
     /// </summary>
@@ -395,22 +457,36 @@ public static class AppUpdater
                     File.Copy(file, InFolder(Path.GetFileName(file)), true);
             }
         }
-        // A job this version can't read, from a planner that came with an updater.xex of its own: that program reads
-        // it, checks every line before it does anything, and puts it aside as failed if it can't either.
-        if (unread != null && newProgram && !XboxApp.IsDesktop)
+        string planner = Path.Combine(programs, Planner);
+        stagedPlanner = File.Exists(planner) ? planner : null;
+        try
         {
-            if (File.Exists(JobFile))
-                throw new InvalidOperationException("an update's job is under way already");
-            Forget();
-            using (var file = new FileStream(JobFile, FileMode.Create, FileAccess.Write, FileShare.None))
+            // A job this version can't read. The new version's own runner may, and its updater.xex, which checks
+            // every line before it does anything and puts the job aside as failed if it can't either.
+            bool runner = false;
+            try
             {
-                file.Write(System.Text.Encoding.UTF8.GetBytes(unread));
-                file.Flush(true);
+                runner = stagedPlanner != null && PlannerMethod(stagedPlanner, "Run") != null;
             }
-            Console.WriteLine("AppUpdater: the planner's job is of a kind this version doesn't read: left whole to the new updater.xex");
-            return new UpdateRun(false, 0, 0, 0, null, "the job is of a newer kind than this version runs", null);
+            catch (Exception)
+            {
+            }
+            if (unread != null && (runner || (newProgram && !XboxApp.IsDesktop)))
+            {
+                Begin(unread);
+                Console.WriteLine("AppUpdater: the planner's job is of a kind this version doesn't read: left to the new version's runner and updater.xex");
+                UpdateRun other = Run(null, progress);
+                // Nobody read it and nothing was done: the default job, which this version does read.
+                if (other.Finished || HandsOver || other.DoneBefore + other.DoneNow > 0)
+                    return other;
+                Forget();
+            }
+            return Apply(job, progress);
         }
-        return Apply(job, progress);
+        finally
+        {
+            stagedPlanner = null;
+        }
     }
 
     /// <summary>
@@ -425,17 +501,25 @@ public static class AppUpdater
         string wrong = job.Check(MaxNameBytes);
         if (wrong != null)
             throw new FormatException(wrong);
+        Begin(job.ToString());
+        return Run(job, progress);
+    }
+
+    static string stagedPlanner;
+
+    static void Begin(string job)
+    {
         if (File.Exists(JobFile))
             throw new InvalidOperationException("an update's job is under way already");
         Directory.CreateDirectory(Path.Combine(AppFolder, Folder));
         Forget();
+        // The new version's planner as this job's own, for its runner: there for as long as the job is.
+        if (stagedPlanner != null)
+            File.Copy(stagedPlanner, InFolder(PlannerCopy), true);
         // The job last: with it there, updater.xex has all it needs.
-        using (var file = new FileStream(JobFile, FileMode.Create, FileAccess.Write, FileShare.None))
-        {
-            file.Write(System.Text.Encoding.UTF8.GetBytes(job.ToString()));
-            file.Flush(true);
-        }
-        return Run(job, progress);
+        using var file = new FileStream(JobFile, FileMode.Create, FileAccess.Write, FileShare.None);
+        file.Write(System.Text.Encoding.UTF8.GetBytes(job));
+        file.Flush(true);
     }
 
     /// <summary>
@@ -462,6 +546,17 @@ public static class AppUpdater
         }
         catch (FormatException e)
         {
+            // Not this version's to read: the new version's runner's, if the job came with one.
+            bool runner = false;
+            try
+            {
+                runner = File.Exists(InFolder(PlannerCopy)) && PlannerMethod(InFolder(PlannerCopy), "Run") != null;
+            }
+            catch (Exception)
+            {
+            }
+            if (runner)
+                return Run(null, progress);
             File.Move(JobFile, FailedFile, true);
             return new UpdateRun(false, 0, 0, 0, null, e.Message, null);
         }
@@ -470,7 +565,8 @@ public static class AppUpdater
 
     static UpdateRun Run(UpdateJob job, Action<UpdateProgress> progress)
     {
-        UpdateRun run = job.Run(AppFolder, DoneFile, progress);
+        UpdateRun run = RunByPlanner(job, progress) ?? job?.Run(AppFolder, DoneFile, progress)
+            ?? new UpdateRun(false, 0, 0, 0, null, "the job is of a newer kind than this version runs", null);
         launchAfter = run.Launch;
         if (run.Finished)
         {
@@ -478,6 +574,7 @@ public static class AppUpdater
             File.Delete(DoneFile);
             File.Delete(FailedFile);
             File.Delete(TriesFile);
+            File.Delete(InFolder(PlannerCopy));
             Console.WriteLine($"AppUpdater: {run.Steps} steps, {run.DoneBefore} done before, {run.DoneNow} done now");
         }
         else
@@ -495,7 +592,7 @@ public static class AppUpdater
     /// </summary>
     public static void Forget()
     {
-        foreach (string file in new[] { JobFile, DoneFile, FailedFile, TriesFile })
+        foreach (string file in new[] { JobFile, DoneFile, FailedFile, TriesFile, InFolder(PlannerCopy) })
             File.Delete(file);
     }
 

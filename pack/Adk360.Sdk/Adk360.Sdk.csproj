@@ -16,6 +16,8 @@
     <None Include="$(_Adk360Kit)THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="THIRD-PARTY-NOTICES.md" />
     <!-- For native libraries' authors: makes the <name>.relocs adk360 moves a DLL with (docs/native-libraries.md). -->
     <None Include="$(_Adk360Kit)tools/xex-relocs.py" Pack="true" PackagePath="tools/xex-relocs.py" />
+    <!-- The source of an app's planner (updater\planner.dll), which its build compiles with the app's own part. -->
+    <None Include="$(_Adk360Kit)msbuild/planner/UpdatePlanner.cs;$(_Adk360Kit)library/Adk360.Platform/UpdateJob.cs" Pack="true" PackagePath="msbuild/planner/" />
     <!-- What an app with Adk360Updater gets as updater\updater.xex (tools\Build-Updater.ps1 builds it). -->
     <None Include="$(_Adk360Kit)runtime/updater/updater.xex" Pack="true" PackagePath="tools/updater/updater.xex" />
   </ItemGroup>

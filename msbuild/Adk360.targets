@@ -45,8 +45,12 @@
                             files once the app has ended (AppUpdater; docs/updater.md), from runtime\updater
                             (tools\Build-Updater.ps1 builds it)
       Adk360UpdaterFile     where updater.xex is (default: the ADK's runtime\updater\updater.xex)
-      Adk360UpdatePlanner   an assembly packaged as updater\planner.dll, which plans the update to this version in the
-                            version before it (AppUpdater.Plan)
+                            and updater\planner.dll, the version's own job reader and runner, which the version
+                            before it loads to do the update: built here from the kit's source and, when the project has
+                            one, UpdatePlanner.cs beside it, the app's own changes to the job (docs/updater.md)
+      Adk360UpdatePlannerSource  the app's planner source in place of UpdatePlanner.cs (;-separated)
+      Adk360UpdatePlanner   an assembly of the app's own making, packaged as updater\planner.dll in place of the one
+                            built here
       Adk360RuntimeVersion  with the kit as packages, Adk360.Runtime.Xenon's version (default: Adk360Version)
 
     dotnet run builds the package and runs it. Properties for it (dotnet run -p:Adk360RunOn=Devkit):
@@ -186,21 +190,49 @@
   <!-- An app that updates itself: updater.xex, which finishes the job once the app has ended, and the new version's
        planner, both in the package's updater folder. Neither is an assembly of the app's: the host loads only what is
        beside default.xex. -->
-  <PropertyGroup Condition="'$(Adk360Updater)' == 'true'">
+  <PropertyGroup Condition="'$(Adk360Updater)' == 'true' and '$(OutputType)' == 'Exe'">
     <Adk360UpdaterFile Condition="'$(Adk360UpdaterFile)' == '' and '$(Adk360FromPackage)' == 'true'">$(Adk360Root)tools/updater/updater.xex</Adk360UpdaterFile>
     <Adk360UpdaterFile Condition="'$(Adk360UpdaterFile)' == ''">$(Adk360Root)runtime/updater/updater.xex</Adk360UpdaterFile>
+    <!-- The kit's job reader and runner, and its part of the planner: source, compiled into each app's planner. -->
+    <_Adk360PlannerJob Condition="'$(Adk360FromPackage)' == 'true'">$(Adk360Root)msbuild/planner/UpdateJob.cs</_Adk360PlannerJob>
+    <_Adk360PlannerJob Condition="'$(Adk360FromPackage)' != 'true'">$(Adk360Root)library/Adk360.Platform/UpdateJob.cs</_Adk360PlannerJob>
+    <Adk360UpdatePlannerSource Condition="'$(Adk360UpdatePlannerSource)' == '' and Exists('$(MSBuildProjectDirectory)/UpdatePlanner.cs')">$(MSBuildProjectDirectory)/UpdatePlanner.cs</Adk360UpdatePlannerSource>
+    <_Adk360BuiltPlanner Condition="'$(Adk360UpdatePlanner)' == ''">true</_Adk360BuiltPlanner>
   </PropertyGroup>
-  <ItemGroup Condition="'$(Adk360Updater)' == 'true'">
+  <ItemGroup Condition="'$(Adk360Updater)' == 'true' and '$(OutputType)' == 'Exe'">
     <None Include="$(Adk360UpdaterFile)" Link="updater/updater.xex" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <!-- The planner's source is the planner's, not the app's. -->
+    <Compile Remove="$(Adk360UpdatePlannerSource)" />
   </ItemGroup>
-  <ItemGroup Condition="'$(Adk360UpdatePlanner)' != ''">
+  <ItemGroup Condition="'$(Adk360UpdatePlanner)' != '' and '$(OutputType)' == 'Exe'">
     <None Include="$(Adk360UpdatePlanner)" Link="updater/planner.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
-  <Target Name="Adk360CheckUpdater" BeforeTargets="Build" Condition="'$(Adk360Updater)' == 'true' or '$(Adk360UpdatePlanner)' != ''">
+  <!-- The app's planner, compiled against .NET alone: the kit's sources and the app's UpdatePlanner.cs in one assembly. -->
+  <Target Name="Adk360BuildPlanner" AfterTargets="CoreCompile" Condition="'$(_Adk360BuiltPlanner)' == 'true'"
+          Inputs="$(_Adk360PlannerJob);$(Adk360Root)msbuild/planner/UpdatePlanner.cs;$(Adk360UpdatePlannerSource);$(MSBuildProjectFullPath)"
+          Outputs="$(OutDir)updater/planner.dll">
+    <ItemGroup>
+      <_Adk360PlannerSource Include="$(_Adk360PlannerJob);$(Adk360Root)msbuild/planner/UpdatePlanner.cs;$(Adk360UpdatePlannerSource)" />
+      <_Adk360PlannerReference Include="@(ReferencePathWithRefAssemblies)" Condition="'%(ReferencePathWithRefAssemblies.FrameworkReferenceName)' == 'Microsoft.NETCore.App'" />
+    </ItemGroup>
+    <MakeDir Directories="$(OutDir)updater" />
+    <Csc Sources="@(_Adk360PlannerSource)" References="@(_Adk360PlannerReference)" OutputAssembly="$(OutDir)updater/planner.dll"
+         TargetType="library" NoStandardLib="true" NoConfig="true" Deterministic="true" Optimize="true" DebugType="none"
+         LangVersion="latest" Nullable="disable" TreatWarningsAsErrors="false" DisabledWarnings="CS1591"
+         ToolExe="$(CscToolExe)" ToolPath="$(CscToolPath)" UseSharedCompilation="$(UseSharedCompilation)" />
+    <ItemGroup>
+      <FileWrites Include="$(OutDir)updater/planner.dll" />
+    </ItemGroup>
+  </Target>
+  <Target Name="Adk360CheckUpdater" BeforeTargets="Build" DependsOnTargets="Adk360BuildTool" Condition="'$(OutputType)' == 'Exe' and ('$(Adk360Updater)' == 'true' or '$(Adk360UpdatePlanner)' != '')">
     <Error Condition="'$(Adk360Updater)' == 'true' and !Exists('$(Adk360UpdaterFile)')"
            Text="no updater.xex at $(Adk360UpdaterFile): build it with tools\Build-Updater.ps1 (docs/updater.md)" />
     <Error Condition="'$(Adk360UpdatePlanner)' != '' and !Exists('$(Adk360UpdatePlanner)')"
            Text="Adk360UpdatePlanner: no assembly at $(Adk360UpdatePlanner): build the planner's project before the app's" />
+    <!-- The version before loads the planner: a warning (ADK1004) for each assembly it references that isn't .NET's or
+         the kit's. -->
+    <Exec Condition="'$(Adk360UpdatePlanner)' != '' and Exists('$(Adk360RuntimeProfile)')"
+          Command="dotnet &quot;$(Adk360BuildTool)&quot; planner &quot;$(Adk360UpdatePlanner)&quot; &quot;$(Adk360RuntimeProfile)&quot;" />
   </Target>
 
   <!-- The helper the targets below run. -->

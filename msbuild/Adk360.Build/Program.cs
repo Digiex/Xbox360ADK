@@ -144,6 +144,10 @@ static class Program
                 case "place" when args.Length == 2:
                     NativeDlls.Place(Path.GetFullPath(args[1]));
                     return 0;
+                // planner <planner.dll> <runtime profile>: warns of each assembly an update's planner references that
+                // isn't .NET's or the kit's (docs/updater.md).
+                case "planner" when args.Length == 3:
+                    return CheckPlanner(Path.GetFullPath(args[1]), Path.GetFullPath(args[2]));
                 case "nidll" when args.Length >= 5:
                     return NiDll.Run(args.Skip(1).ToArray());
                 case "package" when args.Length >= 5:
@@ -269,6 +273,40 @@ static class Program
         MetadataReader metadata = pe.GetMetadataReader();
         foreach (AssemblyReferenceHandle handle in metadata.AssemblyReferences)
             yield return metadata.GetString(metadata.GetAssemblyReference(handle).Name);
+    }
+
+    // An update's planner (updater\planner.dll) is loaded and run by the version before the one it comes with, which
+    // has .NET as its runtime profile had it and the kit's own assemblies, and nothing else for certain: an assembly
+    // of the app's or a package's may not be there, or not that version of it. A warning for each such reference.
+    static int CheckPlanner(string planner, string runtimeProfile)
+    {
+        var known = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "netstandard", "mscorlib", "System.Private.CoreLib" };
+        foreach (string folder in new[] { "libraries", "package" })
+        {
+            string path = Path.Combine(runtimeProfile, folder);
+            if (Directory.Exists(path))
+                known.UnionWith(Directory.GetFiles(path, "*.dll").Select(Path.GetFileNameWithoutExtension));
+        }
+        using var stream = File.OpenRead(planner);
+        using var pe = new PEReader(stream);
+        if (!pe.HasMetadata)
+        {
+            Console.WriteLine($"adk360 planner : warning ADK1004: {planner} isn't a .NET assembly: the version it updates can't load it, and plans the update by itself");
+            return 0;
+        }
+        MetadataReader metadata = pe.GetMetadataReader();
+        foreach (AssemblyReferenceHandle handle in metadata.AssemblyReferences)
+        {
+            string name = metadata.GetString(metadata.GetAssemblyReference(handle).Name);
+            if (known.Contains(name))
+                continue;
+            bool kit = name.StartsWith("Adk360.", StringComparison.OrdinalIgnoreCase);
+            if (kit)
+                continue;
+            Console.WriteLine($"adk360 planner : warning ADK1004: the update's planner ({Path.GetFileName(planner)}) references {name}, which is neither .NET's nor the kit's: " +
+                "the version that loads the planner may not have it, and then plans the update by itself (docs/updater.md)");
+        }
+        return 0;
     }
 
     internal static bool IsManaged(string path)

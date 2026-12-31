@@ -23,4 +23,17 @@ public static class UpdatePlanner
         planned.Insert(lines.Length - 1, "delete\told-setting.txt");
         return string.Join("\n", planned) + "\n";
     }
+
+    // The new version's own runner: the kit's UpdateJob, compiled into this assembly, run in the old version. It
+    // leaves a mark in the updater folder, for the tests; with "runner-throws" beside the app it throws, and the old
+    // version's runner has to do the job.
+    public static string Run(IReadOnlyDictionary<string, string> update, Action<int, int, string> progress)
+    {
+        if (File.Exists(Path.Combine(update["app"], "runner-throws")))
+            throw new InvalidOperationException("the runner was asked to throw");
+        Adk360.Platform.UpdateJob job = Adk360.Platform.UpdateJob.Parse(File.ReadAllText(update["job"]));
+        File.WriteAllText(Path.Combine(Path.GetDirectoryName(update["done"]), "ran-by-the-new-runner"), "");
+        Adk360.Platform.UpdateRun run = job.Run(update["app"], update["done"], p => progress?.Invoke(p.Done, p.Steps, p.Step?.Name));
+        return run.Finished ? null : run.Error ?? "a step failed";
+    }
 }

@@ -8,4 +8,8 @@
     <DebugType>none</DebugType>
     <GenerateDependencyFile>false</GenerateDependencyFile>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- The kit's job reader and runner, which use nothing but .NET: the planner's own copy, for its Run. -->
+    <Compile Include="..\..\..\library\Adk360.Platform\UpdateJob.cs" Link="UpdateJob.cs" />
+  </ItemGroup>
 </Project>

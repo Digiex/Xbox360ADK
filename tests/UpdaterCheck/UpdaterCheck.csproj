@@ -2,7 +2,8 @@
   <!-- The kit's updater (AppUpdater, UpdateJob, ReleaseDownloader; docs/updater.md). On a PC, with arguments, it is the
        managed side of tests\updater_vectors.py and tests\updater_test.py. On the console it is an app that updates
        itself: built as two versions (-p:Version=1.0.0, 2.0.0), the first finds the second unpacked beside it and puts
-       it in place (UpdaterCheck.cs). -->
+       it in place (UpdaterCheck.cs). Its planner is the one the kit builds, with UpdatePlanner.cs here as its own part;
+       -p:UpdaterCheckPlanner=true packages the one made by hand in Planner\ instead, which the PC tests make misbehave. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
