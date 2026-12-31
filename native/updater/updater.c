@@ -32,6 +32,7 @@
 #include <errno.h>
 #include <stdarg.h>
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -430,6 +431,54 @@ static bool do_job(const char *job, const char *done, const char *last, char lau
 	return ok;
 }
 
+// Off as built: with the GPU taken, the console's boot animation, still on screen under a job started as the
+// console came up, shrinks into a corner, which looks worse than the screen left as it was. make SPLASH=1 builds it in.
+#if defined(UPDATER_SPLASH) && !defined(UPDATER_HOST)
+// The app's splash screen while the job is done, as the app's own start shows it: splash.raw in the app's folder (8
+// bytes, the width and height, big-endian; then each pixel, 0x00RRGGBB, row by row, at most 1280x720), read whole
+// before the first step, as the job may bring a new one. The app started at the end fades its own in from this one.
+// Without the file, or where the display isn't one the splash takes, the screen stays as it was: the job is done all
+// the same.
+#include "xsdk/gpu.h"
+#include "xsdk/splash.h"
+static void show_splash(void)
+{
+	enum { SCREEN_WIDTH = 1280, SCREEN_HEIGHT = 720 };
+	char path[PATH_BYTES];
+	(void)snprintf(path, sizeof path, "%ssplash.raw", app_folder);
+	FILE *const file = fopen(path, "rb");
+	if (!file)
+		return;
+	// Unbuffered, so the pixels come in one read.
+	(void)setvbuf(file, NULL, _IONBF, 0);
+	uint32_t size[2];
+	uint32_t *pixels = NULL;
+	if (fread(size, sizeof size, 1, file) == 1 && size[0] && size[1] && size[0] <= SCREEN_WIDTH &&
+		size[1] <= SCREEN_HEIGHT) {
+		const size_t count = (size_t)size[0] * size[1];
+		pixels = malloc(count * sizeof *pixels);
+		if (pixels && fread(pixels, sizeof *pixels, count, file) != count) {
+			free(pixels);
+			pixels = NULL;
+		}
+	}
+	(void)fclose(file);
+	if (!pixels) {
+		xsdk_log_write("updater: splash.raw isn't a picture this shows");
+		return;
+	}
+	// The GPU first: until it is taken, whatever showed before keeps the screen.
+	NTSTATUS status = xsdk_gpu_open();
+	if (NT_SUCCESS(status)) {
+		xsdk_splash_set_image(pixels, size[0], size[1]);
+		status = xsdk_splash_begin();
+		xsdk_splash_set_image(NULL, 0, 0);
+	}
+	free(pixels);
+	xsdk_log_write("updater: splash %ux%u: 0x%08X", (unsigned)size[0], (unsigned)size[1], (unsigned)status);
+}
+#endif
+
 #ifdef UPDATER_HOST
 int main(int count, char **arguments)
 {
@@ -456,6 +505,9 @@ int main(void)
 	}
 	above[1] = '\0';
 	xsdk_log_write("updater: the app is in %s", app_folder);
+#if defined(UPDATER_SPLASH) && !defined(UPDATER_HOST)
+	show_splash();
+#endif
 	char launch[PATH_BYTES];
 	(void)snprintf(launch, sizeof launch, "%sdefault.xex", app_folder);
 	const bool done = run_job(launch);

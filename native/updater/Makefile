@@ -6,6 +6,11 @@ TOOLCHAIN ?= $(HOME)/xsdk-gcc/bin/powerpc-xsdk-elf-
 OUT ?= build
 CC := $(TOOLCHAIN)gcc
 CFLAGS := -mcpu=cell -fno-pic -O2 -g -std=gnu17 -Wall -Wextra -Werror -I$(XSDK)/include
+# SPLASH=1: the app's splash.raw on screen while the job is done (updater.c, show_splash). Off: the screen stays as
+# it was.
+ifeq ($(SPLASH),1)
+CFLAGS += -DUPDATER_SPLASH
+endif
 
 all: $(OUT)/updater.xex
 
