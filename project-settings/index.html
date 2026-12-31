@@ -1006,6 +1006,8 @@
       
         
       
+        
+      
     
     
     
@@ -1260,6 +1262,34 @@
     
   
     USB mice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../updater/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Updating an app's files
   
 
     
@@ -1907,6 +1937,21 @@
 <td><code>Adk360Media</code></td>
 <td><code>true</code>: video, music and sounds (<a href="../media/">Media playback</a>)</td>
 <td><code>false</code></td>
+</tr>
+<tr>
+<td><code>Adk360Updater</code></td>
+<td><code>true</code>: <code>updater\updater.xex</code> in the package, the program that finishes an update of the app's own files once the app has ended, and <code>updater\planner.dll</code>, the version's own job reader and runner (<a href="../updater/">Updating an app's files</a>).</td>
+<td></td>
+</tr>
+<tr>
+<td><code>Adk360UpdatePlannerSource</code></td>
+<td>The app's own part of its update planner, compiled into <code>updater\planner.dll</code> with the kit's (default: <code>UpdatePlanner.cs</code> beside the project, when there is one).</td>
+<td></td>
+</tr>
+<tr>
+<td><code>Adk360UpdatePlanner</code></td>
+<td>An assembly of the app's own making, packaged as <code>updater\planner.dll</code> in place of the one the build makes.</td>
+<td></td>
 </tr>
 <tr>
 <td><code>Adk360InterFont</code></td>
