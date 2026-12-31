@@ -379,7 +379,9 @@ namespace Adk360.Controls
             else
                 context.DrawImage(bitmap, new Rect(size), drawn);
             if (subtitleBitmap != null)
-                context.DrawImage(subtitleBitmap, new Rect(subtitleBitmap.Size), subtitleBounds);
+                // The source is in the bitmap's pixels, not its size by its DPI: at 1080p, where the text's bitmap is made at
+                // 1.5 times the layout's scale, its size showed the top left two thirds, half as large again.
+                context.DrawImage(subtitleBitmap, new Rect(0, 0, subtitleBitmap.PixelSize.Width, subtitleBitmap.PixelSize.Height), subtitleBounds);
         }
 
         // A frame's planes as Skia images, shared by the view and the draw operations that show it (the compositor draws
