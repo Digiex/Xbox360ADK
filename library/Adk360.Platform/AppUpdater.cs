@@ -53,7 +53,7 @@ public sealed record UpdateStart(UpdateState State, int StepsDone, int Steps, st
 /// else
 ///     Show(run.Error);
 /// </code>
-/// <para>Apply plans the job, the list of moves that swaps the files (<see cref="Plan"/>), and does it in the app's
+/// <para>Apply plans the job, the list of moves that swaps the files (<see cref="Plan(string, string)"/>), and does it in the app's
 /// own process. On the console a step can fail because the file is in use, the app's own <c>default.xex</c> above
 /// all. Then the rest of the job is left to <c>updater.xex</c>, a small program the build puts in the app's
 /// <c>updater</c> folder when the project sets <c>Adk360Updater</c>: Restart starts it, the app ends, it finishes the
@@ -299,11 +299,19 @@ public static class AppUpdater
     /// <c>pc</c>) and <c>job</c> (the default job's text), and returns a job's text, or null for the default one. It
     /// is how a version moves files the default job knows nothing of, differently for each version it comes from.
     /// When it can't be loaded, throws, or returns a job that can't be read, the default job is used.</para>
+    /// <para>The planner writes its job as text and uses none of the kit's classes: the kit it would get is the old
+    /// version's, loaded already, and a newer one can't be loaded over it. A job of a newer kind than the old version
+    /// reads, which only the new version's <c>updater.xex</c> can do, isn't given up for that:
+    /// <see cref="Apply(string, Action{UpdateProgress}, string)"/> hands it to that program whole.</para>
     /// </remarks>
     /// <param name="staged">The folder, inside the app's, with the new version.</param>
     /// <param name="fromVersion">The version that is running, for the planner; by default the app's assembly's.</param>
-    public static UpdateJob Plan(string staged, string fromVersion = null)
+    public static UpdateJob Plan(string staged, string fromVersion = null) => Plan(staged, fromVersion, out _);
+
+    // unread: the planner's text, when this version can't read it as a job.
+    static UpdateJob Plan(string staged, string fromVersion, out string unread)
     {
+        unread = null;
         UpdateJob fallback = DefaultJob(staged);
         string planner = Path.Combine(AppFolder, staged.Replace('/', Path.DirectorySeparatorChar), Folder, Planner);
         if (!File.Exists(planner))
@@ -327,7 +335,19 @@ public static class AppUpdater
             };
             if (plan.Invoke(null, new object[] { update }) is not string text || text.Length == 0)
                 return fallback;
-            UpdateJob job = UpdateJob.Parse(text);
+            UpdateJob job;
+            try
+            {
+                job = UpdateJob.Parse(text);
+            }
+            catch (FormatException)
+            {
+                // Of another kind by its first line. A job of this kind with a line that's wrong is just wrong.
+                string first = text.Split('\n')[0].Trim('\uFEFF', '\r', ' ');
+                if (first != UpdateJob.FirstLine && first.StartsWith("adk360-job ", StringComparison.Ordinal))
+                    unread = text;
+                throw;
+            }
             string wrong = job.Check(MaxNameBytes);
             if (wrong != null)
                 throw new FormatException(wrong);
@@ -342,7 +362,7 @@ public static class AppUpdater
     }
 
     /// <summary>
-    /// Plans the job for the new version in <paramref name="staged"/> (<see cref="Plan"/>) and does it.
+    /// Plans the job for the new version in <paramref name="staged"/> (<see cref="Plan(string, string)"/>) and does it.
     /// </summary>
     /// <param name="staged">The folder, inside the app's, with the new version unpacked.</param>
     /// <param name="progress">Called before each step and at the end, on the thread this is called on.</param>
@@ -352,13 +372,29 @@ public static class AppUpdater
     /// failed.</returns>
     public static UpdateRun Apply(string staged, Action<UpdateProgress> progress = null, string fromVersion = null)
     {
-        UpdateJob job = Plan(staged, fromVersion);
+        UpdateJob job = Plan(staged, fromVersion, out string unread);
         // The new version's updater.xex, before the job: nothing has it open while the app runs.
         string program = Path.Combine(AppFolder, staged.Replace('/', Path.DirectorySeparatorChar), Folder, Program);
-        if (File.Exists(program))
+        bool newProgram = File.Exists(program);
+        if (newProgram)
         {
             Directory.CreateDirectory(Path.Combine(AppFolder, Folder));
             File.Copy(program, InFolder(Program), true);
+        }
+        // A job this version can't read, from a planner that came with an updater.xex of its own: that program reads
+        // it, checks every line before it does anything, and puts it aside as failed if it can't either.
+        if (unread != null && newProgram && !XboxApp.IsDesktop)
+        {
+            if (File.Exists(JobFile))
+                throw new InvalidOperationException("an update's job is under way already");
+            Forget();
+            using (var file = new FileStream(JobFile, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                file.Write(System.Text.Encoding.UTF8.GetBytes(unread));
+                file.Flush(true);
+            }
+            Console.WriteLine("AppUpdater: the planner's job is of a kind this version doesn't read: left whole to the new updater.xex");
+            return new UpdateRun(false, 0, 0, 0, null, "the job is of a newer kind than this version runs", null);
         }
         return Apply(job, progress);
     }

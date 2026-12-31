@@ -5,15 +5,134 @@ doesn't let a running program move or replace a file that is open, and an app bu
 ([`Adk360SingleFile`](project-settings.md)) keeps its `default.xex` open for as long as it runs. So the swap has to be
 done by something else, after the app has ended.
 
-That something is `updater.xex`, a small native program in the kit's source, `native/updater`. The app unpacks its new
-version into a folder of its own, writes down what to do with the files as a job, and starts `updater.xex`. The app
-ends, the program does the job while no file is in use, and starts the app again, now the new version.
+The kit does it in two parts. `AppUpdater` plans the swap as a job, a list of moves, and does as much of it as it can
+while the app runs. What fails there is left to `updater.xex`, a small native program in the app's `updater` folder:
+the app ends, the program finishes the job while no file is in use, and starts the app again, now the new version.
+On a PC there is no such program and none is needed: Windows lets a running app's files be moved aside.
 
-!!! note "What is there, and what isn't yet"
-    The program and its job format are there, and tried on a console. The rest is planned and not built: a project
-    setting that puts `updater.xex` into an app's package, a managed class that writes and runs a job (on a PC too)
-    and reports progress, and a downloader for a GitHub release. Until then an app builds `updater.xex` from the
-    kit's source, ships it, and writes the job itself, as the example below does.
+!!! note "What has been tried"
+    All of it runs on a PC, and its tests pass there. `updater.xex` has done real updates on a console. The managed
+    side, `AppUpdater` in an app on the console, has only been started in xenia, where nothing can be renamed: its
+    first run on a console is still to do. On a console with the runtime of kit 1.4.0 and before, the app itself can
+    move nothing into another folder, so every job is handed to `updater.xex` at its first move.
+
+## In an app
+
+Set `Adk360Updater` in the project, and the package gets `updater\updater.xex`:
+
+```xml
+<PropertyGroup>
+  <Adk360Updater>true</Adk360Updater>
+</PropertyGroup>
+```
+
+Unpack the new version into a folder inside the app's, then:
+
+```csharp
+UpdateRun run = await Task.Run(() => AppUpdater.Apply("_update", p => Show(p.Done, p.Steps)));
+if (run.Finished || AppUpdater.HandsOver)
+    AppUpdater.Restart();      // the new version, or updater.xex and then the new version
+else
+    Show(run.Error);           // failed, with nothing to hand it to
+```
+
+`Apply` plans the job and does it; the callback comes on the thread `Apply` runs on. `Restart` ends the app, on the UI
+thread, as `XboxApp.Restart` does.
+
+When the app starts, ask what became of an update:
+
+```csharp
+UpdateStart start = AppUpdater.OnStart();
+```
+
+| `start.State` | |
+|---|---|
+| `None` | Nothing was under way. |
+| `Finished` | This is the first start after an update. Told once. |
+| `Interrupted` | A job was cut short, by the power say. `AppUpdater.Continue()` goes on with it, then `Restart()`. Found three starts in a row, it becomes `Failed`. |
+| `Failed` | A job failed, in the app with nothing to hand it to, or in `updater.xex`. Some files may be the new version's and some the old one's. `start.Log` has what `updater.xex` logged. `Continue()` tries again from the step that failed; `Forget()` drops the job. |
+
+`OnStart` also checks the app's files against `files.txt`, the list the build writes, once for each list: on the first
+start of a version, however it got there. Assemblies beside `default.xex` that the list doesn't have are an older
+version's, and the host loads every one: they are moved into `bak` (`start.Stale`, `start.StaleMoved`; above zero,
+start the app again). Listed files that aren't there are named in `start.Missing`. This is what tidies up after an
+update done by an older app that knew nothing of the kit's updater.
+
+## The job the kit plans
+
+With no planner, `AppUpdater.DefaultJob` writes the job from the two versions' `files.txt`:
+
+1. `bak` is emptied.
+2. Files the old list has and the new one doesn't, and assemblies beside the program that neither lists, go into `bak`.
+3. Each file of the new version takes its place, the one there before going into `bak`.
+4. `default.xex` is swapped last: until then the app that starts is the old one, whatever stops the job.
+5. The folder the new version was unpacked in is removed.
+
+Files neither version lists, the app's settings and data, stay where they are. The `updater` folder isn't part of the
+job: the new version's `updater.xex` is copied in before the job starts.
+
+## A planner of the new version's own
+
+A version that has to do more, move its data or drop a folder the default job knows nothing of, brings a planner: an
+assembly packaged as `updater\planner.dll`, with
+
+```csharp
+public static class UpdatePlanner
+{
+    public static string Plan(IReadOnlyDictionary<string, string> update)
+    {
+        string job = update["job"];                  // the default job's text
+        if (Version.Parse(update["from"]) < new Version(2, 0))
+            job += "move\tsettings.txt\tData/settings.txt\n";
+        return job;                                  // null: the default job
+    }
+}
+```
+
+```xml
+<Adk360UpdatePlanner>..\Planner\bin\Release\net10.0\planner.dll</Adk360UpdatePlanner>
+```
+
+It is the *old* version that loads it, from the new version's folder, and runs it: through the JIT on the console,
+since no image is compiled for it. `update` has `app` (the app's folder), `staged`, `backup`, `from` (the old
+version), `platform` (`xbox360` or `pc`) and `job`.
+
+- **It uses nothing of the kit.** The kit's classes it would get are the old version's, already loaded; a newer
+  `Adk360.Platform` can't be loaded over them. So the planner writes its job as text and needs no job writer: plain
+  .NET, in a class library of its own. Code it needs, it brings itself.
+- **A job of a newer kind.** If a later kit's jobs start with another first line than `adk360-job 1`, the old version
+  can't read them. It then doesn't try: with the new version's `updater.xex` copied in, it writes the planner's text
+  as it is and hands it over whole. That program reads every line before it does anything.
+- **When it fails.** A planner that can't be loaded, throws, or returns a job with a line that's wrong is logged and
+  not used: the default job is done.
+
+## Downloading a release
+
+`ReleaseDownloader` is optional: `AppUpdater` takes a new version from any folder, however it got there.
+
+```csharp
+var releases = new ReleaseDownloader("me/MyApp", name => name.EndsWith("-Xbox360.zip"));
+AppRelease latest = await releases.Latest();
+if (latest?.Version > running)
+{
+    await releases.Download(latest, "/game:/_update.zip", (got, size) => Show(got, size));
+    await Task.Run(() => ReleaseDownloader.Unpack("/game:/_update.zip", "/game:/_update"));
+    File.Delete("/game:/_update.zip");
+}
+```
+
+- `Latest()` is the release GitHub marks as latest; `Latest(prereleases: true)` the newest of the last thirty by
+  version; `Tagged("v1.2.0")` one by its tag. Each is null when the release has no file the name check fits.
+- `Download` writes straight to the drive and checks the size, and the SHA-256 when the release tells it. A file that
+  doesn't match isn't kept.
+- `Unpack` refuses a zip with a file outside its folder, or a name the console's drive can't hold, before it writes
+  anything.
+- It names no user and sends no token. GitHub answers some sixty such questions an hour from one address.
+
+## updater.xex
+
+The rest of this page is the program itself and its job format, for an app that writes its own jobs
+(`AppUpdater.Apply(UpdateJob)`) or uses the program without the kit's classes.
 
 ## Where the files go
 
@@ -26,6 +145,8 @@ MyApp\
     update.job      the steps, written by the app
     update.done     how far a job got, while it runs
     update.last     the last job that finished
+    update.failed   a job that failed
+    planner.dll     the version's planner, if it has one
     updater.log     what the program did
 ```
 
@@ -67,36 +188,27 @@ move	_new/MyApp.dll	MyApp.dll
 - **A line that isn't a step, or a path outside the app.** The whole job is read before the first step is taken, and
   a job with such a line isn't started. The app is started as it was.
 - **A step fails.** The job stops there. What was done stays done, the rest is left, and the app is started all the
-  same. Nothing is put back: order the steps so that the app's own program is replaced last, and have the app look
-  at `updater\updater.log` or at its own files when it starts.
+  same. Nothing is put back: order the steps so that the app's own program is replaced last.
 - **The power goes.** After each step a byte is written through to `update.done`. Started again, the program skips
   the steps counted there. A move whose file is no longer at `<from>` and is at `<to>` counts as done.
 
-When a job has finished, `update.job` is renamed to `update.last` and `update.done` is deleted. An `update.job` that
-is still there when the app starts is a job that did not finish.
+When a job has finished, `update.job` is renamed to `update.last` and `update.done` is deleted. A job that failed or
+wasn't started is renamed to `update.failed`, with `update.done` as it was: the app that starts finds no job to hand
+over a second time. An `update.job` still there when the app starts is one that was cut short.
 
-## Using it from an app
+## Building it
 
-Build the program in WSL, with an xsdk checkout whose `rename` and `unlink` take files that are open elsewhere:
+`tools\Build-Updater.ps1` builds the program in WSL into `runtime\updater`, where a project with `Adk360Updater` takes
+it; a release of the kit and `Adk360.Sdk` carry it built. It needs an xsdk whose `rename` and `unlink` take files that
+are open elsewhere. `-Test` also builds it for the PC and runs the job tests through it.
 
-```sh
-make -C native/updater XSDK=$HOME/xsdk OUT=$HOME/build/adk-updater
-```
+## Tests
 
-Ship `updater.xex` with the app, and once the new version is unpacked:
-
-```csharp
-string app = "/game:";     // the app's folder, as the kit's file calls name it
-Directory.CreateDirectory(Path.Combine(app, "updater"));
-File.Copy(Path.Combine(app, "Assets", "updater.xex"), Path.Combine(app, "updater", "updater.xex"), true);
-File.Delete(Path.Combine(app, "updater", "update.done"));
-File.WriteAllText(Path.Combine(app, "updater", "update.job"), string.Join("\n", steps) + "\n");
-XboxApp.Launch(Path.Combine(app, "updater", "updater.xex"));
-```
-
-Write the job last: with it there, the program has everything it needs. `XboxApp.Launch` ends the app.
-
-The screen is blank while the program works.
+| | |
+|---|---|
+| `tests\updater_vectors.py` | 43 jobs, each through `updater.c` built for the PC and through `UpdateJob`: the two have to leave the same files and the same marks. |
+| `tests\updater_test.py` | The default job, a planner (and one that throws, returns a bad job, a newer kind of job, or is no assembly), what a start is told, the name limit, and the downloader against a stand-in for GitHub that redirects. |
+| `tests\UpdaterCheck` | The app both use on a PC. On the console it updates itself: version 1.0.0 with version 2.0.0 unpacked in `_update` beside it. |
 
 ## What has been tried
 
@@ -109,5 +221,8 @@ On 2026-12-31, on a retail kernel 2.0.17559, from the hard drive and from a USB 
 | A job with an unknown step and a path with `..` | Not started; the app is started |
 | Clearing a `bak` folder that has files and folders in it | Works |
 | Silverdash360 1.1.0 updated to a later build, 158 steps | Works, from both drives |
+
+Those runs were of the program before it marked a failed job as `update.failed`; that, and all of `AppUpdater`, have
+run on a PC only.
 
 Not tried: the power going during a job on a real console, a drive that fills up during a `copy`, and a memory unit.

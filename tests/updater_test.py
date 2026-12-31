@@ -50,7 +50,7 @@ def tree(folder, skip=('updater',)):
             continue
         for name in files:
             with open(os.path.join(where, name), 'rb') as file:
-                found[name if relative == '.' else relative + '/' + name] = file.read().decode()
+                found[name if relative == '.' else relative + '/' + name] = file.read().decode(errors='replace')
     return found
 
 
@@ -142,6 +142,24 @@ def planner(run, dll):
                   result.get('result') == 'finished' and tree(app) == {**AFTER, how: ''} and 'planner isn\'t used' in result['text'], result['text'])
         finally:
             shutil.rmtree(app, ignore_errors=True)
+    app = app_with_update({'updater/planner.dll': code, 'newer': ''})
+    try:
+        result = run('apply', app, '_update')
+        with open(os.path.join(app, 'updater', 'update.job')) as file:
+            left = file.read()
+        check('a planner\'s job of a newer kind is left whole to the new version\'s updater.xex, and nothing is done here',
+              result.get('result') == 'failed' and left == 'adk360-job 2\nswap\tdefault.xex\n' and tree(app)['default.xex'] == 'old program'
+              and 'bak/older.txt' in tree(app) and tree(app, skip=())['updater/updater.xex'] == 'the new updater', result['text'])
+    finally:
+        shutil.rmtree(app, ignore_errors=True)
+    app = app_with_update({'updater/planner.dll': code, 'newer': ''})
+    os.remove(os.path.join(app, '_update', 'updater', 'updater.xex'))
+    try:
+        result = run('apply', app, '_update')
+        check('without an updater.xex of its own to read it, the default job is done instead',
+              result.get('result') == 'finished' and tree(app)['default.xex'] == 'new program', result['text'])
+    finally:
+        shutil.rmtree(app, ignore_errors=True)
     app = app_with_update({'updater/planner.dll': b'not an assembly'})
     try:
         result = run('apply', app, '_update')
