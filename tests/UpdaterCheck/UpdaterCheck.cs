@@ -7,6 +7,7 @@
 //   plan <app> <staged> [from]            prints the job it would do
 //   start <app>                           AppUpdater.OnStart
 //   fetch <api> <repository> <suffix> <zip> <folder> [tag]    finds, downloads and unpacks a release
+// "desktop" before a command runs it as an app on a PC does (XboxApp.IsDesktop); without it, by the console's rules.
 //
 // On the console, with none, it is an app that updates itself. Version 1.0.0 finds version 2.0.0 unpacked in _update
 // beside it (the test puts it there), puts it in place and starts again; version 2.0.0 says that it was started by an
@@ -67,7 +68,8 @@ static class Program
             Report(false, $"the update's job was left {start.State} at step {start.StepsDone + 1} of {start.Steps}");
             XboxApp.Exit(1);
         }
-        else if (Directory.Exists(staged))
+        // By its program: the folder alone may be what a job couldn't remove.
+        else if (File.Exists(Path.Combine(staged, "default.xex")))
         {
             text.Text = $"UpdaterCheck {Version}: updating";
             try
@@ -110,6 +112,16 @@ static class Program
     {
         try
         {
+            // "desktop" first: as an app run on a PC (XboxApp.RunDesktop), not as the console's rules tried on one.
+            if (arguments[0] == "desktop")
+            {
+                typeof(XboxApp).GetProperty(nameof(XboxApp.IsDesktop)).SetValue(null, true);
+                arguments = arguments.Skip(1).ToArray();
+            }
+            // Assemblies the app keeps though no list has them, by the start of their names.
+            string keep = Environment.GetEnvironmentVariable("UPDATERCHECK_KEEP");
+            if (!string.IsNullOrEmpty(keep))
+                AppUpdater.Keep = name => name.StartsWith(keep, StringComparison.OrdinalIgnoreCase);
             switch (arguments[0])
             {
                 case "job":

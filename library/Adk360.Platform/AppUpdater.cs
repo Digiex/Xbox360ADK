@@ -96,15 +96,23 @@ public static class AppUpdater
 
     /// <summary>
     /// The longest name a job may have, in bytes: by default the console's 42 for an app with <c>updater.xex</c>,
-    /// which may finish the job on the console's drive, and 255 for one without.
+    /// which may finish the job on the console's drive, and 255 for one without, and on a PC.
     /// </summary>
     public static int MaxNameBytes
     {
-        get => maxNameBytes ?? (HasNativeUpdater ? UpdateJob.ConsoleNameBytes : 255);
+        get => maxNameBytes ?? (HasNativeUpdater && !XboxApp.IsDesktop ? UpdateJob.ConsoleNameBytes : 255);
         set => maxNameBytes = value;
     }
 
     static string launchAfter;
+
+    /// <summary>
+    /// Says which assemblies beside the program are the app's to keep though no file list has them, by file name:
+    /// copies of plugins the app put there itself, say. Without it every such assembly counts as an older version's,
+    /// and <see cref="OnStart"/> and <see cref="DefaultJob"/> move it into <see cref="BackupFolder"/>. Native images
+    /// (<c>.ni.dll</c>) are always kept.
+    /// </summary>
+    public static Func<string, bool> Keep { get; set; }
 
     /// <summary>
     /// Tells what became of an update, and checks the app's files against its file list. For the start of the app,
@@ -193,7 +201,8 @@ public static class AppUpdater
     // Assemblies beside the program that the list doesn't have. Native images made on the console aren't in it and
     // aren't stale by that: the kit tells by itself which of them are an older build's.
     static IEnumerable<string> StaleBeside(HashSet<string> listed) =>
-        Directory.GetFiles(AppFolder, "*.dll").Select(Path.GetFileName).Where(n => !listed.Contains(n) && !IsImage(n))
+        Directory.GetFiles(AppFolder, "*.dll").Select(Path.GetFileName)
+            .Where(n => !listed.Contains(n) && !IsImage(n) && Keep?.Invoke(n) != true)
             .OrderBy(n => n, StringComparer.OrdinalIgnoreCase);
 
     static int CheckFiles(List<string> stale, List<string> missing)
@@ -250,7 +259,7 @@ public static class AppUpdater
     /// program that neither has, go there too; the program itself (<c>default.xex</c>) is swapped last; and
     /// <paramref name="staged"/> is removed. Files neither version lists, the app's settings and data, stay where they
     /// are. The <c>updater</c> folder isn't part of the job: <see cref="Apply(string, Action{UpdateProgress}, string)"/>
-    /// brings the new <c>updater.xex</c> in before the job starts.
+    /// copies the new version's in, its <c>updater.xex</c> with it, before the job starts.
     /// </remarks>
     public static UpdateJob DefaultJob(string staged)
     {
@@ -373,13 +382,18 @@ public static class AppUpdater
     public static UpdateRun Apply(string staged, Action<UpdateProgress> progress = null, string fromVersion = null)
     {
         UpdateJob job = Plan(staged, fromVersion, out string unread);
-        // The new version's updater.xex, before the job: nothing has it open while the app runs.
-        string program = Path.Combine(AppFolder, staged.Replace('/', Path.DirectorySeparatorChar), Folder, Program);
-        bool newProgram = File.Exists(program);
-        if (newProgram)
+        // The new version's updater folder, before the job: its updater.xex and whatever else it has there, which
+        // nothing has open while the app runs. Never a job's own files.
+        string programs = Path.Combine(AppFolder, staged.Replace('/', Path.DirectorySeparatorChar), Folder);
+        bool newProgram = File.Exists(Path.Combine(programs, Program));
+        if (Directory.Exists(programs))
         {
             Directory.CreateDirectory(Path.Combine(AppFolder, Folder));
-            File.Copy(program, InFolder(Program), true);
+            foreach (string file in Directory.GetFiles(programs))
+            {
+                if (!Path.GetFileName(file).StartsWith("update.", StringComparison.OrdinalIgnoreCase))
+                    File.Copy(file, InFolder(Path.GetFileName(file)), true);
+            }
         }
         // A job this version can't read, from a planner that came with an updater.xex of its own: that program reads
         // it, checks every line before it does anything, and puts it aside as failed if it can't either.

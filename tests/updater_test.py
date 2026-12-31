@@ -58,8 +58,9 @@ class Runner:
     def __init__(self, dll):
         self.dll = dll
 
-    def __call__(self, *arguments):
-        result = subprocess.run(['dotnet', self.dll, *arguments], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=180)
+    def __call__(self, *arguments, keep=None):
+        environment = {**os.environ, 'UPDATERCHECK_KEEP': keep or ''}
+        result = subprocess.run(['dotnet', self.dll, *arguments], env=environment, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=180)
         lines = (result.stdout + result.stderr).splitlines()
         values = {}
         for line in lines:
@@ -75,8 +76,8 @@ OLD = {'default.xex': 'old program', 'App.dll': 'old app', 'Gone.dll': 'only in 
        'old-setting.txt': 'old', 'Data/save.bin': 'kept', 'bak/older.txt': 'from the update before',
        'files.txt': 'App.dll\r\nAssets/a.png\r\nAssets/gone.png\r\ndefault.xex\r\nGone.dll\r\n'}
 NEW = {'default.xex': 'new program', 'App.dll': 'new app', 'New.dll': 'new', 'Assets/a.png': 'new a', 'Assets/b/c.png': 'c',
-       'files.txt': 'App.dll\r\nAssets/a.png\r\nAssets/b/c.png\r\ndefault.xex\r\nNew.dll\r\nupdater/updater.xex\r\n',
-       'updater/updater.xex': 'the new updater'}
+       'files.txt': 'App.dll\r\nAssets/a.png\r\nAssets/b/c.png\r\ndefault.xex\r\nNew.dll\r\nupdater/extra.bin\r\nupdater/updater.xex\r\n',
+       'updater/updater.xex': 'the new updater', 'updater/extra.bin': 'something else of the updater folder'}
 # What the default job leaves: the new version, the old one in bak, and what neither lists where it was.
 AFTER = {'default.xex': 'new program', 'App.dll': 'new app', 'New.dll': 'new', 'Assets/a.png': 'new a', 'Assets/b/c.png': 'c',
          'files.txt': NEW['files.txt'], 'Stray.ni.dll': 'an image made on the console', 'settings.json': 'mine',
@@ -111,7 +112,7 @@ def default_job(run):
         check('the update is done in the app', result.get('result') == 'finished', result['text'])
         check('the new version is in place, the old one in bak, and what no list has stays', tree(app) == AFTER, tree(app))
         check('the new updater.xex was brought in, and the job is put away as update.last',
-              updater_files(app) == ['update.last', 'updater.xex'] and tree(app, skip=())['updater/updater.xex'] == 'the new updater', updater_files(app))
+              updater_files(app) == ['extra.bin', 'update.last', 'updater.xex'] and tree(app, skip=())['updater/updater.xex'] == 'the new updater', updater_files(app))
         start = run('start', app)
         check('the next start is told an update finished, and finds nothing stale or missing',
               (start.get('state'), start.get('stale'), start.get('missing')) == ('Finished', '', ''), start['text'])
@@ -232,9 +233,43 @@ def first_start(run):
         check('the first start moves an assembly no list has into bak, and names a listed file that is missing',
               (start.get('state'), start.get('stale'), start.get('moved'), start.get('missing')) == ('None', 'Old.dll', '1', 'Assets/x.png')
               and tree(app).get('bak/Old.dll') == 'left behind' and 'App.ni.dll' in tree(app), start['text'])
-        write(app, {'Later.dll': 'a plugin put there since'})
+        write(app, {'Later.dll': 'put there since'})
         start = run('start', app)
         check('the files are checked once for a list, not at every start', start.get('stale') == '' and 'Later.dll' in tree(app), start['text'])
+    finally:
+        shutil.rmtree(app, ignore_errors=True)
+
+
+def as_pc_app(run):
+    long_name = 'A.Very.Long.Assembly.Name.That.No.Console.Drive.Holds.dll'
+    app = app_with_update({long_name: 'long'})
+    write(app, {'updater/updater.xex': 'in the output folder, as a build leaves it', 'Plugin.Mine.dll': 'the app put it there'})
+    try:
+        plan = run('desktop', 'plan', app, '_update', keep='Plugin.')['text']
+        check('an assembly the app says it keeps is in no job', 'Plugin.Mine.dll' not in plan and 'Stray.dll' in plan, plan)
+        result = run('desktop', 'apply', app, '_update', keep='Plugin.')
+        got = tree(app)
+        check('as an app on a PC, long names are moved though updater.xex is in the folder',
+              result.get('result') == 'finished' and got.get(long_name) == 'long' and got.get('Plugin.Mine.dll') == 'the app put it there', result['text'])
+    finally:
+        shutil.rmtree(app, ignore_errors=True)
+    app = app_with_update()
+    write(app, {'updater/updater.xex': 'in the output folder'})
+    try:
+        os.remove(os.path.join(app, 'Assets', 'a.png'))
+        os.remove(os.path.join(app, 'Assets', 'gone.png'))
+        os.rmdir(os.path.join(app, 'Assets'))
+        write(app, {'Assets': 'a file where the folder was'})
+        result = run('desktop', 'apply', app, '_update')
+        check('as an app on a PC, a job that fails is put aside: there is nothing to hand it to',
+              result.get('result') == 'failed' and 'update.failed' in updater_files(app) and 'update.job' not in updater_files(app), result['text'])
+    finally:
+        shutil.rmtree(app, ignore_errors=True)
+    app = tempfile.mkdtemp(prefix='updtest-')
+    try:
+        write(app, {'default.xex': 'p', 'App.dll': 'a', 'Old.dll': 'left', 'Plugin.Mine.dll': 'kept', 'files.txt': 'App.dll\r\ndefault.xex\r\n'})
+        start = run('start', app, keep='Plugin.')
+        check('a start leaves an assembly the app says it keeps', start.get('stale') == 'Old.dll' and 'Plugin.Mine.dll' in tree(app), start['text'])
     finally:
         shutil.rmtree(app, ignore_errors=True)
 
@@ -341,6 +376,7 @@ def main():
     planner(run, arguments.planner)
     failures(run)
     first_start(run)
+    as_pc_app(run)
     downloader(run)
     print(f'{count} checks, {len(failed)} failed')
     return 1 if failed else 0

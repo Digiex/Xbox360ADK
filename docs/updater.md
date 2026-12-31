@@ -12,8 +12,8 @@ On a PC there is no such program and none is needed: Windows lets a running app'
 
 !!! note "What has been tried"
     All of it runs on a PC, and its tests pass there. `updater.xex` has done real updates on a console. The managed
-    side, `AppUpdater` in an app on the console, has only been started in xenia, where nothing can be renamed: its
-    first run on a console is still to do. On a console with the runtime of kit 1.4.0 and before, the app itself can
+    side, `AppUpdater` in an app, has updated `tests\UpdaterCheck` in xenia, planner and all, where files move
+    freely: its first run on a console is still to do (`tests\UpdaterCheck\Stage.ps1` stages it). On a console with the runtime of kit 1.4.0 and before, the app itself can
     move nothing into another folder, so every job is handed to `updater.xex` at its first move.
 
 ## In an app
@@ -68,7 +68,9 @@ With no planner, `AppUpdater.DefaultJob` writes the job from the two versions' `
 4. `default.xex` is swapped last: until then the app that starts is the old one, whatever stops the job.
 5. The folder the new version was unpacked in is removed.
 
-Files neither version lists, the app's settings and data, stay where they are. The `updater` folder isn't part of the
+Files neither version lists, the app's settings and data, stay where they are. Assemblies beside the program are
+the exception: set `AppUpdater.Keep` to name the ones the app put there itself, copies of plugins say, or they are
+taken for an older version's and moved into `bak`. The `updater` folder isn't part of the
 job: the new version's `updater.xex` is copied in before the job starts.
 
 ## A planner of the new version's own
